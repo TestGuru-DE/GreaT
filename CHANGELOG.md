@@ -50,6 +50,9 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Komfort-Endpunkt `generate?export=...&persist=...` (A-09):** Mit `export` (csv, json, xlsx oder ein Format aus REQ-6011) kommt das Ergebnis direkt im Exportformat; mit `persist=false` wird nichts gespeichert. Unbekanntes Format: 422 `invalid_export_format`; `persist=false` ohne `export`: 422 `persist_requires_export`; per Token ist zusaetzlich der Scope `export` noetig.
 - **Modell-Import prueft Referenzen und Schluessel (A-13):** Constraints mit unbekannten Kategorien/Werten (oder Zahlen-IDs) werden als ungueltig importiert und in `warnings` gemeldet; Kategorienamen, die sich nur in Gross-/Kleinschreibung unterscheiden, und unbekannte Schluessel (z. B. `categoriez`) werden abgelehnt; `PUT .../model` auf den Namen eines anderen Projekts liefert 409 `project_name_exists`. Seed-Saetze sind jetzt Teil der Modelldatei (`seedSets`).
 
+### ⏸️ Zurueckgestellt
+- **REQ-6016 Hierarchische Klassen:** Das nicht angebundene Geruest (Endpunkte `/categories/{id}/refine` und `/hierarchy`, Hierarchie-Module, Feld `parent_value_id` in der Werte-API) ist entfernt, der Menuepunkt "Verfeinern" im Klassifikationsbaum ausgeblendet. Er legte bisher nur eine flache Kategorie ohne Bezug an. Die Funktion wird spaeter vollstaendig umgesetzt; bis dahin lassen sich abhaengige Parameter mit Regeln und Constraints abbilden.
+
 ### 📚 Beispiele und Handbuch
 - **Vier Beispielprojekte:** Neben der Portoberechnung (jetzt mit echter Ergebnis-Kategorie "Portopreis") gibt es "Lieferbedingungen – Regeln" (5 Regeln aller drei Typen), "Versandkosten – Constraints" (5 logische Constraints mit und/oder/nicht, "ist keiner von", Wenn-Dann) und "Retourenabwicklung – Entscheidungstabelle" (3 Ursachen, 3 Wirkungen). Quelle sind die Modelldateien unter `examples/`.
 - **Beispiele beim ersten Start und nach dem Zuruecksetzen:** Geloeschte Beispiele kommen nicht mehr bei jedem Neustart wieder (bisher wurde das Porto-Beispiel immer neu angelegt), sondern erst nach "Datenbank zuruecksetzen". Bestehende Installationen erhalten die neuen Beispiele einmalig; die Porto-Ergebnis-Kategorie wird dabei korrigiert.
@@ -127,7 +130,7 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 > **Korrektur (R-08):** Diese Release-Notes meldeten Funktionen als fertig, die in v1.11.0 nicht nutzbar waren:
 > - **REQ-6008 Heatmap** und **REQ-6009 Seeds/Lueckenschluss:** Die Oberflaeche war nicht eingebunden (nur per API nutzbar). Eingebunden ab der naechsten Version, siehe [Unreleased] (K-09).
-> - **REQ-6016 Hierarchische Klassen:** Nur als Geruest vorhanden. Die Generierung wertet die Hierarchie nicht aus; "Verfeinern" legt eine flache Kategorie an. Die Funktion gilt als **nicht umgesetzt**.
+> - **REQ-6016 Hierarchische Klassen:** Nur als Geruest vorhanden. Die Generierung wertet die Hierarchie nicht aus; "Verfeinern" legt eine flache Kategorie an. Die Funktion gilt als **nicht umgesetzt**; das Geruest ist ab der naechsten Version entfernt (siehe [Unreleased]).
 > - Die Zahlenangaben zu Tests beziehen sich auf den damaligen Stand und schliessen diese Gerueste ein.
 
 ### ✨ Neue Features

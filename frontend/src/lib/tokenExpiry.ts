@@ -8,3 +8,15 @@ export function expiresAtToDays(expiresAt: string, today: Date = new Date()): nu
   const days = Math.round((end.getTime() - start.getTime()) / 86_400_000);
   return Math.min(365, Math.max(1, days));
 }
+
+/** Lokales Datum als YYYY-MM-DD (nicht toISOString: das ist UTC und liegt nachts einen Tag zurueck). */
+export function localDateString(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Datum in `days` Tagen ab heute als YYYY-MM-DD (lokal). */
+export function localDateInDays(days: number, today: Date = new Date()): string {
+  const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);
+  return localDateString(d);
+}

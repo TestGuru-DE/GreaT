@@ -20,7 +20,7 @@ import { useProjectStore } from "../store/projectStore";
 import { computeTreeLayout, LEFT_MARGIN, ROW_HEIGHT } from "../lib/classificationTreeLayout";
 import type { TreeColumn, TreeNode } from "../lib/classificationTreeLayout";
 import { buildExportSvg, downloadBlob, svgToPng } from "../lib/classificationTreeExport";
-import { categoriesApi, generateApi, seedApi, testcaseCheckApi } from "../api/client";
+import { generateApi, seedApi, testcaseCheckApi } from "../api/client";
 import type { TestcaseCheckResult } from "../api/client";
 import type { TestCaseOut } from "../types";
 import { deleteWithConstraintCheck } from "../lib/constraintReference";
@@ -88,50 +88,6 @@ function uniqueName(base: string, existing: string[]): string {
   return `${base} ${n}`;
 }
 
-// REQ-6016: Dialog fuer Verfeinerung (unveraendert uebernommen)
-function RefineDialog({ categoryId, valueName, onClose, onSuccess }: {
-  categoryId: number; valueName: string; onClose: () => void; onSuccess: (name: string) => void;
-}) {
-  const { t } = useTranslation();
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const submit = async () => {
-    if (!name.trim()) return;
-    setLoading(true);
-    setError(null);
-    try {
-      await categoriesApi.refine(categoryId, name.trim());
-      onSuccess(name.trim());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  };
-  return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50" onClick={onClose}>
-      <div className="bg-theme-surface text-theme-text rounded-lg shadow-xl p-6 w-96" onClick={(e) => e.stopPropagation()}>
-        <h3 className="text-lg font-semibold mb-4">{t("classificationTree.refineDialog.title", { valueName })}</h3>
-        <input autoFocus className="w-full px-3 py-2 border border-theme-border rounded mb-2 bg-theme-bg text-theme-text"
-          placeholder={t("classificationTree.refineDialog.namePlaceholder")} value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") submit(); if (e.key === "Escape") onClose(); }} />
-        {error && <p className="text-theme-danger text-sm mb-2">{error}</p>}
-        <div className="flex justify-end gap-2">
-          <button className="px-3 py-1 text-sm border border-theme-border rounded" onClick={onClose}>
-            {t("classificationTree.refineDialog.cancel")}
-          </button>
-          <button className="px-3 py-1 text-sm bg-theme-accent text-white rounded disabled:opacity-50"
-            onClick={submit} disabled={loading || !name.trim()}>
-            {loading ? "…" : t("classificationTree.refineDialog.create")}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function ClassificationTreeView({ projectId }: Props) {
   const { t } = useTranslation();
   const store = useCategoryStore();
@@ -143,7 +99,6 @@ export default function ClassificationTreeView({ projectId }: Props) {
   const [editing, setEditing] = useState<{ node: TreeNode; text: string } | null>(null);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; node: TreeNode } | null>(null);
-  const [refineTarget, setRefineTarget] = useState<{ categoryId: number; valueName: string } | null>(null);
   const [withMatrix, setWithMatrix] = useState(true);
   const dragRef = useRef<Selection>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -393,9 +348,7 @@ export default function ClassificationTreeView({ projectId }: Props) {
       { label: t("classificationTree.rename"), action: () => startRename(node) },
     ];
     if (node.type === "category") items.push({ label: t("classificationTree.addClass"), action: () => addClass(node.categoryId) });
-    if (node.type === "value" && node.categoryId) {
-      items.push({ label: t("classificationTree.refine"), action: () => setRefineTarget({ categoryId: node.categoryId!, valueName: node.label }) });
-    }
+    // REQ-6016 (Verfeinern) ist zurueckgestellt; der Eintrag erscheint erst mit der echten Umsetzung
     items.push({ label: t("classificationTree.delete"), action: () => remove(node), danger: true });
     return items;
   };
@@ -597,12 +550,6 @@ export default function ClassificationTreeView({ projectId }: Props) {
           </>
         )}
       </div>
-
-      {refineTarget && (
-        <RefineDialog categoryId={refineTarget.categoryId} valueName={refineTarget.valueName}
-          onClose={() => setRefineTarget(null)}
-          onSuccess={(name) => { setRefineTarget(null); setMessage({ text: t("classificationTree.refineDialog.success", { name }) }); store.fetchCategories(projectId); }} />
-      )}
 
       {contextMenu && (
         <div role="menu" className="fixed z-50 py-1 min-w-[180px] rounded border border-theme-border bg-theme-surface text-theme-text shadow-lg"

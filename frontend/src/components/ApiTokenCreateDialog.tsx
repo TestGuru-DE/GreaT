@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createToken, CreateTokenRequest } from '../api/apiTokensApi';
-import { expiresAtToDays } from '../lib/tokenExpiry';
+import { expiresAtToDays, localDateInDays } from '../lib/tokenExpiry';
 import { useAuthStore } from '../store/authStore';
 import { usersApi, type AppUser } from '../api/usersApi';
 import { TriangleAlert } from "lucide-react";
@@ -26,11 +26,8 @@ interface Props {
 export default function ApiTokenCreateDialog({ open, onClose, onCreated }: Props) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
-  const [expiresAt, setExpiresAt] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 90);
-    return d.toISOString().slice(0, 10);
-  });
+  // Vorschlag 90 Tage; lokales Datum, damit nachts nicht 89 Tage herauskommen
+  const [expiresAt, setExpiresAt] = useState(() => localDateInDays(90));
   const [scopes, setScopes] = useState<string[]>(['projects:read']);
   const [createdToken, setCreatedToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -139,8 +136,8 @@ export default function ApiTokenCreateDialog({ open, onClose, onCreated }: Props
                 type="date"
                 value={expiresAt}
                 onChange={e => setExpiresAt(e.target.value)}
-                min={new Date().toISOString().slice(0, 10)}
-                max={new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)}
+                min={localDateInDays(0)}
+                max={localDateInDays(365)}
                 className="w-full border rounded px-3 py-2 "
               />
               <p className="text-xs text-theme-text-secondary mt-1">{t('settings.apiTokens.expiresAtHint')}</p>

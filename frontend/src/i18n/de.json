@@ -810,16 +810,6 @@
     "addCategory": "Klassifikation",
     "newCategory": "Neue Klassifikation",
     "deleteConfirm": "Kategorie löschen?",
-    "refine": "Verfeinern …",
-    "refineDialog": {
-      "title": "Verfeinerung erstellen: {{valueName}}",
-      "namePlaceholder": "Name der Unter-Kategorie...",
-      "create": "Erstellen",
-      "cancel": "Abbrechen",
-      "success": "Unter-Kategorie \"{{name}}\" erstellt.",
-      "error": "Fehler beim Erstellen: {{error}}",
-      "maxDepth": "Maximale Hierarchie-Tiefe (3 Ebenen) erreicht."
-    },
     "subCategory": "Unter-Kategorie",
     "hierarchy": "Hierarchie",
     "title": "Klassifikationsbaum",

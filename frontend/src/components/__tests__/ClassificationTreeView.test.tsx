@@ -49,13 +49,12 @@ const api = vi.hoisted(() => ({
   getTestcases: vi.fn(),
   check: vi.fn(),
   createSeeds: vi.fn(),
-  refine: vi.fn(),
 }));
 vi.mock("../../api/client", () => ({
   generateApi: { listGenerations: api.listGenerations, getTestcases: api.getTestcases },
   testcaseCheckApi: { check: api.check },
   seedApi: { create: api.createSeeds },
-  categoriesApi: { refine: api.refine },
+  categoriesApi: {},
 }));
 
 import ClassificationTreeView, { TREE_COLORS } from "../ClassificationTreeView";
@@ -228,10 +227,11 @@ describe("C-23: Zoom", () => {
   });
 });
 
-describe("REQ-6016: Verfeinerung", () => {
-  it("bietet im Kontextmenue einer Klasse die Verfeinerung an", () => {
+describe("REQ-6016: Verfeinerung zurueckgestellt", () => {
+  it("bietet im Kontextmenue einer Klasse keine Verfeinerung an, solange sie nicht umgesetzt ist", () => {
     const { container } = renderTree();
     fireEvent.contextMenu(container.querySelector('g[data-node-id="val-1-10"]')!);
-    expect(screen.getByRole("menuitem", { name: "Verfeinern …" })).toBeInTheDocument();
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Verfeinern/ })).not.toBeInTheDocument();
   });
 });

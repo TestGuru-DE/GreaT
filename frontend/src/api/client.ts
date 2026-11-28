@@ -158,8 +158,6 @@ export const categoriesApi = {
     api.patch<Value>("/values/" + valueId + "/unset-default").then((r) => r.data),
 
   // REQ-6016: Hierarchische Klassen
-  refine: (categoryId: number, name: string) =>
-    api.post<Category>("/categories/" + categoryId + "/refine", { name }).then((r) => r.data),
   getHierarchy: (categoryId: number) =>
     api.get<import("../types").CategoryHierarchyResponse>("/categories/" + categoryId + "/hierarchy").then((r) => r.data),
 };
