@@ -14,7 +14,8 @@
     "searchShortcut": "Ctrl K",
     "sectionWork": "Workspace",
     "sectionAccount": "Account and help",
-    "toggleSidebar": "Collapse or expand sidebar"
+    "toggleSidebar": "Collapse or expand sidebar",
+    "homeTitle": "Home"
   },
   "login": {
     "title": "G.R.E.A.T. – Login",
@@ -679,7 +680,8 @@
   "toast": {
     "success": "Success",
     "error": "Error",
-    "warning": "Warning"
+    "warning": "Warning",
+    "info": "Info"
   },
   "modelExport": {
     "button": "Export model",
@@ -913,7 +915,11 @@
     "markAs": "Mark values as",
     "allowed": "Allowed values",
     "errorCase": "Error case (invalid)",
-    "points": "{{count}} points"
+    "points": "{{count}} points",
+    "remove": "Remove",
+    "minimum": "Minimum",
+    "maximum": "Maximum",
+    "pointsPerBoundary": "Points per boundary"
   },
   "numberline": {
     "empty": "No points to show",
@@ -938,7 +944,10 @@
     "title": "Add constraint",
     "cancel": "Cancel",
     "delete": "Delete",
-    "type": "Type"
+    "type": "Type",
+    "close": "Close",
+    "descriptionPlaceholder": "e.g. “Only one payment method possible”",
+    "existing": "Existing constraints"
   },
   "coverageView": {
     "loadError": "Error loading the heatmap",
@@ -946,7 +955,8 @@
     "categoryB": "Category B:",
     "back": "← Back to overview",
     "hide": "Hide",
-    "uncoveredCount": "{{count}} not covered"
+    "uncoveredCount": "{{count}} not covered",
+    "exportCsv": "Export as CSV"
   },
   "decisionTableView": {
     "loading": "Loading decision table …",
@@ -971,7 +981,26 @@
     "validateLabel": "Check decision table",
     "overrideActive": "Override active",
     "overrideMode": "Override mode",
-    "overrideHint": "Override mode: low-priority effects become don't care (—)"
+    "overrideHint": "Override mode: low-priority effects become don't care (—)",
+    "toTestcases": "Create test cases",
+    "toTestcasesHint": "One test case per rule; the effects become the expected result. Then export them in any format under “Generated Test Cases”.",
+    "toTestcasesDone": "{{count}} test cases created – see “Generated Test Cases”.",
+    "exportTable": "Export table",
+    "exportFormats": {
+      "csv": "CSV (Excel, semicolon)",
+      "xlsx": "Excel (.xlsx)",
+      "markdown": "Markdown"
+    },
+    "exportFileName": "decision-table",
+    "saving": "Saving …",
+    "saved": "Saved",
+    "saveFailed": "Saving failed",
+    "staleHint": "The causes have changed. Please regenerate the rules before creating test cases.",
+    "textMode": "Text mode",
+    "binaryMode": "Binary mode",
+    "loadError": "Categories could not be loaded",
+    "helpLabel": "Help",
+    "effectPlaceholder": "Effect"
   },
   "ruleVisualization": {
     "exclude": "Forbidden",
@@ -983,7 +1012,8 @@
     "notWith": "✕ not with",
     "then": "→ then",
     "onlyWith": "⊂ only with",
-    "resize": "Adjust height (drag)"
+    "resize": "Adjust height (drag)",
+    "refresh": "Refresh"
   },
   "testCasePanel": {
     "strategy": "Strategy",
@@ -1048,5 +1078,18 @@
     "title": "Server port",
     "text": "The interface is running on port {{port}}. The port is set when starting the server: set the environment variable GREAT_PORT before Start.bat or Start.sh and restart the server.",
     "example": "set GREAT_PORT=9000 && Start.bat"
+  },
+  "causeEffectGraph": {
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "zoomReset": "Reset zoom",
+    "reset": "Reset",
+    "ariaLabel": "Cause-effect graph"
+  },
+  "projectMembers": {
+    "title": "Project members",
+    "remove": "Remove",
+    "userIdPlaceholder": "User ID",
+    "userFallback": "User #{{id}}"
   }
 }

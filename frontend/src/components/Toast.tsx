@@ -1,6 +1,7 @@
 // REQ-1212: Toast-Benachrichtigungen
 import { create } from "zustand";
 import { CircleAlert, CircleCheck, Info } from "lucide-react";
+import { tr } from "../lib/i18nText";
 
 type ToastType = "success" | "error" | "info";
 
@@ -44,11 +45,11 @@ export function ToastContainer() {
           role={t.type === "error" ? "alert" : "status"}
         >
           {t.type === "success" ? (
-            <CircleCheck className="w-5 h-5 shrink-0 text-theme-success" aria-label="OK" />
+            <CircleCheck className="w-5 h-5 shrink-0 text-theme-success" aria-label={tr("toast.success", "Erfolg")} />
           ) : t.type === "error" ? (
-            <CircleAlert className="w-5 h-5 shrink-0 text-theme-danger" aria-label="!" />
+            <CircleAlert className="w-5 h-5 shrink-0 text-theme-danger" aria-label={tr("toast.error", "Fehler")} />
           ) : (
-            <Info className="w-5 h-5 shrink-0 text-theme-link" aria-label="i" />
+            <Info className="w-5 h-5 shrink-0 text-theme-link" aria-label={tr("toast.info", "Hinweis")} />
           )}
           <span>{t.message}</span>
         </div>

@@ -566,6 +566,8 @@ class BackupProjectSchema(BaseModel):
     data_nodes: list[BackupDataNodeSchema] = []
     decision_constraints: list[BackupDecisionConstraintSchema] = []
     constraints: list[BackupConstraintSchema] = []
+    # Gespeicherte Entscheidungstabelle (namensbasiert, siehe services_decision_table_state)
+    decision_table: Optional[dict] = None
 
 
 class BackupSchema(BaseModel):

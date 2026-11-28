@@ -20,13 +20,13 @@ from pathlib import Path
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.models import AppState, Category, Project
+from app.models import AppState, Category, DecisionTableState, Project
 
 log = logging.getLogger(__name__)
 
 EXAMPLE_PROJECT_NAME = "Portoberechnung (Beispiel)"
 EXAMPLES_DIR = Path(__file__).resolve().parents[2] / "examples"
-EXAMPLES_VERSION = "2"
+EXAMPLES_VERSION = "3"
 _STATE_KEY = "examples_version"
 
 
@@ -78,6 +78,10 @@ def seed_example_project(db: Session, force: bool = False) -> list[str]:
                 .first()
             )
             if exists:
+                # Bestehendes Beispiel: gespeicherte Entscheidungstabelle einmalig nachtragen
+                if model.decision_table is not None and db.get(DecisionTableState, exists.id) is None:
+                    from app.services_decision_table_state import state_from_named
+                    state_from_named(db, exists.id, model.decision_table.model_dump(by_alias=True))
                 continue
             project = model_io.apply_model(db, None, model.model_dump(mode="json"), "dict")
             created.append(project.name)

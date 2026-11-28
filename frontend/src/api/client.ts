@@ -336,6 +336,16 @@ export interface DecisionTableGap {
   message: string;
 }
 
+export interface DecisionTableSavedState {
+  causes: DecisionTableCause[];
+  effects: DecisionTableEffect[];
+  rules: DecisionTableRow[];
+  effect_mode: "binary" | "text";
+  saved: boolean;
+  stale: boolean;
+  updated_at: string | null;
+}
+
 export const decisionTableApi = {
   generate: (projectId: number, data: {
     effect_mode?: string;
@@ -367,6 +377,23 @@ export const decisionTableApi = {
       "/decision-table/validate",
       { project_id: projectId }
     ).then((r) => r.data),
+
+  // Gespeicherte Tabelle (Regeln mit Ursachen und Wirkungen)
+  getState: (projectId: number) =>
+    api.get<DecisionTableSavedState>(`/decision-table/state/${projectId}`).then((r) => r.data),
+
+  saveState: (projectId: number, rules: DecisionTableRow[], effectMode: "binary" | "text") =>
+    api.put<DecisionTableSavedState>(`/decision-table/state/${projectId}`, { rules, effect_mode: effectMode })
+      .then((r) => r.data),
+
+  // Ein Testfall je Regel; danach stehen alle Exportformate der Generierung zur Verfuegung
+  toTestcases: (projectId: number) =>
+    api.post<{ generation_id: number; count: number; name: string }>(`/decision-table/testcases/${projectId}`)
+      .then((r) => r.data),
+
+  // Tabelle als Datei (Regeln als Spalten)
+  exportTable: (projectId: number, format: "csv" | "xlsx" | "markdown") =>
+    api.get<Blob>(`/decision-table/export/${projectId}/${format}`, { responseType: "blob" }).then((r) => r.data),
 
   // REQ-5018: Cause-Effect-Graph
   getGraph: (projectId: number) =>

@@ -14,7 +14,8 @@
     "searchShortcut": "Strg K",
     "sectionWork": "Arbeitsbereich",
     "sectionAccount": "Konto und Hilfe",
-    "toggleSidebar": "Seitenleiste ein- oder ausklappen"
+    "toggleSidebar": "Seitenleiste ein- oder ausklappen",
+    "homeTitle": "Startseite"
   },
   "login": {
     "title": "G.R.E.A.T. – Anmelden",
@@ -679,7 +680,8 @@
   "toast": {
     "success": "Erfolg",
     "error": "Fehler",
-    "warning": "Warnung"
+    "warning": "Warnung",
+    "info": "Hinweis"
   },
   "modelExport": {
     "button": "Modell exportieren",
@@ -913,7 +915,11 @@
     "markAs": "Werte markieren als",
     "allowed": "Erlaubte Werte",
     "errorCase": "Fehlerfall (ungültig)",
-    "points": "{{count}} Punkte"
+    "points": "{{count}} Punkte",
+    "remove": "Entfernen",
+    "minimum": "Minimum",
+    "maximum": "Maximum",
+    "pointsPerBoundary": "Punkte pro Grenze"
   },
   "numberline": {
     "empty": "Keine Punkte zum Anzeigen",
@@ -938,7 +944,10 @@
     "title": "Constraint hinzufügen",
     "cancel": "Abbrechen",
     "delete": "Löschen",
-    "type": "Typ"
+    "type": "Typ",
+    "close": "Schließen",
+    "descriptionPlaceholder": "z. B. „Nur eine Zahlungsmethode möglich“",
+    "existing": "Bestehende Constraints"
   },
   "coverageView": {
     "loadError": "Fehler beim Laden der Heatmap",
@@ -946,7 +955,8 @@
     "categoryB": "Kategorie B:",
     "back": "← Zurück zur Übersicht",
     "hide": "Verbergen",
-    "uncoveredCount": "{{count}} nicht abgedeckt"
+    "uncoveredCount": "{{count}} nicht abgedeckt",
+    "exportCsv": "Als CSV exportieren"
   },
   "decisionTableView": {
     "loading": "Lade Entscheidungstabelle …",
@@ -971,7 +981,26 @@
     "validateLabel": "Entscheidungstabelle prüfen",
     "overrideActive": "Override aktiv",
     "overrideMode": "Override-Modus",
-    "overrideHint": "Override-Modus: Niedrig priorisierte Wirkungen werden zu Don't Care (—)"
+    "overrideHint": "Override-Modus: Niedrig priorisierte Wirkungen werden zu Don't Care (—)",
+    "toTestcases": "In Testfälle übernehmen",
+    "toTestcasesHint": "Ein Testfall je Regel; die Wirkungen werden zum erwarteten Ergebnis. Danach unter „Generierte Testfälle“ in jedem Format exportieren.",
+    "toTestcasesDone": "{{count}} Testfälle angelegt – zu finden unter „Generierte Testfälle“.",
+    "exportTable": "Tabelle exportieren",
+    "exportFormats": {
+      "csv": "CSV (Excel, Semikolon)",
+      "xlsx": "Excel (.xlsx)",
+      "markdown": "Markdown"
+    },
+    "exportFileName": "Entscheidungstabelle",
+    "saving": "Speichert …",
+    "saved": "Gespeichert",
+    "saveFailed": "Speichern fehlgeschlagen",
+    "staleHint": "Die Ursachen haben sich geändert. Bitte die Regeln neu generieren, bevor du sie übernimmst.",
+    "textMode": "Text-Modus",
+    "binaryMode": "Binär-Modus",
+    "loadError": "Kategorien konnten nicht geladen werden",
+    "helpLabel": "Hilfe",
+    "effectPlaceholder": "Wirkung"
   },
   "ruleVisualization": {
     "exclude": "Verboten",
@@ -983,7 +1012,8 @@
     "notWith": "✕ nicht mit",
     "then": "→ dann",
     "onlyWith": "⊂ nur mit",
-    "resize": "Höhe anpassen (ziehen)"
+    "resize": "Höhe anpassen (ziehen)",
+    "refresh": "Aktualisieren"
   },
   "testCasePanel": {
     "strategy": "Strategie",
@@ -1048,5 +1078,18 @@
     "title": "Server-Port",
     "text": "Die Oberfläche läuft auf Port {{port}}. Den Port legst du beim Start fest: Umgebungsvariable GREAT_PORT vor Start.bat oder Start.sh setzen und den Server neu starten.",
     "example": "set GREAT_PORT=9000 && Start.bat"
+  },
+  "causeEffectGraph": {
+    "zoomOut": "Verkleinern",
+    "zoomIn": "Vergrößern",
+    "zoomReset": "Zoom zurücksetzen",
+    "reset": "Zurücksetzen",
+    "ariaLabel": "Ursache-Wirkungs-Graph"
+  },
+  "projectMembers": {
+    "title": "Projekt-Mitglieder",
+    "remove": "Entfernen",
+    "userIdPlaceholder": "Benutzer-ID",
+    "userFallback": "Benutzer #{{id}}"
   }
 }

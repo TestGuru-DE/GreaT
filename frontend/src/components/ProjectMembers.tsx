@@ -4,6 +4,7 @@
 // Ermoglicht dem Projekt-Owner/Admin, Team-Mitglieder
 // mit Zugriff auf das Projekt hinzuzufuegen und zu entfernen.
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import {
   getProjectMembers,
   addProjectMember,
@@ -16,6 +17,7 @@ interface ProjectMembersProps {
 }
 
 export default function ProjectMembers({ projectId }: ProjectMembersProps) {
+  const { t } = useTranslation();
   const [members, setMembers] = useState<Member[]>([]);
   const [newUserId, setNewUserId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -68,7 +70,7 @@ export default function ProjectMembers({ projectId }: ProjectMembersProps) {
   return (
     <div className="bg-theme-bg rounded-lg border border-theme-border p-4">
       <h3 className="text-lg font-semibold text-theme-text mb-4">
-        Projekt-Mitglieder
+        {t('projectMembers.title')}
       </h3>
 
       {/* Mitglieder-Liste */}
@@ -80,7 +82,7 @@ export default function ProjectMembers({ projectId }: ProjectMembersProps) {
           >
             <div>
               <span className="text-theme-text font-medium">
-                {member.username || `User #${member.user_id}`}
+                {member.username || t('projectMembers.userFallback', { id: member.user_id })}
               </span>
               <span className="ml-2 text-sm text-theme-text-secondary">
                 ({member.role})
@@ -90,7 +92,7 @@ export default function ProjectMembers({ projectId }: ProjectMembersProps) {
               onClick={() => removeMember(member.user_id)}
               className="text-sm text-theme-danger hover:underline"
             >
-              Entfernen
+              {t('projectMembers.remove')}
             </button>
           </li>
         ))}
@@ -102,7 +104,7 @@ export default function ProjectMembers({ projectId }: ProjectMembersProps) {
           type="number"
           value={newUserId}
           onChange={(e) => setNewUserId(e.target.value)}
-          placeholder="User-ID"
+          placeholder={t('projectMembers.userIdPlaceholder')}
           className="flex-1 rounded-md border border-theme-border px-3 py-2 text-theme-text bg-theme-surface-2"
         />
         <button

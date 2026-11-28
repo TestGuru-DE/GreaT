@@ -111,7 +111,7 @@ export function BVAInputPanel({ config, onChange, dataType = "number" }: BVAInpu
                       onClick={() => removeRange(idx)}
                       className="text-xs text-theme-danger hover:text-theme-danger"
                     >
-                      Entfernen
+                      {t('bvaInput.remove')}
                     </button>
                   )}
                 </div>
@@ -121,7 +121,7 @@ export function BVAInputPanel({ config, onChange, dataType = "number" }: BVAInpu
                       htmlFor={`bva-range-min-${range.id}`}
                       className="block text-xs font-medium text-theme-text-secondary mb-1"
                     >
-                      Minimum
+                      {t('bvaInput.minimum')}
                     </label>
                     <input
                       id={`bva-range-min-${range.id}`}
@@ -139,7 +139,7 @@ export function BVAInputPanel({ config, onChange, dataType = "number" }: BVAInpu
                       htmlFor={`bva-range-max-${range.id}`}
                       className="block text-xs font-medium text-theme-text-secondary mb-1"
                     >
-                      Maximum
+                      {t('bvaInput.maximum')}
                     </label>
                     <input
                       id={`bva-range-max-${range.id}`}
@@ -158,7 +158,7 @@ export function BVAInputPanel({ config, onChange, dataType = "number" }: BVAInpu
                       onChange={(e) => updateRange(idx, { allowed: e.target.checked })}
                       className="w-4 h-4 text-theme-link focus:ring-2 focus:ring-theme-accent"
                     />
-                    Erlaubt
+                    {t('bvaInput.allowed')}
                   </label>
                 </div>
               </div>
@@ -171,7 +171,7 @@ export function BVAInputPanel({ config, onChange, dataType = "number" }: BVAInpu
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label htmlFor="bva-min" className="block text-sm font-medium text-theme-text mb-1">
-                Minimum
+                {t('bvaInput.minimum')}
               </label>
               <input
                 id="bva-min"
@@ -186,7 +186,7 @@ export function BVAInputPanel({ config, onChange, dataType = "number" }: BVAInpu
             </div>
             <div>
               <label htmlFor="bva-max" className="block text-sm font-medium text-theme-text mb-1">
-                Maximum
+                {t('bvaInput.maximum')}
               </label>
               <input
                 id="bva-max"
@@ -234,7 +234,7 @@ export function BVAInputPanel({ config, onChange, dataType = "number" }: BVAInpu
       {/* Punkte-Auswahl */}
       <div>
         <label className="block text-sm font-medium text-theme-text mb-2">
-          Punkte pro Grenze
+          {t('bvaInput.pointsPerBoundary')}
         </label>
         <div className="flex gap-4">
           {([2, 3, 4] as const).map((pts) => (

@@ -264,7 +264,7 @@ export default function RuleVisualization({ projectId }: Props) {
             onClick={() => { setRefreshing(true); loadData().finally(() => setRefreshing(false)); }}
             className={'text-[10px] px-1.5 py-0.5 rounded bg-theme-surface-hover text-theme-text-secondary hover:text-theme-text transition-colors ' +
             (refreshing ? "animate-spin" : "")}
-            title="Aktualisieren"
+            title={t('ruleVisualization.refresh')}
             disabled={refreshing}
           >
             ↻

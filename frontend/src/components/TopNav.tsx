@@ -115,7 +115,7 @@ export default function TopNav() {
         <button
           onClick={() => navigate("/")}
           className="flex items-center gap-2 min-w-0 hover:opacity-90"
-          title="Startseite"
+          title={t('nav.homeTitle')}
         >
           <span className="icon-tile tile-blue" aria-hidden="true"><LayoutGrid className="w-4 h-4" /></span>
           {!collapsed && <span className="text-lg font-bold tracking-tight text-theme-text">G.R.E.A.T.</span>}

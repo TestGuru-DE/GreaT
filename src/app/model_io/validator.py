@@ -170,6 +170,17 @@ def validate_model(data: Dict[str, Any]) -> List[ValidationError]:
                         message=f"Wert '{rule.then_value}' existiert nicht in Kategorie '{rule.then_category_name}'",
                     ))
 
+    # 9. Entscheidungstabelle: Ursachen/Wirkungen muessen Kategorien dieses Typs sein
+    if model.decision_table is not None:
+        kinds = {c.name: c.category_type for c in model.categories}
+        for i, rule in enumerate(model.decision_table.rules):
+            for key, expected in (("causes", "cause"), ("effects", "effect")):
+                for name in getattr(rule, key):
+                    if kinds.get(name) != expected:
+                        errors.append(ValidationError(
+                            f"$.decisionTable.rules[{i}].{key}",
+                            f"'{name}' ist keine Kategorie vom Typ {expected}"))
+
     # 8. BUG A-13: Referenzen in Seed-Saetzen (Constraints mit falschen Referenzen
     #    werden nach REQ-6001 AK-10 nicht abgelehnt, sondern als ungueltig importiert)
     values_by_cat = {c.name: {v.value for v in c.values} for c in model.categories}

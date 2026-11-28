@@ -1,4 +1,4 @@
-﻿// REQ-5012: Constraint-Dialog
+// REQ-5012: Constraint-Dialog
 // - Links: Auswahlliste aller Ursachen/Wirkungen (Checkboxen)
 // - Rechts: Dropdown fuer Constraint-Typ (E, I, O, R, M)
 // - Validierung: R/M brauchen genau 2, E/I/O brauchen mind. 2
@@ -116,7 +116,7 @@ export default function ConstraintDialog({ projectId, onClose }: ConstraintDialo
             <button
               onClick={onClose}
               className="text-theme-text-secondary hover:text-theme-text"
-              aria-label="Schliessen"
+              aria-label={t('constraintDialog.close')}
             >
               ✕
             </button>
@@ -199,7 +199,7 @@ export default function ConstraintDialog({ projectId, onClose }: ConstraintDialo
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="w-full rounded-md border border-theme-border px-3 py-2 text-theme-text bg-theme-surface-2"
-              placeholder="z.B. 'Nur eine Zahlungsmethode moeglich'"
+              placeholder={t('constraintDialog.descriptionPlaceholder')}
             />
           </div>
 
@@ -225,7 +225,7 @@ export default function ConstraintDialog({ projectId, onClose }: ConstraintDialo
           {existingConstraints.length > 0 && (
             <div className="mt-6 pt-4 border-t border-theme-border">
               <h3 className="text-sm font-semibold text-theme-text mb-2">
-                Bestehende Constraints
+                {t('constraintDialog.existing')}
               </h3>
               <ul className="space-y-1">
                 {existingConstraints.map((c) => (

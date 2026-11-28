@@ -274,3 +274,18 @@ class AppState(Base):
     __tablename__ = "app_state"
     key = Column(String(100), primary_key=True)
     value = Column(String(500), nullable=False, default="")
+
+
+class DecisionTableState(Base):
+    """Gespeicherte Entscheidungstabelle eines Projekts (Regeln mit Ursachen und Wirkungen).
+
+    data = {"rules": [{"id": 1, "causes": {"<cause_id>": "Y"|"N"|"-"|Wert},
+                       "effects": {"<effect_id>": "X"|Text|"-"|None}}]}
+    Schluessel sind Kategorie-IDs (als Text); Backup und Modelldatei verwenden Namen.
+    """
+    __tablename__ = "decision_table_states"
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True)
+    effect_mode = Column(String(20), nullable=False, default="binary")
+    data = Column(Text, nullable=False, default='{"rules": []}')
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc),
+                        onupdate=lambda: datetime.now(timezone.utc), nullable=False)

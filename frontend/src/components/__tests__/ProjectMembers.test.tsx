@@ -1,4 +1,5 @@
-﻿// REQ-4023: Tests fuer ProjectMembers-Komponente
+import "../../i18n"; // Texte in deutscher Sprache
+// REQ-4023: Tests fuer ProjectMembers-Komponente
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import ProjectMembers from "../ProjectMembers";
@@ -45,7 +46,7 @@ describe("ProjectMembers - REQ-4023", () => {
     render(<ProjectMembers projectId={5} />);
 
     await waitFor(() => {
-      expect(screen.getByText("User #99")).toBeInTheDocument();
+      expect(screen.getByText("Benutzer #99")).toBeInTheDocument();
     });
   });
 
@@ -79,7 +80,7 @@ describe("ProjectMembers - REQ-4023", () => {
     });
 
     // Fuelle User-ID Input
-    const input = screen.getByPlaceholderText("User-ID");
+    const input = screen.getByPlaceholderText("Benutzer-ID");
     fireEvent.change(input, { target: { value: "42" } });
 
     // Klicke Hinzufuegen
@@ -124,7 +125,7 @@ describe("ProjectMembers - REQ-4023", () => {
     render(<ProjectMembers projectId={5} />);
 
     // Fuelle User-ID Input
-    const input = screen.getByPlaceholderText("User-ID");
+    const input = screen.getByPlaceholderText("Benutzer-ID");
     fireEvent.change(input, { target: { value: "999" } });
 
     // Klicke Hinzufuegen

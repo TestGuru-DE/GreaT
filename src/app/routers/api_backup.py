@@ -217,6 +217,10 @@ def _export_data(db: Session) -> dict:
             }
             proj_data["decision_constraints"].append(dc_data)
 
+        # Gespeicherte Entscheidungstabelle (Namen statt IDs)
+        from app.services_decision_table_state import state_to_named
+        proj_data["decision_table"] = state_to_named(db, p.id)
+
         # REQ-6001 AK-10: Constraints export (IDs -> Namen)
         import json as json_mod
         # Wert-ID -> Name Mapping
@@ -431,6 +435,10 @@ def _restore_data(db: Session, backup: schemas.BackupSchema) -> int:
                 description=dc_data.description,
             )
             db.add(dc)
+
+        # Gespeicherte Entscheidungstabelle (innerhalb der Wiederherstellungs-Transaktion)
+        from app.services_decision_table_state import state_from_named
+        state_from_named(db, project.id, proj_data.decision_table, commit=False)
 
         # REQ-6001 AK-10: Constraints restore (Namen -> IDs)
         # Kategorie-Namen -> IDs mappen

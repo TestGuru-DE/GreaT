@@ -1,4 +1,4 @@
-﻿// REQ-5012: Tests fuer ConstraintDialog-Komponente
+// REQ-5012: Tests fuer ConstraintDialog-Komponente
 import "../../i18n"; // Texte in deutscher Sprache (A-14: Komponente nutzt t())
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
@@ -78,7 +78,7 @@ describe("ConstraintDialog - REQ-5012", () => {
 
   it("zeigt Schliessen-Button", () => {
     render(<ConstraintDialog projectId={1} onClose={onCloseMock} />);
-    const closeBtn = screen.getByRole("button", { name: /Schliessen/i });
+    const closeBtn = screen.getByRole("button", { name: /Schließen/i });
     expect(closeBtn).toBeInTheDocument();
     fireEvent.click(closeBtn);
     expect(onCloseMock).toHaveBeenCalled();
@@ -345,7 +345,7 @@ describe("ConstraintDialog - REQ-5012", () => {
     fireEvent.click(checkboxes[1]);
 
     // Beschreibung eingeben
-    const descInput = screen.getByPlaceholderText(/z.B./i);
+    const descInput = screen.getByPlaceholderText(/z\. B\./i);
     fireEvent.change(descInput, { target: { value: "Nur eine Zahlungsmethode moeglich" } });
 
     const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });

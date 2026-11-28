@@ -1,7 +1,7 @@
 schemaVersion: 1
 projectName: Retourenabwicklung – Entscheidungstabelle (Beispiel)
 # Ursachen (cause) und Wirkungen (effect) für die Entscheidungstabelle:
-# Im Reiter "Entscheidungstabelle" auf "Generieren" klicken. Bei 3 Ursachen entstehen 2³ = 8 Regeln.
+# Die Tabelle ist gespeichert (unten). "Regeln generieren" erzeugt sie neu (2³ = 8 Regeln).
 categories:
 - name: Ware beschädigt
   orderIndex: 0
@@ -47,3 +47,24 @@ categories:
   - value: kostenlos
   - value: kostenpflichtig
     orderIndex: 1
+# Gespeicherte Entscheidungstabelle mit ausgefüllten Wirkungen (Text-Modus).
+# "In Testfälle übernehmen" erzeugt daraus 8 Testfälle mit erwartetem Ergebnis.
+decisionTable:
+  effectMode: text
+  rules:
+  - causes: {Ware beschädigt: Y, Rückgabe innerhalb 14 Tagen: Y, Originalverpackung vorhanden: Y}
+    effects: {Kaufpreis erstatten: voll, Ersatzlieferung: ja, Rücksendeetikett: kostenlos}
+  - causes: {Ware beschädigt: Y, Rückgabe innerhalb 14 Tagen: Y, Originalverpackung vorhanden: N}
+    effects: {Kaufpreis erstatten: voll, Ersatzlieferung: ja, Rücksendeetikett: kostenlos}
+  - causes: {Ware beschädigt: Y, Rückgabe innerhalb 14 Tagen: N, Originalverpackung vorhanden: Y}
+    effects: {Kaufpreis erstatten: keine, Ersatzlieferung: ja, Rücksendeetikett: kostenlos}
+  - causes: {Ware beschädigt: Y, Rückgabe innerhalb 14 Tagen: N, Originalverpackung vorhanden: N}
+    effects: {Kaufpreis erstatten: keine, Ersatzlieferung: ja, Rücksendeetikett: kostenlos}
+  - causes: {Ware beschädigt: N, Rückgabe innerhalb 14 Tagen: Y, Originalverpackung vorhanden: Y}
+    effects: {Kaufpreis erstatten: voll, Ersatzlieferung: nein, Rücksendeetikett: kostenpflichtig}
+  - causes: {Ware beschädigt: N, Rückgabe innerhalb 14 Tagen: Y, Originalverpackung vorhanden: N}
+    effects: {Kaufpreis erstatten: anteilig, Ersatzlieferung: nein, Rücksendeetikett: kostenpflichtig}
+  - causes: {Ware beschädigt: N, Rückgabe innerhalb 14 Tagen: N, Originalverpackung vorhanden: Y}
+    effects: {Kaufpreis erstatten: keine, Ersatzlieferung: nein, Rücksendeetikett: kostenpflichtig}
+  - causes: {Ware beschädigt: N, Rückgabe innerhalb 14 Tagen: N, Originalverpackung vorhanden: N}
+    effects: {Kaufpreis erstatten: keine, Ersatzlieferung: nein, Rücksendeetikett: kostenpflichtig}

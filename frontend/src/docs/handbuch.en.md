@@ -45,7 +45,7 @@
    - 4.12 Contradiction detection
    - 4.13 Completeness check (gaps)
    - 4.14 Cause-effect graph
-   - 4.15 Generation from the decision table
+   - 4.15 Test cases and export from the decision table
 5. [Rules (classic)](#5-rules-classic)
    - 5.1 Rule types overview
    - 5.2 Forbidden combinations (Forbidden)
@@ -652,27 +652,27 @@ The **cause-effect graph** visualizes the logical relationships between causes, 
 - Click **"Show graph"** in the table toolbar
 - The graph opens in a separate view next to the table
 
-### 4.15 Generation from the decision table
+### 4.15 Test cases and export from the decision table
 
-Once the table is complete and free of contradictions, you can generate test cases:
+The decision table is **saved automatically** per project: after "Generate rules", "Collapse rules" and every change to a cell (shown as "Saved" next to the buttons). It is still there the next time you open it, and it is included in backups and model files.
 
-**Procedure:**
-1. Click the **"Generate rules"** button
-2. G.R.E.A.T. creates one or more test cases per rule:
-   - Don't care (—) → two test cases (Yes and No)
-   - Extended entry → one test case per value combination
-3. The test cases are shown in the generation view
-4. Export as usual (CSV, JSON, Excel)
+**Create test cases**
 
-**Special notes:**
-- Constraints are taken into account during generation
-- Contradictions block generation (fix them first)
-- Gaps may have occurred during generation (warning)
+1. Fill in causes and effects.
+2. Click **"Create test cases"**.
+3. G.R.E.A.T. creates a new generation "Decision table" with **one test case per rule**:
+   - Causes become input values. Y/N is mapped to the first two values of the category (e.g. "ja"/"nein"), otherwise to "yes"/"no".
+   - Effects become the **expected result**. In binary mode, X becomes the first value of the category and an empty cell the second; in text mode the entered text is used.
+   - Don't care (—) is taken over as **"any"**: one test case per rule, the tester picks a suitable value.
+4. The test cases appear under **"Generated Test Cases"** and can be exported in **all formats** (CSV, Excel, JSON, JSON data-driven, Gherkin, pytest, Robot, Markdown, Xray, TestRail, Azure DevOps). In the test management formats the effects appear as "Expected Result", in Gherkin as "Then" steps.
 
-**Result:**
-- Minimal, complete test set
-- Every rule is covered
-- Constraints are guaranteed
+If the causes have changed since the table was saved (category added or removed), G.R.E.A.T. shows a hint; you can create test cases again after "Generate rules".
+
+**Export table**
+
+**"Export table"** saves the decision table in its classic layout (conditions and actions as rows, rules R1 … Rn as columns) as **CSV**, **Excel** or **Markdown**, e.g. for reviews with business experts or for test documentation.
+
+> **Example:** The example project "Retourenabwicklung – Entscheidungstabelle" contains a fully filled-in table with 8 rules.
 
 ---
 
@@ -1324,6 +1324,10 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `DELETE` | `/decision-table/constraints/{id}` | Delete a constraint | Writer |
 | `POST` | `/decision-table/collapse` | Collapsing (reduction) | Writer |
 | `POST` | `/decision-table/validate` | Validation (checksum, gaps) | Writer |
+| `GET` | `/decision-table/state/{project_id}` | Load saved table | All |
+| `PUT` | `/decision-table/state/{project_id}` | Save table (rules, causes, effects) | Writer |
+| `POST` | `/decision-table/testcases/{project_id}` | Create test cases (one per rule) | Writer |
+| `GET` | `/decision-table/export/{project_id}/{csv\|xlsx\|markdown}` | Table as file | All |
 
 #### Data classes (`/dataclasses/*`)
 

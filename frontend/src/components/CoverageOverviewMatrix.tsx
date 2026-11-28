@@ -170,7 +170,7 @@ export default function CoverageOverviewMatrix({ generationId }: CoverageOvervie
             )}
             {hasGaps && (
               <button className="coverage-overview-btn export" onClick={handleExportCSV}>
-                CSV Export
+                {t('coverageView.exportCsv')}
               </button>
             )}
           </div>

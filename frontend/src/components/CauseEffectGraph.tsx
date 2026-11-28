@@ -125,7 +125,7 @@ export default function CauseEffectGraph({ projectId }: CauseEffectGraphProps) {
         <button
           onClick={() => setZoom((z) => Math.max(0.5, z - 0.1))}
           className="px-2 py-1 text-sm border border-theme-border rounded text-theme-text"
-          aria-label="Verkleinern"
+          aria-label={t('causeEffectGraph.zoomOut')}
         >
           −
         </button>
@@ -133,7 +133,7 @@ export default function CauseEffectGraph({ projectId }: CauseEffectGraphProps) {
         <button
           onClick={() => setZoom((z) => Math.min(2, z + 0.1))}
           className="px-2 py-1 text-sm border border-theme-border rounded text-theme-text"
-          aria-label="Vergrossern"
+          aria-label={t('causeEffectGraph.zoomIn')}
         >
           +
         </button>
@@ -143,9 +143,9 @@ export default function CauseEffectGraph({ projectId }: CauseEffectGraphProps) {
             setPan({ x: 0, y: 0 });
           }}
           className="px-2 py-1 text-sm border border-theme-border rounded text-theme-text"
-          aria-label="Zoom zuruecksetzen"
+          aria-label={t('causeEffectGraph.zoomReset')}
         >
-          Reset
+          {t('causeEffectGraph.reset')}
         </button>
       </div>
 
@@ -171,7 +171,7 @@ export default function CauseEffectGraph({ projectId }: CauseEffectGraphProps) {
         onMouseLeave={() => setIsDragging(false)}
         className="bg-theme-bg"
         role="img"
-        aria-label="Cause-Effect-Graph Visualisierung"
+        aria-label={t('causeEffectGraph.ariaLabel')}
       >
         {/* Edges */}
         {edges.map((edge, i) => {

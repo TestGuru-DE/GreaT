@@ -9,7 +9,9 @@ import { useState } from "react";
 import { useDecisionTableStore } from "../store/decisionTableStore";
 import ConstraintDialog from "./ConstraintDialog";
 import DecisionTableHelp from "./DecisionTableHelp";
-import { ClipboardList, Search, TriangleAlert } from "lucide-react";
+import { CircleHelp, ClipboardList, Download, ListChecks, Search, ToggleLeft, TriangleAlert, Type } from "lucide-react";
+import { decisionTableApi } from "../api/client";
+import { useToastStore } from "./Toast";
 
 interface DecisionTableProps {
   projectId?: number;
@@ -25,6 +27,13 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
   const error = useDecisionTableStore((s) => s.error);
   const updateEffect = useDecisionTableStore((s) => s.updateEffect);
   const updateCause = useDecisionTableStore((s) => s.updateCause);
+  const stale = useDecisionTableStore((s) => s.stale);
+  const saving = useDecisionTableStore((s) => s.saving);
+  const saveError = useDecisionTableStore((s) => s.saveError);
+  const persist = useDecisionTableStore((s) => s.persist);
+  const toast = useToastStore();
+  const [busy, setBusy] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   // REQ-5013/5014/5019/5020: Optimierungsfelder
   const checksum = useDecisionTableStore((s) => s.checksum);
@@ -56,6 +65,37 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
     const store = useDecisionTableStore.getState?.() as { loadCategories?: (projectId: number) => Promise<void> } | undefined;
     void store?.loadCategories?.(effectiveProjectId);
   }, [effectiveProjectId]);
+
+  // Ein Testfall je Regel; Wirkungen werden zum erwarteten Ergebnis
+  async function takeOver() {
+    setBusy(true);
+    try {
+      await persist();
+      const result = await decisionTableApi.toTestcases(effectiveProjectId);
+      toast.add(t('decisionTableView.toTestcasesDone', { count: result.count }), "success");
+    } catch (e) {
+      toast.add(e instanceof Error ? e.message : String(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function exportTable(format: "csv" | "xlsx" | "markdown") {
+    setExportOpen(false);
+    try {
+      await persist();
+      const blob = await decisionTableApi.exportTable(effectiveProjectId, format);
+      const extension = format === "markdown" ? "md" : format;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${t('decisionTableView.exportFileName')}.${extension}`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      toast.add(e instanceof Error ? e.message : String(e), "error");
+    }
+  }
 
   if (loading) {
     return (
@@ -127,9 +167,60 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
               className="px-3 py-1.5 text-sm border border-theme-border text-theme-text rounded-md hover:bg-theme-surface-hover transition-colors"
               aria-label={t('decisionTableView.help')}
             >
-              ❓ Hilfe
+              <CircleHelp className="w-4 h-4 inline-block align-[-3px] mr-1" aria-hidden="true" />{t('decisionTableView.helpLabel')}
             </button>
           </div>
+
+          {/* Gespeicherte Tabelle weiterverwenden: als Testfaelle uebernehmen oder als Datei exportieren */}
+          {rules.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={busy || stale}
+                onClick={() => void takeOver()}
+                className="btn-primary"
+                title={t('decisionTableView.toTestcasesHint')}
+              >
+                <ListChecks className="w-4 h-4" aria-hidden="true" />{t('decisionTableView.toTestcases')}
+              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  aria-haspopup="menu"
+                  aria-expanded={exportOpen}
+                  onClick={() => setExportOpen((open) => !open)}
+                >
+                  <Download className="w-4 h-4" aria-hidden="true" />{t('decisionTableView.exportTable')}
+                </button>
+                {exportOpen && (
+                  <ul role="menu" className="absolute z-20 mt-1 min-w-[12rem] card py-1">
+                    {(["csv", "xlsx", "markdown"] as const).map((format) => (
+                      <li key={format} role="none">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="w-full text-left px-3 py-1.5 text-sm text-theme-text hover:bg-theme-surface-hover"
+                          onClick={() => void exportTable(format)}
+                        >
+                          {t(`decisionTableView.exportFormats.${format}`)}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <span className="text-xs text-theme-text-secondary" aria-live="polite">
+                {saving ? t('decisionTableView.saving') : saveError ? t('decisionTableView.saveFailed') : t('decisionTableView.saved')}
+              </span>
+            </div>
+          )}
+          {stale && rules.length > 0 && (
+            <div className="banner banner-warning text-sm" role="status">
+              <TriangleAlert className="w-4 h-4 mt-0.5 shrink-0 text-theme-warning" aria-hidden="true" />
+              <span>{t('decisionTableView.staleHint')}</span>
+            </div>
+          )}
 
           {/* Checksum-Anzeige */}
           {checksum && (
@@ -196,7 +287,9 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
           onClick={() => setEffectMode(effectMode === "binary" ? "text" : "binary")}
           className="px-3 py-1.5 text-sm border border-theme-border rounded-md text-theme-text hover:bg-theme-surface-hover"
         >
-          {effectMode === "binary" ? "📝 Text-Modus" : "☑️ Binar-Modus"}
+          {effectMode === "binary"
+            ? <><Type className="w-4 h-4 inline-block align-[-3px] mr-1" aria-hidden="true" />{t('decisionTableView.textMode')}</>
+            : <><ToggleLeft className="w-4 h-4 inline-block align-[-3px] mr-1" aria-hidden="true" />{t('decisionTableView.binaryMode')}</>}
         </button>
 
         <button
@@ -300,8 +393,8 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
                           type="text"
                           value={(rule.effects[effect.id] as string) || ""}
                           onChange={(e) => updateEffect(rule.id, effect.id, e.target.value || null)}
-                          className="w-full text-center text-sm bg-transparent text-theme-text"
-                          placeholder="Wirkung"
+                          className="w-full min-w-[7.5rem] text-center text-sm bg-transparent text-theme-text"
+                          placeholder={t('decisionTableView.effectPlaceholder')}
                           list={`effect-datalist-${effect.id}`}
                           aria-label={t('decisionTableView.ruleCell', { id: rule.id, name: effect.name })}
                         />

@@ -50,6 +50,13 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Komfort-Endpunkt `generate?export=...&persist=...` (A-09):** Mit `export` (csv, json, xlsx oder ein Format aus REQ-6011) kommt das Ergebnis direkt im Exportformat; mit `persist=false` wird nichts gespeichert. Unbekanntes Format: 422 `invalid_export_format`; `persist=false` ohne `export`: 422 `persist_requires_export`; per Token ist zusaetzlich der Scope `export` noetig.
 - **Modell-Import prueft Referenzen und Schluessel (A-13):** Constraints mit unbekannten Kategorien/Werten (oder Zahlen-IDs) werden als ungueltig importiert und in `warnings` gemeldet; Kategorienamen, die sich nur in Gross-/Kleinschreibung unterscheiden, und unbekannte Schluessel (z. B. `categoriez`) werden abgelehnt; `PUT .../model` auf den Namen eines anderen Projekts liefert 409 `project_name_exists`. Seed-Saetze sind jetzt Teil der Modelldatei (`seedSets`).
 
+### 🧾 Entscheidungstabelle nutzbar
+- **Wird gespeichert:** Regeln, Ursachen und eingetragene Wirkungen bleiben je Projekt erhalten (bisher nur im Browser, nach dem Neuladen verloren); auch in Datensicherung und Modelldatei (`decisionTable`).
+- **In Testfaelle uebernehmen:** Ein Testfall je Regel als neue Generierung; Ursachen werden Eingabewerte, Wirkungen das erwartete Ergebnis, Don't Care wird "beliebig". Damit stehen alle Exportformate zur Verfuegung; in Xray, TestRail und Azure DevOps stehen die Wirkungen unter "Expected Result", in Gherkin als "Dann"-Schritte.
+- **Tabelle exportieren:** Die Tabelle selbst (Bedingungen/Aktionen als Zeilen, Regeln als Spalten) als CSV, Excel oder Markdown.
+- Das Beispiel "Retourenabwicklung" enthaelt eine ausgefuellte Tabelle mit 8 Regeln. Neue Endpunkte: `GET/PUT /api/decision-table/state/{id}`, `POST /api/decision-table/testcases/{id}`, `GET /api/decision-table/export/{id}/{csv|xlsx|markdown}`.
+- Restliche fest codierte Texte (Modus-Umschalter, Hilfe-Knopf, Platzhalter, Projektmitglieder, Grenzwertanalyse-Eingabe, Graph-Zoom, Hinweise) uebersetzt; ein zusaetzlicher Test prueft auch Attribute und mehrzeiliges JSX.
+
 ### ⏸️ Zurueckgestellt
 - **REQ-6016 Hierarchische Klassen:** Das nicht angebundene Geruest (Endpunkte `/categories/{id}/refine` und `/hierarchy`, Hierarchie-Module, Feld `parent_value_id` in der Werte-API) ist entfernt, der Menuepunkt "Verfeinern" im Klassifikationsbaum ausgeblendet. Er legte bisher nur eine flache Kategorie ohne Bezug an. Die Funktion wird spaeter vollstaendig umgesetzt; bis dahin lassen sich abhaengige Parameter mit Regeln und Constraints abbilden.
 

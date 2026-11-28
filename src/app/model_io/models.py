@@ -140,6 +140,33 @@ class ModelSeedSet(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Gespeicherte Entscheidungstabelle (Verweise ueber Kategorienamen)
+# ---------------------------------------------------------------------------
+
+class ModelDecisionTableRule(BaseModel):
+    """Eine Regel: Ursachen Y/N/- (oder Wert), Wirkungen X/Text/- oder null."""
+
+    causes: Dict[str, str] = Field(default_factory=dict)
+    effects: Dict[str, Optional[str]] = Field(default_factory=dict)
+
+    model_config = ConfigDict(frozen=False, populate_by_name=True, extra="forbid")
+
+
+class ModelDecisionTable(BaseModel):
+    effect_mode: str = Field(default="binary", alias="effectMode")
+    rules: List[ModelDecisionTableRule] = Field(default_factory=list)
+
+    model_config = ConfigDict(frozen=False, populate_by_name=True, extra="forbid")
+
+    @field_validator("effect_mode")
+    @classmethod
+    def validate_effect_mode(cls, v: str) -> str:
+        if v not in ("binary", "text"):
+            raise ValueError(f"effectMode must be 'binary' or 'text', got '{v}'")
+        return v
+
+
+# ---------------------------------------------------------------------------
 # Hauptmodell
 # ---------------------------------------------------------------------------
 
@@ -171,6 +198,8 @@ class GreatModel(BaseModel):
 
     # REQ-6009 / BUG A-13: Seed-Saetze gehoeren zum Modell
     seed_sets: List[ModelSeedSet] = Field(default_factory=list, alias="seedSets")
+    # Gespeicherte Entscheidungstabelle (optional)
+    decision_table: Optional[ModelDecisionTable] = Field(default=None, alias="decisionTable")
 
     model_config = ConfigDict(
         populate_by_name=True,

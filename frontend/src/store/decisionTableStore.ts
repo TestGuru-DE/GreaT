@@ -1,8 +1,9 @@
-﻿// REQ-5000 + REQ-5003 + REQ-5004 + REQ-5005: Zustand Store fuer Entscheidungstabelle
+// REQ-5000 + REQ-5003 + REQ-5004 + REQ-5005: Zustand Store fuer Entscheidungstabelle
 // REQ-5021: Priorisierung von Wirkungen (Override)
 
 import { create } from "zustand";
 import { decisionTableApi } from "../api/client";
+import { tr } from "../lib/i18nText";
 import type {
   DecisionTableCause,
   DecisionTableEffect,
@@ -30,6 +31,14 @@ interface DecisionTableGap {
 // REQ-5021: Priorisierung von Wirkungen
 interface DecisionTableState {
   mode: boolean;
+  /** Projekt der geladenen Tabelle (Ziel fuer automatisches Speichern) */
+  projectId: number | null;
+  /** Ursachen haben sich seit dem Speichern geaendert */
+  stale: boolean;
+  saving: boolean;
+  saveError: string | null;
+  /** Tabelle speichern (sofort) */
+  persist: () => Promise<void>;
   causes: DecisionTableCause[];
   effects: DecisionTableEffect[];
   rules: DecisionTableRow[];
@@ -70,8 +79,32 @@ interface DecisionTableState {
   setEnableOverride: (val: boolean) => void;
 }
 
+// Aenderungen in Zellen werden gesammelt und kurz danach gespeichert
+let persistTimer: ReturnType<typeof setTimeout> | undefined;
+function schedulePersist(persist: () => Promise<void>) {
+  if (persistTimer) clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => { void persist(); }, 400);
+}
+
 export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
   mode: false,
+  projectId: null,
+  stale: false,
+  saving: false,
+  saveError: null,
+  persist: async () => {
+    const { projectId, rules, effectMode } = get();
+    if (projectId === null || rules.length === 0) return;
+    set({ saving: true, saveError: null });
+    try {
+      const saved = await decisionTableApi.saveState(projectId, rules, effectMode);
+      set({ stale: saved.stale });
+    } catch (e: unknown) {
+      set({ saveError: e instanceof Error ? e.message : String(e) });
+    } finally {
+      set({ saving: false });
+    }
+  },
   causes: [],
   effects: [],
   rules: [],
@@ -116,7 +149,10 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
         effects: data.effects,
         rules: data.rules,
         canGenerate: true,
+        projectId,
+        stale: false,
       });
+      await get().persist();
     } catch (e: unknown) {
       set({ error: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -133,6 +169,7 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
           : r
       ),
     }));
+    schedulePersist(get().persist);
   },
 
   updateCause: (ruleId, causeId, value) => {
@@ -144,6 +181,7 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
           : r
       ),
     }));
+    schedulePersist(get().persist);
   },
 
   reset: () => {
@@ -158,20 +196,31 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
       set({
         rules: data.rules || [],
         collapsedCount: data.collapsed_count || 0,
+        projectId,
       });
+      await get().persist();
     } finally {
       set({ loading: false });
     }
   },
 
   // REQ-5014/5020: Validation – Checksum, Widersprueche, Luecken
+  // Beim Oeffnen: gespeicherte Tabelle laden (sonst nur Ursachen und Wirkungen)
   loadCategories: async (projectId) => {
-    set({ loading: true, error: null });
+    set({ loading: true, error: null, projectId });
     try {
-      const data = await decisionTableApi.loadCategories(projectId);
-      set({ causes: data.causes ?? [], effects: data.effects ?? [], loading: false });
+      const data = await decisionTableApi.getState(projectId);
+      set({
+        causes: data.causes ?? [],
+        effects: data.effects ?? [],
+        rules: data.saved ? data.rules ?? [] : [],
+        effectMode: data.effect_mode ?? "binary",
+        canGenerate: Boolean(data.saved && data.rules?.length),
+        stale: Boolean(data.stale),
+        loading: false,
+      });
     } catch {
-      set({ loading: false, error: "Kategorien konnten nicht geladen werden" });
+      set({ loading: false, error: tr("decisionTableView.loadError", "Kategorien konnten nicht geladen werden") });
     }
   },
 

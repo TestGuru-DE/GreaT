@@ -45,7 +45,7 @@
    - 4.12 Widerspruchserkennung
    - 4.13 Vollstaendigkeitspruefung (Luecken)
    - 4.14 Cause-Effect-Graph
-   - 4.15 Generierung aus Entscheidungstabelle
+   - 4.15 Testfaelle und Export aus der Entscheidungstabelle
 5. [Regeln (klassisch)](#5-regeln-klassisch)
    - 5.1 Regeltypen ueberblick
    - 5.2 Verbotene Kombinationen (Forbidden)
@@ -652,27 +652,27 @@ Der **Cause-Effect-Graph** visualisiert die logischen Zusammenhaenge zwischen Ur
 - In der Tabelle-Toolbar auf **"Graph anzeigen"** klicken
 - Graph oeffnet sich in separater Ansicht neben der Tabelle
 
-### 4.15 Generierung aus Entscheidungstabelle
+### 4.15 Testfaelle und Export aus der Entscheidungstabelle
 
-Nachdem die Tabellevollstaendig und widerspruchsfrei ist, koennen Testfaelle generiert werden:
+Die Entscheidungstabelle wird je Projekt **automatisch gespeichert**: nach "Regeln generieren", "Regeln zusammenfassen" und jeder Aenderung einer Zelle (Anzeige "Gespeichert" neben den Knoepfen). Beim naechsten Oeffnen ist sie wieder da; sie ist auch in Datensicherung und Modelldatei enthalten.
 
-**Ablauf:**
-1. Auf **"Generieren"** Button klicken
-2. G.R.E.A.T. erzeugt pro Regel einen oder mehrere Testfaelle:
-   - Don't Care (—) → zwei Testfaelle (Ja und Nein)
-   - Extended Entry → ein Testfall pro Wertkombination
-3. Testfaelle werden in der Generierungsansicht angezeigt
-4. Export wie ueblich (CSV, JSON, Excel)
+**In Testfaelle uebernehmen**
 
-**Besonderheiten:**
-- Constraints werden bei der Generierung beruecksichtigt
-- Widersprueche blockieren die Generierung (zuerst beheben)
-- Luecken koennen zur Generierung gefuehrt haben (Warnung)
+1. Ursachen und Wirkungen ausfuellen.
+2. Auf **"In Testfaelle uebernehmen"** klicken.
+3. G.R.E.A.T. legt eine neue Generierung "Entscheidungstabelle" an, mit **einem Testfall je Regel**:
+   - Ursachen werden zu Eingabewerten. Y/N wird auf die ersten beiden Werte der Kategorie abgebildet (z. B. "ja"/"nein"), sonst auf "ja"/"nein".
+   - Wirkungen werden zum **erwarteten Ergebnis**. Im Binaer-Modus wird X zum ersten Wert der Kategorie, eine leere Zelle zum zweiten; im Text-Modus wird der eingetragene Text uebernommen.
+   - Don't Care (—) wird als **"beliebig"** uebernommen: ein Testfall je Regel, die Testerin oder der Tester waehlt einen passenden Wert.
+4. Die Testfaelle stehen im Reiter **"Generierte Testfaelle"** und lassen sich in **allen Formaten** exportieren (CSV, Excel, JSON, JSON data-driven, Gherkin, pytest, Robot, Markdown, Xray, TestRail, Azure DevOps). In den Testmanagement-Formaten stehen die Wirkungen unter "Expected Result", in Gherkin als "Dann"-Schritte.
 
-**Ergebnis:**
-- Minimaler, vollstaendiger Testsatz
-- Jede Regel ist abgedeckt
-- Constraints sind gewaehrleistet
+Haben sich die Ursachen seit dem Speichern geaendert (Kategorie hinzugefuegt oder entfernt), zeigt G.R.E.A.T. einen Hinweis; die Uebernahme ist dann erst nach "Regeln generieren" moeglich.
+
+**Tabelle exportieren**
+
+**"Tabelle exportieren"** speichert die Entscheidungstabelle in der klassischen Darstellung (Bedingungen und Aktionen als Zeilen, Regeln R1 … Rn als Spalten) als **CSV**, **Excel** oder **Markdown**, z. B. fuer Reviews mit der Fachseite oder die Testdokumentation.
+
+> **Beispiel:** Im Beispielprojekt "Retourenabwicklung – Entscheidungstabelle" ist eine vollstaendig ausgefuellte Tabelle mit 8 Regeln gespeichert.
 
 ---
 
@@ -1322,6 +1322,10 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `DELETE` | `/decision-table/constraints/{id}` | Constraint loeschen | Writer |
 | `POST` | `/decision-table/collapse` | Collapsing (Reduktion) | Writer |
 | `POST` | `/decision-table/validate` | Validierung (Checksum, Luecken) | Writer |
+| `GET` | `/decision-table/state/{project_id}` | Gespeicherte Tabelle laden | Alle |
+| `PUT` | `/decision-table/state/{project_id}` | Tabelle speichern (Regeln, Ursachen, Wirkungen) | Writer |
+| `POST` | `/decision-table/testcases/{project_id}` | In Testfaelle uebernehmen (ein Testfall je Regel) | Writer |
+| `GET` | `/decision-table/export/{project_id}/{csv\|xlsx\|markdown}` | Tabelle als Datei | Alle |
 
 #### Datenklassen (`/dataclasses/*`)
 

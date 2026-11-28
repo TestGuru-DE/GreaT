@@ -42,6 +42,9 @@ def _model_to_dict(model: GreatModel) -> Dict[str, Any]:
     Verwendet camelCase-Keys fuer YAML/JSON (alias-Felder).
     """
     data = model.model_dump(by_alias=True, mode="json")
+    # Optionale Entscheidungstabelle nur ausgeben, wenn vorhanden (Dateien ohne Tabelle bleiben unveraendert)
+    if data.get("decisionTable") is None:
+        data.pop("decisionTable", None)
     return data
 
 

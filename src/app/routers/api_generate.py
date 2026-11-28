@@ -1037,7 +1037,10 @@ def export_generation_format(
                 deleted_names.append(label)
     used_names = [c.name for c in categories if c.id in used_ids]
     cat_names = used_names + [n for n in deleted_names if n not in used_names]
-    result_cats = [c.name for c in categories if c.is_result and c.id in used_ids]
+    # Ergebnis-Kategorien; bei Generierungen aus der Entscheidungstabelle sind die Wirkungen das
+    # erwartete Ergebnis (Gherkin "Then", "Expected Result" in Xray/TestRail/Azure)
+    result_cats = [c.name for c in categories if c.id in used_ids and (
+        c.is_result or (gen.strategy == "decision_table" and c.category_type == "effect"))]
 
     # REQ-3063: Fehlerwerte
     error_values = load_error_values(db, gen.project_id)

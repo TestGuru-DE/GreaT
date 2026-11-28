@@ -151,6 +151,7 @@ def export_model(db: Session, project_id: int) -> GreatModel:
     result = GreatModel(
         schema_version=1,
         seed_sets=seed_sets,
+        decision_table=_decision_table(db, project_id),
         project_name=project.name,
         categories=categories,
         rules=rules,
@@ -160,3 +161,12 @@ def export_model(db: Session, project_id: int) -> GreatModel:
 
     log.info("model_exported", project_id=project_id, project_name=project.name)
     return result
+
+
+def _decision_table(db: Session, project_id: int):
+    """Gespeicherte Entscheidungstabelle als ModelDecisionTable (oder None)."""
+    from app.services_decision_table_state import state_to_named
+    from .models import ModelDecisionTable
+
+    named = state_to_named(db, project_id)
+    return ModelDecisionTable(**named) if named else None

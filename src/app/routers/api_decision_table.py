@@ -2,7 +2,7 @@
 import logging
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -374,3 +374,93 @@ def validate_decision_table_endpoint(
     result["gaps"] = detect_gaps(result["rules"], num_causes)
 
     return result
+
+# ---------------------------------------------------------------------------
+# Gespeicherte Tabelle, Uebernahme in Testfaelle, Export
+# ---------------------------------------------------------------------------
+
+class DecisionTableStateRequest(BaseModel):
+    """Komplette Tabelle zum Speichern (ersetzt die bisherige)."""
+    effect_mode: str = "binary"
+    rules: List[Dict[str, Any]] = Field(default_factory=list, max_length=100000)
+
+
+def _project_or_404(db: Session, project_id: int) -> Project:
+    project = db.get(Project, project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Projekt nicht gefunden")
+    return project
+
+
+@router.get("/state/{project_id}")
+def get_decision_table_state(
+    project_id: DbId,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_api_capable),
+) -> Dict[str, Any]:
+    """Gespeicherte Entscheidungstabelle mit aktuellen Ursachen und Wirkungen."""
+    from ..services_decision_table_state import load_state
+
+    _project_or_404(db, project_id)
+    return load_state(db, project_id)
+
+
+@router.put("/state/{project_id}")
+def put_decision_table_state(
+    project_id: DbId,
+    payload: DecisionTableStateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_writer),
+) -> Dict[str, Any]:
+    """Speichert die Entscheidungstabelle (Regeln, Ursachen- und Wirkungswerte)."""
+    from ..services_decision_table_state import save_state
+
+    _project_or_404(db, project_id)
+    return save_state(db, project_id, payload.rules, payload.effect_mode)
+
+
+@router.post("/testcases/{project_id}")
+def decision_table_to_testcases(
+    project_id: DbId,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_writer),
+) -> Dict[str, Any]:
+    """Uebernimmt die gespeicherte Tabelle als Generierung (ein Testfall je Regel).
+
+    Danach stehen alle Exportformate der Generierung zur Verfuegung.
+    """
+    from ..i18n.server_messages import detect_language
+    from ..services_decision_table_state import create_generation
+
+    _project_or_404(db, project_id)
+    generation = create_generation(db, project_id, detect_language(request.headers.get("accept-language")))
+    return {"generation_id": generation.id, "count": len(generation.testcases), "name": generation.name}
+
+
+@router.get("/export/{project_id}/{fmt}")
+def export_decision_table(
+    project_id: DbId,
+    fmt: str,
+    request: Request,
+    lang: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_api_capable),
+):
+    """Entscheidungstabelle als Datei: csv, xlsx oder markdown (Regeln als Spalten)."""
+    from fastapi.responses import Response
+    from urllib.parse import quote
+
+    from ..i18n.server_messages import detect_language
+    from ..services_decision_table_state import matrix, render_matrix
+
+    project = _project_or_404(db, project_id)
+    language = lang if lang in ("de", "en") else detect_language(request.headers.get("accept-language"))
+    content, media_type, extension = render_matrix(matrix(db, project_id, language), fmt)
+    stem = "Entscheidungstabelle" if language == "de" else "decision-table"
+    filename = f"{project.name} - {stem}{extension}"
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
+    )
