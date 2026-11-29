@@ -31,7 +31,7 @@ export default function CategoryTree({ projectId }: Props) {
     fetchCategories, createCategory, deleteCategory: storeDeleteCategory,
     fetchValues, createValue, deleteValue: storeDeleteValue,
     canUndo, canRedo, undo, redo, // REQ-3053
-    renameCategory, renameValue, reorderCategories, // BUG C-18
+    renameCategory, renameValue, reorderCategories, reorderValues, // BUG C-18
   } = useCategoryStore();
   const toast = useToastStore();
 
@@ -103,7 +103,22 @@ export default function CategoryTree({ projectId }: Props) {
         }
       }
     },
+    // Default-Wert (Lineare Expansion) fuer den gewaehlten Wert umschalten
+    "d": () => {
+      if (selectedValId) void toggleDefault(selectedValId.catId, selectedValId.valId);
+    },
   });
+
+  // Default-Wert setzen bzw. entfernen (Kontextmenue und Taste D)
+  const toggleDefault = async (catId: number, valId: number) => {
+    const isDefault = (values[catId] ?? []).find((v) => v.id === valId)?.is_default === true;
+    try {
+      if (isDefault) await categoriesApi.unsetDefault(valId);
+      else await categoriesApi.setDefault(valId);
+      await fetchValues(catId);
+      toast.add(t(isDefault ? "categoryTree.toast.defaultRemoved" : "categoryTree.toast.defaultSet"));
+    } catch { toast.add(t("categoryTree.toast.errorDefault"), "error"); }
+  };
 
   const toggleExpand = async (catId: number) => {
     if (!expanded[catId] && !values[catId]) {
@@ -173,10 +188,12 @@ export default function CategoryTree({ projectId }: Props) {
   const dragRef = useRef<number | null>(null);
   const handleDragStart = (catId: number) => { dragRef.current = catId; };
   const handleDragOver = (e: React.DragEvent, catId: number) => {
+    if (valDragRef.current) return;  // ein Wert wird gezogen, keine Kategorie
     e.preventDefault(); setDragOverId(catId);
   };
   const handleDrop = async (targetId: number) => {
     const fromId = dragRef.current;
+    dragRef.current = null;
     if (!fromId || fromId === targetId) { setDragOverId(null); return; }
     const ids = categories.map((c) => c.id);
     const fromIdx = ids.indexOf(fromId);
@@ -191,6 +208,44 @@ export default function CategoryTree({ projectId }: Props) {
     setDragOverId(null);
   };
 
+  // Drag & Drop der Werte innerhalb einer Kategorie (REQ-6006).
+  // stopPropagation: sonst wuerde das umgebende Kategorie-Element mitgezogen.
+  const valDragRef = useRef<{ catId: number; valId: number } | null>(null);
+  const [dragOverValId, setDragOverValId] = useState<number | null>(null);
+  const handleValDragStart = (e: React.DragEvent, catId: number, valId: number) => {
+    e.stopPropagation();
+    e.dataTransfer.effectAllowed = "move";
+    valDragRef.current = { catId, valId };
+  };
+  const handleValDragOver = (e: React.DragEvent, catId: number, valId: number) => {
+    const from = valDragRef.current;
+    if (!from) return;  // Kategorie wird gezogen: Ereignis der Kategorie ueberlassen
+    e.stopPropagation();
+    if (from.catId !== catId) return;  // nur innerhalb derselben Kategorie
+    e.preventDefault();
+    setDragOverValId(valId);
+  };
+  const handleValDrop = async (e: React.DragEvent, catId: number, targetId: number) => {
+    const from = valDragRef.current;
+    if (!from) return;
+    e.stopPropagation();
+    valDragRef.current = null;
+    setDragOverValId(null);
+    if (from.catId !== catId || from.valId === targetId) return;
+    const ids = (values[catId] ?? []).map((v) => v.id);
+    const newOrder = ids.filter((id) => id !== from.valId);
+    newOrder.splice(ids.indexOf(targetId), 0, from.valId);
+    try {
+      await reorderValues(catId, newOrder);  // mit Undo im Store
+      toast.add(t("categoryTree.toast.orderSaved"));
+    } catch { toast.add(t("categoryTree.toast.errorSort"), "error"); }
+  };
+  const handleValDragEnd = (e: React.DragEvent) => {
+    e.stopPropagation();
+    valDragRef.current = null;
+    setDragOverValId(null);
+  };
+
   // Kontextmenue (REQ-1211)
   const openCtxCat = (e: React.MouseEvent, catId: number) => {
     e.preventDefault();
@@ -198,6 +253,11 @@ export default function CategoryTree({ projectId }: Props) {
   };
   const openCtxVal = (e: React.MouseEvent, catId: number, valId: number): void => {
     e.preventDefault();
+    // Der Wert liegt im Kategorie-Element: ohne stopPropagation ueberschreibt dessen
+    // Kontextmenue das Wert-Menue, und "Als Default markieren" ist nie zu sehen.
+    e.stopPropagation();
+    setSelectedValId({ catId, valId });
+    setSelectedCatId(null);
     setCtx({ x: e.clientX, y: e.clientY, type: "value", id: valId, catId });
   };
 
@@ -230,15 +290,8 @@ export default function CategoryTree({ projectId }: Props) {
     const currentVal = (values[ctx.catId!] ?? []).find((v) => v.id === ctx.id);
     const isDefault = currentVal?.is_default === true;
     return [
-      { label: isDefault ? t("categoryTree.contextMenu.unsetDefault") : t("categoryTree.contextMenu.setDefault"), action: async () => {
-        const catId = ctx.catId!;
-        if (isDefault) {
-          await categoriesApi.unsetDefault(ctx.id);
-        } else {
-          await categoriesApi.setDefault(ctx.id);
-        }
-        fetchValues(catId);
-      }},
+      { label: isDefault ? t("categoryTree.contextMenu.unsetDefault") : t("categoryTree.contextMenu.setDefault"),
+        action: () => { void toggleDefault(ctx.catId!, ctx.id); } },
       { label: t("categoryTree.contextMenu.rename"), action: () => {
         if (currentVal) startEditVal(ctx.catId!, ctx.id, currentVal.value);
       }},
@@ -307,7 +360,7 @@ export default function CategoryTree({ projectId }: Props) {
               onDragStart={() => handleDragStart(cat.id)}
               onDragOver={(e) => handleDragOver(e, cat.id)}
               onDrop={() => handleDrop(cat.id)}
-              onDragEnd={() => setDragOverId(null)}
+              onDragEnd={() => { dragRef.current = null; setDragOverId(null); }}
               onClick={() => { setSelectedCatId(cat.id); setFocusedCatIndex(idx); }}
               onContextMenu={(e) => openCtxCat(e, cat.id)}
               className={
@@ -390,10 +443,17 @@ export default function CategoryTree({ projectId }: Props) {
                     ) : (
                       (values[cat.id] ?? []).map((v) => (
                         <li key={v.id}
+                          data-value-id={v.id}
+                          draggable={editingVal?.valId !== v.id}
+                          onDragStart={(e) => handleValDragStart(e, cat.id, v.id)}
+                          onDragOver={(e) => handleValDragOver(e, cat.id, v.id)}
+                          onDrop={(e) => { void handleValDrop(e, cat.id, v.id); }}
+                          onDragEnd={handleValDragEnd}
                           onContextMenu={(e) => openCtxVal(e, cat.id, v.id)}
-                          onClick={() => { setSelectedValId({ catId: cat.id, valId: v.id }); setSelectedCatId(null); }}
-                          className={"flex items-center justify-between text-sm py-0.5 px-1 rounded hover:bg-theme-surface-hover group" +
-                            (selectedValId?.valId === v.id ? " bg-theme-accent-soft ring-1 ring-theme-accent" : "")}>
+                          onClick={(e) => { e.stopPropagation(); setSelectedValId({ catId: cat.id, valId: v.id }); setSelectedCatId(null); }}
+                          className={"flex items-center justify-between text-sm py-0.5 px-1 rounded hover:bg-theme-surface-hover group cursor-grab" +
+                            (selectedValId?.valId === v.id ? " bg-theme-accent-soft ring-1 ring-theme-accent" : "") +
+                            (dragOverValId === v.id ? " ring-2 ring-theme-accent" : "")}>
                           {editingVal?.valId === v.id ? (
                             <input autoFocus value={editingValName}
                               onChange={(e) => setEditingValName(e.target.value)}
@@ -538,7 +598,7 @@ export default function CategoryTree({ projectId }: Props) {
       {/* Tastatur-Hilfe */}
       <div className="mt-4 pt-3 border-t border-theme-border text-xs text-theme-text-muted space-y-0.5">
         <p>{t('categoryTree.keyboardHelp.newCategory')} &nbsp; {t('categoryTree.keyboardHelp.delete')} &nbsp; {t('categoryTree.keyboardHelp.rename')}</p>
-        <p>{t('categoryTree.keyboardHelp.contextMenu')} &nbsp; {t('categoryTree.keyboardHelp.sort')}</p>
+        <p>{t('categoryTree.keyboardHelp.contextMenu')} &nbsp; {t('categoryTree.keyboardHelp.setDefault')} &nbsp; {t('categoryTree.keyboardHelp.sort')}</p>
         <p>{t('categoryTree.keyboardHelp.undo')} &nbsp; {t('categoryTree.keyboardHelp.redo')}</p>
       </div>
     </div>

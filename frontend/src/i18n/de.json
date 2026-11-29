@@ -454,9 +454,10 @@
       "delete": "DEL: Löschen",
       "rename": "F2/Doppelklick: Umbenennen",
       "contextMenu": "Rechtsklick: Kontextmenü",
-      "sort": "Ziehen: Sortieren",
+      "sort": "Ziehen: Kategorien und Werte sortieren",
       "undo": "Strg+Z: Rückgängig",
-      "redo": "Strg+Y: Wiederholen"
+      "redo": "Strg+Y: Wiederholen",
+      "setDefault": "D: Default-Wert setzen/entfernen"
     },
     "contextMenu": {
       "rename": "Umbenennen (F2)",
@@ -469,8 +470,8 @@
       "delete": "Löschen",
       "deleteCategoryConfirm": "Kategorie löschen?",
       "deleteValueConfirm": "Wert löschen?",
-      "setDefault": "★ Als Default markieren",
-      "unsetDefault": "✕ Default entfernen"
+      "setDefault": "★ Als Default markieren (D)",
+      "unsetDefault": "✕ Default entfernen (D)"
     },
     "categoryType": {
       "normal": "Normal",
@@ -495,7 +496,10 @@
       "errorSort": "Fehler beim Sortieren",
       "error": "Fehler",
       "valuesApplied": "{{count}} Werte uebernommen",
-      "boundaryValuesAdded": "{{count}} Grenzwerte hinzugefügt"
+      "boundaryValuesAdded": "{{count}} Grenzwerte hinzugefügt",
+      "defaultSet": "Default-Wert gesetzt",
+      "defaultRemoved": "Default-Wert entfernt",
+      "errorDefault": "Default-Wert konnte nicht geändert werden"
     }
   },
   "rulesPanel": {

@@ -10,6 +10,11 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Constraints nur mit Kategorien und Werten des eigenen Projekts (K-05):** Fremde oder unbekannte IDs liefern 422 `constraint_reference_invalid`; `/constraints/validate` meldet sie als Fehler.
 
 ### 🐛 Bugfixes
+- **Default-Wert wieder setzbar:** Beim Rechtsklick auf einen Wert erschien das Menue der Kategorie, "Als Default markieren" war nicht erreichbar. Neu: Taste **D** schaltet den Default des gewaehlten Werts um (wichtig fuer die Lineare Expansion).
+- **Lineare Expansion nutzt den Default-Wert:** Der Generator wertete die Default-Markierung nicht aus; Basisfall war immer der erste Wert jeder Kategorie. Jetzt ist der markierte Default der Basisfall (ohne Default weiterhin der erste Wert), auch bei Generierung ueber einen leeren Seed-Satz.
+- **Werte per Drag & Drop sortierbar:** Beim Ziehen eines Werts wurde bisher die ganze Kategorie gezogen. Werte lassen sich jetzt innerhalb ihrer Kategorie verschieben, mit Rueckgaengig.
+- **Kuerzel nicht mehr beim Tippen:** Entf und D loesen in Eingabefeldern keine Aktionen im Kategoriebaum mehr aus.
+- **Projekte loeschen:** Der Loeschen-Knopf rief eine nicht vorhandene Server-Route auf; das Projekt blieb bestehen.
 - **Angemeldet bleiben nach eigenem Passwortwechsel (B-06):** Die aendernde Sitzung erhaelt neue Tokens; alle anderen Sitzungen des Nutzers enden weiterhin.
 - **Kein Abmelden mehr beim Neuladen nach 15 Minuten (B-43):** Auch Aufrufe unter `/auth` (z. B. `/auth/me` beim Seitenstart) erneuern ein abgelaufenes Access-Token per Refresh. Scheitert der Refresh, wird die Anfrage nicht endlos wiederholt.
 - **Verstaendliche Fehlermeldungen beim Passwortwechsel (N-01):** Statt "Request failed with status code 400" erscheinen uebersetzte Meldungen, auch fuer zu verbreitete Passwoerter und zu wenig verschiedene Zeichen. Die Login-Seite zeigt ebenfalls die Meldung des Servers.

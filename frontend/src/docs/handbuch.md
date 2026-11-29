@@ -275,9 +275,11 @@ Die Strategie **"Lineare Expansion"** benoetigt pro Kategorie einen **Default-We
 2. **"★ Als Default markieren"** anklicken
 3. Der Wert wird mit einem **★**-Symbol (gold) gekennzeichnet
 
+**Per Tastatur:** Wert anklicken und **D** druecken. Die Taste schaltet den Default ein und aus.
+
 **Default-Wert entfernen:**
 1. Rechtsklick auf den Default-Wert
-2. **"✕ Default entfernen"** anklicken
+2. **"✕ Default entfernen"** anklicken (oder Wert anklicken und **D** druecken)
 
 > **Wichtig:** Pro Kategorie kann nur **ein** Default-Wert existieren. Setzen Sie einen neuen Default, wird der alte automatisch entfernt.
 
@@ -305,7 +307,9 @@ Jeder Wert kann ein **Risiko-Gewicht** (1–10) erhalten. Hoehere Gewichte bedeu
 Kategorien und Werte koennen per **Drag & Drop** sortiert werden:
 
 - **Kategorien:** Ziehen Sie eine Kategorie im Baum nach oben/unten
-- **Werte:** Ziehen Sie einen Wert in der Werteliste um
+- **Werte:** Ziehen Sie einen Wert in der Werteliste um. Werte lassen sich nur innerhalb ihrer Kategorie verschieben.
+
+Beide Aktionen lassen sich mit **Strg+Z** rueckgaengig machen.
 
 Die Sortierung bestimmt die Reihenfolge in generierten Testfaellen und Exporten.
 
@@ -829,7 +833,7 @@ Stellt sicher, dass **jeder Wert** in mindestens einem Testfall vorkommt. Liefer
 
 Pro Kategorie wird **ein Testfall** erzeugt, in dem der Wert der aktuellen Kategorie variiert und alle anderen Kategorien ihren **Default-Wert** haben.
 
-**Voraussetzung:** Jede Kategorie braucht genau einen **Default-Wert** (markiert mit ★).
+**Basisfall:** Der **Default-Wert** jeder Kategorie (markiert mit ★, siehe 3.6). Hat eine Kategorie keinen Default, gilt ihr erster Wert. Bei einer Generierung mit Seeds ergaenzt die Lineare Expansion nur die Werte, die in den Seeds noch fehlen.
 
 **Beispiel:** 3 Kategorien → 3 Testfaelle
 

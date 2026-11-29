@@ -5,6 +5,11 @@ interface ShortcutMap {
   [key: string]: (e: KeyboardEvent) => void;
 }
 
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
+}
+
 /**
  * Registriert Keyboard-Shortcuts.
  * Key-Format: "ctrl+n", "f2", "delete", "escape"
@@ -12,6 +17,8 @@ interface ShortcutMap {
 export function useKeyboardShortcuts(shortcuts: ShortcutMap) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      // Beim Tippen in Eingabefeldern greifen nur Kuerzel mit Strg (sonst loest z. B. "d" oder Entf aus)
+      if (!e.ctrlKey && isEditableTarget(e.target)) return;
       const key = [
         e.ctrlKey ? "ctrl" : "",
         e.shiftKey ? "shift" : "",

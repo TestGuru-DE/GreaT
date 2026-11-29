@@ -362,11 +362,15 @@ def generate_with_seeds(
         (testcases, SeedReport, warnings)
     """
     from .services import load_categories_values, load_categories_values_weighted, load_result_categories, load_error_values, sort_testcases_error_last
+    from .services import default_values_first, load_default_values
     from combinatorics.risk_based import sort_by_risk_descending
 
     catmap = load_categories_values(db, project_id)
     if not catmap or any(len(v) == 0 for v in catmap.values()):
         raise HTTPException(status_code=400, detail="Projekt muss Kategorien und Werte enthalten.")
+    if strategy == "linear":
+        # Basisfall der Linearen Expansion aus den markierten Default-Werten
+        catmap = default_values_first(catmap, load_default_values(db, project_id))
 
     result_categories = load_result_categories(db, project_id)
     result_cat_names = [c.name for c in result_categories]

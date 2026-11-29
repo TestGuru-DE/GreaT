@@ -98,6 +98,31 @@ def load_categories_values(db: Session, project_id: int) -> Dict[str, List[str]]
     return result
 
 
+def load_default_values(db: Session, project_id: int) -> Dict[str, str]:
+    """{Kategoriename: Default-Wert} fuer Kategorien mit markiertem Default (REQ-3008)."""
+    rows = (
+        db.query(models.Category.name, models.Value.value)
+        .join(models.Value, models.Value.category_id == models.Category.id)
+        .filter(models.Category.project_id == project_id, models.Value.is_default == True)  # noqa: E712
+        .all()
+    )
+    return {name: value for name, value in rows}
+
+
+def default_values_first(categories: Dict[str, List[str]], defaults: Dict[str, str]) -> Dict[str, List[str]]:
+    """Stellt den Default-Wert jeder Kategorie an die erste Stelle.
+
+    Die Lineare Expansion nimmt den ersten Wert jeder Kategorie als Basisfall; ohne diese
+    Umsortierung blieb die Default-Markierung wirkungslos. Kategorien ohne Default behalten
+    ihre Reihenfolge (Basis = erster Wert).
+    """
+    result: Dict[str, List[str]] = {}
+    for name, vals in categories.items():
+        d = defaults.get(name)
+        result[name] = [d] + [v for v in vals if v != d] if d in vals else list(vals)
+    return result
+
+
 def load_all_categories_values(db: Session, project_id: int) -> Dict[str, List[str]]:
     """Gibt {Kategoriename: [Werte]} für ALLE Kategorien zurück (auch is_result=True).
     
@@ -317,6 +342,9 @@ def generate_cases(
     if strategy in ("pairwise", "orthogonal"):  # "orthogonal": veralteter Alias fuer pairwise, nicht entfernen
         return ipo.generate(categories, rule_engine=rule_engine, deadline=deadline)
     if strategy == "linear":
+        # Basisfall aus den markierten Default-Werten (Handbuch 3.6)
+        if db is not None and project_id is not None:
+            categories = default_values_first(categories, load_default_values(db, project_id))
         return linear_expansion.generate(categories, rule_engine=rule_engine)
     if strategy == "t_wise":
         # REQ-3039: T-Wise mit konfigurierbarer Staerke

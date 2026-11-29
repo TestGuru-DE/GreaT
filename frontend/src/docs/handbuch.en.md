@@ -275,9 +275,11 @@ The **"Linear expansion"** strategy needs a **default value** for each category.
 2. Click **"★ Mark as default"**
 3. The value is marked with a **★** symbol (gold)
 
+**With the keyboard:** Click the value and press **D**. The key toggles the default on and off.
+
 **Removing the default value:**
 1. Right-click the default value
-2. Click **"✕ Remove default"**
+2. Click **"✕ Remove default"** (or click the value and press **D**)
 
 > **Important:** Each category can have only **one** default value. If you set a new default, the old one is removed automatically.
 
@@ -305,7 +307,9 @@ Each value can have a **risk weight** (1–10). Higher weights mean higher risk 
 You can sort categories and values by **drag & drop**:
 
 - **Categories:** Drag a category up or down in the tree
-- **Values:** Drag a value to a new position in the value list
+- **Values:** Drag a value to a new position in the value list. Values can only be moved within their category.
+
+Both actions can be undone with **Ctrl+Z**.
 
 The order determines the order in generated test cases and exports.
 
@@ -831,7 +835,7 @@ Ensures that **every value** occurs in at least one test case. Produces the **sm
 
 **One test case** is created per category, in which the value of the current category varies and all other categories have their **default value**.
 
-**Prerequisite:** Each category needs exactly one **default value** (marked with ★).
+**Base case:** The **default value** of each category (marked with ★, see 3.6). If a category has no default, its first value is used. When generating with seeds, linear expansion only adds the values still missing from the seeds.
 
 **Example:** 3 categories → 3 test cases
 

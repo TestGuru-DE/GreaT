@@ -454,9 +454,10 @@
       "delete": "DEL: Delete",
       "rename": "F2/Double-click: Rename",
       "contextMenu": "Right-click: Context menu",
-      "sort": "Drag: Sort",
+      "sort": "Drag: Sort categories and values",
       "undo": "Ctrl+Z: Undo",
-      "redo": "Ctrl+Y: Redo"
+      "redo": "Ctrl+Y: Redo",
+      "setDefault": "D: Set/remove default value"
     },
     "contextMenu": {
       "rename": "Rename (F2)",
@@ -469,8 +470,8 @@
       "delete": "Delete",
       "deleteCategoryConfirm": "Delete category?",
       "deleteValueConfirm": "Delete value?",
-      "setDefault": "★ Mark as default",
-      "unsetDefault": "✕ Remove default"
+      "setDefault": "★ Mark as default (D)",
+      "unsetDefault": "✕ Remove default (D)"
     },
     "categoryType": {
       "normal": "Normal",
@@ -495,7 +496,10 @@
       "errorSort": "Error sorting",
       "error": "Error",
       "valuesApplied": "{{count}} values applied",
-      "boundaryValuesAdded": "{{count}} boundary values added"
+      "boundaryValuesAdded": "{{count}} boundary values added",
+      "defaultSet": "Default value set",
+      "defaultRemoved": "Default value removed",
+      "errorDefault": "Default value could not be changed"
     }
   },
   "rulesPanel": {
