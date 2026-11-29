@@ -110,6 +110,9 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 ### Funktionen
 
 1. **Risikowert fuer ganze Kategorien:** Nicht nur einzelne Werte, sondern ganze Kategorien sollen mit einem Risikowert belegt werden koennen.
+   - **Entscheidung (2026-11-29):** Jede Kategorie erhaelt ein Gewicht (Standard 1). Ihr Anteil am Gesamtgewicht wird nach den Wertgewichten auf ihre Werte verteilt: Anteil eines Werts = (Kategoriegewicht / Summe aller Kategoriegewichte) x (Wertgewicht / Summe der Wertgewichte der Kategorie). Beispiel: Kategorie "Gewicht" 3, "Zone" 1; Werte "leicht" 1 und "schwer" 3 -> "schwer" = 3/4 x 3/4 = 9/16.
+   - **Wirkung nur in der risikobasierten Generierung, als Fokus-Testfaelle:** Jeder Testfall prueft gezielt einen Wert, die uebrigen Kategorien stehen auf ihrem Default. Ein Wert ist in so vielen Testfaellen der gepruefte Wert, wie es seinem Anteil am Gesamtrisiko entspricht; jeder Wert mindestens einmal.
+   - **Anzahl der Testfaelle frei waehlbar** bei der Strategie Risikobasiert; vorgeschlagen wird die kleinste Anzahl, bei der jeder Wert mindestens einmal vorkommt.
 2. ✅ **Default-Wert markieren:** Der Default-Wert einer Kategorie laesst sich nicht mehr markieren (weder per rechter Maustaste noch per Tastenkuerzel). Er ist fuer die Methode "Lineare Expansion" wichtig.
 3. ✅ **Werte per Drag & Drop verschieben:** Die Werte einer Kategorie lassen sich nicht per Drag & Drop umsortieren.
 
@@ -130,6 +133,12 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 ### Projekte
 
 9. **Projektinformationen speichern:** Projekte sollen Informationen speichern koennen, z. B. Texte, Dokumentation und das zugehoerige Requirement (etwa ein Jira-Ticket).
+   - **Entscheidung (2026-11-29), angelehnt an ISTQB-Testplan und ISO/IEC/IEEE 29119-3:**
+     - Allgemein: Beschreibung (Markdown), Testobjekt mit Version, Testziele, Testumfang (im/ausserhalb), Annahmen und Einschraenkungen
+     - Anforderungen (Testbasis): Liste mit ID, Titel und Link (z. B. Jira-Ticket)
+     - Testumgebung (Hardware, Software, Netz, Testdaten) und Beteiligte mit Name, Rolle und Kontakt
+     - Eingangs- und Endekriterien, Projektrisiken, Dateianhaenge (z. B. Spezifikation als PDF)
+   - **Weitergabe:** Alle Angaben gehen in Modelldatei und Datensicherung mit; Dateianhaenge nur in die Datensicherung (die Modelldatei listet sie nur auf), Limit je Datei.
 
 ### Testfaelle
 
