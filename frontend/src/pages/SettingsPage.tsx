@@ -11,6 +11,7 @@ import { ThemeSwitcher } from '../components/ThemeSwitcher'
 import { MaxTestCasesSettingsCard } from '../components/MaxTestCasesSettingsCard' // REQ-4018
 import UserManagement from '../components/UserManagement' // REQ-4025
 import ApiTokensCard from '../components/ApiTokensCard' // REQ-6012
+import UpdatesCard from '../components/UpdatesCard'
 import { backupApi, datanodesApi } from '../api/client'
 
 export default function SettingsPage() {
@@ -134,6 +135,7 @@ export default function SettingsPage() {
         <pre className="mt-3 text-sm bg-theme-surface-2 text-theme-text rounded-lg px-3 py-2 overflow-x-auto"><code>{t('portInfo.example')}</code></pre>
       </section>
       <MaxTestCasesSettingsCard />
+      <UpdatesCard />
 
       <section className="card bg-theme-surface p-6 mb-6">
         <h2 className="text-xl font-bold text-theme-text mb-3">{t('settings.appearance.title')}</h2>

@@ -1,5 +1,7 @@
 # Ensure the project's src/ is importable in tests
 import sys, os, pathlib, tempfile
+# Updater: in Tests nie online nach Updates suchen
+os.environ.setdefault("GREAT_DISABLE_UPDATE_CHECK", "1")
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src"))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)

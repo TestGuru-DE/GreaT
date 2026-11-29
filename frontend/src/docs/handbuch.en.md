@@ -84,6 +84,7 @@
    - 10.1 Appearance (themes)
    - 10.2 Maximum number of test cases
    - 10.3 Data backup
+   - 10.4 Updates
 11. [Users & Roles](#11-users-roles)
    - 11.1 Roles: Admin, Editor, Viewer
    - 11.2 Project sharing
@@ -1087,6 +1088,31 @@ In Settings you find the **Data Backup** option. It creates a JSON export of all
 
 > **Tip:** Always create a backup before resetting the database (see 2.3).
 > **Note:** Encrypted backups can only be restored with the correct password. If you lose the password, the data cannot be recovered.
+
+### 10.4 Updates
+
+Under **Settings → Updates** (admins only) you decide whether and how G.R.E.A.T. looks for new versions:
+
+| Setting | Effect |
+|---------|--------|
+| **Off** | No update checks. |
+| **Check and notify only** (default) | New versions are shown (sidebar: dot next to "Settings"); installation only starts when you trigger it. |
+| **Install automatically** | New versions are downloaded at startup with an automatic backup and installed at the next start. |
+| **Check for updates at startup** | Check in the background at every start. |
+| **Offer pre-release versions** | Pre-releases are offered as well. |
+
+**Installing an update**
+
+1. Choose **"Install version …"**.
+2. G.R.E.A.T. asks whether to create a **backup** first (recommended). It is stored in the `backups/` folder of the program directory: a data backup (as in 10.3) and, with SQLite, a copy of the database file.
+3. The update is downloaded and its **signature** verified. Only packages signed with the project's key are installed.
+4. **"Restart now"**: G.R.E.A.T. stops, `Start.bat` or `start.sh` installs the update, updates the packages and restarts. The page then reloads by itself.
+
+**Your data is kept:** databases (`*.db`), session keys (`jwt_secrets.json`), `.env` and the folders `backups/` and `updates/` are never overwritten. The previous program files are kept in `updates/previous/`; if installing fails, the old version is restored automatically.
+
+**Git clone:** If G.R.E.A.T. was installed with `git clone`, the updater only shows new versions. Update with `git pull` and restart G.R.E.A.T.
+
+> **For release managers:** A release can only be installed if it contains the files `great-<version>.zip` and `great-<version>.zip.sig`. Run `python tools/make_release.py keygen` once (the private key is then stored in `~/.great/` and must not be committed), then for each release `python tools/make_release.py build <version>` and attach both files with `gh release upload`.
 
 ---
 

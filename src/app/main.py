@@ -73,6 +73,11 @@ async def lifespan(app: FastAPI):
         log.exception("Startup repair/seed failed")
     finally:
         db.close()
+    # Updater: im Hintergrund pruefen (blockiert den Start nie); in Tests abgeschaltet
+    if os.getenv("GREAT_DISABLE_UPDATE_CHECK") != "1":
+        import threading
+        from .updater.core import startup_check
+        threading.Thread(target=startup_check, args=(SessionLocal,), daemon=True).start()
     yield
 
 
@@ -356,8 +361,11 @@ def _v1_alias(router):
     return stripped
 
 
+from .routers import api_updates  # noqa: E402
+app.include_router(api_updates.router)  # Updater (nur Admins)
+
 for _router in (api_backup.router, api_decision_table.router, api_sharing.router,
-                api_users.router, api_users.password_router):
+                api_users.router, api_users.password_router, api_updates.router):
     app.include_router(_v1_alias(_router), prefix="/api/v1")
 
 # ---------------------------------------------------------------------------

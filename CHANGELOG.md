@@ -50,6 +50,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Komfort-Endpunkt `generate?export=...&persist=...` (A-09):** Mit `export` (csv, json, xlsx oder ein Format aus REQ-6011) kommt das Ergebnis direkt im Exportformat; mit `persist=false` wird nichts gespeichert. Unbekanntes Format: 422 `invalid_export_format`; `persist=false` ohne `export`: 422 `persist_requires_export`; per Token ist zusaetzlich der Scope `export` noetig.
 - **Modell-Import prueft Referenzen und Schluessel (A-13):** Constraints mit unbekannten Kategorien/Werten (oder Zahlen-IDs) werden als ungueltig importiert und in `warnings` gemeldet; Kategorienamen, die sich nur in Gross-/Kleinschreibung unterscheiden, und unbekannte Schluessel (z. B. `categoriez`) werden abgelehnt; `PUT .../model` auf den Namen eines anderen Projekts liefert 409 `project_name_exists`. Seed-Saetze sind jetzt Teil der Modelldatei (`seedSets`).
 
+### ⬆️ Updater
+- **Einstellungen → Updates** (nur Admins): Aus, nur pruefen und melden (Standard) oder automatisch installieren; Pruefung beim Start, Vorabversionen waehlbar; Hinweis an "Einstellungen" in der Seitenleiste.
+- **Sichere Installation:** Nur signierte Release-Pakete (Ed25519, oeffentlicher Schluessel in `src/app/updater/release_public_key.txt`); vor der Installation Abfrage einer Sicherung (Datensicherung und Kopie der SQLite-Datei in `backups/`, im Automatikmodus immer).
+- **Einspielen beim Start** durch `tools/apply_update.py` (aus `Start.bat`/`start.sh`); "Jetzt neu starten" startet ueber die Startskripte neu. Nutzerdaten (`*.db`, `jwt_secrets.json`, `.env`, `backups/`, `updates/`) werden nie ueberschrieben; alte Programmdateien in `updates/previous/`, bei Fehlern automatisches Zurueckrollen. Git-Klone erhalten nur einen Hinweis (`git pull`).
+- **Release-Skript** `tools/make_release.py` (Schluessel erzeugen, signiertes Paket mit Dateiliste bauen).
+
 ### 🧾 Entscheidungstabelle nutzbar
 - **Wird gespeichert:** Regeln, Ursachen und eingetragene Wirkungen bleiben je Projekt erhalten (bisher nur im Browser, nach dem Neuladen verloren); auch in Datensicherung und Modelldatei (`decisionTable`).
 - **In Testfaelle uebernehmen:** Ein Testfall je Regel als neue Generierung; Ursachen werden Eingabewerte, Wirkungen das erwartete Ergebnis, Don't Care wird "beliebig". Damit stehen alle Exportformate zur Verfuegung; in Xray, TestRail und Azure DevOps stehen die Wirkungen unter "Expected Result", in Gherkin als "Dann"-Schritte.

@@ -11,6 +11,7 @@ import {
   PanelLeftClose, PanelLeftOpen, Search, Settings,
 } from "lucide-react";
 import LanguageSwitcher from "./LanguageSwitcher";
+import { updatesApi } from "../api/client";
 
 type Item = { to: string; key: string; icon: ComponentType<{ className?: string }>; tile: string; end?: boolean };
 
@@ -54,6 +55,15 @@ export default function TopNav() {
   const logout = useAuthStore((s) => s.logout);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [query, setQuery] = useState("");
+  // Updater: Admins sehen an "Einstellungen", wenn ein Update verfuegbar oder bereitgelegt ist
+  const isAdmin = user?.role === "admin";
+  const [updateHint, setUpdateHint] = useState(false);
+  useEffect(() => {
+    if (!isAdmin) return;
+    updatesApi.get()
+      .then((o) => setUpdateHint(Boolean(o.pending || (o.settings.mode !== "off" && o.status.update_available))))
+      .catch(() => setUpdateHint(false));
+  }, [isAdmin]);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // F1 oeffnet die Hilfe, Strg+K springt in die Suche
@@ -100,6 +110,10 @@ export default function TopNav() {
       <NavLink key={item.to} to={item.to} end={item.end} className={itemClass(collapsed)} title={collapsed ? t(item.key) : undefined}>
         <span className={`icon-tile icon-tile-sm ${item.tile}`} aria-hidden="true"><Icon className="w-3.5 h-3.5" /></span>
         {!collapsed && <span className="truncate">{t(item.key)}</span>}
+        {item.to === "/settings" && updateHint && (
+          <span className="ml-auto w-2 h-2 rounded-full bg-theme-accent shrink-0" role="status"
+            aria-label={t("updates.navBadge")} title={t("updates.navBadge")} />
+        )}
       </NavLink>
     );
   };

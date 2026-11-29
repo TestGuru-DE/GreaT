@@ -86,3 +86,8 @@ AGENTS.md
 # Python-Umgebung (Start.sh) und Installationsmerker (Start.bat)
 .venv/
 .great-start/
+
+# Updater: Sicherungen und bereitgelegte Updates (Nutzerdaten, nicht versionieren)
+updates/
+backups/
+dist-release/

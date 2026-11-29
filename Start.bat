@@ -32,6 +32,15 @@ if errorlevel 1 goto :no_python
 python -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"
 if errorlevel 1 goto :old_python
 
+rem Updater: Neustart ueber "Jetzt neu starten" (Exit-Code 75) wird hier unterstuetzt
+set GREAT_RESTART_SUPPORTED=1
+
+:start_cycle
+rem ---------------------------------------------------------------
+rem Bereitgelegtes Update einspielen (Nutzerdaten bleiben unberuehrt)
+rem ---------------------------------------------------------------
+python tools\apply_update.py
+
 rem ---------------------------------------------------------------
 rem [2/4] Python-Pakete (nur wenn requirements.txt geaendert)
 rem ---------------------------------------------------------------
@@ -78,6 +87,12 @@ echo.
 echo Starte FastAPI Backend...
 set PYTHONPATH=src
 python -m uvicorn src.app.main:app --host 0.0.0.0 --port %GREAT_PORT%
+rem Exit-Code 75: Neustart fuer ein Update angefordert
+if errorlevel 75 if not errorlevel 76 (
+  echo.
+  echo Neustart fuer das Update...
+  goto :start_cycle
+)
 goto :eof
 
 rem ---------------------------------------------------------------

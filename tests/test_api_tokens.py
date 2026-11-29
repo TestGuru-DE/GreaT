@@ -515,18 +515,24 @@ class TestTokenRateLimit:
             db.close()
 
         client = TestClient(app)
-        # Send requests up to the limit
+        # Kleines Limit: 600 echte Anfragen mit argon2-Pruefung dauern auf langsamen Rechnern
+        # laenger als das 60-s-Fenster, dann wuerde das Limit nie erreicht (zeitabhaengiger Test).
         from app.config import GREAT_TOKEN_RATE_LIMIT
-        limit = GREAT_TOKEN_RATE_LIMIT
+        from app.rate_limiter import token_rate_limiter
+        assert GREAT_TOKEN_RATE_LIMIT == 600  # Standardwert laut REQ-6012
+        original = token_rate_limiter.max_attempts
+        token_rate_limiter.max_attempts = limit = 20
+        try:
+            for i in range(limit):
+                resp = client.get("/auth/me", headers=_bearer_headers(raw_token))
+                assert resp.status_code == 200, f"Request {i+1} failed with {resp.status_code}"
 
-        for i in range(limit):
+            # Next request should be rate limited
             resp = client.get("/auth/me", headers=_bearer_headers(raw_token))
-            assert resp.status_code == 200, f"Request {i+1} failed with {resp.status_code}"
-
-        # Next request should be rate limited
-        resp = client.get("/auth/me", headers=_bearer_headers(raw_token))
-        assert resp.status_code == 429
-        assert "Retry-After" in resp.headers
+            assert resp.status_code == 429
+            assert "Retry-After" in resp.headers
+        finally:
+            token_rate_limiter.max_attempts = original
 
     def test_rate_limit_per_token(self):
         """Rate-Limit ist pro Token, nicht global."""

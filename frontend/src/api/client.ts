@@ -590,3 +590,47 @@ export const seedApi = {
       { params: { strategy, t_strength: tStrength } }
     ).then((r) => r.data),
 };
+
+// ============================================================================
+// Updater (nur Admins)
+// ============================================================================
+
+export type UpdateMode = "off" | "check" | "auto";
+
+export interface UpdateReleaseInfo {
+  version: string;
+  name: string;
+  notes: string;
+  published_at: string;
+  prerelease: boolean;
+  url: string;
+  installable: boolean;
+  not_installable_reason: string | null;
+}
+
+export interface UpdateOverview {
+  current_version: string;
+  settings: { mode: UpdateMode; check_on_start: boolean; allow_prerelease: boolean };
+  status: {
+    last_check?: string;
+    error?: string | null;
+    latest?: UpdateReleaseInfo | null;
+    update_available?: boolean;
+    pending_version?: string;
+    auto_error?: string;
+  };
+  install_kind: "git" | "package" | "frozen";
+  public_key_present: boolean;
+  pending: { version: string; backup?: { folder: string; files: string[] } | null } | null;
+  last_result: { version: string; ok: boolean; message: string; at: string } | null;
+  restart_supported: boolean;
+}
+
+export const updatesApi = {
+  get: () => api.get<UpdateOverview>("/updates").then((r) => r.data),
+  saveSettings: (settings: UpdateOverview["settings"]) =>
+    api.put<UpdateOverview>("/updates/settings", settings).then((r) => r.data),
+  check: () => api.post<UpdateOverview>("/updates/check").then((r) => r.data),
+  prepare: (backup: boolean) => api.post<UpdateOverview>("/updates/prepare", { backup }).then((r) => r.data),
+  restart: () => api.post<{ restarting: boolean }>("/updates/restart").then((r) => r.data),
+};

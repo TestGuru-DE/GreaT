@@ -1091,5 +1091,55 @@
     "remove": "Entfernen",
     "userIdPlaceholder": "Benutzer-ID",
     "userFallback": "Benutzer #{{id}}"
+  },
+  "updates": {
+    "title": "Updates",
+    "currentVersion": "Installierte Version: {{version}}",
+    "gitHint": "Diese Installation ist ein Git-Klon. Updates werden angezeigt, aber nicht automatisch installiert – bitte mit „git pull“ aktualisieren und G.R.E.A.T. neu starten.",
+    "frozenHint": "Diese Programmversion (EXE) kann sich nicht selbst aktualisieren. Bitte die neue Version herunterladen.",
+    "modeLabel": "Update-Funktion",
+    "modes": {
+      "off": "Aus",
+      "check": "Nur prüfen und melden",
+      "auto": "Automatisch installieren"
+    },
+    "modeHints": {
+      "off": "Es wird nicht nach Updates gesucht.",
+      "check": "Neue Versionen werden angezeigt; installiert wird erst, wenn du es hier auslöst.",
+      "auto": "Neue Versionen werden beim Start geladen, mit automatischer Sicherung, und beim nächsten Start installiert."
+    },
+    "checkOnStart": "Beim Start auf Updates prüfen",
+    "allowPrerelease": "Vorabversionen anbieten",
+    "checkNow": "Jetzt prüfen",
+    "lastCheck": "Zuletzt geprüft: {{date}}",
+    "checkFailed": "Die Prüfung ist fehlgeschlagen (keine Verbindung zu GitHub?). Bitte später erneut versuchen.",
+    "available": "Neue Version verfügbar: {{version}}",
+    "prerelease": "Vorabversion",
+    "upToDate": "G.R.E.A.T. ist aktuell.",
+    "releaseNotes": "Was ist neu?",
+    "install": "Version {{version}} installieren …",
+    "pending": "Version {{version}} ist geladen und geprüft. Sie wird beim nächsten Start eingespielt.",
+    "backupDone": "Sicherung erstellt in {{folder}}.",
+    "restartNow": "Jetzt neu starten",
+    "restarting": "G.R.E.A.T. startet neu und spielt das Update ein. Die Seite lädt anschließend automatisch neu.",
+    "preparing": "Update wird geladen und geprüft …",
+    "lastResultOk": "Update auf Version {{version}} erfolgreich ({{date}}).",
+    "lastResultFailed": "Update auf Version {{version}} fehlgeschlagen; die bisherige Version wurde wiederhergestellt.",
+    "reasons": {
+      "no_signed_package": "Dieses Release enthält kein signiertes Paket und kann nicht automatisch installiert werden.",
+      "no_public_key": "In dieser Version ist noch kein Release-Schlüssel hinterlegt; Updates können angezeigt, aber nicht installiert werden.",
+      "bad_signature": "Die Signatur des Pakets ist ungültig. Das Update wurde aus Sicherheitsgründen nicht installiert.",
+      "install_kind_git": "Git-Klon: bitte mit „git pull“ aktualisieren.",
+      "install_kind_frozen": "Diese Programmversion kann sich nicht selbst aktualisieren.",
+      "no_update": "Es gibt keine neuere Version."
+    },
+    "backupDialog": {
+      "title": "Version {{version}} installieren",
+      "text": "Vor dem Update eine Sicherung deiner Daten erstellen? Empfohlen. Die Sicherung wird im Ordner „backups“ des Programmverzeichnisses abgelegt. Deine Daten werden beim Update nicht überschrieben.",
+      "withBackup": "Mit Sicherung",
+      "withoutBackup": "Ohne Sicherung",
+      "cancel": "Abbrechen"
+    },
+    "navBadge": "Update verfügbar"
   }
 }

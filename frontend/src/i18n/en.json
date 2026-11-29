@@ -1091,5 +1091,55 @@
     "remove": "Remove",
     "userIdPlaceholder": "User ID",
     "userFallback": "User #{{id}}"
+  },
+  "updates": {
+    "title": "Updates",
+    "currentVersion": "Installed version: {{version}}",
+    "gitHint": "This installation is a Git clone. Updates are shown but not installed automatically – please update with “git pull” and restart G.R.E.A.T.",
+    "frozenHint": "This program version (EXE) cannot update itself. Please download the new version.",
+    "modeLabel": "Update function",
+    "modes": {
+      "off": "Off",
+      "check": "Check and notify only",
+      "auto": "Install automatically"
+    },
+    "modeHints": {
+      "off": "No update checks.",
+      "check": "New versions are shown; they are only installed when you start it here.",
+      "auto": "New versions are downloaded at startup with an automatic backup and installed at the next start."
+    },
+    "checkOnStart": "Check for updates at startup",
+    "allowPrerelease": "Offer pre-release versions",
+    "checkNow": "Check now",
+    "lastCheck": "Last checked: {{date}}",
+    "checkFailed": "The check failed (no connection to GitHub?). Please try again later.",
+    "available": "New version available: {{version}}",
+    "prerelease": "Pre-release",
+    "upToDate": "G.R.E.A.T. is up to date.",
+    "releaseNotes": "What's new?",
+    "install": "Install version {{version}} …",
+    "pending": "Version {{version}} has been downloaded and verified. It will be installed at the next start.",
+    "backupDone": "Backup created in {{folder}}.",
+    "restartNow": "Restart now",
+    "restarting": "G.R.E.A.T. is restarting and installing the update. The page reloads automatically afterwards.",
+    "preparing": "Downloading and verifying the update …",
+    "lastResultOk": "Update to version {{version}} successful ({{date}}).",
+    "lastResultFailed": "Update to version {{version}} failed; the previous version was restored.",
+    "reasons": {
+      "no_signed_package": "This release has no signed package and cannot be installed automatically.",
+      "no_public_key": "No release key is configured in this version yet; updates can be shown but not installed.",
+      "bad_signature": "The package signature is invalid. For security reasons the update was not installed.",
+      "install_kind_git": "Git clone: please update with “git pull”.",
+      "install_kind_frozen": "This program version cannot update itself.",
+      "no_update": "There is no newer version."
+    },
+    "backupDialog": {
+      "title": "Install version {{version}}",
+      "text": "Create a backup of your data before updating? Recommended. The backup is stored in the “backups” folder of the program directory. Your data is not overwritten by the update.",
+      "withBackup": "With backup",
+      "withoutBackup": "Without backup",
+      "cancel": "Cancel"
+    },
+    "navBadge": "Update available"
   }
 }

@@ -84,6 +84,7 @@
    - 10.1 Erscheinungsbild (Themes)
    - 10.2 Maximale Anzahl Testfaelle
    - 10.3 Datensicherung
+   - 10.4 Updates
 11. [Benutzer & Rollen](#11-benutzer-rollen)
    - 11.1 Rollen: Admin, Editor, Viewer
    - 11.2 Projekt-Freigabe
@@ -1085,6 +1086,31 @@ In den Einstellungen finden Sie die Option zur **Datenbank-Sicherung**. Dies ers
 
 > **Tipp:** Vor dem Zurücksetzen der Datenbank (s. 2.3) immer eine Sicherung erstellen.
 > **Hinweis:** Verschlüsselte Sicherungen können nur mit dem korrekten Passwort wiederhergestellt. Bei Verlust des Passworts sind die Daten nicht wiederherstellbar.
+
+### 10.4 Updates
+
+Unter **Einstellungen → Updates** (nur Admins) legst du fest, ob und wie G.R.E.A.T. nach neuen Versionen sucht:
+
+| Einstellung | Wirkung |
+|-------------|---------|
+| **Aus** | Es wird nicht nach Updates gesucht. |
+| **Nur pruefen und melden** (Standard) | Neue Versionen werden angezeigt (Seitenleiste: Punkt an "Einstellungen"); installiert wird erst, wenn du es ausloest. |
+| **Automatisch installieren** | Neue Versionen werden beim Start geladen, mit automatischer Sicherung, und beim naechsten Start eingespielt. |
+| **Beim Start auf Updates pruefen** | Pruefung bei jedem Start im Hintergrund. |
+| **Vorabversionen anbieten** | Auch Pre-Releases werden angeboten. |
+
+**Ablauf einer Installation**
+
+1. **"Version … installieren"** waehlen.
+2. G.R.E.A.T. fragt, ob vorher eine **Sicherung** erstellt werden soll (empfohlen). Sie landet im Ordner `backups/` des Programmverzeichnisses: eine Datensicherung (wie 10.3) und bei SQLite zusaetzlich eine Kopie der Datenbankdatei.
+3. Das Update wird geladen und seine **Signatur** geprueft. Nur Pakete, die mit dem Schluessel des Projekts signiert sind, werden installiert.
+4. **"Jetzt neu starten"**: G.R.E.A.T. beendet sich, `Start.bat` bzw. `start.sh` spielt das Update ein, aktualisiert die Pakete und startet neu. Die Seite laedt danach von selbst neu.
+
+**Deine Daten bleiben erhalten:** Datenbanken (`*.db`), Sitzungsschluessel (`jwt_secrets.json`), `.env`, die Ordner `backups/` und `updates/` werden nie ueberschrieben. Die vorherigen Programmdateien liegen unter `updates/previous/`; schlaegt das Einspielen fehl, wird automatisch die alte Version wiederhergestellt.
+
+**Git-Klon:** Ist G.R.E.A.T. per `git clone` installiert, zeigt der Updater neue Versionen nur an. Aktualisieren mit `git pull` und G.R.E.A.T. neu starten.
+
+> **Fuer Release-Verantwortliche:** Ein Release ist nur installierbar, wenn es die Dateien `great-<version>.zip` und `great-<version>.zip.sig` enthaelt. Einmalig `python tools/make_release.py keygen` ausfuehren (der private Schluessel liegt danach unter `~/.great/` und gehoert nicht ins Repository), dann je Release `python tools/make_release.py build <version>` und die beiden Dateien mit `gh release upload` an das Release haengen.
 
 ---
 
