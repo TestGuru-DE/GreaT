@@ -355,9 +355,10 @@
   "deleteProjectDialog": {
     "titleSingle": "Delete project",
     "titleMultiple": "Delete projects",
-    "messageSingle": "The project <strong>{{name}}</strong> has",
+    "messageSingle": "The project \"{{name}}\" has",
     "messageMultiple": "{{count}} of the selected projects have",
-    "generationsLinked": "{{count}} {{count, select, 1 {generation} other {generations}}} linked.",
+    "generationOne": "generation",
+    "generationMany": "generations",
     "warning": "Deleting will permanently remove all linked generations and test cases.",
     "confirm": "Yes – delete everything",
     "showSingle": "Show (generations of the project)",

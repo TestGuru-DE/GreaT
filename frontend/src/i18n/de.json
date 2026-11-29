@@ -355,9 +355,10 @@
   "deleteProjectDialog": {
     "titleSingle": "Projekt löschen",
     "titleMultiple": "Projekte löschen",
-    "messageSingle": "Das Projekt <strong>{{name}}</strong> hat",
+    "messageSingle": "Das Projekt „{{name}}“ hat",
     "messageMultiple": "{{count}} der ausgewählten Projekte haben",
-    "generationsLinked": "{{count}} {{count, select, 1 {Generierung} other {Generierungen}}} verknüpft.",
+    "generationOne": "Generierung",
+    "generationMany": "Generierungen",
     "warning": "Beim Löschen werden alle verknüpften Generierungen und Testfälle unwiderruflich entfernt.",
     "confirm": "Ja – alles löschen",
     "showSingle": "Anzeigen (Generierungen des Projekts)",

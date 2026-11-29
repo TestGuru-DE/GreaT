@@ -103,7 +103,16 @@ export default function ProjectsPage() {
           generationCount: totalGens,
           onConfirm: async () => {
             setDialogData(null);
-            await onConfirm();
+            setWorking(true);
+            try {
+              await onConfirm();
+            } catch (e) {
+              // Fehler beim Loeschen sichtbar machen (vorher still verschluckt)
+              const msg = e instanceof ApiError ? e.message : String(e);
+              useToastStore.getState().add(msg, 'error');
+            } finally {
+              setWorking(false);
+            }
           },
         });
       }

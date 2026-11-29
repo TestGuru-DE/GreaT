@@ -127,4 +127,13 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 7. **Kasten unter der Tabelle:** Unter der Entscheidungstabelle stehen Ursachen und Wirkungen noch einmal (Ursache-Wirkungs-Graph, REQ-5018). Sinn klaeren und erklaeren. Wenn er die Constraints grafisch darstellt, braucht es dafuer ein Beispiel.
 8. **Constraint-Typen erklaeren:** Beim Auswaehlen eines Constraint-Typs unten im Fenster einen kurzen Erklaertext mit textuellem Beispiel anzeigen, ein- und ausblendbar ueber ein Haekchen.
 
+### Projekte
+
+9. **Projektinformationen speichern:** Projekte sollen Informationen speichern koennen, z. B. Texte, Dokumentation und das zugehoerige Requirement (etwa ein Jira-Ticket).
+
+### Testfaelle
+
+10. **Testfaelle umbenennen:** Namen wie TC_1, TC_2 sind nicht aussagekraeftig. Testfaelle sollen per Doppelklick auf das Namensfeld umbenannt werden koennen, sowohl in der Testfalltabelle als auch im Klassifikationsbaum.
+11. **Gruppenumbenennung:** Alle Testfaelle einer Generierung auf einmal benennen, mit fortlaufender Nummer, z. B. "Portotestfall 1", "Portotestfall 2" usw.
+
 ---

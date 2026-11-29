@@ -131,7 +131,7 @@ export const projectsApi = {
   update: (id: number, data: { name: string; version?: number }) =>
     api.put<Project>("/projects/" + id, data).then((r) => r.data),
   forceDelete: (id: number) =>
-    api.delete<{ok: boolean}>("/projects/" + id + "/force").then((r) => r.data),
+    api.delete<{ok: boolean}>("/projects/" + id, {params: {force: true}}).then((r) => r.data),
   
   bulkDeleteForce: (ids: number[]) =>
     api.post<{deleted: number; blocked: number[]}>("/projects/bulk-delete-force", { project_ids: ids }).then((r) => r.data),

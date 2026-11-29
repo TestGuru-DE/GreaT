@@ -15,12 +15,12 @@ export default function DeleteProjectDialog({ projects, generationCount, onConfi
   const { t } = useTranslation();
   const isSingle = projects.length === 1;
 
-  const genWord = generationCount === 1 ? "Generierung" : "Generierungen";
+  const genWord = generationCount === 1 ? t('deleteProjectDialog.generationOne') : t('deleteProjectDialog.generationMany');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
-        <h3 className="text-lg font-semibold text-theme-text mb-3">
+      <div role="dialog" aria-modal="true" aria-labelledby="delete-project-title" className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
+        <h3 id="delete-project-title" className="text-lg font-semibold text-theme-text mb-3">
           {isSingle ? t('deleteProjectDialog.titleSingle') : t('deleteProjectDialog.titleMultiple')}
         </h3>
         <p className="text-sm text-theme-text-secondary mb-2">
