@@ -971,7 +971,31 @@
     "add": "Add",
     "error": "Error",
     "minSelect": "At least {{count}} entries required",
-    "maxSelect": "At most {{count}} entries allowed"
+    "maxSelect": "At most {{count}} entries allowed",
+    "help": {
+      "toggle": "Show explanation of the constraint type",
+      "exampleLabel": "Example",
+      "E": {
+        "text": "Exclusive: at most one of the selected causes may be true (Y). None of them being true is also allowed. Rules in which two or more are true at the same time are removed from the table.",
+        "example": "\"Voucher redeemed\" and \"Express shipping\": a voucher is not valid for express. Allowed are voucher only, express only or neither; both together are excluded."
+      },
+      "O": {
+        "text": "Exactly one: in every rule exactly one of the selected causes is true. Rules in which none or several are true are removed.",
+        "example": "\"Standard shipping\", \"Express shipping\" and \"Pick-up in store\": every order has exactly one shipping method."
+      },
+      "I": {
+        "text": "Inclusive: at least one of the selected causes is true; several at the same time are allowed. Rules in which none is true are removed.",
+        "example": "\"Notification by e-mail\" and \"Notification by text message\": the customer is informed in at least one way, possibly both."
+      },
+      "R": {
+        "text": "Requires: if the first selected cause is true, the second must be true as well. Not the other way round. The order of selection matters.",
+        "example": "1. \"Delivery to parcel locker\", 2. \"Standard shipping\": parcel lockers are only served with standard shipping. Standard shipping without a parcel locker remains allowed."
+      },
+      "M": {
+        "text": "Mask: if the first selected effect is set (X or a text), the second effect is cleared in that rule. M applies when you enter effects; the number of rules does not change.",
+        "example": "1. \"Free shipping\", 2. \"Calculate shipping costs\": if a delivery is free of charge, shipping costs are not calculated."
+      }
+    }
   },
   "coverageView": {
     "loadError": "Error loading the heatmap",
@@ -1109,7 +1133,19 @@
     "zoomIn": "Zoom in",
     "zoomReset": "Reset zoom",
     "reset": "Reset",
-    "ariaLabel": "Cause-effect graph"
+    "ariaLabel": "Cause-effect graph",
+    "title": "Cause-effect graph",
+    "intro": "The graph summarises the decision table: an arrow leads from a cause to an effect if that cause helps determine the effect's value (derived from the entered effects). Circles show the constraints: E, O and I connect a group of causes, R points from cause 1 to cause 2, M (dashed) from effect 1 to effect 2. Example with all constraint types: \"Versandoptionen – Entscheidungstabelle mit Constraints\".",
+    "noEffects": "No effects entered yet: the arrows appear as soon as you fill in effects in the table.",
+    "noConstraints": "No constraints yet (\"Add constraint\" above the table).",
+    "determines": "determines",
+    "kinds": {
+      "E": "E: at most one",
+      "O": "O: exactly one",
+      "I": "I: at least one",
+      "R": "R: requires",
+      "M": "M: masks"
+    }
   },
   "projectMembers": {
     "title": "Project members",

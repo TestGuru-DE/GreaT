@@ -1,185 +1,102 @@
-﻿// REQ-5018: Tests fuer CauseEffectGraph-Komponente
-import "../../i18n"; // Texte in deutscher Sprache (A-14: Komponente nutzt t())
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+﻿// REQ-5018: Ursache-Wirkungs-Graph aus dem Zustand der Entscheidungstabelle.
+import "../../i18n";
+import { describe, it, expect, beforeEach } from "vitest";
+import { render, screen, within } from "@testing-library/react";
 import CauseEffectGraph from "../CauseEffectGraph";
+import { useDecisionTableStore } from "../../store/decisionTableStore";
+import i18n from "../../i18n";
 
-vi.mock("../../api/client", () => ({
-  decisionTableApi: {
-    getGraph: vi.fn(),
-  },
-}));
+const causes = [
+  { id: 1, name: "Standardversand", values: ["Y", "N"] },
+  { id: 2, name: "Expressversand", values: ["Y", "N"] },
+  { id: 3, name: "Lieferung an Packstation mit sehr langem Namen", values: ["Y", "N"] },
+];
+const effects = [
+  { id: 10, name: "Versandkosten berechnen" },
+  { id: 11, name: "Expresszuschlag berechnen" },
+];
+// Versandkosten = Standard ODER Express, Expresszuschlag = Express
+const rules = [
+  { id: 1, causes: { 1: "Y", 2: "N", 3: "Y" }, effects: { 10: "X", 11: null } },
+  { id: 2, causes: { 1: "Y", 2: "N", 3: "N" }, effects: { 10: "X", 11: null } },
+  { id: 3, causes: { 1: "N", 2: "Y", 3: "N" }, effects: { 10: "X", 11: "X" } },
+  { id: 4, causes: { 1: "N", 2: "N", 3: "N" }, effects: { 10: null, 11: null } },
+];
 
-import { decisionTableApi } from "../../api/client";
+function setStore(state: Partial<ReturnType<typeof useDecisionTableStore.getState>>) {
+  useDecisionTableStore.setState({
+    projectId: 7, causes, effects, rules, constraints: [], ...state,
+  } as never);
+}
 
-beforeEach(() => {
-  vi.restoreAllMocks();
+beforeEach(async () => {
+  await i18n.changeLanguage("de");
+  setStore({});
 });
 
-describe("CauseEffectGraph - REQ-5018", () => {
-  describe("Loading-State", () => {
-    it("zeigt 'Graph laedt...' waehrend des Ladens", async () => {
-      let resolvePromise: (value: unknown) => void;
-      (decisionTableApi.getGraph as any).mockImplementation(() =>
-        new Promise((resolve) => {
-          resolvePromise = resolve;
-        })
-      );
-
-      render(<CauseEffectGraph projectId={1} />);
-      expect(screen.getByText(/Graph lädt/)).toBeInTheDocument();
-
-      // Resolve the pending fetch to avoid hanging promise
-      await Promise.resolve().then(() => {
-        resolvePromise!({ causes: [], effects: [], edges: [] });
-      });
-    });
+describe("CauseEffectGraph", () => {
+  it("zeigt Ueberschrift und Erklaerung", () => {
+    render(<CauseEffectGraph projectId={7} />);
+    expect(screen.getByRole("heading", { name: "Ursache-Wirkungs-Graph" })).toBeInTheDocument();
+    expect(screen.getByText(/Ein Pfeil führt von einer Ursache zu einer Wirkung/)).toBeInTheDocument();
   });
 
-  describe("Error-State", () => {
-    it("zeigt Fehlermeldung bei fehlgeschlagener API-Antwort", async () => {
-      (decisionTableApi.getGraph as any).mockRejectedValue(new Error("Fehler beim Laden des Graphen"));
-
-      render(<CauseEffectGraph projectId={1} />);
-
-      await waitFor(() => {
-        expect(screen.getByText(/Fehler beim Laden/)).toBeInTheDocument();
-      });
-    });
+  it("zeigt Ursachen und Wirkungen mit vollem Namen als Tooltip", () => {
+    render(<CauseEffectGraph projectId={7} />);
+    expect(screen.getAllByTestId("ceg-cause")).toHaveLength(3);
+    expect(screen.getAllByTestId("ceg-effect")).toHaveLength(2);
+    const long = screen.getAllByTestId("ceg-cause")[2];
+    expect(long.querySelector("title")?.textContent).toBe("Ursache: Lieferung an Packstation mit sehr langem Namen");
+    expect(long.querySelector("text")?.textContent).toMatch(/…$/);
   });
 
-  describe("Empty-State", () => {
-    it("zeigt 'Keine Ursache/Wirkung' wenn keine Daten", async () => {
-      (decisionTableApi.getGraph as any).mockResolvedValue({ causes: [], effects: [], edges: [] });
-
-      render(<CauseEffectGraph projectId={1} />);
-
-      await waitFor(() => {
-        expect(screen.getByText(/Keine Ursache/)).toBeInTheDocument();
-      });
-    });
+  it("zeichnet Pfeile von den bestimmenden Ursachen zu den Wirkungen", () => {
+    render(<CauseEffectGraph projectId={7} />);
+    // Versandkosten: Standard + Express (2 Pfeile), Expresszuschlag: Express (1 Pfeil); Packstation bestimmt nichts
+    expect(screen.getAllByTestId("ceg-determines")).toHaveLength(3);
   });
 
-  describe("Knoten-Rendering", () => {
-    it("zeigt Ursache-Knoten als blaue Rechtecke links", async () => {
-      (decisionTableApi.getGraph as any).mockResolvedValue({
-        causes: [
-          { id: 1, name: "Ursache A" },
-          { id: 2, name: "Ursache B" },
-        ],
-        effects: [{ id: 10, name: "Wirkung X" }],
-        edges: [],
-      });
-
-      render(<CauseEffectGraph projectId={1} />);
-
-      await waitFor(() => {
-        expect(screen.getByText("Ursache A")).toBeInTheDocument();
-        expect(screen.getByText("Ursache B")).toBeInTheDocument();
-      });
-    });
-
-    it("zeigt Wirkung-Knoten als grüne Rechtecke rechts", async () => {
-      (decisionTableApi.getGraph as any).mockResolvedValue({
-        causes: [{ id: 1, name: "Ursache A" }],
-        effects: [
-          { id: 10, name: "Wirkung X" },
-          { id: 11, name: "Wirkung Y" },
-        ],
-        edges: [],
-      });
-
-      render(<CauseEffectGraph projectId={1} />);
-
-      await waitFor(() => {
-        expect(screen.getByText("Wirkung X")).toBeInTheDocument();
-        expect(screen.getByText("Wirkung Y")).toBeInTheDocument();
-      });
-    });
+  it("weist auf fehlende Wirkungen hin und zeichnet dann keine Pfeile", () => {
+    setStore({ rules: rules.map((r) => ({ ...r, effects: { 10: null, 11: null } })) });
+    render(<CauseEffectGraph projectId={7} />);
+    expect(screen.getByText(/Noch keine Wirkungen eingetragen/)).toBeInTheDocument();
+    expect(screen.queryAllByTestId("ceg-determines")).toHaveLength(0);
   });
 
-  describe("Kanten-Rendering", () => {
-    it("zeigt Kanten zwischen Knoten", async () => {
-      (decisionTableApi.getGraph as any).mockResolvedValue({
-        causes: [{ id: 1, name: "Ursache A" }],
-        effects: [{ id: 10, name: "Wirkung X" }],
-        edges: [
-          {
-            from: "cause:1",
-            to: "effect:10",
-            type: "E",
-            label: "Exclusive",
-          },
-        ],
-      });
-
-      render(<CauseEffectGraph projectId={1} />);
-
-      await waitFor(() => {
-        expect(screen.getByText("Exclusive")).toBeInTheDocument();
-      });
+  it("zeigt jeden Constraint als Kreis mit Erklaerung im Tooltip", () => {
+    setStore({
+      constraints: [
+        { id: 1, type: "O", targets: [1, 2], description: "Genau eine Versandart" },
+        { id: 2, type: "R", targets: { from: 3, to: 1 } },
+        { id: 3, type: "M", targets: { from: 11, to: 10 } },
+      ],
     });
-
-    it("verwendet farbliche Kanten nach Constraint-Typ", async () => {
-      (decisionTableApi.getGraph as any).mockResolvedValue({
-        causes: [
-          { id: 1, name: "Ursache A" },
-          { id: 2, name: "Ursache B" },
-        ],
-        effects: [{ id: 10, name: "Wirkung X" }],
-        edges: [
-          { from: "cause:1", to: "effect:10", type: "E", label: "E" },
-          { from: "cause:2", to: "effect:10", type: "I", label: "I" },
-          { from: "cause:1", to: "cause:2", type: "O", label: "O" },
-          { from: "cause:1", to: "effect:10", type: "requires", label: "R" },
-          { from: "cause:2", to: "effect:10", type: "mask", label: "M" },
-        ],
-      });
-
-      render(<CauseEffectGraph projectId={1} />);
-
-      await waitFor(() => {
-        // SVG ist gerendert
-        const svg = document.querySelector("svg");
-        expect(svg).toBeInTheDocument();
-      });
-    });
+    render(<CauseEffectGraph projectId={7} />);
+    const o = screen.getByTestId("ceg-constraint-O");
+    expect(o.querySelector("title")?.textContent).toBe("O: genau eine – Genau eine Versandart");
+    expect(o.querySelectorAll("line")).toHaveLength(2);
+    expect(screen.getByTestId("ceg-constraint-R").querySelector("line[marker-end]")).not.toBeNull();
+    expect(screen.getByTestId("ceg-constraint-M").querySelectorAll("line[stroke-dasharray]")).toHaveLength(2);
+    expect(screen.queryByText(/Keine Constraints angelegt/)).not.toBeInTheDocument();
   });
 
-  describe("Legend", () => {
-    it("zeigt Legend mit Ursache/Wirkung und Constraint-Farben", async () => {
-      (decisionTableApi.getGraph as any).mockResolvedValue({
-        causes: [{ id: 1, name: "Ursache A" }],
-        effects: [{ id: 10, name: "Wirkung X" }],
-        edges: [],
-      });
-
-      render(<CauseEffectGraph projectId={1} />);
-
-      await waitFor(() => {
-        expect(screen.getByText("Ursache")).toBeInTheDocument();
-        expect(screen.getByText("Wirkung")).toBeInTheDocument();
-      });
-    });
+  it("erklaert die Constraint-Typen in der Legende", () => {
+    render(<CauseEffectGraph projectId={7} />);
+    const legend = screen.getAllByRole("list").at(-1)!;
+    for (const text of ["E: höchstens eine", "O: genau eine", "I: mindestens eine", "R: erfordert", "M: maskiert", "bestimmt"]) {
+      expect(within(legend).getByText(text)).toBeInTheDocument();
+    }
   });
 
-  describe("Hover-Interaktion", () => {
-    it("zeigt Hover-Feedback bei Mausueber-Knoten", async () => {
-      (decisionTableApi.getGraph as any).mockResolvedValue({
-        causes: [{ id: 1, name: "Ursache A" }],
-        effects: [{ id: 10, name: "Wirkung X" }],
-        edges: [],
-      });
+  it("ist auf Englisch uebersetzt", async () => {
+    await i18n.changeLanguage("en");
+    render(<CauseEffectGraph projectId={7} />);
+    expect(screen.getByRole("heading", { name: "Cause-effect graph" })).toBeInTheDocument();
+    expect(screen.getByText("E: at most one")).toBeInTheDocument();
+  });
 
-      const { container } = render(<CauseEffectGraph projectId={1} />);
-
-      await waitFor(() => {
-        expect(screen.getByText("Ursache A")).toBeInTheDocument();
-      });
-
-      // Hover on the first cause node group
-      const groups = container.querySelectorAll("g.cursor-pointer");
-      expect(groups.length).toBeGreaterThan(0);
-    });
+  it("zeigt keine Daten eines anderen Projekts", () => {
+    render(<CauseEffectGraph projectId={8} />);
+    expect(screen.getByText("Keine Ursache/Wirkung für den Graphen")).toBeInTheDocument();
   });
 });

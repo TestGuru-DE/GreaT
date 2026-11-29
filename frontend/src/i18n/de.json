@@ -971,7 +971,31 @@
     "add": "Hinzufügen",
     "error": "Fehler",
     "minSelect": "Mindestens {{count}} Einträge erforderlich",
-    "maxSelect": "Höchstens {{count}} Einträge erlaubt"
+    "maxSelect": "Höchstens {{count}} Einträge erlaubt",
+    "help": {
+      "toggle": "Erklärung zum Constraint-Typ anzeigen",
+      "exampleLabel": "Beispiel",
+      "E": {
+        "text": "Exklusiv: Von den gewählten Ursachen darf höchstens eine zutreffen (Y). Es dürfen auch alle nicht zutreffen. Regeln, in denen zwei oder mehr gleichzeitig zutreffen, werden aus der Tabelle entfernt.",
+        "example": "„Gutschein eingelöst“ und „Expressversand“: Ein Gutschein gilt nicht für Express. Erlaubt sind nur Gutschein, nur Express oder keins von beiden; beide zusammen sind ausgeschlossen."
+      },
+      "O": {
+        "text": "Genau eine: Von den gewählten Ursachen trifft in jeder Regel genau eine zu. Regeln, in denen keine oder mehrere zutreffen, werden entfernt.",
+        "example": "„Standardversand“, „Expressversand“ und „Abholung im Shop“: Jede Bestellung hat genau eine Versandart."
+      },
+      "I": {
+        "text": "Inklusiv: Von den gewählten Ursachen trifft mindestens eine zu; mehrere gleichzeitig sind erlaubt. Regeln, in denen keine zutrifft, werden entfernt.",
+        "example": "„Benachrichtigung per E-Mail“ und „Benachrichtigung per SMS“: Der Kunde wird auf mindestens einem Weg informiert, gern auch auf beiden."
+      },
+      "R": {
+        "text": "Erfordert: Trifft die erste gewählte Ursache zu, muss auch die zweite zutreffen. Umgekehrt gilt das nicht. Die Reihenfolge der Auswahl zählt.",
+        "example": "1. „Lieferung an Packstation“, 2. „Standardversand“: An eine Packstation wird nur mit Standardversand geliefert. Standardversand ohne Packstation bleibt erlaubt."
+      },
+      "M": {
+        "text": "Maskiert: Ist die erste gewählte Wirkung gesetzt (X bzw. ein Text), wird die zweite Wirkung in dieser Regel geleert. M wirkt beim Eintragen der Wirkungen, die Anzahl der Regeln ändert sich nicht.",
+        "example": "1. „Versandkostenfrei liefern“, 2. „Versandkosten berechnen“: Wird eine Lieferung versandkostenfrei, entfällt die Berechnung der Versandkosten."
+      }
+    }
   },
   "coverageView": {
     "loadError": "Fehler beim Laden der Heatmap",
@@ -1109,7 +1133,19 @@
     "zoomIn": "Vergrößern",
     "zoomReset": "Zoom zurücksetzen",
     "reset": "Zurücksetzen",
-    "ariaLabel": "Ursache-Wirkungs-Graph"
+    "ariaLabel": "Ursache-Wirkungs-Graph",
+    "title": "Ursache-Wirkungs-Graph",
+    "intro": "Der Graph fasst die Entscheidungstabelle zusammen: Ein Pfeil führt von einer Ursache zu einer Wirkung, wenn diese Ursache den Wert der Wirkung mitbestimmt (abgeleitet aus den eingetragenen Wirkungen). Kreise zeigen die Constraints: E, O und I verbinden eine Gruppe von Ursachen, R zeigt von Ursache 1 auf Ursache 2, M (gestrichelt) von Wirkung 1 auf Wirkung 2. Beispiel mit allen Constraint-Typen: „Versandoptionen – Entscheidungstabelle mit Constraints“.",
+    "noEffects": "Noch keine Wirkungen eingetragen: Die Pfeile erscheinen, sobald Sie in der Tabelle Wirkungen ausfüllen.",
+    "noConstraints": "Keine Constraints angelegt („Constraint hinzufügen“ oberhalb der Tabelle).",
+    "determines": "bestimmt",
+    "kinds": {
+      "E": "E: höchstens eine",
+      "O": "O: genau eine",
+      "I": "I: mindestens eine",
+      "R": "R: erfordert",
+      "M": "M: maskiert"
+    }
   },
   "projectMembers": {
     "title": "Projekt-Mitglieder",

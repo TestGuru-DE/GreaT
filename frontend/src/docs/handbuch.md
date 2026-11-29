@@ -44,7 +44,7 @@
    - 4.11 Checksum-Validierung
    - 4.12 Widerspruchserkennung
    - 4.13 Vollstaendigkeitspruefung (Luecken)
-   - 4.14 Cause-Effect-Graph
+   - 4.14 Ursache-Wirkungs-Graph
    - 4.15 Testfaelle und Export aus der Entscheidungstabelle
 5. [Regeln (klassisch)](#5-regeln-klassisch)
    - 5.1 Regeltypen ueberblick
@@ -494,6 +494,8 @@ Bei Aktivierung der Entscheidungstabelle generiert G.R.E.A.T. **automatisch** al
 5. **"Anwenden"** → Der Constraint wird gespeichert und unten im Dialog aufgelistet; dort laesst er sich auch loeschen
 6. **Dialog schliessen** → Eine vorhandene Tabelle wird mit den geaenderten Constraints neu erzeugt
 
+**Erklaerung im Dialog:** Unten im Dialog erklaert ein Kasten den gewaehlten Constraint-Typ mit einem Beispiel. Ueber das Haekchen **"Erklaerung zum Constraint-Typ anzeigen"** blenden Sie ihn aus und ein; die Einstellung bleibt im Browser gespeichert.
+
 ### 4.7 Collapsing (automatische Reduktion)
 
 **Collapsing** reduziert die Anzahl der Regeln, indem Regeln mit identischem Wirkungsverhalten zusammengefasst werden.
@@ -633,28 +635,26 @@ Die **Vollstaendigkeitspruefung** identifiziert **fehlende Kombinationen** der U
 - **"Luecken auffuellen"** → fehlende Regeln werden automatisch hinzugefuegt
 - Oder manuell: neue Regel mit den fehlenden Werten hinzufuegen
 
-### 4.14 Cause-Effect-Graph
+### 4.14 Ursache-Wirkungs-Graph
 
-Der **Cause-Effect-Graph** visualisiert die logischen Zusammenhaenge zwischen Ursachen, Constraints und Wirkungen als Graph/Diagramm.
+Unter der Entscheidungstabelle fasst der **Ursache-Wirkungs-Graph** die Tabelle zusammen. Er beantwortet zwei Fragen: Welche Ursachen bestimmen welche Wirkung? Und welche Constraints gelten?
 
-![Cause-Effect-Graph](./screenshots/04-14-graph.png)
+![Ursache-Wirkungs-Graph](./screenshots/04-14-graph.png)
 
-**Elemente:**
-| Symbol | Bedeutung |
-|--------|-----------|
-| Rechteck | Ursache oder Wirkung |
-| Pfeil | Logische Abhaengigkeit |
-| AND/OR/NOT | Logische Operatoren |
-| Constraint-Symbole | E, O, I, R, M |
+| Element | Bedeutung |
+|---------|-----------|
+| Rechteck links (blau) | Ursache |
+| Rechteck rechts (gruen) | Wirkung |
+| Pfeil Ursache → Wirkung | Die Ursache bestimmt den Wert der Wirkung mit |
+| Kreis **E**, **O**, **I** | Constraint ueber eine Gruppe von Ursachen (hoechstens eine, genau eine, mindestens eine) |
+| Kreis **R** mit Pfeil | Ursache 1 erfordert Ursache 2 |
+| Kreis **M**, gestrichelt | Wirkung 1 maskiert Wirkung 2 |
 
-**Navigation:**
-- **Zoom:** Mausrad
-- **Verschieben:** Klick und Ziehen
-- **Details:** Hover ueber Knoten zeigt Beschreibung
+**Woher kommen die Pfeile?** Aus den eingetragenen Wirkungen: Fuer jede Wirkung sucht G.R.E.A.T. die kleinste Gruppe von Ursachen, die ihren Wert in allen Regeln eindeutig festlegt. Solange keine Wirkungen eingetragen sind, zeigt der Graph nur die Ursachen, die Wirkungen und die Constraints. Bei Constraints wie O kann eine Ursache stellvertretend fuer eine andere stehen: Ist genau eine von "Standardversand", "Expressversand" und "Abholung im Shop" gewaehlt, legt "Abholung im Shop = Nein" bereits fest, dass versendet wird.
 
-**Aktivierung:**
-- In der Tabelle-Toolbar auf **"Graph anzeigen"** klicken
-- Graph oeffnet sich in separater Ansicht neben der Tabelle
+**Bedienung:** Der Graph aktualisiert sich bei jeder Aenderung der Tabelle oder der Constraints. Mit **−**, **+** und **Zuruecksetzen** zoomen Sie. Fahren Sie mit der Maus ueber einen Knoten, werden die uebrigen abgeblendet; der Tooltip zeigt den vollstaendigen Namen bzw. Typ und Beschreibung des Constraints.
+
+> **Beispiel:** Oeffnen Sie das Beispielprojekt "Versandoptionen – Entscheidungstabelle mit Constraints". Der Graph zeigt alle fuenf Constraint-Typen, zum Beispiel den Kreis **O** an den drei Versandarten und den gestrichelten Kreis **M** von "Versandkostenfrei liefern" zu "Versandkosten berechnen".
 
 ### 4.15 Testfaelle und Export aus der Entscheidungstabelle
 

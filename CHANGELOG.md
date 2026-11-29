@@ -67,6 +67,8 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Release-Skript** `tools/make_release.py` (Schluessel erzeugen, signiertes Paket mit Dateiliste bauen).
 
 ### 🧾 Entscheidungstabelle nutzbar
+- **Ursache-Wirkungs-Graph ueberarbeitet:** Pfeile zeigen, welche Ursachen eine Wirkung bestimmen (abgeleitet aus den eingetragenen Wirkungen); Constraints erscheinen als Kreise E, O, I, R, M mit Erklaerung im Tooltip und in der Legende. Der Graph aktualisiert sich bei jeder Aenderung, passt sich der verfuegbaren Breite an, nutzt die Theme-Farben und ist uebersetzt. Bisher zeigte er ohne Constraints nur die Namen der Ursachen und Wirkungen.
+- **Erklaerung der Constraint-Typen im Dialog:** Unten im Dialog erklaert ein Kasten den gewaehlten Typ mit Beispiel; ueber ein Haekchen ein- und ausblendbar.
 - **Wird gespeichert:** Regeln, Ursachen und eingetragene Wirkungen bleiben je Projekt erhalten (bisher nur im Browser, nach dem Neuladen verloren); auch in Datensicherung und Modelldatei (`decisionTable`).
 - **In Testfaelle uebernehmen:** Ein Testfall je Regel als neue Generierung; Ursachen werden Eingabewerte, Wirkungen das erwartete Ergebnis, Don't Care wird "beliebig". Damit stehen alle Exportformate zur Verfuegung; in Xray, TestRail und Azure DevOps stehen die Wirkungen unter "Expected Result", in Gherkin als "Dann"-Schritte.
 - **Tabelle exportieren:** Die Tabelle selbst (Bedingungen/Aktionen als Zeilen, Regeln als Spalten) als CSV, Excel oder Markdown.

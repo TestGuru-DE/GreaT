@@ -23,6 +23,8 @@ interface ConstraintType {
   mode: "cause" | "effect";
 }
 
+const HELP_KEY = "great_constraint_help";
+
 const CONSTRAINT_TYPES: ConstraintType[] = [
   { value: "E", minSelect: 2, maxSelect: Infinity, mode: "cause" },
   { value: "O", minSelect: 2, maxSelect: Infinity, mode: "cause" },
@@ -42,6 +44,14 @@ export default function ConstraintDialog({ projectId, onClose, onChanged }: Cons
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [existingConstraints, setExistingConstraints] = useState<Constraint[]>([]);
+  // Erklaerung zum gewaehlten Typ ein-/ausblenden (Einstellung je Browser merken)
+  const [showHelp, setShowHelp] = useState<boolean>(() => {
+    try { return localStorage.getItem(HELP_KEY) !== "0"; } catch { return true; }
+  });
+  const toggleHelp = (value: boolean) => {
+    setShowHelp(value);
+    try { localStorage.setItem(HELP_KEY, value ? "1" : "0"); } catch { /* ohne Speicher nur fuer diese Sitzung */ }
+  };
 
   const currentType = CONSTRAINT_TYPES.find((t) => t.value === constraintType);
   const items = currentType?.mode === "effect" ? effects : causes;
@@ -113,8 +123,8 @@ export default function ConstraintDialog({ projectId, onClose, onChanged }: Cons
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div role="dialog" aria-modal="true" aria-labelledby="constraint-dialog-title" className="bg-theme-surface rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
-        <div className="p-6">
+      <div role="dialog" aria-modal="true" aria-labelledby="constraint-dialog-title" className="bg-theme-surface rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[85vh] flex flex-col">
+        <div className="p-6 overflow-y-auto min-h-0">
           <div className="flex items-center justify-between mb-4">
             <h2 id="constraint-dialog-title" className="text-xl font-bold text-theme-text">{t('constraintDialog.title')}</h2>
             <button
@@ -253,6 +263,26 @@ export default function ConstraintDialog({ projectId, onClose, onChanged }: Cons
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+
+        </div>
+
+        {/* Erklaerung zum gewaehlten Constraint-Typ: fester Fussbereich, bleibt beim Scrollen sichtbar */}
+        <div className="px-6 py-3 border-t border-theme-border shrink-0">
+          <label className="flex items-center gap-2 text-sm text-theme-text cursor-pointer">
+            <input type="checkbox" checked={showHelp} onChange={(e) => toggleHelp(e.target.checked)}
+              className="rounded border-theme-border" />
+            {t('constraintDialog.help.toggle')}
+          </label>
+          {showHelp && (
+            <div className="mt-3 rounded-lg bg-theme-surface-2 border border-theme-border p-3 text-sm" data-testid="constraint-help">
+              <p className="font-medium text-theme-text">{t(`constraintDialog.types.${constraintType}`)}</p>
+              <p className="mt-1 text-theme-text-secondary">{t(`constraintDialog.help.${constraintType}.text`)}</p>
+              <p className="mt-2 text-theme-text-secondary">
+                <span className="font-medium text-theme-text">{t('constraintDialog.help.exampleLabel')}: </span>
+                {t(`constraintDialog.help.${constraintType}.example`)}
+              </p>
             </div>
           )}
         </div>

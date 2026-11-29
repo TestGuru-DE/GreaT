@@ -105,7 +105,7 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ## 📋 Neue Punkte aus dem Test (aufgenommen 2026-11-29)
 
-**Status:** Punkte 2 bis 6 umgesetzt (2026-11-29), die uebrigen offen.
+**Status:** Punkte 2 bis 8 umgesetzt (2026-11-29), die uebrigen offen.
 
 ### Funktionen
 
@@ -124,8 +124,8 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ### Entscheidungstabelle: Verstaendlichkeit
 
-7. **Kasten unter der Tabelle:** Unter der Entscheidungstabelle stehen Ursachen und Wirkungen noch einmal (Ursache-Wirkungs-Graph, REQ-5018). Sinn klaeren und erklaeren. Wenn er die Constraints grafisch darstellt, braucht es dafuer ein Beispiel.
-8. **Constraint-Typen erklaeren:** Beim Auswaehlen eines Constraint-Typs unten im Fenster einen kurzen Erklaertext mit textuellem Beispiel anzeigen, ein- und ausblendbar ueber ein Haekchen.
+7. ✅ **Kasten unter der Tabelle:** Unter der Entscheidungstabelle stehen Ursachen und Wirkungen noch einmal (Ursache-Wirkungs-Graph, REQ-5018). Sinn klaeren und erklaeren. Wenn er die Constraints grafisch darstellt, braucht es dafuer ein Beispiel.
+8. ✅ **Constraint-Typen erklaeren:** Beim Auswaehlen eines Constraint-Typs unten im Fenster einen kurzen Erklaertext mit textuellem Beispiel anzeigen, ein- und ausblendbar ueber ein Haekchen.
 
 ### Projekte
 

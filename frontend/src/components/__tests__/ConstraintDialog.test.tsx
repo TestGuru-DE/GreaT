@@ -89,6 +89,30 @@ describe("ConstraintDialog - REQ-5012", () => {
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
   });
 
+  describe("Erklaerung zum Constraint-Typ", () => {
+    beforeEach(() => { try { localStorage.removeItem("great_constraint_help"); } catch { /* egal */ } });
+
+    it("erklaert den gewaehlten Typ mit Beispiel", () => {
+      render(<ConstraintDialog projectId={1} onClose={onCloseMock} />);
+      const help = screen.getByTestId("constraint-help");
+      expect(help).toHaveTextContent("Exklusiv: Von den gewählten Ursachen darf höchstens eine zutreffen");
+      expect(help).toHaveTextContent("Beispiel:");
+      fireEvent.change(screen.getByRole("combobox"), { target: { value: "M" } });
+      expect(screen.getByTestId("constraint-help")).toHaveTextContent("Maskiert: Ist die erste gewählte Wirkung gesetzt");
+      expect(screen.getByTestId("constraint-help")).toHaveTextContent("Versandkostenfrei liefern");
+    });
+
+    it("laesst sich per Haekchen ausblenden und merkt sich das", () => {
+      const { unmount } = render(<ConstraintDialog projectId={1} onClose={onCloseMock} />);
+      fireEvent.click(screen.getByRole("checkbox", { name: "Erklärung zum Constraint-Typ anzeigen" }));
+      expect(screen.queryByTestId("constraint-help")).not.toBeInTheDocument();
+      unmount();
+      render(<ConstraintDialog projectId={1} onClose={onCloseMock} />);
+      expect(screen.queryByTestId("constraint-help")).not.toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: "Erklärung zum Constraint-Typ anzeigen" })).not.toBeChecked();
+    });
+  });
+
   it("zeigt Dialog-Überschrift 'Constraint hinzufügen'", () => {
     render(<ConstraintDialog projectId={1} onClose={onCloseMock} />);
     expect(screen.getByText("Constraint hinzufügen")).toBeInTheDocument();

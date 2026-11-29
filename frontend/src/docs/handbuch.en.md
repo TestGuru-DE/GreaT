@@ -494,6 +494,8 @@ When you activate the decision table, G.R.E.A.T. **automatically** generates all
 5. **"Apply"** → the constraint is saved and listed at the bottom of the dialog, where you can also delete it
 6. **Close the dialog** → an existing table is regenerated with the changed constraints
 
+**Explanation in the dialog:** At the bottom of the dialog, a box explains the selected constraint type with an example. Use the **"Show explanation of the constraint type"** checkbox to hide or show it; the setting is remembered in the browser.
+
 ### 4.7 Collapsing (automatic reduction)
 
 **Collapsing** reduces the number of rules by merging rules with identical effect behavior.
@@ -635,26 +637,24 @@ The **completeness check** identifies **missing combinations** of causes:
 
 ### 4.14 Cause-effect graph
 
-The **cause-effect graph** visualizes the logical relationships between causes, constraints and effects as a graph/diagram.
+Below the decision table, the **cause-effect graph** summarises the table. It answers two questions: which causes determine which effect, and which constraints apply?
 
 ![Cause-effect graph](./screenshots/04-14-graph.png)
 
-**Elements:**
-| Symbol | Meaning |
-|--------|-----------|
-| Rectangle | Cause or effect |
-| Arrow | Logical dependency |
-| AND/OR/NOT | Logical operators |
-| Constraint symbols | E, O, I, R, M |
+| Element | Meaning |
+|---------|---------|
+| Rectangle on the left (blue) | Cause |
+| Rectangle on the right (green) | Effect |
+| Arrow cause → effect | The cause helps determine the value of the effect |
+| Circle **E**, **O**, **I** | Constraint on a group of causes (at most one, exactly one, at least one) |
+| Circle **R** with arrow | Cause 1 requires cause 2 |
+| Circle **M**, dashed | Effect 1 masks effect 2 |
 
-**Navigation:**
-- **Zoom:** Mouse wheel
-- **Pan:** Click and drag
-- **Details:** Hovering over a node shows a description
+**Where do the arrows come from?** From the entered effects: for each effect, G.R.E.A.T. looks for the smallest group of causes that determines its value in all rules. As long as no effects are entered, the graph only shows the causes, the effects and the constraints. With constraints such as O, one cause can stand in for another: if exactly one of "standard shipping", "express shipping" and "pick-up in store" is chosen, "pick-up in store = No" already means that the order is shipped.
 
-**Activation:**
-- Click **"Show graph"** in the table toolbar
-- The graph opens in a separate view next to the table
+**Usage:** The graph updates whenever the table or the constraints change. Use **−**, **+** and **Reset** to zoom. Hovering over a node dims the others; the tooltip shows the full name, or the type and description of a constraint.
+
+> **Example:** Open the example project "Versandoptionen – Entscheidungstabelle mit Constraints". The graph shows all five constraint types, for example the circle **O** at the three shipping methods and the dashed circle **M** from "Versandkostenfrei liefern" (free shipping) to "Versandkosten berechnen" (calculate shipping costs).
 
 ### 4.15 Test cases and export from the decision table
 
