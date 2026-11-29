@@ -49,9 +49,10 @@ const api = vi.hoisted(() => ({
   getTestcases: vi.fn(),
   check: vi.fn(),
   createSeeds: vi.fn(),
+  renameTestcase: vi.fn(),
 }));
 vi.mock("../../api/client", () => ({
-  generateApi: { listGenerations: api.listGenerations, getTestcases: api.getTestcases },
+  generateApi: { listGenerations: api.listGenerations, getTestcases: api.getTestcases, renameTestcase: api.renameTestcase },
   testcaseCheckApi: { check: api.check },
   seedApi: { create: api.createSeeds },
   categoriesApi: {},
@@ -150,6 +151,37 @@ describe("C-17: Bearbeiten im Baum", () => {
     fireEvent.pointerDown(container.querySelector('g[data-node-id="cat-2"]')!);
     fireEvent.pointerUp(container.querySelector('g[data-node-id="cat-1"]')!);
     await waitFor(() => expect(store.reorderCategories).toHaveBeenCalledWith(7, [2, 1]));
+  });
+});
+
+describe("Testfaelle in der Matrix umbenennen", () => {
+  it("benennt einen Testfall per Doppelklick auf seinen Namen um", async () => {
+    api.renameTestcase.mockResolvedValue({ id: 50, name: "Firefox-Fall" });
+    const { container } = renderTree();
+    const label = await waitFor(() => {
+      const el = container.querySelector('text[data-testcase-label="50"]');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    fireEvent.doubleClick(label);
+    const input = screen.getByRole("textbox", { name: "Testfall umbenennen" });
+    expect(input).toHaveValue("TC_1");
+    fireEvent.change(input, { target: { value: "Firefox-Fall" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(api.renameTestcase).toHaveBeenCalledWith(50, "Firefox-Fall"));
+    await waitFor(() => expect(container.querySelector('text[data-testcase-label="50"]')?.textContent).toContain("Firefox-Fall"));
+  });
+
+  it("bricht mit Esc ab", async () => {
+    const { container } = renderTree();
+    const label = await waitFor(() => {
+      const el = container.querySelector('text[data-testcase-label="50"]');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    fireEvent.doubleClick(label);
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Testfall umbenennen" }), { key: "Escape" });
+    expect(api.renameTestcase).not.toHaveBeenCalled();
   });
 });
 

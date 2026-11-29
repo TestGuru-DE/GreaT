@@ -188,6 +188,27 @@ class TestCaseAssignmentUpdateResponse(BaseModel):
     category_name: str
     value: str
 
+
+class TestCaseRename(BaseModel):
+    """Testfall umbenennen (Name je Generierung eindeutig)."""
+    name: str = Field(min_length=1, max_length=200)
+
+
+class TestCaseRenameResponse(BaseModel):
+    id: int
+    name: str
+
+
+class TestCaseBulkRename(BaseModel):
+    """Alle Testfaelle einer Generierung benennen: "<prefix> <start>", "<prefix> <start+1>", ..."""
+    prefix: str = Field(min_length=1, max_length=180)
+    start: int = Field(default=1, ge=0, le=1_000_000)
+
+
+class TestCaseBulkRenameResponse(BaseModel):
+    count: int
+    names: List[str]
+
 # REQ-2001: Generierungshistorie
 class GenerationSummary(BaseModel):
     id: int

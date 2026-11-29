@@ -9,6 +9,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Rate-Limit nicht mehr ueber den Token-Praefix missbrauchbar (A-07):** Gezaehlt wird je Token erst nach erfolgreicher Pruefung. Fehlgeschlagene Token-Pruefungen sind je Client-IP begrenzt (20/Minute) und werden vor der aufwendigen Hash-Pruefung abgewiesen.
 - **Constraints nur mit Kategorien und Werten des eigenen Projekts (K-05):** Fremde oder unbekannte IDs liefern 422 `constraint_reference_invalid`; `/constraints/validate` meldet sie als Fehler.
 
+### ✏️ Testfaelle benennen
+- **Umbenennen per Doppelklick** in der Testfalltabelle (neue Spalte "Name", auch per F2) und in der Testfallmatrix des Klassifikationsbaums; Namen sind je Generierung eindeutig.
+- **Gruppenumbenennung:** "Testfaelle benennen ..." vergibt fortlaufende Namen (z. B. Portotestfall 1, 2, ...) mit Vorschau und waehlbarer Startnummer.
+- **Namen in allen Exporten:** CSV und Excel erhalten vorne die Spalte "Testfall" (bisher nur eine interne ID); die Exporte behalten die Reihenfolge der Erzeugung statt nach Namen zu sortieren. Beim Lueckenschluss behalten uebernommene Testfaelle ihre Namen.
+- API: `PATCH /api/testcases/{id}/name`, `POST /api/generations/{id}/testcases/rename`.
+
 ### 🐛 Bugfixes
 - **Vollstaendige Generierung mit Abhaengigkeitsregeln:** Abhaengigkeiten ("Wenn A = x, muss B = y sein") wurden erst nach der Gueltigkeitspruefung gesetzt. Dadurch entstanden Testfaelle, die danach andere Regeln oder Constraints verletzten und verworfen wurden; bei Pairwise, T-Wise und MC/DC fehlten so erreichbare Wertepaare bzw. Werte. Abhaengigkeiten gelten jetzt waehrend der Generierung als Bedingung, verkettete Abhaengigkeiten werden vollstaendig angewendet. Eine neue automatische Pruefung generiert fuer zufaellige Projekte mit allen Methoden und prueft Gueltigkeit und Abdeckung unabhaengig nach.
 - **Lineare Expansion ohne Testfaelle:** War der Basisfall ungueltig und erst eine Belegung mit mehreren Abweichungen gueltig, entstand kein einziger Testfall. Jetzt wird der naechstgelegene gueltige Basisfall gesucht.

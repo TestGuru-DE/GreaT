@@ -75,7 +75,7 @@ const CHAR_WIDTH = 7;
 const CLASS_GAP = 8;
 const CATEGORY_GAP = 28;
 const LEVEL_GAP = 32;
-export const LEFT_MARGIN = 96; // Platz fuer Testfallnamen in der Matrix
+export const LEFT_MARGIN = 150; // Platz fuer Testfallnamen in der Matrix (z. B. "Portotestfall 12")
 
 function textWidth(label: string, min: number, max: number): number {
   return Math.max(min, Math.min(max, label.length * CHAR_WIDTH + 24));

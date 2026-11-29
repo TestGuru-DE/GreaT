@@ -23,6 +23,10 @@ interface GenerateStore {
   loadGeneration: (generationId: number) => Promise<void>;
   renameGeneration: (generationId: number, name: string) => Promise<void>;
   updateAssignment: (testcaseId: number, categoryName: string, value: string) => Promise<void>;
+  /** Testfall umbenennen */
+  renameTestcase: (testcaseId: number, name: string) => Promise<void>;
+  /** Alle Testfaelle der geladenen Generierung fortlaufend benennen */
+  renameAllTestcases: (prefix: string, start?: number) => Promise<void>;
 }
 
 export const useGenerateStore = create<GenerateStore>((set, get) => ({
@@ -115,6 +119,25 @@ export const useGenerateStore = create<GenerateStore>((set, get) => ({
             }
           : testcase
       ),
+    }));
+  },
+
+  renameTestcase: async (testcaseId, name) => {
+    const updated = await generateApi.renameTestcase(testcaseId, name);
+    set((state) => ({
+      testcases: state.testcases.map((tc) => (tc.id === testcaseId ? { ...tc, name: updated.name } : tc)),
+    }));
+  },
+
+  renameAllTestcases: async (prefix, start = 1) => {
+    const { generationId } = get();
+    if (generationId === null) return;
+    const result = await generateApi.renameAllTestcases(generationId, prefix, start);
+    // Server benennt in Erzeugungsreihenfolge (ID); lokal genauso zuordnen
+    const order = [...get().testcases].sort((a, b) => a.id - b.id).map((tc) => tc.id);
+    const nameById = new Map(order.map((id, i) => [id, result.names[i]]));
+    set((state) => ({
+      testcases: state.testcases.map((tc) => ({ ...tc, name: nameById.get(tc.id) ?? tc.name })),
     }));
   },
 }));

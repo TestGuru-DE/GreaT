@@ -73,7 +73,14 @@ def natural_key(name: Any) -> list:
 
 
 def sorted_testcases(testcases: list[dict]) -> list[dict]:
-    """BUG A-12: Testfaelle in natuerlicher Reihenfolge ihrer Namen."""
+    """Testfaelle in der Reihenfolge ihrer Erzeugung (ID).
+
+    Testfaelle lassen sich umbenennen; eine Sortierung nach Namen wuerde dann die Reihenfolge
+    veraendern. Ohne ID (z. B. in Tests) gilt weiter die natuerliche Namensfolge TC_1, TC_2, ..., TC_10
+    (BUG A-12).
+    """
+    if testcases and all(isinstance(tc.get("id"), int) for tc in testcases):
+        return sorted(testcases, key=lambda tc: tc["id"])
     return sorted(testcases, key=lambda tc: natural_key(tc.get("name", "")))
 
 

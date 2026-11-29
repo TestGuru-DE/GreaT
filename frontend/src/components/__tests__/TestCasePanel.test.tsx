@@ -104,7 +104,8 @@ describe("TestCasePanel - REQ-3052 Office-ähnliche Tabelle", () => {
     fireEvent.click(risikoHeader!);
     
     // Prüfe Sortierung: 3.0 vor 5.0
-    const cells = container.querySelectorAll('tbody td:nth-child(2)');
+    // Spalten: 1 = Nummer, 2 = Name, 3 = Risiko
+    const cells = container.querySelectorAll('tbody td:nth-child(3)');
     expect(cells[0]).toHaveTextContent("3,0");
     expect(cells[1]).toHaveTextContent("5,0");
   });

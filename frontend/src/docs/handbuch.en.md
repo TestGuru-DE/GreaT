@@ -66,6 +66,7 @@
    - 6.9 Applying rules during generation
    - 6.10 Mandatory test cases (seeds) and gap filling
    - 6.11 Coverage display
+   - 6.12 Naming test cases
 7. [Risk Coverage](#7-risk-coverage)
    - 7.1 Risk coverage per test case
    - 7.2 Risk coverage percentage
@@ -375,6 +376,7 @@ The **Classification tree** tab shows the test model as a tree according to the 
 | Change order | Drag or Alt+arrow key |
 | Undo / Redo | Ctrl+Z / Ctrl+Y |
 | Zoom | Ctrl+mouse wheel, "+" and "−", "Fit" |
+| Rename a test case | Double-click the name in the test case matrix (6.12) |
 | Create a manual test case | "+ Test case", then click one class per classification; rule violations are marked immediately |
 | Export | SVG or PNG, optionally "with matrix" |
 
@@ -895,6 +897,22 @@ When generating, you choose a seed set. G.R.E.A.T. takes over all seeds and only
 
 The generation overview shows the **2-wise coverage** in percent for each generation. The coverage matrix shows, for every pair of categories, how many possible value pairs are covered (heatmap). Combinations that are impossible because of rules or constraints do not count as "possible". You can display missing pairs as a list or CSV and add them with **"Fill gaps"**.
 
+
+### 6.12 Naming test cases
+
+New test cases are called TC_1, TC_2 and so on. You can give them meaningful names directly in the user interface:
+
+| Action | How |
+|--------|-----|
+| Rename one test case (test case table) | **Double-click** the name in the "Name" column (or select the name and press **F2**), type the name, **Enter**; **Esc** cancels |
+| Rename one test case (classification tree) | **Double-click** the name on the left of the test case matrix |
+| Name all test cases of a generation | **"Name test cases ..."** above the table: enter a name (e.g. "Postage test") and the first number, check the preview, **"Rename"**. Result: Postage test 1, Postage test 2, ... |
+
+- Names are **unique** within a generation (case-insensitive); a duplicate name is rejected.
+- Naming all test cases numbers them in the order in which they were created and **replaces all current names** of the generation.
+- The names appear in **all exports** (CSV and Excel in the first column "Test case", JSON, Markdown, Gherkin, test management and automation formats). The order of the test cases in the exports remains the order of creation.
+- With **gap filling**, test cases taken over keep their names; added test cases are called TC_n.
+
 ---
 
 ## 7. Risk Coverage
@@ -948,8 +966,9 @@ After generation, G.R.E.A.T. shows a **risk summary**:
 Exports test cases as a CSV file (semicolon-separated, UTF-8 with BOM for Excel compatibility).
 
 **Columns:**
+- `Test case` (name of the test case, see 6.12; in German: `Testfall`)
 - One column per category
-- `__TestCaseID`, `__GenerationID`, `__Strategy`
+- `TC-ID`, `Generation ID`, `Strategy`
 - `Status` (optional, with `?status=1`)
 - `Error Value` (YES/NO; in German: `Fehlerwert`, JA/NEIN)
 
@@ -1311,6 +1330,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/projects/{pid}/generations` | All generations of a project | All |
 | `GET` | `/generations/{gid}/testcases` | Test cases of a generation | All |
 | `PATCH` | `/testcases/{tcid}/assignments` | Change test case assignments | Writer |
+| `PATCH` | `/testcases/{tcid}/name` | Rename a test case (`{"name": "..."}`; 409 for a duplicate name) | Writer |
+| `POST` | `/generations/{gid}/testcases/rename` | Name all test cases (`{"prefix": "Postage test", "start": 1}`) | Writer |
 | `DELETE` | `/generations/{gid}` | Delete a generation | Writer |
 | `PATCH` | `/generations/{gid}/rename` | Rename a generation | Writer |
 

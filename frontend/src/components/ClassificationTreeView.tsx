@@ -17,6 +17,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCategoryStore } from "../store/categoryStore";
 import { useProjectStore } from "../store/projectStore";
+import { useGenerateStore } from "../store/generateStore";
 import { computeTreeLayout, LEFT_MARGIN, ROW_HEIGHT } from "../lib/classificationTreeLayout";
 import type { TreeColumn, TreeNode } from "../lib/classificationTreeLayout";
 import { buildExportSvg, downloadBlob, svgToPng } from "../lib/classificationTreeExport";
@@ -68,6 +69,8 @@ interface ManualRow {
 interface MatrixRow {
   key: string;
   label: string;
+  /** Gesetzt bei Testfaellen einer Generierung (umbenennbar) */
+  testcaseId?: number;
   assignment: Record<string, string>;
   manual?: ManualRow;
 }
@@ -97,6 +100,8 @@ export default function ClassificationTreeView({ projectId }: Props) {
   const [zoom, setZoom] = useState(1);
   const [selection, setSelection] = useState<Selection>(null);
   const [editing, setEditing] = useState<{ node: TreeNode; text: string } | null>(null);
+  // Testfall in der Matrix per Doppelklick umbenennen
+  const [editingRow, setEditingRow] = useState<{ testcaseId: number; text: string; y: number } | null>(null);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; node: TreeNode } | null>(null);
   const [withMatrix, setWithMatrix] = useState(true);
@@ -148,7 +153,7 @@ export default function ClassificationTreeView({ projectId }: Props) {
   ), [project?.name, categories, values, t]);
 
   const rows: MatrixRow[] = useMemo(() => [
-    ...testcases.map((tc) => ({ key: `tc-${tc.id}`, label: tc.name, assignment: tc.assignments ?? {} })),
+    ...testcases.map((tc) => ({ key: `tc-${tc.id}`, label: tc.name, testcaseId: tc.id, assignment: tc.assignments ?? {} })),
     ...manualRows.map((r, i) => ({ key: `m-${r.key}`, label: `${t("classificationTree.manualPrefix")}${i + 1}`, assignment: r.assignment, manual: r })),
   ], [testcases, manualRows, t]);
 
@@ -203,6 +208,23 @@ export default function ClassificationTreeView({ projectId }: Props) {
     try {
       if (node.type === "category" && node.categoryId) await store.renameCategory(node.categoryId, name);
       if (node.type === "value" && node.categoryId && node.valueId) await store.renameValue(node.categoryId, node.valueId, name);
+    } catch (e) { report(e); }
+  };
+
+  const commitRowRename = async () => {
+    if (!editingRow) return;
+    const { testcaseId, text } = editingRow;
+    setEditingRow(null);
+    const name = text.trim();
+    const current = testcases.find((tc) => tc.id === testcaseId)?.name;
+    if (!name || name === current) return;
+    try {
+      const updated = await generateApi.renameTestcase(testcaseId, name);
+      setTestcases((list) => list.map((tc) => (tc.id === testcaseId ? { ...tc, name: updated.name } : tc)));
+      // Die Testfalltabelle zeigt dieselbe Generierung ggf. ebenfalls an
+      useGenerateStore.setState((state) => ({
+        testcases: state.testcases.map((tc) => (tc.id === testcaseId ? { ...tc, name: updated.name } : tc)),
+      }));
     } catch (e) { report(e); }
   };
 
@@ -484,7 +506,14 @@ export default function ClassificationTreeView({ projectId }: Props) {
                     {status && <title>{status}</title>}
                     {bg && <rect x={0} y={y} width={width} height={ROW_HEIGHT} fill={bg} />}
                     <line x1={0} y1={y + ROW_HEIGHT} x2={width} y2={y + ROW_HEIGHT} stroke={C.grid} strokeWidth={1} />
-                    <text x={8} y={y + ROW_HEIGHT / 2} dominantBaseline="central" fontFamily={FONT} fontSize={11} fill={C.rowText}>
+                    <text x={8} y={y + ROW_HEIGHT / 2} dominantBaseline="central" fontFamily={FONT} fontSize={11} fill={C.rowText}
+                      data-testcase-label={row.testcaseId}
+                      style={row.testcaseId ? { cursor: "text" } : undefined}
+                      onDoubleClick={row.testcaseId ? (e) => {
+                        e.stopPropagation();
+                        setEditingRow({ testcaseId: row.testcaseId!, text: row.label, y });
+                      } : undefined}>
+                      {row.testcaseId && <title>{`${row.label} – ${t("classificationTree.renameHint")}`}</title>}
                       {(check && !check.valid ? "⚠ " : "") + truncate(row.label, LEFT_MARGIN - 8)}
                     </text>
                     {Object.entries(row.assignment).map(([cat, val]) => {
@@ -505,6 +534,25 @@ export default function ClassificationTreeView({ projectId }: Props) {
             </g>
           )}
         </svg>
+
+        {/* Testfall umbenennen direkt in der Matrix */}
+        {editingRow && (
+          <input autoFocus aria-label={t("classificationTree.renameTestcase")}
+            className="absolute px-1 text-sm border-2 border-theme-accent rounded bg-theme-surface text-theme-text"
+            style={{
+              left: 4 * zoom, top: editingRow.y * zoom,
+              width: Math.max(160, (LEFT_MARGIN - 6) * zoom), height: Math.max(24, ROW_HEIGHT * zoom),
+            }}
+            maxLength={200}
+            value={editingRow.text}
+            onChange={(e) => setEditingRow({ ...editingRow, text: e.target.value })}
+            onBlur={() => { void commitRowRename(); }}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === "Enter") void commitRowRename();
+              if (e.key === "Escape") setEditingRow(null);
+            }} />
+        )}
 
         {/* Umbenennen direkt am Element */}
         {editing && (

@@ -9,7 +9,9 @@ import { useDecisionTableStore } from "../store/decisionTableStore";
 import { useSortableTable } from "../hooks/useSortableTable";
 import { useFormattedNumber } from "../hooks/useFormattedNumber";
 import type { Strategy } from "../types";
-import { Download, Pencil, TriangleAlert } from "lucide-react";
+import { Download, ListOrdered, Pencil, TriangleAlert } from "lucide-react";
+import { useToastStore } from "./Toast";
+import { ApiError } from "../api/ApiError";
 
 // Bezeichnungen kommen aus den Uebersetzungen (testCasePanel.strategies.*)
 const STRATEGIES: { value: Strategy }[] = [
@@ -36,8 +38,31 @@ export default function TestCasePanel({ projectId }: Props) {
     riskSummary, // REQ-3051
     resultCategories,
     updateAssignment,
+    renameTestcase, renameAllTestcases,
     warnings, // BUG R-05
   } = useGenerateStore();
+  const toast = useToastStore();
+  // Testfall per Doppelklick umbenennen
+  const [editingTc, setEditingTc] = useState<{ id: number; text: string } | null>(null);
+  // Alle Testfaelle der Generierung benennen ("Portotestfall 1, 2, ...")
+  const [bulk, setBulk] = useState<{ prefix: string; start: number } | null>(null);
+  const showError = (e: unknown) => toast.add(e instanceof ApiError ? e.message : String(e), "error");
+  const commitTestcaseName = async () => {
+    if (!editingTc) return;
+    const { id, text } = editingTc;
+    setEditingTc(null);
+    const current = testcases.find((tc) => tc.id === id)?.name ?? "";
+    if (!text.trim() || text.trim() === current) return;
+    try { await renameTestcase(id, text.trim()); } catch (e) { showError(e); }
+  };
+  const applyBulkRename = async () => {
+    if (!bulk || !bulk.prefix.trim()) return;
+    try {
+      await renameAllTestcases(bulk.prefix.trim(), bulk.start);
+      toast.add(t('testCasePanel.bulkRenameDone', { count: testcases.length }), "success");
+      setBulk(null);
+    } catch (e) { showError(e); }
+  };
   // REQ-6009 / BUG K-09: Seed-Satz als Startpunkt der Generierung
   const [seedSets, setSeedSets] = useState<SeedSetList[]>([]);
   const [seedSetId, setSeedSetId] = useState<number | null>(null);
@@ -141,6 +166,7 @@ export default function TestCasePanel({ projectId }: Props) {
     // REQ-6005: Spaltenkoepfe pro Sprache
     const colHeaders = [
       t("export.columns.id"),
+      t("testCasePanel.nameColumn"),
       t("export.columns.risk"),
       ...columns,
       t("export.columns.errorValue"),
@@ -152,6 +178,8 @@ export default function TestCasePanel({ projectId }: Props) {
       const hasError = row["__hasError"] ?? false;
       const values = [
         String(row["#"] ?? ""),
+        // Formel-Injection in Tabellenprogrammen vermeiden (B-05)
+        `"${String(row["__testcaseName"] ?? "").replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`,
         formatNumber(Number(row["Risiko"] ?? 0)),
         ...columns.map(col => {
           const val = String(row[col] ?? "-");
@@ -322,6 +350,11 @@ export default function TestCasePanel({ projectId }: Props) {
         {testcases.length > 0 && (
           <div className="flex gap-2 ml-auto items-center">
             <span className="text-xs text-theme-text-muted">{t('testCasePanel.count', { count })}</span>
+            <button onClick={() => setBulk(bulk ? null : { prefix: "", start: 1 })}
+              className="px-3 py-1.5 text-xs border border-theme-border rounded-lg hover:bg-theme-surface-hover inline-flex items-center gap-1"
+              aria-expanded={bulk !== null}>
+              <ListOrdered className="w-4 h-4" aria-hidden="true" />{t('testCasePanel.bulkRename')}
+            </button>
             {/* REQ-3052: Client-seitiger CSV-Export */}
             <button onClick={exportTableAsCSV}
               className="px-3 py-1.5 text-xs bg-theme-success-fill text-white rounded-lg hover:bg-theme-success-fill font-medium"
@@ -343,6 +376,38 @@ export default function TestCasePanel({ projectId }: Props) {
           </div>
         )}
       </div>
+
+      {bulk && testcases.length > 0 && (
+        <form className="card p-3 flex flex-wrap items-end gap-3 text-sm" aria-label={t('testCasePanel.bulkRename')}
+          onSubmit={(e) => { e.preventDefault(); void applyBulkRename(); }}>
+          <label className="flex flex-col gap-1">
+            <span className="text-xs text-theme-text-secondary font-medium">{t('testCasePanel.bulkPrefix')}</span>
+            <input autoFocus value={bulk.prefix} maxLength={180}
+              onChange={(e) => setBulk({ ...bulk, prefix: e.target.value })}
+              placeholder={t('testCasePanel.bulkPrefixPlaceholder')}
+              className="px-2 py-1 rounded border border-theme-border bg-theme-surface text-theme-text w-56" />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-xs text-theme-text-secondary font-medium">{t('testCasePanel.bulkStart')}</span>
+            <input type="number" min={0} value={bulk.start}
+              onChange={(e) => setBulk({ ...bulk, start: Math.max(0, Number(e.target.value) || 0) })}
+              className="px-2 py-1 rounded border border-theme-border bg-theme-surface text-theme-text w-24" />
+          </label>
+          <p className="text-xs text-theme-text-secondary flex-1 min-w-[12rem]" data-testid="bulk-preview">
+            {bulk.prefix.trim()
+              ? t('testCasePanel.bulkPreview', {
+                  first: `${bulk.prefix.trim()} ${bulk.start}`,
+                  second: `${bulk.prefix.trim()} ${bulk.start + 1}`,
+                  count: testcases.length,
+                })
+              : t('testCasePanel.bulkHint')}
+          </p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setBulk(null)} className="btn-ghost text-xs">{t('testCasePanel.bulkCancel')}</button>
+            <button type="submit" disabled={!bulk.prefix.trim()} className="btn-primary text-xs">{t('testCasePanel.bulkApply')}</button>
+          </div>
+        </form>
+      )}
 
       {error && (
         <div className="px-4 py-2 bg-theme-danger-soft border border-theme-danger-border rounded-lg text-theme-danger text-sm">{error}</div>
@@ -400,13 +465,18 @@ export default function TestCasePanel({ projectId }: Props) {
                 <th className="px-3 py-2 text-left text-xs font-medium text-theme-text-secondary bg-theme-surface-2 border-b-2 border-theme-border w-12 select-none">
                   #
                 </th>
+                <th onClick={() => toggleSort("__testcaseName")}
+                  className="px-3 py-2 text-left text-xs font-medium text-theme-text-secondary bg-theme-surface-2 border-b-2 border-theme-border cursor-pointer hover:bg-theme-surface-hover select-none whitespace-nowrap"
+                  title={t('testCasePanel.renameHint')}>
+                  {t('testCasePanel.nameColumn')}{sortIcon("__testcaseName")}
+                </th>
                 {/* REQ-3050: Risiko-Spalte */}
                 <th
                   onClick={() => toggleSort("Risiko")}
                   className="px-3 py-2 text-left text-xs font-medium text-theme-text-secondary bg-theme-surface-2 border-b-2 border-theme-border cursor-pointer hover:bg-theme-surface-hover select-none whitespace-nowrap w-16"
                   title={t('testCasePanel.riskColumnTitle')}
                 >
-                  Risiko{sortIcon("Risiko")}
+                  {t('testCasePanel.riskColumn')}{sortIcon("Risiko")}
                 </th>
                 {columns.map((col) => (
                   <th key={col}
@@ -434,6 +504,26 @@ export default function TestCasePanel({ projectId }: Props) {
                     <td className="px-3 py-1.5 text-theme-text-muted text-xs flex items-center gap-1">
                       {String(row["#"] ?? "")}
                       {hasError && <span title={t('testCasePanel.errorCaseTitle')} className="text-theme-danger"><TriangleAlert className="w-4 h-4 inline-block" aria-hidden="true" /></span>}
+                    </td>
+                    <td className="px-3 py-1.5 text-theme-text whitespace-nowrap" data-testid="testcase-name">
+                      {editingTc?.id === testcaseId ? (
+                        <input autoFocus value={editingTc.text} maxLength={200}
+                          aria-label={t('testCasePanel.renameLabel', { name: testcaseName })}
+                          onChange={(e) => setEditingTc({ id: testcaseId, text: e.target.value })}
+                          onBlur={() => { void commitTestcaseName(); }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") { e.preventDefault(); void commitTestcaseName(); }
+                            if (e.key === "Escape") setEditingTc(null);
+                          }}
+                          className="px-1 py-0.5 text-sm border border-theme-accent rounded bg-theme-surface text-theme-text min-w-[10rem]" />
+                      ) : (
+                        <span role="button" tabIndex={0} title={t('testCasePanel.renameHint')}
+                          className="cursor-text rounded px-1 -mx-1 hover:bg-theme-surface-hover focus:outline-none focus:ring-1 focus:ring-theme-accent"
+                          onDoubleClick={() => setEditingTc({ id: testcaseId, text: testcaseName })}
+                          onKeyDown={(e) => { if (e.key === "F2" || e.key === "Enter") setEditingTc({ id: testcaseId, text: testcaseName }); }}>
+                          {testcaseName}
+                        </span>
+                      )}
                     </td>
                     {/* REQ-3050: Risiko-Zelle */}
                     <td className="px-3 py-1.5 text-theme-text font-medium text-xs">{formatNumber(risk)}</td>

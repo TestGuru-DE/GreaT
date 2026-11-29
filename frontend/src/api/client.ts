@@ -225,6 +225,14 @@ export const generateApi = {
       "/testcases/" + testcaseId + "/assignments",
       { category_name: categoryName, value },
     ).then((r) => r.data),
+  /** Testfall umbenennen (Name je Generierung eindeutig) */
+  renameTestcase: (testcaseId: number, name: string) =>
+    api.patch<{ id: number; name: string }>("/testcases/" + testcaseId + "/name", { name }).then((r) => r.data),
+  /** Alle Testfaelle einer Generierung fortlaufend benennen: "<prefix> <start>", ... */
+  renameAllTestcases: (generationId: number, prefix: string, start = 1) =>
+    api.post<{ count: number; names: string[] }>(
+      "/generations/" + generationId + "/testcases/rename", { prefix, start },
+    ).then((r) => r.data),
   // REQ-6011: Export generation in various formats via Blob download
   exportGeneration: (generationId: number, format: string, lang?: string) => {
     const params: Record<string, string> = {};

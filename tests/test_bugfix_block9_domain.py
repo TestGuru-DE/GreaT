@@ -121,7 +121,8 @@ def symbolic_generation(auth_client):
 def test_csv_export_resolves_symbolic_value(auth_client, symbolic_generation):
     text = auth_client.get(f"/api/generations/{symbolic_generation}/export/csv?lang=de").content.decode("utf-8-sig")
     rows = [r for r in csv.reader(io.StringIO(text), delimiter=";") if r and not r[0].startswith("sep=")]
-    values = [r[0] for r in rows[1:]]
+    col = rows[0].index("Text")  # Spalte ueber den Kopf suchen (vorne steht der Testfallname)
+    values = [r[col] for r in rows[1:]]
     assert SYMBOLIC not in text
     long_values = [v for v in values if len(v) == 1001]
     assert len(long_values) == 1 and long_values[0].isalnum()

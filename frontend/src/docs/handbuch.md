@@ -66,6 +66,7 @@
    - 6.9 Regeln bei Generierung anwenden
    - 6.10 Pflicht-Testfaelle (Seeds) und Lueckenschluss
    - 6.11 Abdeckungsanzeige
+   - 6.12 Testfaelle benennen
 7. [Risikoabdeckung](#7-risikoabdeckung)
    - 7.1 Risikoabdeckung pro Testfall
    - 7.2 Risikoabdeckungs-Prozentsatz
@@ -375,6 +376,7 @@ Der Reiter **Klassifikationsbaum** zeigt das Testmodell als Baum nach der Klassi
 | Reihenfolge aendern | Ziehen oder Alt+Pfeiltaste |
 | Rueckgaengig / Wiederholen | Strg+Z / Strg+Y |
 | Zoomen | Strg+Mausrad, "+" und "−", "Einpassen" |
+| Testfall umbenennen | Doppelklick auf den Namen in der Testfallmatrix (6.12) |
 | Manuellen Testfall anlegen | "+ Testfall", dann je Klassifikation eine Klasse anklicken; Regelverstoesse werden sofort markiert |
 | Exportieren | SVG oder PNG, wahlweise mit Matrix |
 
@@ -893,6 +895,21 @@ Bei der Generierung waehlen Sie einen Seed-Satz aus. G.R.E.A.T. uebernimmt alle 
 
 Die Generierungsuebersicht zeigt je Generierung die **2-wise-Abdeckung** in Prozent. Die Abdeckungsmatrix zeigt fuer jedes Kategorienpaar, wie viele moegliche Wertepaare abgedeckt sind (Heatmap). Kombinationen, die durch Regeln oder Constraints unmoeglich sind, zaehlen nicht als "moeglich". Fehlende Paare lassen sich als Liste oder CSV anzeigen und mit "Luecken schliessen" ergaenzen.
 
+### 6.12 Testfaelle benennen
+
+Neue Testfaelle heissen TC_1, TC_2 usw. Aussagekraeftige Namen vergeben Sie direkt in der Oberflaeche:
+
+| Aktion | Bedienung |
+|--------|-----------|
+| Einen Testfall umbenennen (Testfalltabelle) | **Doppelklick** auf den Namen in der Spalte "Name" (oder Name anwaehlen und **F2**), Namen eingeben, **Enter**; **Esc** bricht ab |
+| Einen Testfall umbenennen (Klassifikationsbaum) | **Doppelklick** auf den Namen links in der Testfallmatrix |
+| Alle Testfaelle einer Generierung benennen | **"Testfaelle benennen ..."** ueber der Tabelle: Namen (z. B. "Portotestfall") und erste Nummer eingeben, Vorschau pruefen, **"Benennen"**. Ergebnis: Portotestfall 1, Portotestfall 2, ... |
+
+- Namen sind je Generierung **eindeutig** (Gross-/Kleinschreibung wird nicht unterschieden); ein doppelter Name wird abgelehnt.
+- Die Gruppenumbenennung nummeriert in der Reihenfolge der Erzeugung und **ersetzt alle bisherigen Namen** der Generierung.
+- Die Namen erscheinen in **allen Exporten** (CSV und Excel in der ersten Spalte "Testfall", JSON, Markdown, Gherkin, Testmanagement- und Automatisierungsformate). Die Reihenfolge der Testfaelle in den Exporten bleibt die der Erzeugung.
+- Beim **Lueckenschluss** behalten die uebernommenen Testfaelle ihre Namen; ergaenzte Testfaelle heissen TC_n.
+
 ---
 
 ## 7. Risikoabdeckung
@@ -946,8 +963,9 @@ Nach der Generierung zeigt G.R.E.A.T. eine **Risiko-Zusammenfassung**:
 Exportiert Testfaelle als CSV-Datei (semikolon-getrennt, UTF-8 mit BOM fuer Excel-Kompatibilitaet).
 
 **Spalten:**
+- `Testfall` (Name des Testfalls, siehe 6.12)
 - Eine Spalte pro Kategorie
-- `__TestCaseID`, `__GenerationID`, `__Strategy`
+- `TC-ID`, `Generierungs-ID`, `Strategie`
 - `Status` (optional, mit `?status=1`)
 - `Fehlerwert` (JA/NEIN)
 
@@ -1309,6 +1327,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/projects/{pid}/generations` | Alle Generierungen eines Projekts | Alle |
 | `GET` | `/generations/{gid}/testcases` | Testfaelle einer Generierung | Alle |
 | `PATCH` | `/testcases/{tcid}/assignments` | Testfall-Assignments aendern | Writer |
+| `PATCH` | `/testcases/{tcid}/name` | Testfall umbenennen (`{"name": "..."}`; 409 bei doppeltem Namen) | Writer |
+| `POST` | `/generations/{gid}/testcases/rename` | Alle Testfaelle benennen (`{"prefix": "Portotestfall", "start": 1}`) | Writer |
 | `DELETE` | `/generations/{gid}` | Generierung loeschen | Writer |
 | `PATCH` | `/generations/{gid}/rename` | Generierung umbenennen | Writer |
 

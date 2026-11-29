@@ -851,7 +851,9 @@
     "saveAsSeeds": "Save as seed set",
     "discardManual": "Discard",
     "manualSaved": "Seed set “{{name}}” with {{count}} test cases saved.",
-    "notCompletable": "cannot be completed to a valid test case"
+    "notCompletable": "cannot be completed to a valid test case",
+    "renameTestcase": "Rename test case",
+    "renameHint": "Double-click a test case name to rename it"
   },
   "coverage": {
     "loadingHeatmap": "Loading heatmap ...",
@@ -1096,7 +1098,20 @@
     "rename": "rename",
     "exportCsvTable": "CSV (table)",
     "errorCaseTitle": "Error value test case",
-    "filledBySeed": "filled in automatically (empty in seed)"
+    "filledBySeed": "filled in automatically (empty in seed)",
+    "nameColumn": "Name",
+    "riskColumn": "Risk",
+    "renameHint": "Double-click (or F2) to rename",
+    "renameLabel": "Rename test case {{name}}",
+    "bulkRename": "Name test cases …",
+    "bulkPrefix": "Name",
+    "bulkPrefixPlaceholder": "e.g. Postage test",
+    "bulkStart": "First number",
+    "bulkPreview": "Preview: {{first}}, {{second}}, … ({{count}} test cases). Replaces the current names in this generation.",
+    "bulkHint": "All test cases of this generation get the name with a running number.",
+    "bulkApply": "Rename",
+    "bulkCancel": "Cancel",
+    "bulkRenameDone": "{{count}} test cases renamed"
   },
   "bvaValidation": {
     "outside": "outside",

@@ -6,9 +6,11 @@ from __future__ import annotations
 import io
 import csv
 import json
+from datetime import datetime, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -36,6 +38,7 @@ from core.rules.rule_engine import RuleEngine, ForbiddenRule, DependencyRule, Co
 # REQ-6005 Slice 3: Uebersetzte Spaltenkoepfe fuer Exporte
 _EXPORT_HEADERS = {
     "de": {
+        "testCase": "Testfall",
         "testCaseId": "TC-ID",
         "generationId": "Generierungs-ID",
         "strategy": "Strategie",
@@ -44,6 +47,7 @@ _EXPORT_HEADERS = {
         "no": "NEIN",
     },
     "en": {
+        "testCase": "Test case",
         "testCaseId": "TC-ID",
         "generationId": "Generation ID",
         "strategy": "Strategy",
@@ -659,6 +663,64 @@ def update_testcase_assignment(
     }
 
 
+def _clean_testcase_name(raw: str) -> str:
+    """Einzeilig, ueberzaehlige Leerzeichen entfernt; leer -> 422."""
+    name = " ".join(raw.split())
+    if not name:
+        raise HTTPException(status_code=422, detail="Der Testfallname darf nicht leer sein")
+    return name
+
+
+@router.patch("/testcases/{tcid}/name", response_model=schemas.TestCaseRenameResponse, dependencies=[Depends(require_writer)])
+def rename_testcase(tcid: DbId, payload: schemas.TestCaseRename, db: Session = Depends(get_db),
+                    current_user=Depends(require_writer)):
+    """Testfall umbenennen; der Name ist innerhalb der Generierung eindeutig."""
+    testcase = db.get(models.TestCase, tcid)
+    if testcase is None:
+        raise HTTPException(status_code=404, detail="Testfall nicht gefunden")
+    name = _clean_testcase_name(payload.name)
+    clash = (
+        db.query(models.TestCase.id)
+        .filter(models.TestCase.generation_id == testcase.generation_id,
+                models.TestCase.id != testcase.id,
+                func.lower(models.TestCase.name) == name.lower())
+        .first()
+    )
+    if clash:
+        raise HTTPException(status_code=409, detail="Ein Testfall mit diesem Namen existiert in dieser Generierung bereits")
+    testcase.name = name
+    testcase.last_modified_by = getattr(current_user, "id", None)
+    testcase.last_modified_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"id": testcase.id, "name": testcase.name}
+
+
+@router.post("/generations/{gid}/testcases/rename", response_model=schemas.TestCaseBulkRenameResponse,
+             dependencies=[Depends(require_writer)])
+def rename_all_testcases(gid: DbId, payload: schemas.TestCaseBulkRename, db: Session = Depends(get_db),
+                         current_user=Depends(require_writer)):
+    """Alle Testfaelle einer Generierung fortlaufend benennen (Reihenfolge der Erzeugung)."""
+    generation = db.get(models.Generation, gid)
+    if generation is None:
+        raise HTTPException(status_code=404, detail="Generierung nicht gefunden")
+    prefix = _clean_testcase_name(payload.prefix)
+    testcases = (
+        db.query(models.TestCase)
+        .filter(models.TestCase.generation_id == gid)
+        .order_by(models.TestCase.id)
+        .all()
+    )
+    now = datetime.now(timezone.utc)
+    names = []
+    for offset, tc in enumerate(testcases):
+        tc.name = f"{prefix} {payload.start + offset}"
+        tc.last_modified_by = getattr(current_user, "id", None)
+        tc.last_modified_at = now
+        names.append(tc.name)
+    db.commit()
+    return {"count": len(names), "names": names}
+
+
 @router.get("/generations/{gen_id}/export/csv")
 def export_generation_csv(
     gen_id: DbId,
@@ -713,7 +775,8 @@ def export_generation_csv(
 
     exh = _get_export_headers(lang)
 
-    headers = [escape_spreadsheet_value(h) for h in cat_headers] + [  # B-05
+    # Testfallname vorne (frei vergebbar), danach die Kategorien
+    headers = [escape_spreadsheet_value(exh["testCase"])] + [escape_spreadsheet_value(h) for h in cat_headers] + [  # B-05
         escape_spreadsheet_value(exh["testCaseId"]),
         escape_spreadsheet_value(exh["generationId"]),
         escape_spreadsheet_value(exh["strategy"]),
@@ -725,7 +788,8 @@ def export_generation_csv(
 
     for tc in tcs:
         a = assignment_from_testcase(db, tc.id)
-        row = [escape_spreadsheet_value(concrete_value(a.get(h, ""))) for h in cat_headers]  # B-05, REQ-6007
+        row = [escape_spreadsheet_value(tc.name)]
+        row += [escape_spreadsheet_value(concrete_value(a.get(h, ""))) for h in cat_headers]  # B-05, REQ-6007
         row += [tc.id, gen.id, gen.strategy]
         if include_status:
             row.append(status_for_assignment(gen.project_id, a, db))
@@ -921,7 +985,7 @@ def export_generation_xlsx(
     exh = _get_export_headers(lang)
 
     # Header-Zeile (fett) – B-05: Formel-Injection verhindern
-    headers = cat_headers + [exh["testCaseId"], exh["generationId"], exh["strategy"], exh["errorValue"]]
+    headers = [exh["testCase"]] + cat_headers + [exh["testCaseId"], exh["generationId"], exh["strategy"], exh["errorValue"]]
     for col_idx, header in enumerate(headers, start=1):
         cell = ws.cell(row=1, column=col_idx, value=escape_spreadsheet_value(header))
         cell.data_type = "s"  # B-05: explizit als String
@@ -943,15 +1007,15 @@ def export_generation_xlsx(
             elif cat_name is None:
                 cat_name = f"cat#{v.category_id}"
             assignments[cat_name] = v.value
-        row_data = [concrete_value(assignments.get(h, "")) for h in cat_headers]  # REQ-6007
+        row_data = [tc.name] + [concrete_value(assignments.get(h, "")) for h in cat_headers]  # REQ-6007
         row_data += [tc.id, gen.id, gen.strategy]
         # REQ-3063: Fehlerwert markieren
         has_error = any(val in error_values for val in assignments.values() if val)
         row_data.append(exh["yes"] if has_error else exh["no"])
         for col_idx, value in enumerate(row_data, start=1):
             cell = ws.cell(row=row_idx, column=col_idx)
-            # B-05: TC-ID (col_idx=cat_count+1) und Generierungs-ID (col_idx=cat_count+2) als Zahl
-            if col_idx == len(cat_headers) + 1 or col_idx == len(cat_headers) + 2:
+            # B-05: TC-ID und Generierungs-ID (nach Testfallname und Kategorien) als Zahl
+            if col_idx == len(cat_headers) + 2 or col_idx == len(cat_headers) + 3:
                 cell.value = value  # int, unveraendert
             else:
                 cell.value = escape_spreadsheet_value(str(value) if not isinstance(value, str) else value)

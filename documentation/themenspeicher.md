@@ -105,7 +105,7 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ## 📋 Neue Punkte aus dem Test (aufgenommen 2026-11-29)
 
-**Status:** Punkte 2 bis 8 umgesetzt (2026-11-29), die uebrigen offen.
+**Status:** Punkte 2 bis 8, 10 und 11 umgesetzt (2026-11-29), die uebrigen offen.
 
 ### Funktionen
 
@@ -133,7 +133,7 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ### Testfaelle
 
-10. **Testfaelle umbenennen:** Namen wie TC_1, TC_2 sind nicht aussagekraeftig. Testfaelle sollen per Doppelklick auf das Namensfeld umbenannt werden koennen, sowohl in der Testfalltabelle als auch im Klassifikationsbaum.
-11. **Gruppenumbenennung:** Alle Testfaelle einer Generierung auf einmal benennen, mit fortlaufender Nummer, z. B. "Portotestfall 1", "Portotestfall 2" usw.
+10. ✅ **Testfaelle umbenennen:** Namen wie TC_1, TC_2 sind nicht aussagekraeftig. Testfaelle sollen per Doppelklick auf das Namensfeld umbenannt werden koennen, sowohl in der Testfalltabelle als auch im Klassifikationsbaum.
+11. ✅ **Gruppenumbenennung:** Alle Testfaelle einer Generierung auf einmal benennen, mit fortlaufender Nummer, z. B. "Portotestfall 1", "Portotestfall 2" usw.
 
 ---

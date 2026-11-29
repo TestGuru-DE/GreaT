@@ -322,10 +322,28 @@ def api_gap_fill(
         .all()
     )
 
+    # Uebernommene Testfaelle (sie stehen zuerst, in ID-Reihenfolge) behalten ihren Namen;
+    # ergaenzte erhalten TC_n, ohne mit vorhandenen Namen zusammenzustossen.
+    old_names = [
+        n for (n,) in db.query(models.TestCase.name)
+        .filter(models.TestCase.generation_id == gid)
+        .order_by(models.TestCase.id)
+    ]
+    used = {n.lower() for n in old_names}
+
+    def _new_name(idx: int) -> str:
+        if idx <= len(old_names):
+            return old_names[idx - 1]
+        candidate, n = f"TC_{idx}", 2
+        while candidate.lower() in used:
+            candidate, n = f"TC_{idx}_{n}", n + 1
+        used.add(candidate.lower())
+        return candidate
+
     for idx, tc_data in enumerate(new_tcs, start=1):
         tc = models.TestCase(
             generation_id=new_gen.id,
-            name=f"TC_{idx}",
+            name=_new_name(idx),
             origin=tc_data.get("origin", "generated"),
         )
         db.add(tc)

@@ -851,7 +851,9 @@
     "saveAsSeeds": "Als Seed-Satz speichern",
     "discardManual": "Verwerfen",
     "manualSaved": "Seed-Satz „{{name}}“ mit {{count}} Testfällen gespeichert.",
-    "notCompletable": "lässt sich nicht zu einem gültigen Testfall vervollständigen"
+    "notCompletable": "lässt sich nicht zu einem gültigen Testfall vervollständigen",
+    "renameTestcase": "Testfall umbenennen",
+    "renameHint": "Doppelklick auf einen Testfallnamen benennt ihn um"
   },
   "coverage": {
     "loadingHeatmap": "Lade Heatmap ...",
@@ -1096,7 +1098,20 @@
     "rename": "umbenennen",
     "exportCsvTable": "CSV (Tabelle)",
     "errorCaseTitle": "Fehlerwert-Testfall",
-    "filledBySeed": "automatisch ergänzt (im Seed leer)"
+    "filledBySeed": "automatisch ergänzt (im Seed leer)",
+    "nameColumn": "Name",
+    "riskColumn": "Risiko",
+    "renameHint": "Doppelklick (oder F2) zum Umbenennen",
+    "renameLabel": "Testfall {{name}} umbenennen",
+    "bulkRename": "Testfälle benennen …",
+    "bulkPrefix": "Name",
+    "bulkPrefixPlaceholder": "z. B. Portotestfall",
+    "bulkStart": "Erste Nummer",
+    "bulkPreview": "Vorschau: {{first}}, {{second}}, … ({{count}} Testfälle). Ersetzt die bisherigen Namen dieser Generierung.",
+    "bulkHint": "Alle Testfälle dieser Generierung erhalten den Namen mit fortlaufender Nummer.",
+    "bulkApply": "Benennen",
+    "bulkCancel": "Abbrechen",
+    "bulkRenameDone": "{{count}} Testfälle umbenannt"
   },
   "bvaValidation": {
     "outside": "außerhalb",
