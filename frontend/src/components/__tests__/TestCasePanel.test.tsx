@@ -6,7 +6,7 @@ import { render, screen, fireEvent, act, waitFor } from "@testing-library/react"
 import TestCasePanel from "../TestCasePanel";
 import { useGenerateStore } from "../../store/generateStore";
 import { useDecisionTableStore } from "../../store/decisionTableStore";
-import { rulesApi, generateApi } from "../../api/client";
+import { rulesApi, generateApi, logicalConstraintsApi } from "../../api/client";
 
 // Mock Store + API
 vi.mock("../../store/generateStore", () => ({
@@ -16,6 +16,9 @@ vi.mock("../../store/generateStore", () => ({
 vi.mock("../../api/client", () => ({
   rulesApi: {
     list: vi.fn(),
+  },
+  logicalConstraintsApi: {
+    list: vi.fn(() => Promise.resolve([])),
   },
   generateApi: {
     run: vi.fn(),
@@ -347,6 +350,16 @@ describe("TestCasePanel - REQ-3005 Mit-Regeln-Checkbox", () => {
 
   it("aktiviert die Checkbox standardm??ig, wenn Regeln existieren", async () => {
     vi.mocked(rulesApi.list).mockResolvedValue([{ id: 1 }] as never);
+
+    render(<TestCasePanel projectId={1} />);
+
+    const checkbox = await screen.findByRole("checkbox", { name: /mit regeln generieren/i });
+    await waitFor(() => expect(checkbox).toBeChecked());
+  });
+
+  it("aktiviert die Checkbox auch, wenn nur Constraints existieren", async () => {
+    vi.mocked(rulesApi.list).mockResolvedValue([] as never);
+    vi.mocked(logicalConstraintsApi.list).mockResolvedValueOnce([{ id: 5 }] as never);
 
     render(<TestCasePanel projectId={1} />);
 

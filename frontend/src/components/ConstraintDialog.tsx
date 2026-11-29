@@ -12,25 +12,26 @@ import type { Constraint } from "../api/client";
 interface ConstraintDialogProps {
   projectId: number;
   onClose: () => void;
+  /** Constraints wurden angelegt oder geloescht */
+  onChanged?: () => void;
 }
 
 interface ConstraintType {
-  value: string;
-  label: string;
+  value: "E" | "O" | "I" | "R" | "M";
   minSelect: number;
   maxSelect: number;
   mode: "cause" | "effect";
 }
 
 const CONSTRAINT_TYPES: ConstraintType[] = [
-  { value: "E", label: "E – Exclusive (max. 1 wahr)", minSelect: 2, maxSelect: Infinity, mode: "cause" },
-  { value: "O", label: "O – One-and-Only-One (genau 1 wahr)", minSelect: 2, maxSelect: Infinity, mode: "cause" },
-  { value: "I", label: "I – Inclusive (mind. 1 wahr)", minSelect: 2, maxSelect: Infinity, mode: "cause" },
-  { value: "R", label: "R – Requires (C1 → C2)", minSelect: 2, maxSelect: 2, mode: "cause" },
-  { value: "M", label: "M – Mask (E1 → E2)", minSelect: 2, maxSelect: 2, mode: "effect" },
+  { value: "E", minSelect: 2, maxSelect: Infinity, mode: "cause" },
+  { value: "O", minSelect: 2, maxSelect: Infinity, mode: "cause" },
+  { value: "I", minSelect: 2, maxSelect: Infinity, mode: "cause" },
+  { value: "R", minSelect: 2, maxSelect: 2, mode: "cause" },
+  { value: "M", minSelect: 2, maxSelect: 2, mode: "effect" },
 ];
 
-export default function ConstraintDialog({ projectId, onClose }: ConstraintDialogProps) {
+export default function ConstraintDialog({ projectId, onClose, onChanged }: ConstraintDialogProps) {
   const { t } = useTranslation();
   const causes = useDecisionTableStore((s) => s.causes);
   const effects = useDecisionTableStore((s) => s.effects);
@@ -55,11 +56,11 @@ export default function ConstraintDialog({ projectId, onClose }: ConstraintDialo
   function validate(): boolean {
     if (!currentType) return false;
     if (selectedItems.length < currentType.minSelect) {
-      setError(`Mindestens ${currentType.minSelect} Eintraege erforderlich`);
+      setError(t('constraintDialog.minSelect', { count: currentType.minSelect }));
       return false;
     }
     if (selectedItems.length > currentType.maxSelect) {
-      setError(`Maximal ${currentType.maxSelect} Eintraege erlaubt`);
+      setError(t('constraintDialog.maxSelect', { count: currentType.maxSelect }));
       return false;
     }
     setError(null);
@@ -86,8 +87,9 @@ export default function ConstraintDialog({ projectId, onClose }: ConstraintDialo
       setConstraintType("E");
       // Reload constraints
       setExistingConstraints(await constraintsApi.list(projectId));
+      onChanged?.();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Fehler");
+      setError(e instanceof Error ? e.message : t('constraintDialog.error'));
     } finally {
       setLoading(false);
     }
@@ -97,22 +99,24 @@ export default function ConstraintDialog({ projectId, onClose }: ConstraintDialo
     try {
       await constraintsApi.delete(id);
       setExistingConstraints(await constraintsApi.list(projectId));
+      onChanged?.();
     } catch {
       // silently fail on delete error
     }
   }
 
+  // Namen in Ursachen UND Wirkungen suchen: die Liste zeigt Constraints beider Arten
   function getItemName(id: number): string {
-    const item = items.find((i) => i.id === id);
+    const item = items.find((i) => i.id === id) ?? [...causes, ...effects].find((i) => i.id === id);
     return item ? item.name : `#${id}`;
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-theme-surface rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" aria-labelledby="constraint-dialog-title" className="bg-theme-surface rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
         <div className="p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-theme-text">{t('constraintDialog.title')}</h2>
+            <h2 id="constraint-dialog-title" className="text-xl font-bold text-theme-text">{t('constraintDialog.title')}</h2>
             <button
               onClick={onClose}
               className="text-theme-text-secondary hover:text-theme-text"
@@ -134,9 +138,9 @@ export default function ConstraintDialog({ projectId, onClose }: ConstraintDialo
               }}
               className="w-full rounded-md border border-theme-border px-3 py-2 text-theme-text bg-theme-surface-2"
             >
-              {CONSTRAINT_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
+              {CONSTRAINT_TYPES.map((ct) => (
+                <option key={ct.value} value={ct.value}>
+                  {t(`constraintDialog.types.${ct.value}`)}
                 </option>
               ))}
             </select>
@@ -145,15 +149,15 @@ export default function ConstraintDialog({ projectId, onClose }: ConstraintDialo
           {/* Items-Auswahl */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-theme-text mb-1">
-              {currentType?.mode === "effect" ? "Wirkungen" : "Ursachen"} auswaehlen
+              {currentType?.mode === "effect" ? t('constraintDialog.selectEffects') : t('constraintDialog.selectCauses')}
               {constraintType === "R" && (
                 <span className="text-xs text-theme-text-secondary ml-2">
-                  (1. = Voraussetzung, 2. = Folge)
+                  {t('constraintDialog.hintR')}
                 </span>
               )}
               {constraintType === "M" && (
                 <span className="text-xs text-theme-text-secondary ml-2">
-                  (1. = Ausloser, 2. = Blockierter)
+                  {t('constraintDialog.hintM')}
                 </span>
               )}
             </label>
@@ -184,7 +188,7 @@ export default function ConstraintDialog({ projectId, onClose }: ConstraintDialo
             </div>
             {selectedItems.length > 0 && (
               <p className="text-xs text-theme-text-secondary mt-1">
-                Ausgewaehlt: {selectedItems.map((id) => getItemName(id)).join(", ")}
+                {t('constraintDialog.selected', { names: selectedItems.map((id) => getItemName(id)).join(", ") })}
               </p>
             )}
           </div>
@@ -192,7 +196,7 @@ export default function ConstraintDialog({ projectId, onClose }: ConstraintDialo
           {/* Beschreibung */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-theme-text mb-1">
-              Beschreibung (optional)
+              {t('constraintDialog.description')}
             </label>
             <input
               type="text"
@@ -217,7 +221,7 @@ export default function ConstraintDialog({ projectId, onClose }: ConstraintDialo
               disabled={loading}
               className="px-4 py-2 text-sm bg-theme-accent text-white rounded-md hover:opacity-90 disabled:opacity-50"
             >
-              {loading ? "..." : "Hinzufuegen"}
+              {loading ? "…" : t('constraintDialog.add')}
             </button>
           </div>
 

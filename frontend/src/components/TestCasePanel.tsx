@@ -2,7 +2,7 @@
 // REQ-6005 Slice 3: i18n Datums-/Zahlenformate, Export-Spaltenkoepfe
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { rulesApi, seedApi } from "../api/client";
+import { logicalConstraintsApi, rulesApi, seedApi } from "../api/client";
 import type { SeedSetList } from "../types";
 import { useGenerateStore } from "../store/generateStore";
 import { useDecisionTableStore } from "../store/decisionTableStore";
@@ -11,14 +11,15 @@ import { useFormattedNumber } from "../hooks/useFormattedNumber";
 import type { Strategy } from "../types";
 import { Download, Pencil, TriangleAlert } from "lucide-react";
 
-const STRATEGIES: { value: Strategy; label: string }[] = [
-  { value: "each", label: "Each Choice (empfohlen)" },
-  { value: "linear", label: "Lineare Expansion" },
-  { value: "all", label: "All Combinations" },
-  { value: "pairwise", label: "Pairwise" },
-  { value: "t_wise", label: "T-Wise (parametrisiert)" }, // BUG-3 BLOCKER
-  { value: "mcdc", label: "MC/DC (Modified Condition/Decision Coverage)" }, // BUG-3 BLOCKER
-  { value: "risk_based", label: "Risikobasiert" },
+// Bezeichnungen kommen aus den Uebersetzungen (testCasePanel.strategies.*)
+const STRATEGIES: { value: Strategy }[] = [
+  { value: "each" },
+  { value: "linear" },
+  { value: "all" },
+  { value: "pairwise" },
+  { value: "t_wise" }, // BUG-3 BLOCKER
+  { value: "mcdc" }, // BUG-3 BLOCKER
+  { value: "risk_based" },
 ];
 
 // REQ-6009: Seeds bei Pairwise, T-Wise, Each Choice oder Linear
@@ -66,10 +67,15 @@ export default function TestCasePanel({ projectId }: Props) {
     applyRulesTouched.current = false;
     setApplyRules(false);
 
-    void rulesApi.list(projectId)
-      .then((rules) => {
+    // Voreinstellung: an, sobald das Projekt Regeln ODER Constraints hat (frueher nur Regeln;
+    // Projekte mit reinen Constraints generierten dadurch standardmaessig ohne Constraints).
+    void Promise.all([
+      rulesApi.list(projectId),
+      logicalConstraintsApi.list(projectId).catch(() => []),
+    ])
+      .then(([rules, constraints]) => {
         if (!cancelled && !applyRulesTouched.current) {
-          setApplyRules(rules.length > 0);
+          setApplyRules(rules.length > 0 || constraints.length > 0);
         }
       })
       .catch(() => {

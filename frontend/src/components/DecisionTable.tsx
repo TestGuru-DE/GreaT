@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 // REQ-5003 + REQ-5004 + REQ-5005: Entscheidungstabelle-Komponente
 // Layout: Ursachen oben, Wirkungen unten, Regeln als Spalten
 // Boolean-Werte (Y/N) als Default, automatische Regelgenerierung
@@ -55,6 +55,16 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
 
   // REQ-5012: Constraint-Dialog State
   const [showConstraintDialog, setShowConstraintDialog] = useState(false);
+  const constraintsChanged = useRef(false);
+  // Nach Aenderungen an Constraints die Tabelle neu erzeugen; eingetragene Wirkungen bleiben erhalten
+  const closeConstraintDialog = async () => {
+    setShowConstraintDialog(false);
+    if (!constraintsChanged.current || projectId === undefined) return;
+    constraintsChanged.current = false;
+    if (rules.length === 0) return;
+    await generate(projectId, { keepEffects: true });
+    toast.add(t('decisionTableView.regeneratedAfterConstraints'), "success");
+  };
 
   // Hilfe-Dialog State
   const [showHelpDialog, setShowHelpDialog] = useState(false);
@@ -434,7 +444,8 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
       {showConstraintDialog && projectId !== undefined && (
         <ConstraintDialog
           projectId={projectId}
-          onClose={() => setShowConstraintDialog(false)}
+          onChanged={() => { constraintsChanged.current = true; }}
+          onClose={() => { void closeConstraintDialog(); }}
         />
       )}
 

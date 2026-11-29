@@ -129,20 +129,23 @@ def _find_valid_base(categories: Dict[str, List[str]], keys: List[str], rule_eng
     """
     REQ-3040: Sucht einen g?ltigen Basisfall wenn der Standard-Basisfall (alle ersten Werte) ung?ltig ist.
     
-    Versucht systematisch Alternativen durch Variation jeweils eines Wertes.
+    Sucht den naechstgelegenen gueltigen Basisfall: zuerst mit einem abweichenden Wert, dann
+    mit zwei usw. (frueher nur ein abweichender Wert; war erst eine Belegung mit mehreren
+    Abweichungen gueltig, lieferte die Lineare Expansion gar keinen Testfall).
     """
     basis = {k: categories[k][0] for k in keys}
-    
-    # Versuche jeden Wert jeder Kategorie als Alternative
-    for key in keys:
+
+    for distance in range(1, len(keys) + 1):
         checkpoint()  # BUG B-03: Zeitbudget
-        for val in categories[key][1:]:
+        for changed in itertools.combinations(keys, distance):
             checkpoint()  # BUG B-03: Zeitbudget
-            candidate = dict(basis)
-            candidate[key] = val
-            candidate = _finalize_if_valid(rule_engine, candidate)
-            if candidate is not None:
-                return candidate
-    
-    # Kein g?ltiger Basisfall gefunden
+            for vals in itertools.product(*[categories[k][1:] for k in changed]):
+                checkpoint()  # BUG B-03: Zeitbudget
+                candidate = dict(basis)
+                candidate.update(zip(changed, vals))
+                candidate = _finalize_if_valid(rule_engine, candidate)
+                if candidate is not None:
+                    return candidate
+
+    # Kein gueltiger Basisfall moeglich
     return None

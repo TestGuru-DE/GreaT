@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 
 EXAMPLE_PROJECT_NAME = "Portoberechnung (Beispiel)"
 EXAMPLES_DIR = Path(__file__).resolve().parents[2] / "examples"
-EXAMPLES_VERSION = "3"
+EXAMPLES_VERSION = "4"
 _STATE_KEY = "examples_version"
 
 

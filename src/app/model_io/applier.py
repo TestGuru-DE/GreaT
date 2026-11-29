@@ -119,7 +119,7 @@ def _create_new_project(db: Session, model: GreatModel) -> models.Project:
 
     cat_name_to_id, catval_to_id = _apply_categories(db, project, model)
     _apply_rules(db, project, model, cat_name_to_id)
-    _apply_decision_constraints(db, project, model)
+    _apply_decision_constraints(db, project, model, cat_name_to_id)
     _apply_constraints(db, project, model, cat_name_to_id, catval_to_id)
     _apply_seed_sets(db, project, model)
     _apply_decision_table(db, project, model.decision_table)
@@ -182,7 +182,7 @@ def _update_existing_project(
     # Neue Kategorien/Werte/Regeln anlegen
     cat_name_to_id, catval_to_id = _apply_categories(db, project, model)
     _apply_rules(db, project, model, cat_name_to_id)
-    _apply_decision_constraints(db, project, model)
+    _apply_decision_constraints(db, project, model, cat_name_to_id)
     _apply_constraints(db, project, model, cat_name_to_id, catval_to_id)
     if "seed_sets" in model.model_fields_set:
         # Aeltere Dateien ohne seedSets lassen vorhandene Seed-Saetze unberuehrt
@@ -277,15 +277,25 @@ def _apply_decision_constraints(
     db: Session,
     project: models.Project,
     model: GreatModel,
+    cat_name_to_id: Dict[str, int],
 ) -> None:
-    """Tragt Decision Constraints in die DB ein (optional, EPIC-20)."""
+    """Tragt Decision Constraints in die DB ein (optional, EPIC-20).
+
+    Ziele stehen in der Datei als Kategorienamen und werden auf die neuen IDs abgebildet;
+    nicht aufloesbare Constraints werden uebersprungen (statt ins Leere zu zeigen).
+    """
+    from app.dt_constraint_targets import targets_from_names
     from app.models.decision_table_constraint import DecisionTableConstraint
 
     for dc_data in model.decision_constraints:
+        targets = targets_from_names(dc_data.targets, cat_name_to_id, cat_name_to_id.values())
+        if targets is None:
+            log.warning("decision_constraint_skipped", constraint_type=dc_data.constraint_type)
+            continue
         dc = DecisionTableConstraint(
             project_id=project.id,
             constraint_type=dc_data.constraint_type,
-            targets=dc_data.targets or {},
+            targets=targets,
             description=dc_data.description,
         )
         db.add(dc)

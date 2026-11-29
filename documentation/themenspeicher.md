@@ -105,22 +105,22 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ## 📋 Neue Punkte aus dem Test (aufgenommen 2026-11-29)
 
-**Status:** Offen, noch nicht eingeplant.
+**Status:** Punkte 2 bis 6 umgesetzt (2026-11-29), die uebrigen offen.
 
 ### Funktionen
 
 1. **Risikowert fuer ganze Kategorien:** Nicht nur einzelne Werte, sondern ganze Kategorien sollen mit einem Risikowert belegt werden koennen.
-2. **Default-Wert markieren:** Der Default-Wert einer Kategorie laesst sich nicht mehr markieren (weder per rechter Maustaste noch per Tastenkuerzel). Er ist fuer die Methode "Lineare Expansion" wichtig.
-3. **Werte per Drag & Drop verschieben:** Die Werte einer Kategorie lassen sich nicht per Drag & Drop umsortieren.
+2. ✅ **Default-Wert markieren:** Der Default-Wert einer Kategorie laesst sich nicht mehr markieren (weder per rechter Maustaste noch per Tastenkuerzel). Er ist fuer die Methode "Lineare Expansion" wichtig.
+3. ✅ **Werte per Drag & Drop verschieben:** Die Werte einer Kategorie lassen sich nicht per Drag & Drop umsortieren.
 
 ### Fehler
 
-4. **Projekt loeschen fehlerhaft:** Das Loeschen von Projekten funktioniert nicht zuverlaessig (beobachtet bei einem Projekt mit Entscheidungstabelle).
+4. ✅ **Projekt loeschen fehlerhaft:** Das Loeschen von Projekten funktioniert nicht zuverlaessig (beobachtet bei einem Projekt mit Entscheidungstabelle).
 
 ### Pruefungen
 
-5. **Generierung vollstaendig?** Fuer jede Kombinationsmethode pruefen, ob alle Testfaelle nach der jeweiligen Methode erzeugt werden und ob alle Regeln und alle Constraints beruecksichtigt werden.
-6. **Constraints der Entscheidungstabelle:** Pruefen, ob sie wirklich wirken. Dazu ein eigenes Beispielprojekt erstellen.
+5. ✅ **Generierung vollstaendig?** Fuer jede Kombinationsmethode pruefen, ob alle Testfaelle nach der jeweiligen Methode erzeugt werden und ob alle Regeln und alle Constraints beruecksichtigt werden.
+6. ✅ **Constraints der Entscheidungstabelle:** Pruefen, ob sie wirklich wirken. Dazu ein eigenes Beispielprojekt erstellen.
 
 ### Entscheidungstabelle: Verstaendlichkeit
 

@@ -76,7 +76,13 @@ def test_each_choice_ergebnis_sind_dicts():
 
 
 def test_each_choice_req_0801_first_value_survives_exclude_via_rule_interaction():
-    """# REQ-0801: Erlaubte Auspraegung muss trotz Exclude in finalen gueltigen Faellen vorkommen."""
+    """REQ-0801/REQ-0701: Abhaengigkeiten sind Bedingungen ("Wenn A = x, muss B = y sein").
+
+    Widerspruechliche Regeln machen Werte unerreichbar: Neukunden verlangt SK, SK mit Neukunden
+    ist verboten; Trainer C verlangt Neukunden, Bestandskunden verlangt Trainer C. Erreichbar ist
+    nur VIP mit Trainer A/B. Frueher entstanden hier regelwidrige Testfaelle (z. B. Neukunden mit
+    T&Q), weil Abhaengigkeiten erst nach der Gueltigkeitspruefung gesetzt wurden.
+    """
     cats = {
         "Kunden": ["Neukunden", "Bestandskunden", "VIP"],
         "Seminare": ["SK", "T&Q", "PM"],
@@ -91,9 +97,8 @@ def test_each_choice_req_0801_first_value_survives_exclude_via_rule_interaction(
 
     result = each_choice.generate(cats, engine)
 
-    assert all(engine.is_combination_valid(tc) for tc in result), result
-    assert any(tc["Kunden"] == "Neukunden" for tc in result), result
-    assert any(
-        tc["Kunden"] == "Neukunden" and tc["Seminare"] == "T&Q" and tc["Trainer"] == "C"
-        for tc in result
-    ), result
+    assert result and all(engine.is_combination_valid(tc) for tc in result), result
+    assert {tc["Kunden"] for tc in result} == {"VIP"}
+    # Jeder erreichbare Wert kommt vor
+    assert {tc["Seminare"] for tc in result} == {"SK", "T&Q", "PM"}
+    assert {tc["Trainer"] for tc in result} == {"A", "B"}

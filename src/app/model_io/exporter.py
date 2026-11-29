@@ -90,10 +90,15 @@ def export_model(db: Session, project_id: int) -> GreatModel:
     constraints_dt = db.query(DecisionTableConstraint).filter(
         DecisionTableConstraint.project_id == project_id
     ).all()
+    from app.dt_constraint_targets import targets_to_names
+    dt_id_to_name = {c.id: c.name for c in project.categories}
     for dc in constraints_dt:
+        named = targets_to_names(dc.targets, dt_id_to_name)
+        if named is None:
+            continue  # verweist auf geloeschte Kategorie
         decision_constraints.append(ModelDecisionConstraint(
             constraint_type=dc.constraint_type,
-            targets=dc.targets or {},
+            targets=named,
             description=dc.description,
         ))
 

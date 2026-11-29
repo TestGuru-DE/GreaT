@@ -545,7 +545,8 @@ BackupDataNodeSchema.model_rebuild()
 
 class BackupDecisionConstraintSchema(BaseModel):
     constraint_type: str
-    targets: dict
+    # Kategorienamen: Liste fuer E/O/I, {"from", "to"} fuer R/M (aeltere Sicherungen: IDs)
+    targets: list | dict
     description: str | None = None
 
 

@@ -154,7 +154,7 @@ Nach der Anmeldung sehen Sie links die **Seitenleiste** (Uebersicht, Projekte, G
 
 ### 1.5 Beispielprojekte
 
-Beim ersten Start und nach dem Zuruecksetzen der Datenbank legt G.R.E.A.T. vier Beispielprojekte an. Sie zeigen die wichtigsten Techniken an einem durchgehenden Thema (Versand eines Onlineshops):
+Beim ersten Start und nach dem Zuruecksetzen der Datenbank legt G.R.E.A.T. fuenf Beispielprojekte an. Sie zeigen die wichtigsten Techniken an einem durchgehenden Thema (Versand eines Onlineshops):
 
 | Beispielprojekt | Zeigt |
 |-----------------|-------|
@@ -162,6 +162,7 @@ Beim ersten Start und nach dem Zuruecksetzen der Datenbank legt G.R.E.A.T. vier 
 | **Lieferbedingungen – Regeln (Beispiel)** | Fuenf klassische Regeln aller drei Typen: Abhaengig, Verboten, Kombinieren (Kapitel 5) |
 | **Versandkosten – Constraints (Beispiel)** | Fuenf logische Constraints mit und/oder/nicht, "ist einer von" und Wenn-Dann (Kapitel 5.7) |
 | **Retourenabwicklung – Entscheidungstabelle (Beispiel)** | Drei Ursachen und drei Wirkungen; "Generieren" im Reiter Entscheidungstabelle ergibt 2³ = 8 Regeln (Kapitel 4) |
+| **Versandoptionen – Entscheidungstabelle mit Constraints (Beispiel)** | Alle Constraint-Typen E, O, I, R und M; von 2⁷ = 128 Kombinationen bleiben 21 gueltige Regeln, die Wirkungen sind ausgefuellt (Kapitel 4.5) |
 
 Sie koennen die Beispiele bearbeiten oder loeschen. Geloeschte Beispiele kommen erst nach einem Zuruecksetzen der Datenbank wieder. Die Beispiele liegen zusaetzlich als Modelldateien im Ordner `examples/` (Kapitel 2.4).
 
@@ -468,32 +469,30 @@ Bei Aktivierung der Entscheidungstabelle generiert G.R.E.A.T. **automatisch** al
 | **One-and-Only-One** | O | Genau eine Ursache muss "Ja" sein | Genau eine Zahlungsart muss gewaehlt werden |
 | **Inclusive** | I | Mindestens eine Ursache muss "Ja" sein | Mindestens eine Kontaktmoeglichkeit muss angegeben werden |
 | **Requires** | R | Wenn A="Ja", dann B="Ja" | Wenn "Premium", dann "Login erforderlich" |
-| **Mask** | M | Wenn A="Ja", dann B="Nein" | Wenn "Gratis", dann "Premium=Nein" |
+| **Mask** | M | Wenn Wirkung A gesetzt ist (X), wird Wirkung B geleert | Wenn "Versandkostenfrei liefern", dann keine "Versandkosten berechnen" |
 
 **Anwendung:**
-- Constraints werden pro Ursache definiert
-- Mehrere Ursachen koennen zum gleichen Constraint gehoeren (Gruppe)
-- Bei Regelgenerierung werden ungueltige Kombinationen automatisch entfernt
+- E, O und I gelten fuer eine Gruppe von Ursachen, R fuer zwei Ursachen, M fuer zwei Wirkungen.
+- Beim Erzeugen der Tabelle werden Kombinationen entfernt, die E, O, I oder R verletzen.
+- M wirkt beim Eintragen der Wirkungen: Setzen Sie Wirkung A auf X (im Text-Modus: ein beliebiger Text), wird Wirkung B in dieser Regel geleert.
+- Aendern Sie Constraints, wird eine vorhandene Tabelle beim Schliessen des Dialogs neu erzeugt. Bereits eingetragene Wirkungen bleiben fuer gleiche Ursachen-Kombinationen erhalten.
+- Constraints werden mit der Modelldatei und der Datensicherung gespeichert (ueber die Kategorienamen).
+
+> **Beispiel:** Das Beispielprojekt "Versandoptionen – Entscheidungstabelle mit Constraints" nutzt alle fuenf Typen.
 
 ### 4.6 Constraint-Dialog
 
 ![Constraint-Dialog](./screenshots/04-06-constraint-dialog.png)
 
-**Oeffnen:**
-1. Rechtsklick auf eine Ursache in der Tabelle
-2. **"Constraint setzen"** auswahlen
-3. Constraint-Dialog oeffnet sich
+**Oeffnen:** Im Reiter **Entscheidungstabelle** auf **"Constraint hinzufuegen"** klicken.
 
 **Im Dialog:**
 1. **Constraint-Typ** auswahlen (E, O, I, R, M)
 2. **Betroffene Ursachen** markieren (mehrere auswahlbar)
-3. Bei **Requires (R)**: Ursache A (Trigger) und Ursache B (Anforderung) zuordnen
-4. Bei **Mask (M)**: Ursache A (Trigger) und Ursache B (Blockierung) zuordnen
-5. **"Anwenden"** → Constraint wird gespeichert und in der Tabelle angezeigt
-
-**Anzeige in der Tabelle:**
-- Constraints erscheinen als Badge neben der Ursache (z. B. "E" in rot)
-- Hover ueber Badge zeigt Details (beteiligte Ursachen)
+3. Bei **Requires (R)**: Ursache A (Ausloeser) und Ursache B (Anforderung) waehlen
+4. Bei **Mask (M)**: Wirkung A (Ausloeser) und Wirkung B (wird geleert) waehlen
+5. **"Anwenden"** → Der Constraint wird gespeichert und unten im Dialog aufgelistet; dort laesst er sich auch loeschen
+6. **Dialog schliessen** → Eine vorhandene Tabelle wird mit den geaenderten Constraints neu erzeugt
 
 ### 4.7 Collapsing (automatische Reduktion)
 
@@ -717,7 +716,7 @@ Eine Abhaengigkeit sagt: "Wenn Kategorie A den Wert X hat, **muss** Kategorie B 
 
 **Beispiel:**
 - Wenn **Datenbank = Oracle**, dann **Treiber = JDBC**
-- Diese Kombination wird erzwungen
+- Bei der Generierung mit Regeln entstehen nur Testfaelle, in denen die Abhaengigkeit erfuellt ist; die Generierung waehlt die uebrigen Werte so, dass alle anderen Regeln und Constraints ebenfalls eingehalten werden.
 
 ### 5.4 Kombinieren (Combine)
 
@@ -870,7 +869,7 @@ Generiert Testfaelle basierend auf den **Risiko-Gewichten** der Werte. Hoeher ge
 
 ### 6.9 Regeln bei Generierung anwenden
 
-In der Generierungs-UI finden Sie die Option **"Regeln anwenden"** (Checkbox). Wenn aktiviert:
+In der Generierungs-UI finden Sie die Option **"Regeln anwenden"** (Checkbox). Sie ist voreingestellt, sobald das Projekt Regeln oder Constraints hat. Wenn aktiviert:
 
 1. Die Regel-Engine wird vor der Generierung geladen
 2. Generate Testfaelle werden nach Regeln gefiltert
@@ -878,7 +877,7 @@ In der Generierungs-UI finden Sie die Option **"Regeln anwenden"** (Checkbox). W
 4. Abhaengigkeiten werden erzwungen
 5. Combine-Regeln beschraenken erlaubte Werte
 
-> **Hinweis:** Regeln koennen die Anzahl der generierten Testfaelle deutlich reduzieren.
+> **Hinweis:** Regeln koennen die Anzahl der generierten Testfaelle deutlich reduzieren. Das Abdeckungsziel der Methode (z. B. jedes Wertepaar bei Pairwise) gilt fuer alle Kombinationen, die unter den Regeln moeglich sind.
 
 ---
 

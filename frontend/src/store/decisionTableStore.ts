@@ -2,9 +2,11 @@
 // REQ-5021: Priorisierung von Wirkungen (Override)
 
 import { create } from "zustand";
-import { decisionTableApi } from "../api/client";
+import { constraintsApi, decisionTableApi } from "../api/client";
+import { applyMasks, carryOverEffects } from "../lib/decisionTableRules";
 import { tr } from "../lib/i18nText";
 import type {
+  Constraint,
   DecisionTableCause,
   DecisionTableEffect,
   DecisionTableRow,
@@ -42,6 +44,8 @@ interface DecisionTableState {
   causes: DecisionTableCause[];
   effects: DecisionTableEffect[];
   rules: DecisionTableRow[];
+  /** Constraints (E, O, I, R, M) des Projekts; M wird beim Eintragen von Wirkungen angewendet */
+  constraints: Constraint[];
   loading: boolean;
   error: string | null;
   canGenerate: boolean;
@@ -60,7 +64,8 @@ interface DecisionTableState {
   enableOverride: boolean;
 
   setMode: (mode: boolean) => void;
-  generate: (projectId: number) => Promise<void>;
+  /** keepEffects: eingetragene Wirkungen in die neu erzeugte Tabelle uebernehmen */
+  generate: (projectId: number, options?: { keepEffects?: boolean }) => Promise<void>;
   updateEffect: (ruleId: number, effectId: number, value: string | null) => void;
   updateCause: (ruleId: number, causeId: number, value: string) => void;
   reset: () => void;
@@ -108,6 +113,7 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
   causes: [],
   effects: [],
   rules: [],
+  constraints: [],
   loading: false,
   error: null,
   canGenerate: false,
@@ -133,10 +139,11 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
     }
   },
 
-  generate: async (projectId) => {
+  generate: async (projectId, options) => {
     set({ loading: true, error: null });
     const state = get();
     try {
+      const constraintsPromise = constraintsApi.list(projectId).catch(() => [] as Constraint[]);
       const data = await decisionTableApi.generate(projectId, {
         effect_mode: state.effectMode,
         enable_override: state.enableOverride,
@@ -144,10 +151,14 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
           ? state.effectPriorities
           : undefined,
       });
+      const constraints = await constraintsPromise;
+      const previous = options?.keepEffects && state.projectId === projectId ? state.rules : [];
+      const rules = carryOverEffects(previous, data.rules).map((r) => applyMasks(r, constraints));
       set({
         causes: data.causes,
         effects: data.effects,
-        rules: data.rules,
+        rules,
+        constraints,
         canGenerate: true,
         projectId,
         stale: false,
@@ -165,7 +176,7 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
       ...state,
       rules: state.rules.map((r) =>
         r.id === ruleId
-          ? { ...r, effects: { ...r.effects, [effectId]: value } }
+          ? applyMasks({ ...r, effects: { ...r.effects, [effectId]: value } }, state.constraints)
           : r
       ),
     }));
@@ -209,8 +220,12 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
   loadCategories: async (projectId) => {
     set({ loading: true, error: null, projectId });
     try {
-      const data = await decisionTableApi.getState(projectId);
+      const [data, constraints] = await Promise.all([
+        decisionTableApi.getState(projectId),
+        constraintsApi.list(projectId).catch(() => [] as Constraint[]),
+      ]);
       set({
+        constraints,
         causes: data.causes ?? [],
         effects: data.effects ?? [],
         rules: data.saved ? data.rules ?? [] : [],

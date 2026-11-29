@@ -699,13 +699,13 @@
   "modelImport": {
     "title": "Modell importieren",
     "button": "Modell importieren",
-    "fileSelect": "Datei auswaehlen",
+    "fileSelect": "Datei auswählen",
     "dragDrop": "Datei hierher ziehen oder klicken",
     "acceptedFormats": ".yaml oder .json (max. 5 MB)",
     "mode": "Import-Modus",
     "modeNew": "Neues Projekt erstellen",
     "modeUpdate": "Bestehendes Projekt aktualisieren",
-    "projectSelect": "Projekt auswaehlen",
+    "projectSelect": "Projekt auswählen",
     "previewTitle": "Aenderungsvorschau",
     "previewLoading": "Aenderungsvorschau wird geladen...",
     "noChanges": "Keine Aenderungen erkannt.",
@@ -937,7 +937,9 @@
     "value": "Wert",
     "range": "Bereich",
     "type": "Typ",
-    "status": "Status"
+    "status": "Status",
+    "errorCase": "Fehlerfall",
+    "allowed": "Erlaubt"
   },
   "causeEffect": {
     "empty": "Keine Ursache/Wirkung für den Graphen",
@@ -952,7 +954,24 @@
     "type": "Typ",
     "close": "Schließen",
     "descriptionPlaceholder": "z. B. „Nur eine Zahlungsmethode möglich“",
-    "existing": "Bestehende Constraints"
+    "existing": "Bestehende Constraints",
+    "types": {
+      "E": "E – Exklusiv (höchstens 1 wahr)",
+      "O": "O – Genau eine (genau 1 wahr)",
+      "I": "I – Inklusiv (mindestens 1 wahr)",
+      "R": "R – Erfordert (Ursache 1 → Ursache 2)",
+      "M": "M – Maskiert (Wirkung 1 → Wirkung 2)"
+    },
+    "selectCauses": "Ursachen auswählen",
+    "selectEffects": "Wirkungen auswählen",
+    "hintR": "(1. = Voraussetzung, 2. = Folge)",
+    "hintM": "(1. = Auslöser, 2. = wird geleert)",
+    "selected": "Ausgewählt: {{names}}",
+    "description": "Beschreibung (optional)",
+    "add": "Hinzufügen",
+    "error": "Fehler",
+    "minSelect": "Mindestens {{count}} Einträge erforderlich",
+    "maxSelect": "Höchstens {{count}} Einträge erlaubt"
   },
   "coverageView": {
     "loadError": "Fehler beim Laden der Heatmap",
@@ -1005,7 +1024,8 @@
     "binaryMode": "Binär-Modus",
     "loadError": "Kategorien konnten nicht geladen werden",
     "helpLabel": "Hilfe",
-    "effectPlaceholder": "Wirkung"
+    "effectPlaceholder": "Wirkung",
+    "regeneratedAfterConstraints": "Constraints geändert: Tabelle neu erzeugt, eingetragene Wirkungen übernommen."
   },
   "ruleVisualization": {
     "exclude": "Verboten",
@@ -1095,7 +1115,8 @@
     "title": "Projekt-Mitglieder",
     "remove": "Entfernen",
     "userIdPlaceholder": "Benutzer-ID",
-    "userFallback": "Benutzer #{{id}}"
+    "userFallback": "Benutzer #{{id}}",
+    "add": "Hinzufügen"
   },
   "updates": {
     "title": "Updates",

@@ -9,9 +9,12 @@ vi.mock("../../api/client", () => ({
     saveState: vi.fn(),
     generate: vi.fn(),
   },
+  constraintsApi: {
+    list: vi.fn(() => Promise.resolve([])),
+  },
 }));
 
-import { decisionTableApi } from "../../api/client";
+import { constraintsApi, decisionTableApi } from "../../api/client";
 
 const RULES = [{ id: 1, causes: { "1": "Y" }, effects: { "2": "X" } }];
 
@@ -19,7 +22,7 @@ describe("decisionTableStore.loadCategories", () => {
   beforeEach(() => {
     useDecisionTableStore.setState({
       causes: [], effects: [], rules: [], loading: false, error: null, projectId: null, stale: false,
-      effectMode: "binary",
+      effectMode: "binary", constraints: [],
     });
     vi.mocked(decisionTableApi.saveState).mockResolvedValue({
       causes: [], effects: [], rules: RULES, effect_mode: "binary", saved: true, stale: false, updated_at: null,
@@ -88,5 +91,39 @@ describe("decisionTableStore.loadCategories", () => {
     expect(decisionTableApi.saveState).toHaveBeenCalledTimes(1);
     expect(decisionTableApi.saveState).toHaveBeenCalledWith(
       9, [{ id: 1, causes: { "1": "N" }, effects: { "2": null } }], "binary");
+  });
+
+  it("uebernimmt beim Neuerzeugen nach Constraint-Aenderung eingetragene Wirkungen", async () => {
+    useDecisionTableStore.setState({
+      projectId: 9,
+      rules: [{ id: 1, causes: { "1": "Y", "2": "N" }, effects: { "5": "X" } }],
+    });
+    vi.mocked(decisionTableApi.generate).mockResolvedValue({
+      causes: [], effects: [], canGenerate: true,
+      rules: [{ id: 1, causes: { "1": "Y", "2": "N" }, effects: { "5": null } },
+              { id: 2, causes: { "1": "N", "2": "Y" }, effects: { "5": null } }],
+    });
+    await useDecisionTableStore.getState().generate(9, { keepEffects: true });
+    expect(useDecisionTableStore.getState().rules.map((r) => r.effects["5"])).toEqual(["X", null]);
+  });
+
+  it("wendet die Maskierung (M) beim Eintragen einer Wirkung an", () => {
+    vi.useFakeTimers();
+    useDecisionTableStore.setState({
+      projectId: 9,
+      constraints: [{ id: 1, type: "M", targets: { from: 5, to: 6 } }],
+      rules: [{ id: 1, causes: { "1": "Y" }, effects: { "5": null, "6": "X" } }],
+    });
+    useDecisionTableStore.getState().updateEffect(1, 5, "X");
+    expect(useDecisionTableStore.getState().rules[0].effects).toEqual({ "5": "X", "6": null });
+  });
+
+  it("laedt die Constraints mit der gespeicherten Tabelle", async () => {
+    vi.mocked(constraintsApi.list).mockResolvedValueOnce([{ id: 3, type: "M", targets: { from: 5, to: 6 } }]);
+    vi.mocked(decisionTableApi.getState).mockResolvedValue({
+      causes: [], effects: [], rules: RULES, effect_mode: "binary", saved: true, stale: false, updated_at: null,
+    });
+    await useDecisionTableStore.getState().loadCategories(9);
+    expect(useDecisionTableStore.getState().constraints).toHaveLength(1);
   });
 });

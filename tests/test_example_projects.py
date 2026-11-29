@@ -10,7 +10,8 @@ PORTO = EXAMPLE_PROJECT_NAME
 RULES = "Lieferbedingungen – Regeln (Beispiel)"
 CONSTRAINTS = "Versandkosten – Constraints (Beispiel)"
 DECISION = "Retourenabwicklung – Entscheidungstabelle (Beispiel)"
-ALL = [PORTO, RULES, CONSTRAINTS, DECISION]
+DT_CONSTRAINTS = "Versandoptionen – Entscheidungstabelle mit Constraints (Beispiel)"
+ALL = [PORTO, RULES, CONSTRAINTS, DECISION, DT_CONSTRAINTS]
 
 
 @pytest.fixture
@@ -117,3 +118,35 @@ def test_decision_table_example_generates_eight_rules(fresh_examples, auth_clien
     assert len(table["causes"]) == 3
     assert len(table["effects"]) == 3
     assert len(table["rules"]) == 8
+
+
+def test_decision_table_constraints_example_uses_all_constraint_types(fresh_examples, auth_client):
+    """Beispiel fuer E, O, I, R, M: Constraints wirken, gespeicherte Tabelle passt dazu."""
+    pid = fresh_examples[DT_CONSTRAINTS]
+    constraints = auth_client.get(f"/api/decision-table/constraints/{pid}").json()
+    assert sorted(c["type"] for c in constraints) == ["E", "I", "M", "O", "R"]
+
+    resp = auth_client.post("/api/decision-table/generate", json={"project_id": pid})
+    assert resp.status_code == 200, resp.text
+    table = resp.json()
+    names = {c["id"]: c["name"] for c in table["causes"]}
+    rules = [{names[int(k)]: v for k, v in r["causes"].items()} for r in table["rules"]]
+    assert len(rules) == 21  # von 2^7 = 128
+    for r in rules:
+        assert [r["Standardversand"], r["Expressversand"], r["Abholung im Shop"]].count("Y") == 1   # O
+        assert not (r["Lieferung an Packstation"] == "Y" and r["Standardversand"] == "N")           # R
+        assert not (r["Expressversand"] == "Y" and r["Gutschein eingelöst"] == "Y")                 # E
+        assert "Y" in (r["Benachrichtigung per E-Mail"], r["Benachrichtigung per SMS"])             # I
+
+    state = auth_client.get(f"/api/decision-table/state/{pid}").json()
+    assert state["saved"] and not state["stale"] and len(state["rules"]) == 21
+    effects = {e["id"]: e["name"] for e in state["effects"]}
+    for r in state["rules"]:  # M: versandkostenfrei -> keine Versandkosten
+        e = {effects[int(k)]: v for k, v in r["effects"].items()}
+        if e.get("Versandkostenfrei liefern") == "X":
+            assert e.get("Versandkosten berechnen") in (None, "")
+
+    created = auth_client.post(f"/api/decision-table/testcases/{pid}")
+    assert created.status_code == 200, created.text
+    assert created.json()["count"] == 21
+

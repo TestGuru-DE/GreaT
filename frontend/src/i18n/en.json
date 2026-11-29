@@ -937,7 +937,9 @@
     "value": "Value",
     "range": "Range",
     "type": "Type",
-    "status": "Status"
+    "status": "Status",
+    "errorCase": "Error case",
+    "allowed": "Allowed"
   },
   "causeEffect": {
     "empty": "No cause/effect for the graph",
@@ -952,7 +954,24 @@
     "type": "Type",
     "close": "Close",
     "descriptionPlaceholder": "e.g. “Only one payment method possible”",
-    "existing": "Existing constraints"
+    "existing": "Existing constraints",
+    "types": {
+      "E": "E – Exclusive (at most 1 true)",
+      "O": "O – One and only one (exactly 1 true)",
+      "I": "I – Inclusive (at least 1 true)",
+      "R": "R – Requires (cause 1 → cause 2)",
+      "M": "M – Mask (effect 1 → effect 2)"
+    },
+    "selectCauses": "Select causes",
+    "selectEffects": "Select effects",
+    "hintR": "(1st = condition, 2nd = consequence)",
+    "hintM": "(1st = trigger, 2nd = cleared)",
+    "selected": "Selected: {{names}}",
+    "description": "Description (optional)",
+    "add": "Add",
+    "error": "Error",
+    "minSelect": "At least {{count}} entries required",
+    "maxSelect": "At most {{count}} entries allowed"
   },
   "coverageView": {
     "loadError": "Error loading the heatmap",
@@ -1005,7 +1024,8 @@
     "binaryMode": "Binary mode",
     "loadError": "Categories could not be loaded",
     "helpLabel": "Help",
-    "effectPlaceholder": "Effect"
+    "effectPlaceholder": "Effect",
+    "regeneratedAfterConstraints": "Constraints changed: table regenerated, entered effects kept."
   },
   "ruleVisualization": {
     "exclude": "Forbidden",
@@ -1095,7 +1115,8 @@
     "title": "Project members",
     "remove": "Remove",
     "userIdPlaceholder": "User ID",
-    "userFallback": "User #{{id}}"
+    "userFallback": "User #{{id}}",
+    "add": "Add"
   },
   "updates": {
     "title": "Updates",

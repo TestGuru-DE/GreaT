@@ -1,0 +1,171 @@
+schemaVersion: 1
+projectName: Versandoptionen – Entscheidungstabelle mit Constraints (Beispiel)
+# Zeigt alle Constraint-Typen der Entscheidungstabelle (Dialog "Constraint hinzufügen"):
+#   O  genau eine Versandart (Standard, Express oder Abholung)
+#   R  Lieferung an Packstation erfordert Standardversand
+#   E  Gutschein und Expressversand schließen sich aus
+#   I  mindestens ein Benachrichtigungsweg (E-Mail und/oder SMS)
+#   M  "Versandkostenfrei liefern" hebt "Versandkosten berechnen" auf
+# Von 2^7 = 128 Kombinationen bleiben 21 gültige Regeln.
+categories:
+- name: Standardversand
+  orderIndex: 0
+  categoryType: cause
+  values:
+  - value: ja
+  - value: nein
+    orderIndex: 1
+- name: Expressversand
+  orderIndex: 1
+  categoryType: cause
+  values:
+  - value: ja
+  - value: nein
+    orderIndex: 1
+- name: Abholung im Shop
+  orderIndex: 2
+  categoryType: cause
+  values:
+  - value: ja
+  - value: nein
+    orderIndex: 1
+- name: Lieferung an Packstation
+  orderIndex: 3
+  categoryType: cause
+  values:
+  - value: ja
+  - value: nein
+    orderIndex: 1
+- name: Gutschein eingelöst
+  orderIndex: 4
+  categoryType: cause
+  values:
+  - value: ja
+  - value: nein
+    orderIndex: 1
+- name: Benachrichtigung per E-Mail
+  orderIndex: 5
+  categoryType: cause
+  values:
+  - value: ja
+  - value: nein
+    orderIndex: 1
+- name: Benachrichtigung per SMS
+  orderIndex: 6
+  categoryType: cause
+  values:
+  - value: ja
+  - value: nein
+    orderIndex: 1
+- name: Versandkosten berechnen
+  orderIndex: 7
+  categoryType: effect
+  values:
+  - value: ja
+  - value: nein
+    orderIndex: 1
+- name: Expresszuschlag berechnen
+  orderIndex: 8
+  categoryType: effect
+  values:
+  - value: ja
+  - value: nein
+    orderIndex: 1
+- name: Abholbereitschaft melden
+  orderIndex: 9
+  categoryType: effect
+  values:
+  - value: ja
+  - value: nein
+    orderIndex: 1
+- name: Gutschein verrechnen
+  orderIndex: 10
+  categoryType: effect
+  values:
+  - value: ja
+  - value: nein
+    orderIndex: 1
+- name: Versandkostenfrei liefern
+  orderIndex: 11
+  categoryType: effect
+  values:
+  - value: ja
+  - value: nein
+    orderIndex: 1
+- name: Versandinfo per E-Mail
+  orderIndex: 12
+  categoryType: effect
+  values:
+  - value: ja
+  - value: nein
+    orderIndex: 1
+- name: Versandinfo per SMS
+  orderIndex: 13
+  categoryType: effect
+  values:
+  - value: ja
+  - value: nein
+    orderIndex: 1
+decisionConstraints:
+- constraintType: O
+  targets: [Standardversand, Expressversand, Abholung im Shop]
+  description: Genau eine Versandart
+- constraintType: R
+  targets: {from: Lieferung an Packstation, to: Standardversand}
+  description: Packstation nur mit Standardversand
+- constraintType: E
+  targets: [Expressversand, Gutschein eingelöst]
+  description: Gutscheine gelten nicht für Expressversand
+- constraintType: I
+  targets: [Benachrichtigung per E-Mail, Benachrichtigung per SMS]
+  description: Mindestens ein Benachrichtigungsweg
+- constraintType: M
+  targets: {from: Versandkostenfrei liefern, to: Versandkosten berechnen}
+  description: Versandkostenfrei hebt Versandkosten auf
+# Gespeicherte Tabelle mit ausgefüllten Wirkungen; "In Testfälle übernehmen" erzeugt daraus
+# 21 Testfälle mit erwartetem Ergebnis.
+decisionTable:
+  effectMode: binary
+  rules:
+  - causes: {Standardversand: Y, Expressversand: N, Abholung im Shop: N, Lieferung an Packstation: Y, Gutschein eingelöst: Y, Benachrichtigung per E-Mail: Y, Benachrichtigung per SMS: Y}
+    effects: {Gutschein verrechnen: X, Versandkostenfrei liefern: X, Versandinfo per E-Mail: X, Versandinfo per SMS: X}
+  - causes: {Standardversand: Y, Expressversand: N, Abholung im Shop: N, Lieferung an Packstation: Y, Gutschein eingelöst: Y, Benachrichtigung per E-Mail: Y, Benachrichtigung per SMS: N}
+    effects: {Gutschein verrechnen: X, Versandkostenfrei liefern: X, Versandinfo per E-Mail: X}
+  - causes: {Standardversand: Y, Expressversand: N, Abholung im Shop: N, Lieferung an Packstation: Y, Gutschein eingelöst: Y, Benachrichtigung per E-Mail: N, Benachrichtigung per SMS: Y}
+    effects: {Gutschein verrechnen: X, Versandkostenfrei liefern: X, Versandinfo per SMS: X}
+  - causes: {Standardversand: Y, Expressversand: N, Abholung im Shop: N, Lieferung an Packstation: Y, Gutschein eingelöst: N, Benachrichtigung per E-Mail: Y, Benachrichtigung per SMS: Y}
+    effects: {Versandkosten berechnen: X, Versandinfo per E-Mail: X, Versandinfo per SMS: X}
+  - causes: {Standardversand: Y, Expressversand: N, Abholung im Shop: N, Lieferung an Packstation: Y, Gutschein eingelöst: N, Benachrichtigung per E-Mail: Y, Benachrichtigung per SMS: N}
+    effects: {Versandkosten berechnen: X, Versandinfo per E-Mail: X}
+  - causes: {Standardversand: Y, Expressversand: N, Abholung im Shop: N, Lieferung an Packstation: Y, Gutschein eingelöst: N, Benachrichtigung per E-Mail: N, Benachrichtigung per SMS: Y}
+    effects: {Versandkosten berechnen: X, Versandinfo per SMS: X}
+  - causes: {Standardversand: Y, Expressversand: N, Abholung im Shop: N, Lieferung an Packstation: N, Gutschein eingelöst: Y, Benachrichtigung per E-Mail: Y, Benachrichtigung per SMS: Y}
+    effects: {Gutschein verrechnen: X, Versandkostenfrei liefern: X, Versandinfo per E-Mail: X, Versandinfo per SMS: X}
+  - causes: {Standardversand: Y, Expressversand: N, Abholung im Shop: N, Lieferung an Packstation: N, Gutschein eingelöst: Y, Benachrichtigung per E-Mail: Y, Benachrichtigung per SMS: N}
+    effects: {Gutschein verrechnen: X, Versandkostenfrei liefern: X, Versandinfo per E-Mail: X}
+  - causes: {Standardversand: Y, Expressversand: N, Abholung im Shop: N, Lieferung an Packstation: N, Gutschein eingelöst: Y, Benachrichtigung per E-Mail: N, Benachrichtigung per SMS: Y}
+    effects: {Gutschein verrechnen: X, Versandkostenfrei liefern: X, Versandinfo per SMS: X}
+  - causes: {Standardversand: Y, Expressversand: N, Abholung im Shop: N, Lieferung an Packstation: N, Gutschein eingelöst: N, Benachrichtigung per E-Mail: Y, Benachrichtigung per SMS: Y}
+    effects: {Versandkosten berechnen: X, Versandinfo per E-Mail: X, Versandinfo per SMS: X}
+  - causes: {Standardversand: Y, Expressversand: N, Abholung im Shop: N, Lieferung an Packstation: N, Gutschein eingelöst: N, Benachrichtigung per E-Mail: Y, Benachrichtigung per SMS: N}
+    effects: {Versandkosten berechnen: X, Versandinfo per E-Mail: X}
+  - causes: {Standardversand: Y, Expressversand: N, Abholung im Shop: N, Lieferung an Packstation: N, Gutschein eingelöst: N, Benachrichtigung per E-Mail: N, Benachrichtigung per SMS: Y}
+    effects: {Versandkosten berechnen: X, Versandinfo per SMS: X}
+  - causes: {Standardversand: N, Expressversand: Y, Abholung im Shop: N, Lieferung an Packstation: N, Gutschein eingelöst: N, Benachrichtigung per E-Mail: Y, Benachrichtigung per SMS: Y}
+    effects: {Versandkosten berechnen: X, Expresszuschlag berechnen: X, Versandinfo per E-Mail: X, Versandinfo per SMS: X}
+  - causes: {Standardversand: N, Expressversand: Y, Abholung im Shop: N, Lieferung an Packstation: N, Gutschein eingelöst: N, Benachrichtigung per E-Mail: Y, Benachrichtigung per SMS: N}
+    effects: {Versandkosten berechnen: X, Expresszuschlag berechnen: X, Versandinfo per E-Mail: X}
+  - causes: {Standardversand: N, Expressversand: Y, Abholung im Shop: N, Lieferung an Packstation: N, Gutschein eingelöst: N, Benachrichtigung per E-Mail: N, Benachrichtigung per SMS: Y}
+    effects: {Versandkosten berechnen: X, Expresszuschlag berechnen: X, Versandinfo per SMS: X}
+  - causes: {Standardversand: N, Expressversand: N, Abholung im Shop: Y, Lieferung an Packstation: N, Gutschein eingelöst: Y, Benachrichtigung per E-Mail: Y, Benachrichtigung per SMS: Y}
+    effects: {Abholbereitschaft melden: X, Gutschein verrechnen: X, Versandinfo per E-Mail: X, Versandinfo per SMS: X}
+  - causes: {Standardversand: N, Expressversand: N, Abholung im Shop: Y, Lieferung an Packstation: N, Gutschein eingelöst: Y, Benachrichtigung per E-Mail: Y, Benachrichtigung per SMS: N}
+    effects: {Abholbereitschaft melden: X, Gutschein verrechnen: X, Versandinfo per E-Mail: X}
+  - causes: {Standardversand: N, Expressversand: N, Abholung im Shop: Y, Lieferung an Packstation: N, Gutschein eingelöst: Y, Benachrichtigung per E-Mail: N, Benachrichtigung per SMS: Y}
+    effects: {Abholbereitschaft melden: X, Gutschein verrechnen: X, Versandinfo per SMS: X}
+  - causes: {Standardversand: N, Expressversand: N, Abholung im Shop: Y, Lieferung an Packstation: N, Gutschein eingelöst: N, Benachrichtigung per E-Mail: Y, Benachrichtigung per SMS: Y}
+    effects: {Abholbereitschaft melden: X, Versandinfo per E-Mail: X, Versandinfo per SMS: X}
+  - causes: {Standardversand: N, Expressversand: N, Abholung im Shop: Y, Lieferung an Packstation: N, Gutschein eingelöst: N, Benachrichtigung per E-Mail: Y, Benachrichtigung per SMS: N}
+    effects: {Abholbereitschaft melden: X, Versandinfo per E-Mail: X}
+  - causes: {Standardversand: N, Expressversand: N, Abholung im Shop: Y, Lieferung an Packstation: N, Gutschein eingelöst: N, Benachrichtigung per E-Mail: N, Benachrichtigung per SMS: Y}
+    effects: {Abholbereitschaft melden: X, Versandinfo per SMS: X}

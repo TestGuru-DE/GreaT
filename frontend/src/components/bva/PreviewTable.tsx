@@ -32,9 +32,9 @@ export function PreviewTable({ points, markAsErrorCase }: PreviewTableProps) {
           {points.map((pt, idx) => {
             // REQ-4015: Prüfe ob is_error Feld vorhanden (MultiRangeBVAPoint)
             const isError = pt.isError;
-            const statusLabel = isError === true ? "Fehlerfall" : 
-                               markAsErrorCase ? "Fehlerfall" :
-                               "Erlaubt";
+            const statusLabel = isError === true || markAsErrorCase
+              ? t('previewTable.errorCase')
+              : t('previewTable.allowed');
             const statusBg = isError === true ? "bg-theme-danger-soft text-theme-danger" :
                             markAsErrorCase ? "bg-theme-danger-soft text-theme-danger" :
                             "bg-theme-success-soft text-theme-success";

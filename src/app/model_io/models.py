@@ -6,7 +6,7 @@ Unterstuetzt sowohl snake_case (intern) als auch camelCase (YAML/JSON).
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from ..name_validation import reject_control_chars  # BUG A-02
@@ -95,7 +95,8 @@ class ModelRule(BaseModel):
 class ModelDecisionConstraint(BaseModel):
     """Constraint fuer Entscheidungstabelle."""
     constraint_type: str = Field(alias="constraintType")
-    targets: Dict[str, Any] = Field(default_factory=dict)
+    # Kategorienamen: Liste fuer E/O/I, {"from", "to"} fuer R/M (aeltere Dateien: IDs)
+    targets: Union[List[Union[str, int]], Dict[str, Union[str, int]]] = Field(default_factory=dict)
     description: Optional[str] = None
 
     model_config = ConfigDict(frozen=False, populate_by_name=True, extra="forbid")  # BUG A-13

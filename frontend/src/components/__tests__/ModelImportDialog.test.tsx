@@ -153,7 +153,7 @@ describe("REQ-6013: ModelImportDialog", () => {
     fireEvent.click(updateRadio);
 
     // Project dropdown should appear
-    expect(screen.getByLabelText("Projekt auswaehlen")).toBeInTheDocument();
+    expect(screen.getByLabelText("Projekt auswählen")).toBeInTheDocument();
   });
 
   it("should show warning in update mode", () => {

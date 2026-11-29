@@ -84,7 +84,7 @@ describe("ProjectMembers - REQ-4023", () => {
     fireEvent.change(input, { target: { value: "42" } });
 
     // Klicke Hinzufuegen
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     // Sollte POST-Anfrage gesendet haben
@@ -129,7 +129,7 @@ describe("ProjectMembers - REQ-4023", () => {
     fireEvent.change(input, { target: { value: "999" } });
 
     // Klicke Hinzufuegen
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
@@ -144,7 +144,7 @@ describe("ProjectMembers - REQ-4023", () => {
 
     render(<ProjectMembers projectId={5} />);
 
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     expect(addBtn).toBeDisabled();
   });
 

@@ -2,6 +2,7 @@
 // auf derselben Zeile. Hier werden zusaetzlich geprueft:
 // - Attribute, die Nutzer sehen oder hoeren: placeholder, title, aria-label, alt
 // - Textknoten, die allein auf einer Zeile stehen (mehrzeiliges JSX)
+// - Texte in Bedingungsausdruecken (cond ? "Text" : "Text"), z. B. in Knoepfen und Statusspalten
 // Erlaubt sind Fachbegriffe und Formatnamen, die in allen Sprachen gleich sind.
 import { describe, it, expect } from "vitest";
 import * as fs from "fs";
@@ -11,6 +12,9 @@ const SRC = path.resolve(__dirname, "..");
 const ALLOWED = new Set(["CSV", "JSON", "Excel", "Markdown", "PNG", "SVG", "DE", "EN", "YAML", "XLSX", "API-Docs"]);
 const ATTRIBUTE = /\b(placeholder|title|aria-label|alt)="([^"{}]*[A-Za-zÄÖÜäöü][^"{}]*)"/g;
 const TEXT_LINE = /^\s*[^\s{}<>/*"'`][^{}<>;=()"'`]*$/;
+// Satzartiger Text (Grossbuchstabe + Kleinbuchstaben) als Ergebnis eines ?:-Ausdrucks
+// (Leerzeichen vor ":" unterscheidet ihn von Objektwerten wie label: "...")
+const TERNARY_TEXT = /(?:\?|\s:)\s*"([A-ZÄÖÜ][a-zäöüß]+(?:[ -][^"]*)?)"/g;
 
 function tsxFiles(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -29,6 +33,11 @@ describe("Keine fest codierten Texte in Attributen und mehrzeiligem JSX", () => 
         const where = `${path.relative(SRC, file)}:${index + 1}`;
         for (const match of line.matchAll(ATTRIBUTE)) {
           if (!ALLOWED.has(match[2].trim())) hits.push(`${where} ${match[0]}`);
+        }
+        if (!/^\s*(\/\/|\*|import\b)/.test(line) && !/console\.(log|warn|error)|\btr\(|defaultValue/.test(line)) {
+          for (const match of line.matchAll(TERNARY_TEXT)) {
+            if (!ALLOWED.has(match[1])) hits.push(`${where} ${match[0].trim()}`);
+          }
         }
         const previous = [...lines.slice(0, index)].reverse().find((l) => l.trim())?.trim() ?? "";
         const text = line.trim();

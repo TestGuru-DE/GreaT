@@ -209,10 +209,15 @@ def _export_data(db: Session) -> dict:
         constraints_dt = db.query(DecisionTableConstraint).filter(
             DecisionTableConstraint.project_id == p.id
         ).all()
+        from app.dt_constraint_targets import targets_to_names
+        dt_id_to_name = {c.id: c.name for c in p.categories}
         for dc in constraints_dt:
+            named = targets_to_names(dc.targets, dt_id_to_name)
+            if named is None:
+                continue  # verweist auf geloeschte Kategorie
             dc_data: dict = {
                 "constraint_type": dc.constraint_type,
-                "targets": dc.targets,
+                "targets": named,
                 "description": dc.description,
             }
             proj_data["decision_constraints"].append(dc_data)
@@ -427,11 +432,15 @@ def _restore_data(db: Session, backup: schemas.BackupSchema) -> int:
 
         # Decision Constraints
         from app.models.decision_table_constraint import DecisionTableConstraint
+        from app.dt_constraint_targets import targets_from_names
         for dc_data in proj_data.decision_constraints:
+            dc_targets = targets_from_names(dc_data.targets, cat_name_to_id, cat_name_to_id.values())
+            if dc_targets is None:
+                continue  # Ziel nicht aufloesbar (z. B. alte Sicherung mit fremden IDs)
             dc = DecisionTableConstraint(
                 project_id=project.id,
                 constraint_type=dc_data.constraint_type,
-                targets=dc_data.targets,
+                targets=dc_targets,
                 description=dc_data.description,
             )
             db.add(dc)

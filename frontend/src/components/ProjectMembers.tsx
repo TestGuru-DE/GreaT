@@ -112,7 +112,7 @@ export default function ProjectMembers({ projectId }: ProjectMembersProps) {
           disabled={loading || !newUserId}
           className="px-4 py-2 text-sm font-medium text-white bg-theme-accent rounded-md hover:opacity-90 disabled:opacity-50"
         >
-          {loading ? "..." : "Hinzufuegen"}
+          {loading ? "…" : t('projectMembers.add')}
         </button>
       </div>
 

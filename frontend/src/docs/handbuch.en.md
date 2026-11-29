@@ -154,7 +154,7 @@ After logging in, you see the **sidebar** on the left (Overview, Projects, Gener
 
 ### 1.5 Example projects
 
-On first start and after resetting the database, G.R.E.A.T. creates four example projects. They show the most important techniques using one common theme (shipping in an online shop):
+On first start and after resetting the database, G.R.E.A.T. creates five example projects. They show the most important techniques using one common theme (shipping in an online shop):
 
 | Example project | Shows |
 |-----------------|-------|
@@ -162,6 +162,7 @@ On first start and after resetting the database, G.R.E.A.T. creates four example
 | **Lieferbedingungen – Regeln (Beispiel)** (delivery terms – rules) | Five classic rules of all three types: Dependent, Forbidden, Combine (chapter 5) |
 | **Versandkosten – Constraints (Beispiel)** (shipping costs – constraints) | Five logical constraints with AND/OR/NOT, "is one of" (IN) and if-then (chapter 5.7) |
 | **Retourenabwicklung – Entscheidungstabelle (Beispiel)** (returns handling – decision table) | Three causes and three effects; **"Generate rules"** in the Decision Table tab produces 2³ = 8 rules (chapter 4) |
+| **Versandoptionen – Entscheidungstabelle mit Constraints (Beispiel)** (shipping options – decision table with constraints) | All constraint types E, O, I, R and M; of 2⁷ = 128 combinations, 21 valid rules remain, effects are filled in (chapter 4.5) |
 
 You can edit or delete the examples. Deleted examples only come back after you reset the database. The examples are also available as model files in the `examples/` folder (chapter 2.4).
 
@@ -468,32 +469,30 @@ When you activate the decision table, G.R.E.A.T. **automatically** generates all
 | **One-and-Only-One** | O | Exactly one cause must be "Yes" | Exactly one payment method must be chosen |
 | **Inclusive** | I | At least one cause must be "Yes" | At least one contact option must be provided |
 | **Requires** | R | If A="Yes", then B="Yes" | If "Premium", then "Login required" |
-| **Mask** | M | If A="Yes", then B="No" | If "Free", then "Premium=No" |
+| **Mask** | M | If effect A is set (X), effect B is cleared | If "free shipping", then no "calculate shipping costs" |
 
 **Usage:**
-- Constraints are defined per cause
-- Several causes can belong to the same constraint (group)
-- During rule generation, invalid combinations are removed automatically
+- E, O and I apply to a group of causes, R to two causes, M to two effects.
+- When the table is generated, combinations that violate E, O, I or R are removed.
+- M applies when you enter effects: if you set effect A to X (in text mode: any text), effect B is cleared in that rule.
+- When you change constraints, an existing table is regenerated when you close the dialog. Effects already entered are kept for identical cause combinations.
+- Constraints are saved with the model file and the data backup (by category name).
+
+> **Example:** The example project "Versandoptionen – Entscheidungstabelle mit Constraints" uses all five types.
 
 ### 4.6 Constraint dialog
 
 ![Constraint dialog](./screenshots/04-06-constraint-dialog.png)
 
-**Opening it:**
-1. Right-click a cause in the table
-2. Select **"Add constraint"**
-3. The constraint dialog opens
+**Opening it:** In the **Decision Table** tab, click **"Add constraint"**.
 
 **In the dialog:**
 1. Select the **constraint type** (E, O, I, R, M)
 2. Mark the **affected causes** (multiple selection possible)
-3. For **Requires (R)**: assign cause A (trigger) and cause B (requirement)
-4. For **Mask (M)**: assign cause A (trigger) and cause B (blocked)
-5. **"Apply"** → the constraint is saved and shown in the table
-
-**Display in the table:**
-- Constraints appear as a badge next to the cause (e.g. "E" in red)
-- Hovering over the badge shows details (involved causes)
+3. For **Requires (R)**: choose cause A (trigger) and cause B (requirement)
+4. For **Mask (M)**: choose effect A (trigger) and effect B (cleared)
+5. **"Apply"** → the constraint is saved and listed at the bottom of the dialog, where you can also delete it
+6. **Close the dialog** → an existing table is regenerated with the changed constraints
 
 ### 4.7 Collapsing (automatic reduction)
 
@@ -717,7 +716,7 @@ A dependency says: "If category A has value X, category B **must** have value Y.
 
 **Example:**
 - If **Database = Oracle**, then **Driver = JDBC**
-- This combination is enforced
+- When generating with rules, only test cases that satisfy the dependency are created; the other values are chosen so that all other rules and constraints are satisfied as well.
 
 ### 5.4 Combine (Combine)
 
@@ -872,7 +871,7 @@ Generates test cases based on the **risk weights** of the values. Values with a 
 
 ### 6.9 Applying rules during generation
 
-In the generation UI you find the **"Generate with rules"** option (checkbox). When it is enabled:
+In the generation UI you find the **"Generate with rules"** option (checkbox). It is preselected as soon as the project has rules or constraints. When it is enabled:
 
 1. The rule engine is loaded before generation
 2. Generated test cases are filtered by the rules
@@ -880,7 +879,7 @@ In the generation UI you find the **"Generate with rules"** option (checkbox). W
 4. Dependencies are enforced
 5. Combine rules restrict the allowed values
 
-> **Note:** Rules can significantly reduce the number of generated test cases.
+> **Note:** Rules can significantly reduce the number of generated test cases. The coverage goal of the method (e.g. every value pair for pairwise) applies to all combinations that are possible under the rules.
 
 ---
 

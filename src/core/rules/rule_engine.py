@@ -173,9 +173,16 @@ class RuleEngine:
                 if if_val == regel.if_value and then_val == regel.then_value:
                     return False
         
-        # 3. DependencyRules ignorieren wir hier – die werden später beim finalisieren angewendet
-        # (Dependencies setzen Werte, verbieten sie nicht)
-        
+        # 3. DependencyRules als Bedingung: "Wenn A = x, muss B = y sein" (REQ-0701).
+        # Frueher hier uebergangen und erst nach der Pruefung gesetzt; dadurch entstanden
+        # Testfaelle, die nach dem Setzen andere Regeln/Constraints verletzten und spaeter
+        # verworfen wurden (Abdeckungsluecken). Teilbelegung: nur pruefen, wenn beide gesetzt.
+        for regel in self._dependency_rules:
+            if partial_testcase.get(regel.if_category) == regel.if_value:
+                then_value = partial_testcase.get(regel.then_category)
+                if then_value is not None and then_value != regel.then_value:
+                    return False
+
         # 4. REQ-6001: Constraint-Regeln mit dreiwertiger Logik
         for regel in self._constraint_rules:
             if regel.is_violated(partial_testcase):
@@ -195,9 +202,16 @@ class RuleEngine:
             Testfall mit angewendeten Dependencies
         """
         result = dict(testfall)
-        for regel in self._dependency_rules:
-            if result.get(regel.if_category) == regel.if_value:
-                result[regel.then_category] = regel.then_value
+        # Verkettete Abhaengigkeiten (A->B, B->C) bis zum Fixpunkt anwenden; die Grenze
+        # verhindert Endlosschleifen bei widerspruechlichen Regeln.
+        for _ in range(len(self._dependency_rules) + 1):
+            changed = False
+            for regel in self._dependency_rules:
+                if result.get(regel.if_category) == regel.if_value and result.get(regel.then_category) != regel.then_value:
+                    result[regel.then_category] = regel.then_value
+                    changed = True
+            if not changed:
+                break
         return result
 
     def apply(self, testfaelle: List[Testfall]) -> List[Testfall]:

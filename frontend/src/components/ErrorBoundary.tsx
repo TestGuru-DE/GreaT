@@ -36,7 +36,7 @@ export default class ErrorBoundary extends Component<Props, State> {
               {tr("errorBoundary.title", "Ein Fehler ist aufgetreten")}
             </h2>
             <p className="text-sm text-theme-text-secondary mb-4">
-              {this.props.fallback ? "" : "Die Anwendung konnte nicht korrekt geladen werden."}
+              {this.props.fallback ? "" : tr("errorBoundary.message", "Die Anwendung konnte nicht korrekt geladen werden.")}
             </p>
             <pre className="text-xs text-left bg-theme-bg rounded-lg p-3 text-theme-text-muted overflow-auto max-h-48">
               {this.state.error?.message || tr("errorBoundary.unknown", "Unbekannter Fehler")}

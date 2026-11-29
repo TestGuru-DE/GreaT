@@ -231,9 +231,9 @@ def test_backup_roundtrip_full_data(admin_client, db_session):
     # Decision Constraint
     constraint = DecisionTableConstraint(
         project_id=project.id,
-        constraint_type="E",
-        targets={"causes": [cat_a.id]},
-        description="Exclusive test",
+        constraint_type="R",
+        targets={"from": cat_a.id, "to": cat_b.id},
+        description="Requires test",
     )
     db_session.add(constraint)
     db_session.commit()
@@ -281,8 +281,9 @@ def test_backup_roundtrip_full_data(admin_client, db_session):
     assert "CatA" in tc_data["assignments"]
     assert tc_data["assignments"]["CatA"] == "Wert1"
 
-    # Decision Constraint pruefen
+    # Decision Constraint pruefen (Ziele als Kategorienamen, damit sie nach dem Wiederherstellen passen)
     assert len(rt_project["decision_constraints"]) >= 1
+    assert rt_project["decision_constraints"][0]["targets"] == {"from": "CatA", "to": "CatB"}
 
     # DB zuruecksetzen und Restore
     from app.services import reset_database_state

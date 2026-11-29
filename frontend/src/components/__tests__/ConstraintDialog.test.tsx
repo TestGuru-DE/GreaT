@@ -71,6 +71,24 @@ describe("ConstraintDialog - REQ-5012", () => {
     vi.restoreAllMocks();
   });
 
+  it("zeigt bestehende M-Constraints mit Wirkungsnamen, auch wenn ein Ursachen-Typ gewaehlt ist", async () => {
+    (constraintsApi.list as any).mockResolvedValue([
+      ...mockExistingConstraints,
+      { id: 2, type: "M", targets: { from: 10, to: 11 } },
+    ]);
+    render(<ConstraintDialog projectId={1} onClose={onCloseMock} />);
+    expect(await screen.findByText(/Versandkosten berechnen → Rabatt anwenden/)).toBeInTheDocument();
+    expect(screen.getByText(/Zahlungsmethode, Lagerstandort/)).toBeInTheDocument();
+  });
+
+  it("meldet angelegte und geloeschte Constraints ueber onChanged", async () => {
+    const onChanged = vi.fn();
+    (constraintsApi.delete as any).mockResolvedValue(undefined);
+    render(<ConstraintDialog projectId={1} onClose={onCloseMock} onChanged={onChanged} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Löschen" }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+  });
+
   it("zeigt Dialog-Überschrift 'Constraint hinzufügen'", () => {
     render(<ConstraintDialog projectId={1} onClose={onCloseMock} />);
     expect(screen.getByText("Constraint hinzufügen")).toBeInTheDocument();
@@ -194,11 +212,11 @@ describe("ConstraintDialog - REQ-5012", () => {
     fireEvent.click(checkboxes[0]);
 
     // Hinzufuegen-Button klicken
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
-      expect(screen.getByText(/Mindestens 2 Eintraege erforderlich/)).toBeInTheDocument();
+      expect(screen.getByText(/Mindestens 2 Einträge erforderlich/)).toBeInTheDocument();
     });
   });
 
@@ -210,11 +228,11 @@ describe("ConstraintDialog - REQ-5012", () => {
     const checkboxes = screen.getAllByRole("checkbox");
     fireEvent.click(checkboxes[0]);
 
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
-      expect(screen.getByText(/Mindestens 2 Eintraege erforderlich/)).toBeInTheDocument();
+      expect(screen.getByText(/Mindestens 2 Einträge erforderlich/)).toBeInTheDocument();
     });
   });
 
@@ -226,11 +244,11 @@ describe("ConstraintDialog - REQ-5012", () => {
     const checkboxes = screen.getAllByRole("checkbox");
     fireEvent.click(checkboxes[0]);
 
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
-      expect(screen.getByText(/Mindestens 2 Eintraege erforderlich/)).toBeInTheDocument();
+      expect(screen.getByText(/Mindestens 2 Einträge erforderlich/)).toBeInTheDocument();
     });
   });
 
@@ -242,11 +260,11 @@ describe("ConstraintDialog - REQ-5012", () => {
     const checkboxes = screen.getAllByRole("checkbox");
     fireEvent.click(checkboxes[0]);
 
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
-      expect(screen.getByText(/Mindestens 2 Eintraege erforderlich/)).toBeInTheDocument();
+      expect(screen.getByText(/Mindestens 2 Einträge erforderlich/)).toBeInTheDocument();
     });
   });
 
@@ -259,11 +277,11 @@ describe("ConstraintDialog - REQ-5012", () => {
     // Nur 1 von 2 anhaekern
     fireEvent.click(checkboxes[0]);
 
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
-      expect(screen.getByText(/Mindestens 2 Eintraege erforderlich/)).toBeInTheDocument();
+      expect(screen.getByText(/Mindestens 2 Einträge erforderlich/)).toBeInTheDocument();
     });
   });
 
@@ -277,7 +295,7 @@ describe("ConstraintDialog - REQ-5012", () => {
     fireEvent.click(checkboxes[0]); // id: 1
     fireEvent.click(checkboxes[1]); // id: 2
 
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
@@ -301,7 +319,7 @@ describe("ConstraintDialog - REQ-5012", () => {
     fireEvent.click(checkboxes[0]); // id: 1 (Voraussetzung)
     fireEvent.click(checkboxes[1]); // id: 2 (Folge)
 
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
@@ -324,7 +342,7 @@ describe("ConstraintDialog - REQ-5012", () => {
     fireEvent.click(checkboxes[0]); // id: 10
     fireEvent.click(checkboxes[1]); // id: 11
 
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
@@ -348,7 +366,7 @@ describe("ConstraintDialog - REQ-5012", () => {
     const descInput = screen.getByPlaceholderText(/z\. B\./i);
     fireEvent.change(descInput, { target: { value: "Nur eine Zahlungsmethode moeglich" } });
 
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
@@ -367,7 +385,7 @@ describe("ConstraintDialog - REQ-5012", () => {
     fireEvent.click(checkboxes[0]);
     fireEvent.click(checkboxes[1]);
 
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
@@ -385,7 +403,7 @@ describe("ConstraintDialog - REQ-5012", () => {
     fireEvent.click(checkboxes[0]);
     fireEvent.click(checkboxes[1]);
 
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
@@ -442,7 +460,7 @@ describe("ConstraintDialog - REQ-5012", () => {
     fireEvent.click(checkboxes[0]);
     fireEvent.click(checkboxes[1]);
 
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
@@ -466,7 +484,7 @@ describe("ConstraintDialog - REQ-5012", () => {
     fireEvent.click(checkboxes[0]);
     fireEvent.click(checkboxes[1]);
 
-    const addBtn = screen.getByRole("button", { name: /Hinzufuegen/i });
+    const addBtn = screen.getByRole("button", { name: /Hinzufügen/i });
     fireEvent.click(addBtn);
 
     // Waehrend des Ladens sollte der Button disabled sein
