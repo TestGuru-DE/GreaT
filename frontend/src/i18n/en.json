@@ -500,7 +500,10 @@
       "defaultSet": "Default value set",
       "defaultRemoved": "Default value removed",
       "errorDefault": "Default value could not be changed"
-    }
+    },
+    "categoryWeight": "Category weight",
+    "categoryWeightHint": "Weight of the category for risk-based generation (1–10). Its share is distributed to the values according to their weights.",
+    "categoryWeightBadge": "Category weight {{weight}}"
   },
   "rulesPanel": {
     "loading": "Loading rules...",
@@ -1111,7 +1114,15 @@
     "bulkHint": "All test cases of this generation get the name with a running number.",
     "bulkApply": "Rename",
     "bulkCancel": "Cancel",
-    "bulkRenameDone": "{{count}} test cases renamed"
+    "bulkRenameDone": "{{count}} test cases renamed",
+    "riskCount": "Number of test cases",
+    "riskSuggestion": "Suggestion: {{count}} test cases (every value is tested at least once according to its share of the risk). Leave empty to use the suggestion.",
+    "riskShowDistribution": "Show distribution",
+    "riskHideDistribution": "Hide distribution",
+    "riskDistCategory": "Category",
+    "riskDistValue": "Value",
+    "riskDistShare": "Share",
+    "riskDistFocus": "Focus test cases (of {{count}})"
   },
   "bvaValidation": {
     "outside": "outside",

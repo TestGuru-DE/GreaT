@@ -1,106 +1,152 @@
-# REQ-0805: Risikogewichtete Testfall-Generierung
+# REQ-0805: Risikogewichtete Testfall-Generierung als Fokus-Testfaelle
 #
-# Algorithmus:
-#   Input:  {Kategoriename: [(Wert, risk_weight), ...], ...}
-#   Output: Testfall-Liste als [{Kategoriename: Wert, ...}, ...]
+# Gewichte:
+#   Jede Kategorie hat ein Gewicht w_c (Standard 1), jeder Wert ein Gewicht r_v (Standard 1).
+#   Anteil eines Werts am Gesamtrisiko:
+#       e(v) = (w_c / Summe aller w) * (r_v / Summe der r in seiner Kategorie)
+#   Beispiel: Kategorien "Gewicht" 3 und "Zone" 1, Werte "leicht" 1 und "schwer" 3:
+#       e(schwer) = 3/4 * 3/4 = 9/16
 #
-# Prinzip:
-#   1. Jeder Wert wird entsprechend seinem risk_weight in den Pool expandiert
-#      (risk_weight=3 → dreifache Häufigkeit im Pool)
-#   2. Round-Robin über den expandierten Pool (wie each_choice)
-#   3. Jeder Wert erscheint mindestens einmal (Each-Choice-Basisabdeckung)
-#
-# Formale Eigenschaft:
-#   Sei W_i der Pool eines Werts mit risk_weight r_i:
-#   P(W_i in TC_j) ≈ r_i / Σr_k – proportional zur Risikogewichtung.
+# Fokus-Testfaelle:
+#   Jeder Testfall prueft gezielt einen Wert. Ein Wert ist in etwa N * e(v) Testfaellen der
+#   gepruefte Wert (mindestens einmal). Im ersten Fokus-Testfall stehen die uebrigen Kategorien
+#   auf ihrem Default; weitere Fokus-Testfaelle desselben Werts pruefen ihn in anderem Umfeld
+#   (riskanteste andere Werte zuerst), damit keine identischen Testfaelle entstehen.
+#   Regeln und Constraints werden eingehalten (BUG K-07).
 from __future__ import annotations
+
+import math
+from typing import Optional
+
 from .budget import checkpoint  # BUG B-03
 
+Weighted = dict[str, list[tuple[str, int]]]
 
-def generate(categories: dict[str, list[tuple[str, int]]], rule_engine=None) -> list[dict[str, str]]:
-    """Risikogewichtete Testfall-Generierung nach REQ-0805.
+
+def risk_shares(categories: Weighted, category_weights: Optional[dict[str, int]] = None) -> dict[tuple[str, str], float]:
+    """Anteil jedes Werts am Gesamtrisiko: {(Kategorie, Wert): Anteil}; Summe 1."""
+    cw = {c: max(1, int((category_weights or {}).get(c, 1) or 1)) for c in categories if categories[c]}
+    total = sum(cw.values())
+    shares: dict[tuple[str, str], float] = {}
+    for cat, values in categories.items():
+        if not values:
+            continue
+        value_total = sum(max(1, int(w or 1)) for _, w in values)
+        for value, w in values:
+            shares[(cat, value)] = cw[cat] / total * max(1, int(w or 1)) / value_total
+    return shares
+
+
+def suggested_count(shares: dict[tuple[str, str], float]) -> int:
+    """Kleinste Anzahl, bei der jeder Wert nach seinem Anteil mindestens einmal drankommt."""
+    if not shares:
+        return 0
+    smallest = min(shares.values())
+    return max(len(shares), math.ceil(1 / smallest - 1e-9))
+
+
+def allocate(shares: dict[tuple[str, str], float], count: int) -> dict[tuple[str, str], int]:
+    """Fokus-Testfaelle je Wert: proportional zum Anteil, jeder Wert mindestens einmal,
+    Summe = max(count, Anzahl Werte). Ausgleich nach dem groessten Rest (deterministisch)."""
+    keys = list(shares)
+    n = max(count, len(keys))
+    ideal = {k: n * shares[k] for k in keys}
+    quota = {k: max(1, math.floor(ideal[k])) for k in keys}
+    order = {k: i for i, k in enumerate(keys)}
+    while sum(quota.values()) < n:
+        k = max(keys, key=lambda x: (ideal[x] - quota[x], -order[x]))
+        quota[k] += 1
+    while sum(quota.values()) > n:
+        candidates = [x for x in keys if quota[x] > 1]
+        k = min(candidates, key=lambda x: (ideal[x] - quota[x], order[x]))
+        quota[k] -= 1
+    return quota
+
+
+def generate(
+    categories: Weighted,
+    rule_engine=None,
+    *,
+    category_weights: Optional[dict[str, int]] = None,
+    defaults: Optional[dict[str, str]] = None,
+    count: Optional[int] = None,
+) -> list[dict[str, str]]:
+    """Risikogewichtete Fokus-Testfaelle (REQ-0805).
 
     Args:
-        categories: {Kategoriename: [(Wert, risk_weight), ...]}
-                    risk_weight >= 1; höhere Werte → häufigeres Erscheinen.
-        rule_engine: Optional; BUG K-07: Regeln/Constraints werden beim Erzeugen
-                     beachtet, statt regelwidrige Testfaelle nachtraeglich zu verwerfen.
+        categories: {Kategorie: [(Wert, Wertgewicht), ...]} in Tabellenreihenfolge.
+        rule_engine: Optional; Regeln und Constraints werden eingehalten.
+        category_weights: {Kategorie: Gewicht}; fehlende Kategorien zaehlen als 1.
+        defaults: {Kategorie: Default-Wert} fuer das Umfeld; sonst der erste Wert.
+        count: gewuenschte Anzahl Testfaelle; ohne Angabe der Vorschlag (suggested_count).
 
     Returns:
-        Liste von Testfällen: [{Kategoriename: Wert, ...}]
-        Alle (erreichbaren) Werte erscheinen mindestens einmal.
+        Testfaelle; jeder erreichbare Wert kommt mindestens einmal vor.
     """
+    categories = {c: v for c, v in categories.items() if v}
     if not categories:
         return []
+    shares = risk_shares(categories, category_weights)
+    n = count if count else suggested_count(shares)
+    quota = allocate(shares, n)
 
-    # Expandierten Pool je Kategorie aufbauen
-    expanded: dict[str, list[str]] = {}
-    for cat_name, weighted_values in categories.items():
-        checkpoint()  # BUG B-03: Zeitbudget
-        pool: list[str] = []
-        for value, weight in weighted_values:
-            checkpoint()  # BUG B-03: Zeitbudget
-            pool.extend([value] * max(1, weight))
-        expanded[cat_name] = pool
+    # Umfeld je Kategorie: Default zuerst, dann nach Anteil absteigend
+    preference: dict[str, list[str]] = {}
+    for cat, values in categories.items():
+        names = [v for v, _ in values]
+        default = (defaults or {}).get(cat)
+        default = default if default in names else names[0]
+        rest = sorted((v for v in names if v != default), key=lambda v: -shares[(cat, v)])
+        preference[cat] = [default] + rest
+    cat_share = {c: sum(shares[(c, v)] for v, _ in categories[c]) for c in categories}
 
-    # Anzahl Testfälle = Maximum der Pool-Längen
-    max_len = max(len(pool) for pool in expanded.values())
+    checker = None
+    if rule_engine is not None:
+        from .feasibility import FeasibilityChecker
+        checker = FeasibilityChecker({c: [v for v, _ in vals] for c, vals in categories.items()}, rule_engine)
+        if not checker.is_satisfiable():
+            return []
 
-    testcases: list[dict[str, str]] = []
-    for i in range(max_len):
-        checkpoint()  # BUG B-03: Zeitbudget
-        tc: dict[str, str] = {}
-        for cat_name, pool in expanded.items():
-            checkpoint()  # BUG B-03: Zeitbudget
-            tc[cat_name] = pool[i % len(pool)]
-        testcases.append(tc)
-
-    if rule_engine is None:
-        return testcases
-    return _make_rule_compliant(testcases, categories, rule_engine)
-
-
-def _make_rule_compliant(testcases, categories, rule_engine) -> list[dict[str, str]]:
-    """BUG K-07: Regelwidrige Testfaelle reparieren und fehlende Werte ergaenzen.
-
-    Je Testfall bleiben moeglichst viele Wunschwerte erhalten (Kategorien in
-    Pool-Reihenfolge); Werte, die keinen gueltigen Testfall zulassen, werden
-    durch den naechsten gewichteten Wert ersetzt.
-    """
-    from .feasibility import FeasibilityChecker
-
-    plain = {cat: [v for v, _ in vals] for cat, vals in categories.items()}
-    by_weight = {cat: [v for v, _ in sorted(vals, key=lambda vw: -vw[1])] for cat, vals in categories.items()}
-    checker = FeasibilityChecker(plain, rule_engine)
-    if not checker.is_satisfiable():
-        return []
+    def finalize(candidate: dict[str, str]) -> Optional[dict[str, str]]:
+        if rule_engine is None:
+            return candidate
+        done = rule_engine.apply_dependency_rules(candidate)
+        return done if rule_engine.is_combination_valid(done) else None
 
     result: list[dict[str, str]] = []
     seen: set = set()
 
-    def add(tc):
+    def add(tc: dict[str, str]) -> bool:
         key = tuple(sorted(tc.items()))
-        if key not in seen:
-            seen.add(key)
-            result.append(tc)
+        if key in seen:
+            return False
+        seen.add(key)
+        result.append(tc)
+        return True
 
-    for wish in testcases:
-        checkpoint()
-        partial: dict[str, str] = {}
-        for cat, val in wish.items():
-            if checker.is_feasible({**partial, cat: val}):
-                partial[cat] = val
-        completed = checker.complete(partial, by_weight)
-        if completed is not None:
-            add(completed)
-
-    # Jeden erreichbaren Wert mindestens einmal (Each-Choice-Basisabdeckung)
-    for cat, values in plain.items():
-        for val in values:
-            checkpoint()
-            if any(tc.get(cat) == val for tc in result):
-                continue
-            completed = checker.complete({cat: val}, by_weight)
+    # Riskanteste Werte zuerst
+    for (cat, value) in sorted(quota, key=lambda k: -shares[k]):
+        checkpoint()  # BUG B-03: Zeitbudget
+        others = sorted((c for c in categories if c != cat), key=lambda c: -cat_share[c])
+        space = math.prod(len(preference[c]) for c in others) if others else 1
+        attempts = min(space, quota[(cat, value)] * 20 + 200)
+        found = 0
+        for k in range(attempts):
+            if found >= quota[(cat, value)]:
+                break
+            checkpoint()  # BUG B-03: Zeitbudget
+            # k-tes Umfeld als gemischtes Zahlensystem ueber die anderen Kategorien
+            candidate, rest = {}, k
+            for c in others:
+                candidate[c] = preference[c][rest % len(preference[c])]
+                rest //= len(preference[c])
+            candidate[cat] = value
+            done = finalize({c: candidate[c] for c in categories})
+            if done is not None and done.get(cat) == value and add(done):
+                found += 1
+        if found == 0 and checker is not None and not any(tc.get(cat) == value for tc in result):
+            # Wert nur in einem besonderen Umfeld gueltig: passenden Testfall suchen
+            completed = checker.complete({cat: value}, preference)
             if completed is not None:
                 add(completed)
     return result

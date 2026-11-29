@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import CategoryTree from "../CategoryTree";
 import { useCategoryStore } from "../../store/categoryStore";
-import { categoriesApi } from "../../api/client";
+import { categoriesApi, categoryPropertiesApi } from "../../api/client";
 import i18n from "../../i18n";
 
 vi.mock("../../store/categoryStore", () => ({
@@ -14,7 +14,7 @@ vi.mock("../../store/categoryStore", () => ({
 
 vi.mock("../../api/client", () => ({
   categoriesApi: { setDefault: vi.fn().mockResolvedValue({}), unsetDefault: vi.fn().mockResolvedValue({}) },
-  categoryPropertiesApi: { updateCategoryType: vi.fn() },
+  categoryPropertiesApi: { updateCategoryType: vi.fn(), updateRiskWeight: vi.fn().mockResolvedValue({}) },
   datanodesApi: { getTree: vi.fn().mockResolvedValue([]) },
 }));
 
@@ -34,7 +34,7 @@ beforeEach(async () => {
   fetchValues = vi.fn().mockResolvedValue(undefined);
   vi.mocked(useCategoryStore).mockReturnValue({
     categories: [
-      { id: 1, name: "Gewicht", order_index: 0, is_result: false },
+      { id: 1, name: "Gewicht", order_index: 0, is_result: false, risk_weight: 3 },
       { id: 2, name: "Zone", order_index: 1, is_result: false },
     ],
     values: { 1: [val(10, "leicht", true), val(11, "schwer")], 2: [val(20, "EU")] },
@@ -141,5 +141,23 @@ describe("Werte per Drag & Drop sortieren", () => {
     fireEvent.drop(gewicht);
     await waitFor(() => expect(reorderCategories).toHaveBeenCalledWith(1, [2, 1]));
     expect(reorderValues).not.toHaveBeenCalled();
+  });
+});
+
+describe("Kategoriegewicht (risikobasierte Generierung)", () => {
+  it("zeigt ein Gewicht ueber 1 in der Kopfzeile", () => {
+    render(<CategoryTree projectId={1} />);
+    expect(screen.getByTestId("category-weight-badge-1")).toHaveTextContent("×3");
+    expect(screen.queryByTestId("category-weight-badge-2")).not.toBeInTheDocument();
+  });
+
+  it("speichert ein geaendertes Gewicht und laedt die Kategorien neu", async () => {
+    renderExpanded();
+    const input = screen.getByLabelText("Kategoriegewicht Zone");
+    expect(input).toHaveValue(1);
+    fireEvent.change(input, { target: { value: "4" } });
+    await waitFor(() => expect(categoryPropertiesApi.updateRiskWeight).toHaveBeenCalledWith(2, 4));
+    fireEvent.change(input, { target: { value: "42" } });
+    await waitFor(() => expect(categoryPropertiesApi.updateRiskWeight).toHaveBeenLastCalledWith(2, 10));
   });
 });

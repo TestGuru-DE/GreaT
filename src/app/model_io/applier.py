@@ -221,6 +221,7 @@ def _apply_categories(
             order_index=cat_data.order_index,
             is_result=cat_data.is_result,
             category_type=cat_data.category_type,
+            risk_weight=cat_data.risk_weight,
         )
         db.add(cat)
         db.flush()

@@ -37,6 +37,8 @@ class Category(Base):
     order_index = Column(Integer, default=0, nullable=False)
     is_result = Column(Boolean, default=False, nullable=False, server_default='0')  # REQ-4016: Ergebnis-Typ
     category_type = Column(String(20), default="standard", server_default="standard", nullable=False)  # REQ-5002: Kategorie-Typ (standard, cause, effect)
+    # Kategoriegewicht 1-10 fuer die risikobasierte Generierung (Anteil am Gesamtrisiko)
+    risk_weight = Column(Integer, default=1, server_default="1", nullable=False)
     version = Column(Integer, default=0, server_default="0", nullable=False)  # REQ-4021
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), 

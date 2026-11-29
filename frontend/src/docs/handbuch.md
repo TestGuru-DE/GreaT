@@ -295,14 +295,18 @@ Die Strategie **"Lineare Expansion"** benoetigt pro Kategorie einen **Default-We
 
 ### 3.7 Risiko-Gewichtung
 
-Jeder Wert kann ein **Risiko-Gewicht** (1–10) erhalten. Hoehere Gewichte bedeuten hoeheres Risiko und werden bei risikobasierten Strategien priorisiert.
+Risiko-Gewichte (1–10) steuern die Strategie **"Risikobasiert"** (6.8). Es gibt zwei Ebenen:
+
+- **Wertgewicht:** Eingabefeld neben jedem Wert (Standard 1). Werte mit Gewicht ueber 2 tragen das Badge **R{n}**.
+- **Kategoriegewicht:** Eingabefeld "Kategoriegewicht" oben in der aufgeklappten Kategorie (Standard 1). Ein Gewicht ueber 1 zeigt die Kopfzeile als **×{n}**.
 
 ![Risiko-Gewichtung](./screenshots/03-07-risiko.png)
 
-**Einstellung:**
-- Im Wertelistenbereich erscheint ein kleines Eingabefeld (Default: 1)
-- Rechtsklick auf den Wert → Risiko aendern
-- Werte mit Risiko > 2 werden mit **R{n}**-Badge markiert
+**So wird verteilt:** Jede Kategorie erhaelt ihren Anteil am Gesamtgewicht aller Kategorien; dieser Anteil wird nach den Wertgewichten auf ihre Werte verteilt. Kategorien ohne eigenes Gewicht zaehlen mit 1.
+
+> **Beispiel:** Kategorie "Gewicht" hat das Gewicht 3, "Zone" das Gewicht 1. "Gewicht" erhaelt damit 3/4, "Zone" 1/4. Die Werte "leicht" (1) und "schwer" (3) teilen sich die 3/4 im Verhaeltnis 1 : 3: "leicht" = 3/16, "schwer" = 9/16. "EU" und "Welt" (je 1) erhalten je 1/8.
+
+Die Gewichte gehen mit Modelldatei und Datensicherung mit. Die Risikospalte der Testfalltabelle und die Risikoabdeckung (Kapitel 7) verwenden weiterhin die Wertgewichte.
 
 ### 3.8 Drag & Drop Sortierung
 
@@ -861,13 +865,18 @@ Verallgemeinerung von Pairwise: Testet alle **T-fachen Kombinationen**. Standard
 
 ### 6.8 Risk-Based
 
-Generiert Testfaelle basierend auf den **Risiko-Gewichten** der Werte. Hoeher gewichtete Werte erscheinen haeufiger.
+Erzeugt **Fokus-Testfaelle** nach den Risiko-Gewichten (3.7): Jeder Testfall prueft gezielt einen Wert. Wie viele Testfaelle einen Wert pruefen, richtet sich nach seinem Anteil am Gesamtrisiko; jeder Wert wird mindestens einmal geprueft.
 
-**Voraussetzung:** Werte sollten Risiko-Gewichte (1–10) haben. Default-Gewicht: 1.
+- Im ersten Fokus-Testfall eines Werts stehen die uebrigen Kategorien auf ihrem **Default-Wert** (3.6). Weitere Fokus-Testfaelle desselben Werts pruefen ihn in anderem Umfeld, die riskantesten anderen Werte zuerst. So entstehen keine identischen Testfaelle.
+- **Anzahl Testfaelle:** Eingabefeld neben der Strategie. Leer gelassen gilt der **Vorschlag**: die kleinste Anzahl, bei der jeder Wert nach seinem Anteil mindestens einmal drankommt. Eine groessere Anzahl verteilt die zusaetzlichen Testfaelle nach den Anteilen.
+- **"Verteilung anzeigen"** listet je Wert den Anteil und die Zahl der Fokus-Testfaelle fuer die gewaehlte Anzahl.
+- Regeln und Constraints werden eingehalten. Gibt es weniger verschiedene gueltige Testfaelle als gewuenscht (kleines Modell oder viele Regeln), entstehen entsprechend weniger.
+
+> **Beispiel (aus 3.7):** Fuer 16 Testfaelle zeigt "Verteilung anzeigen": 9 Fokus-Testfaelle fuer "schwer", 3 fuer "leicht" und je 2 fuer "EU" und "Welt". Der Vorschlag ist 8, denn der kleinste Anteil betraegt 1/8. Da dieses kleine Modell nur 4 verschiedene Kombinationen hat, entstehen tatsaechlich hoechstens 4 Testfaelle; in groesseren Modellen wird die Verteilung erreicht.
 
 **Wann verwenden:**
 - Fokus auf hochriskante Bereiche
-- Begrenter Testzeitrahmen
+- Begrenzter Testzeitrahmen
 
 ### 6.9 Regeln bei Generierung anwenden
 

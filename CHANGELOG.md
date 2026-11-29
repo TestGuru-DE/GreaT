@@ -9,6 +9,11 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Rate-Limit nicht mehr ueber den Token-Praefix missbrauchbar (A-07):** Gezaehlt wird je Token erst nach erfolgreicher Pruefung. Fehlgeschlagene Token-Pruefungen sind je Client-IP begrenzt (20/Minute) und werden vor der aufwendigen Hash-Pruefung abgewiesen.
 - **Constraints nur mit Kategorien und Werten des eigenen Projekts (K-05):** Fremde oder unbekannte IDs liefern 422 `constraint_reference_invalid`; `/constraints/validate` meldet sie als Fehler.
 
+### ⚖️ Risikogewicht fuer Kategorien
+- **Kategoriegewicht 1-10** zusaetzlich zum Wertgewicht (Kategoriebaum, Modelldatei, Datensicherung, API `PATCH /api/categories/{id}/properties`). Anteil eines Werts am Gesamtrisiko = Kategorieanteil x Wertanteil.
+- **Risikobasierte Generierung als Fokus-Testfaelle:** Jeder Testfall prueft gezielt einen Wert; die Zahl der Fokus-Testfaelle je Wert folgt seinem Anteil, jeder Wert mindestens einmal; Umfeld zuerst auf Default, weitere Fokus-Testfaelle in anderem Umfeld. Fehlerwerte werden wie bei den anderen Strategien einbezogen.
+- **Anzahl Testfaelle waehlbar** mit Vorschlag und Anzeige der Verteilung (API `GET /api/projects/{id}/risk-distribution`, Generierung mit `testcase_count`).
+
 ### ✏️ Testfaelle benennen
 - **Umbenennen per Doppelklick** in der Testfalltabelle (neue Spalte "Name", auch per F2) und in der Testfallmatrix des Klassifikationsbaums; Namen sind je Generierung eindeutig.
 - **Gruppenumbenennung:** "Testfaelle benennen ..." vergibt fortlaufende Namen (z. B. Portotestfall 1, 2, ...) mit Vorschau und waehlbarer Startnummer.

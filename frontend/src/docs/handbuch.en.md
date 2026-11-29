@@ -295,14 +295,18 @@ The **"Linear expansion"** strategy needs a **default value** for each category.
 
 ### 3.7 Risk weight
 
-Each value can have a **risk weight** (1–10). Higher weights mean higher risk and are prioritized by risk-based strategies.
+Risk weights (1–10) control the **"Risk-based"** strategy (6.8). There are two levels:
+
+- **Value weight:** input next to each value (default 1). Values with a weight above 2 carry the badge **R{n}**.
+- **Category weight:** input "Category weight" at the top of the expanded category (default 1). A weight above 1 is shown in the header as **×{n}**.
 
 ![Risk weight](./screenshots/03-07-risiko.png)
 
-**Setting it:**
-- A small input field appears in the value list (default: 1)
-- Right-click the value → change the risk
-- Values with risk > 2 are marked with an **R{n}** badge
+**How it is distributed:** every category receives its share of the total weight of all categories; this share is distributed to its values according to the value weights. Categories without their own weight count as 1.
+
+> **Example:** category "Gewicht" (weight) has the weight 3, "Zone" the weight 1. "Gewicht" therefore receives 3/4, "Zone" 1/4. The values "leicht" (light, 1) and "schwer" (heavy, 3) share the 3/4 in the ratio 1 : 3: "leicht" = 3/16, "schwer" = 9/16. "EU" and "Welt" (world, 1 each) receive 1/8 each.
+
+The weights are kept in model files and data backups. The risk column of the test case table and the risk coverage (chapter 7) still use the value weights.
 
 ### 3.8 Drag & drop sorting
 
@@ -863,9 +867,14 @@ Generalization of pairwise: tests all **t-wise combinations**. Default: t=2 (ide
 
 ### 6.8 Risk-Based
 
-Generates test cases based on the **risk weights** of the values. Values with a higher weight appear more often.
+Creates **focus test cases** based on the risk weights (3.7): each test case tests one value specifically. How many test cases test a value depends on its share of the total risk; every value is tested at least once.
 
-**Prerequisite:** Values should have risk weights (1–10). Default weight: 1.
+- In the first focus test case of a value, the other categories are set to their **default value** (3.6). Further focus test cases of the same value test it in a different context, the riskiest other values first. This avoids identical test cases.
+- **Number of test cases:** input next to the strategy. If left empty, the **suggestion** applies: the smallest number at which every value is tested at least once according to its share. A larger number distributes the additional test cases according to the shares.
+- **"Show distribution"** lists the share and the number of focus test cases per value for the chosen number.
+- Rules and constraints are respected. If there are fewer different valid test cases than requested (small model or many rules), fewer are created.
+
+> **Example (from 3.7):** for 16 test cases, "Show distribution" lists 9 focus test cases for "schwer", 3 for "leicht" and 2 each for "EU" and "Welt". The suggestion is 8, because the smallest share is 1/8. As this small model has only 4 different combinations, at most 4 test cases are actually created; in larger models the distribution is reached.
 
 **When to use:**
 - Focus on high-risk areas

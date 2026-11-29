@@ -19,6 +19,7 @@ export interface Category {
   order_index: number;
   is_result?: boolean;  // REQ-4016: Ergebnis-Kategorie (Expected Result)
   category_type?: CategoryType; // REQ-5002
+  risk_weight?: number; // Kategoriegewicht 1-10 (risikobasierte Generierung)
 }
 
 export interface CategoryCreate {
@@ -77,6 +78,7 @@ export interface GenerateRequest {
   apply_rules?: boolean;  // REQ-3005
   t_strength?: number;     // BUG-3: T-Wise Stärke (default 2)
   seed_set_id?: number;    // REQ-6009 / BUG K-09: Seed-Satz als Startpunkt
+  testcase_count?: number; // Risikobasiert: gewuenschte Anzahl Testfaelle
 }
 
 export interface GenerateResponse {

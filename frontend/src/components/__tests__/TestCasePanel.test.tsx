@@ -22,6 +22,7 @@ vi.mock("../../api/client", () => ({
   },
   generateApi: {
     run: vi.fn(),
+    riskDistribution: vi.fn(() => Promise.resolve({ suggested_count: 4, count: 4, categories: [], values: [] })),
     getTestcases: vi.fn(),
     listGenerations: vi.fn(),
     renameGeneration: vi.fn(),

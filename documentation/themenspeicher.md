@@ -105,11 +105,11 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ## 📋 Neue Punkte aus dem Test (aufgenommen 2026-11-29)
 
-**Status:** Punkte 2 bis 8, 10 und 11 umgesetzt (2026-11-29), die uebrigen offen.
+**Status:** Punkte 1 bis 8, 10 und 11 umgesetzt (2026-11-29); offen: 9.
 
 ### Funktionen
 
-1. **Risikowert fuer ganze Kategorien:** Nicht nur einzelne Werte, sondern ganze Kategorien sollen mit einem Risikowert belegt werden koennen.
+1. ✅ **Risikowert fuer ganze Kategorien:** Nicht nur einzelne Werte, sondern ganze Kategorien sollen mit einem Risikowert belegt werden koennen.
    - **Entscheidung (2026-11-29):** Jede Kategorie erhaelt ein Gewicht (Standard 1). Ihr Anteil am Gesamtgewicht wird nach den Wertgewichten auf ihre Werte verteilt: Anteil eines Werts = (Kategoriegewicht / Summe aller Kategoriegewichte) x (Wertgewicht / Summe der Wertgewichte der Kategorie). Beispiel: Kategorie "Gewicht" 3, "Zone" 1; Werte "leicht" 1 und "schwer" 3 -> "schwer" = 3/4 x 3/4 = 9/16.
    - **Wirkung nur in der risikobasierten Generierung, als Fokus-Testfaelle:** Jeder Testfall prueft gezielt einen Wert, die uebrigen Kategorien stehen auf ihrem Default. Ein Wert ist in so vielen Testfaellen der gepruefte Wert, wie es seinem Anteil am Gesamtrisiko entspricht; jeder Wert mindestens einmal.
    - **Anzahl der Testfaelle frei waehlbar** bei der Strategie Risikobasiert; vorgeschlagen wird die kleinste Anzahl, bei der jeder Wert mindestens einmal vorkommt.

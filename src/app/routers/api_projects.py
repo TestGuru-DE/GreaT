@@ -177,6 +177,7 @@ class RenameCategory(BaseModel):
 class UpdateCategoryProperties(BaseModel):  # REQ-4016 / REQ-5002
     is_result: Optional[bool] = None
     category_type: Optional[str] = None
+    risk_weight: Optional[int] = PydanticField(default=None, ge=1, le=10)  # Kategoriegewicht
 
     @field_validator("category_type")
     @classmethod
@@ -229,6 +230,8 @@ def update_category_properties(cid: DbId, payload: UpdateCategoryProperties, db:
         cat.is_result = payload.is_result
     if payload.category_type is not None:
         cat.category_type = payload.category_type
+    if payload.risk_weight is not None:
+        cat.risk_weight = payload.risk_weight
     db.commit()
     db.refresh(cat)
     return cat

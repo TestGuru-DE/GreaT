@@ -277,6 +277,10 @@ def _migrate_db() -> None:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN last_modified_by INTEGER")
         if "last_modified_at" not in gen_have:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN last_modified_at DATETIME")
+        # Kategoriegewicht fuer die risikobasierte Generierung
+        cat_cols = conn.exec_driver_sql("PRAGMA table_info('categories')").fetchall()
+        if "risk_weight" not in {c[1] for c in cat_cols}:
+            conn.exec_driver_sql("ALTER TABLE 'categories' ADD COLUMN risk_weight INTEGER NOT NULL DEFAULT 1")
         # REQ-3008: Default-Wert pro Kategorie
         if "is_default" not in have:
             conn.exec_driver_sql("ALTER TABLE 'values' ADD COLUMN is_default INTEGER NOT NULL DEFAULT 0")

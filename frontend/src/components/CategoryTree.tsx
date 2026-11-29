@@ -405,6 +405,13 @@ export default function CategoryTree({ projectId }: Props) {
                   {cat.is_result && (
                     <span className="ml-1 flex-shrink-0 text-xs bg-theme-accent-soft text-theme-link rounded-full px-1.5 py-0.5" title={t('categoryTree.categoryType.ergebnis')}>E</span>
                   )}
+                  {(cat.risk_weight ?? 1) > 1 && (
+                    <span className="ml-1 flex-shrink-0 text-xs bg-theme-warning-soft text-theme-warning rounded px-1 font-medium"
+                      title={t('categoryTree.categoryWeightBadge', { weight: cat.risk_weight })}
+                      data-testid={`category-weight-badge-${cat.id}`}>
+                      ×{cat.risk_weight}
+                    </span>
+                  )}
                   {/* Werte-Zaehler Badge (Bugfix: '-' wenn noch nicht geladen) */}
                   <span
                     onClick={() => {
@@ -437,6 +444,21 @@ export default function CategoryTree({ projectId }: Props) {
               {/* Werte-Liste */}
               {expanded[cat.id] && (
                 <div className="px-3 py-2 bg-theme-surface border-t border-theme-border">
+                  {/* Kategoriegewicht fuer die risikobasierte Generierung */}
+                  <label className="flex items-center gap-2 mb-2 text-xs text-theme-text-secondary"
+                    title={t('categoryTree.categoryWeightHint')} onClick={(e) => e.stopPropagation()}>
+                    {t('categoryTree.categoryWeight')}
+                    <input type="number" min={1} max={10} value={cat.risk_weight ?? 1}
+                      aria-label={`${t('categoryTree.categoryWeight')} ${cat.name}`}
+                      onChange={async (e) => {
+                        const weight = Math.max(1, Math.min(10, Number(e.target.value) || 1));
+                        try {
+                          await categoryPropertiesApi.updateRiskWeight(cat.id, weight);
+                          await fetchCategories(projectId);
+                        } catch { toast.add(t("categoryTree.toast.error"), "error"); }
+                      }}
+                      className="w-12 px-1 py-0.5 text-xs border border-theme-border rounded text-center focus:outline-none focus:ring-1 focus:ring-theme-accent" />
+                  </label>
                   <ul className="space-y-0.5 mb-2">
                     {(values[cat.id] ?? []).length === 0 ? (
                       <li className="text-theme-text-muted text-xs italic py-1">{t('categoryTree.noValues')}</li>

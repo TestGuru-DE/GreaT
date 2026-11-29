@@ -204,6 +204,36 @@ def _timeout_error(timeout) -> HTTPException:
     )
 
 
+@router.get("/projects/{pid}/risk-distribution")
+def risk_distribution(pid: DbId, count: Optional[int] = Query(None, ge=1, le=100000), db: Session = Depends(get_db)):
+    """Verteilung der risikobasierten Generierung: Anteil je Kategorie und Wert, Vorschlag fuer
+    die Anzahl Testfaelle und Fokus-Testfaelle je Wert (fuer die angegebene oder vorgeschlagene Anzahl)."""
+    from combinatorics.risk_based import allocate, risk_shares, suggested_count
+    from ..services import load_categories_values, load_risk_model
+
+    if db.get(models.Project, pid) is None:
+        raise HTTPException(status_code=404, detail="Projekt nicht gefunden")
+    weighted, category_weights = load_risk_model(db, pid, load_categories_values(db, pid))
+    weighted = {c: v for c, v in weighted.items() if v}
+    shares = risk_shares(weighted, category_weights)
+    suggestion = suggested_count(shares)
+    effective = max(count or suggestion, len(shares))
+    quota = allocate(shares, effective) if shares else {}
+    return {
+        "suggested_count": suggestion,
+        "count": effective if shares else 0,
+        "categories": [
+            {"name": c, "weight": category_weights.get(c, 1),
+             "share": round(sum(shares[(c, v)] for v, _ in vals), 6)}
+            for c, vals in weighted.items()
+        ],
+        "values": [
+            {"category": c, "value": v, "weight": w, "share": round(shares[(c, v)], 6), "focus": quota.get((c, v), 0)}
+            for c, vals in weighted.items() for v, w in vals
+        ],
+    }
+
+
 @router.post("/projects/{pid}/generate", response_model=schemas.GenerateResponse, dependencies=[Depends(require_writer), Depends(require_scope("generate"))])
 def generate(
     pid: DbId,
@@ -343,6 +373,7 @@ def generate(
                 cases = generate_cases(
                     catmap, payload.strategy, db=db, project_id=pid,
                     t_strength=t_strength, rule_engine=rule_engine, deadline=deadline,
+                    risk_count=payload.testcase_count,
                 )
 
                 # Nach Generierung pruefen, ob Timeout erreicht wurde

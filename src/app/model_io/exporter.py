@@ -57,6 +57,7 @@ def export_model(db: Session, project_id: int) -> GreatModel:
             order_index=cat.order_index,
             is_result=cat.is_result,
             category_type=cat.category_type,
+            risk_weight=cat.risk_weight or 1,
             values=cat_values,
         ))
 

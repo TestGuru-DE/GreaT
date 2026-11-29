@@ -51,6 +51,7 @@ class CategoryRead(BaseModel):
     order_index: int
     is_result: bool = False  # REQ-4016: Ergebnis-Typ (Expected Result)
     category_type: str = "standard"  # REQ-5002
+    risk_weight: int = 1  # Kategoriegewicht (risikobasierte Generierung)
     model_config = ConfigDict(from_attributes=True)
 
 class ValueCreate(BaseModel):
@@ -113,6 +114,8 @@ class GenerateRequest(BaseModel):
     limit: Optional[int] = Field(default=None, ge=1, le=100000)
     apply_rules: bool = False  # REQ-3005
     t_strength: Optional[int] = Field(default=None, ge=1, le=10)
+    # Risikobasiert: gewuenschte Anzahl Testfaelle (ohne Angabe: Vorschlag)
+    testcase_count: Optional[int] = Field(default=None, ge=1, le=100000)
     # REQ-6009: Seeds
     seed_set_id: Optional[int] = None  # Referenz auf gespeicherten Seed-Satz
     seeds: Optional[List[dict]] = None  # Inline-Seed-Liste [{"A": "a1", "B": null}, ...]
@@ -533,6 +536,7 @@ class BackupCategorySchema(BaseModel):
     order_index: int = 0
     is_result: bool = False
     category_type: str = "standard"
+    risk_weight: int = Field(default=1, ge=1, le=10)
     values: list[BackupValueSchema] = []
 
 

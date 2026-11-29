@@ -500,7 +500,10 @@
       "defaultSet": "Default-Wert gesetzt",
       "defaultRemoved": "Default-Wert entfernt",
       "errorDefault": "Default-Wert konnte nicht geändert werden"
-    }
+    },
+    "categoryWeight": "Kategoriegewicht",
+    "categoryWeightHint": "Gewicht der Kategorie für die risikobasierte Generierung (1–10). Ihr Anteil wird nach den Wertgewichten auf die Werte verteilt.",
+    "categoryWeightBadge": "Kategoriegewicht {{weight}}"
   },
   "rulesPanel": {
     "loading": "Lade Regeln...",
@@ -1111,7 +1114,15 @@
     "bulkHint": "Alle Testfälle dieser Generierung erhalten den Namen mit fortlaufender Nummer.",
     "bulkApply": "Benennen",
     "bulkCancel": "Abbrechen",
-    "bulkRenameDone": "{{count}} Testfälle umbenannt"
+    "bulkRenameDone": "{{count}} Testfälle umbenannt",
+    "riskCount": "Anzahl Testfälle",
+    "riskSuggestion": "Vorschlag: {{count}} Testfälle (jeder Wert kommt nach seinem Anteil am Risiko mindestens einmal dran). Leer lassen für den Vorschlag.",
+    "riskShowDistribution": "Verteilung anzeigen",
+    "riskHideDistribution": "Verteilung ausblenden",
+    "riskDistCategory": "Kategorie",
+    "riskDistValue": "Wert",
+    "riskDistShare": "Anteil",
+    "riskDistFocus": "Fokus-Testfälle (von {{count}})"
   },
   "bvaValidation": {
     "outside": "außerhalb",

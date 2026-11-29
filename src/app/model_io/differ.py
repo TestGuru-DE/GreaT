@@ -149,6 +149,7 @@ def _categories_differ(c1, c2) -> bool:
         c1.order_index != c2.order_index
         or c1.is_result != c2.is_result
         or c1.category_type != c2.category_type
+        or c1.risk_weight != c2.risk_weight
     )
 
 

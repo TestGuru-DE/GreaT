@@ -46,6 +46,8 @@ class ModelCategory(BaseModel):
     order_index: int = Field(default=0, ge=0, alias="orderIndex")
     is_result: bool = Field(default=False, alias="isResult")
     category_type: str = Field(default="standard", alias="categoryType")
+    # Kategoriegewicht fuer die risikobasierte Generierung
+    risk_weight: int = Field(default=1, ge=1, le=10, alias="riskWeight")
     values: List[ModelValue] = Field(default_factory=list)
 
     model_config = ConfigDict(frozen=False, populate_by_name=True, extra="forbid")  # BUG A-13

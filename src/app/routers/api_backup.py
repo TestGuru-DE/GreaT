@@ -122,6 +122,7 @@ def _export_data(db: Session) -> dict:
                 "name": cat.name,
                 "order_index": cat.order_index,
                 "is_result": cat.is_result,
+                "risk_weight": cat.risk_weight or 1,
                 "category_type": cat.category_type,
                 "values": [
                     {
@@ -320,6 +321,7 @@ def _restore_data(db: Session, backup: schemas.BackupSchema) -> int:
                 order_index=cat_data.order_index,
                 is_result=cat_data.is_result,
                 category_type=cat_data.category_type,
+                risk_weight=cat_data.risk_weight,
             )
             db.add(cat)
             db.flush()

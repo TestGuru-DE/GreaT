@@ -212,6 +212,9 @@ export const generateApi = {
     api.post<GenerateResponse>("/projects/" + projectId + "/generate", req).then((r) => r.data),
   getTestcases: (generationId: number) =>
     api.get<TestcasesResponse>("/generations/" + generationId + "/testcases").then((r) => r.data),
+  riskDistribution: (projectId: number, count?: number) =>
+    api.get<RiskDistribution>("/projects/" + projectId + "/risk-distribution", { params: count ? { count } : {} })
+      .then((r) => r.data),
   listGenerations: (projectId: number) =>
     // BUG R-03: Backend liefert eine Liste; altes Objektformat wird toleriert.
     api.get<GenerationSummary[] | { generations: GenerationSummary[] }>("/projects/" + projectId + "/generations")
@@ -258,7 +261,18 @@ export const categoryPropertiesApi = {
   // REQ-5002: Kategorie-Typ standard | cause | effect
   updateCategoryType: (categoryId: number, category_type: "standard" | "cause" | "effect") =>
     api.patch<Category>("/categories/" + categoryId + "/properties", { category_type }).then((r) => r.data),
+  /** Kategoriegewicht 1-10 fuer die risikobasierte Generierung */
+  updateRiskWeight: (categoryId: number, risk_weight: number) =>
+    api.patch<Category>("/categories/" + categoryId + "/properties", { risk_weight }).then((r) => r.data),
 };
+
+/** Verteilung der risikobasierten Generierung (Anteile und Fokus-Testfaelle je Wert) */
+export interface RiskDistribution {
+  suggested_count: number;
+  count: number;
+  categories: { name: string; weight: number; share: number }[];
+  values: { category: string; value: string; weight: number; share: number; focus: number }[];
+}
 
 export const reorderApi = {
   categories: (projectId: number, order: number[]) =>

@@ -2,7 +2,8 @@
 // REQ-6005 Slice 3: i18n Datums-/Zahlenformate, Export-Spaltenkoepfe
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { logicalConstraintsApi, rulesApi, seedApi } from "../api/client";
+import { generateApi, logicalConstraintsApi, rulesApi, seedApi } from "../api/client";
+import type { RiskDistribution } from "../api/client";
 import type { SeedSetList } from "../types";
 import { useGenerateStore } from "../store/generateStore";
 import { useDecisionTableStore } from "../store/decisionTableStore";
@@ -73,6 +74,19 @@ export default function TestCasePanel({ projectId }: Props) {
   const applyRulesTouched = useRef(false);
   const [savingName, setSavingName] = useState(false);
   const [tStrength, setTStrength] = useState(2); // BUG-3: T-Wise Stärke
+  // Risikobasiert: Anzahl Testfaelle (leer = Vorschlag) und Verteilung nach Kategorie- und Wertgewichten
+  const [riskCount, setRiskCount] = useState("");
+  const [riskDist, setRiskDist] = useState<RiskDistribution | null>(null);
+  const [showDist, setShowDist] = useState(false);
+  const riskCountNumber = Number(riskCount) > 0 ? Math.floor(Number(riskCount)) : undefined;
+  useEffect(() => {
+    if (strategy !== "risk_based") return;
+    let cancelled = false;
+    generateApi.riskDistribution(projectId, riskCountNumber)
+      .then((d) => { if (!cancelled) setRiskDist(d); })
+      .catch(() => { if (!cancelled) setRiskDist(null); });
+    return () => { cancelled = true; };
+  }, [strategy, projectId, riskCountNumber]);
   const [draftAssignments, setDraftAssignments] = useState<Record<string, string>>({});
   // REQ-3041/REQ-5010: Entscheidungstabellen-Modus sperrt die Generierung in dieser Ansicht
   const dtMode = useDecisionTableStore((s) => s.mode);
@@ -256,6 +270,15 @@ export default function TestCasePanel({ projectId }: Props) {
             />
           </div>
         )}
+        {strategy === "risk_based" && (
+          <div>
+            <label htmlFor="risk-count" className="block text-xs text-theme-text-secondary mb-1 font-medium">{t('testCasePanel.riskCount')}</label>
+            <input id="risk-count" type="number" min={1} value={riskCount}
+              onChange={(e) => setRiskCount(e.target.value)}
+              placeholder={riskDist ? String(riskDist.suggested_count) : ""}
+              className="px-3 py-1.5 text-sm w-24 rounded-lg border border-theme-border focus:outline-none focus:ring-2 focus:ring-theme-accent" />
+          </div>
+        )}
         {seedCapable && seedSets.length > 0 && (
           <div>
             <label htmlFor="seed-set-select" className="block text-xs text-theme-text-secondary mb-1 font-medium">{t('seeds.generateWith')}</label>
@@ -272,6 +295,7 @@ export default function TestCasePanel({ projectId }: Props) {
         <button onClick={() => {
           const ts = strategy === "t_wise" ? tStrength : undefined;
           if (seedCapable && seedSetId) generate(projectId, applyRules, ts, seedSetId);
+          else if (strategy === "risk_based") generate(projectId, applyRules, ts, undefined, riskCountNumber);
           else generate(projectId, applyRules, ts);
         }} disabled={loading || dtMode}
           className="px-4 py-1.5 bg-theme-accent text-white text-sm rounded-lg hover:bg-theme-accent-hover disabled:opacity-50 font-medium">
@@ -376,6 +400,40 @@ export default function TestCasePanel({ projectId }: Props) {
           </div>
         )}
       </div>
+
+      {strategy === "risk_based" && riskDist && riskDist.values.length > 0 && (
+        <div className="text-xs text-theme-text-secondary" data-testid="risk-info">
+          <p>
+            {t('testCasePanel.riskSuggestion', { count: riskDist.suggested_count })}{" "}
+            <button type="button" className="text-theme-link underline" onClick={() => setShowDist(!showDist)}
+              aria-expanded={showDist}>
+              {showDist ? t('testCasePanel.riskHideDistribution') : t('testCasePanel.riskShowDistribution')}
+            </button>
+          </p>
+          {showDist && (
+            <table className="mt-2 text-xs border border-theme-border rounded" data-testid="risk-distribution">
+              <thead>
+                <tr className="bg-theme-surface-2 text-theme-text-secondary">
+                  <th className="px-2 py-1 text-left">{t('testCasePanel.riskDistCategory')}</th>
+                  <th className="px-2 py-1 text-left">{t('testCasePanel.riskDistValue')}</th>
+                  <th className="px-2 py-1 text-right">{t('testCasePanel.riskDistShare')}</th>
+                  <th className="px-2 py-1 text-right">{t('testCasePanel.riskDistFocus', { count: riskDist.count })}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {riskDist.values.map((v) => (
+                  <tr key={`${v.category}\u0000${v.value}`} className="border-t border-theme-border text-theme-text">
+                    <td className="px-2 py-0.5">{v.category}</td>
+                    <td className="px-2 py-0.5">{v.value}</td>
+                    <td className="px-2 py-0.5 text-right tabular-nums">{formatNumber(v.share * 100)} %</td>
+                    <td className="px-2 py-0.5 text-right tabular-nums">{v.focus}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
 
       {bulk && testcases.length > 0 && (
         <form className="card p-3 flex flex-wrap items-end gap-3 text-sm" aria-label={t('testCasePanel.bulkRename')}

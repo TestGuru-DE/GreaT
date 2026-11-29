@@ -123,6 +123,31 @@ def default_values_first(categories: Dict[str, List[str]], defaults: Dict[str, s
     return result
 
 
+def load_risk_model(db: Session, project_id: int, categories: Dict[str, List[str]] = None):
+    """Gewichte fuer die risikobasierte Generierung.
+
+    Returns:
+        ({Kategorie: [(Wert, Wertgewicht), ...]}, {Kategorie: Kategoriegewicht})
+        Werte wie in der Generierung (inkl. Fehlerwerte, ohne Ergebnis-Kategorien).
+    """
+    categories = categories if categories is not None else load_categories_values(db, project_id)
+    cats = {
+        c.name: c for c in db.query(models.Category).filter(models.Category.project_id == project_id)
+    }
+    weighted: Dict[str, list] = {}
+    for name, values in categories.items():
+        cat = cats.get(name)
+        weights = {}
+        if cat is not None:
+            weights = {
+                v.value: (v.risk_weight or 1)
+                for v in db.query(models.Value).filter(models.Value.category_id == cat.id)
+            }
+        weighted[name] = [(v, weights.get(v, 1)) for v in values]
+    category_weights = {name: (cats[name].risk_weight or 1) if name in cats else 1 for name in categories}
+    return weighted, category_weights
+
+
 def load_all_categories_values(db: Session, project_id: int) -> Dict[str, List[str]]:
     """Gibt {Kategoriename: [Werte]} für ALLE Kategorien zurück (auch is_result=True).
     
@@ -333,8 +358,12 @@ def generate_cases(
     t_strength: int = 2,
     rule_engine=None,
     deadline=None,
+    risk_count: Optional[int] = None,
 ) -> List[Dict[str, str]]:
-    """Ruft die gewuenschte Kombinatorik-Strategie auf."""
+    """Ruft die gewuenschte Kombinatorik-Strategie auf.
+
+    risk_count: gewuenschte Anzahl Testfaelle fuer die risikobasierte Generierung.
+    """
     if strategy == "all":
         return all_combinations.generate(categories)
     if strategy == "each":
@@ -350,11 +379,14 @@ def generate_cases(
         # REQ-3039: T-Wise mit konfigurierbarer Staerke
         return t_wise.generate(categories, t=t_strength, rule_engine=rule_engine)
     if strategy == "risk_based":
-        # Risikogewichtete Generierung benoetigt Gewichte aus der DB
+        # Fokus-Testfaelle nach Kategorie- und Wertgewichten (Gewichte aus der DB)
         if db is not None and project_id is not None:
-            weighted = load_categories_values_weighted(db, project_id)
+            weighted, category_weights = load_risk_model(db, project_id, categories)
             # BUG K-07: Regeln beim Erzeugen beachten
-            return risk_based_generate(weighted, rule_engine=rule_engine)
+            return risk_based_generate(
+                weighted, rule_engine=rule_engine, category_weights=category_weights,
+                defaults=load_default_values(db, project_id), count=risk_count,
+            )
         # Fallback ohne Gewichte: wie each_choice
         return each_choice.generate(categories, rule_engine=rule_engine)
     if strategy == "mcdc":
