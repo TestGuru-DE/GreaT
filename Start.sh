@@ -26,6 +26,13 @@ fi
 
 echo "Python $PYTHON_VERSION gefunden."
 
+# Updater: Neustart ueber "Jetzt neu starten" (Exit-Code 75) wird unterstuetzt
+export GREAT_RESTART_SUPPORTED=1
+
+while true; do
+# Bereitgelegtes Update einspielen (Nutzerdaten bleiben unberuehrt)
+$PYTHON tools/apply_update.py || echo "HINWEIS: Update fehlgeschlagen, bisherige Version bleibt aktiv."
+
 # Python-Abhängigkeiten in .venv (nur neu installieren, wenn requirements.txt geändert)
 if [ ! -d ".venv" ]; then
     echo "Erstelle virtuelle Umgebung..."
@@ -80,5 +87,14 @@ echo "║  API-Doku: http://localhost:$GREAT_PORT/docs    ║"
 echo "╚══════════════════════════════════════════╝"
 echo ""
 
+set +e
 GREAT_PORT=$GREAT_PORT uvicorn app.main:app --app-dir src --port $GREAT_PORT
+EXIT_CODE=$?
+set -e
+# Exit-Code 75: Neustart fuer ein Update angefordert
+if [ "$EXIT_CODE" -ne 75 ]; then
+    exit $EXIT_CODE
+fi
+echo "Neustart fuer das Update..."
+done
 
