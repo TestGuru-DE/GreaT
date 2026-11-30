@@ -180,17 +180,24 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 20. **Handbuch-Abweichungen:** 9.1 nennt andere System-Datenklassen als vorhanden; 7.1 (Sortierung nach Risiko) widerspricht 6.12; 4.4 nennt automatisches Collapsing (ist ein Knopf); Kapitel 8 beschreibt die Exporte Gherkin, pytest, Robot, Markdown, Xray, TestRail und Azure nicht; Pfeiltasten in Tabellen sind versprochen, in der Entscheidungstabelle aber nicht vorhanden.
 21. ✅ **Gruppenumbenennung ohne Rueckfrage** und ohne Rueckgaengig.
 
-### Feature-Vorschlaege aus Webrecherche und Code-Analyse (2026-11-30, noch nicht entschieden)
+### Feature-Ideen (uebernommen 2026-11-30)
 
-- **Mixed-/Variable-Strength:** ausgewaehlte Kategorien 3-wise, der Rest pairwise (wie ACTS, PICT-Teilmodelle).
-- **Ungueltige Aequivalenzklassen:** hoechstens ein Fehlerwert je Testfall, damit sich Fehler nicht verdecken (wie PICT `~`, Tosca).
-- **Abdeckungskurve:** Paarabdeckung nach den ersten N Testfaellen, z. B. 80-%-Marke (wie Hexawise).
-- **Rueckverfolgbarkeit Anforderung -> Testfall** mit Bericht nicht abgedeckter Anforderungen und Verknuepfung im Xray-Export.
-- **Generierungen vergleichen:** Anzahl, Abdeckung, neue und weggefallene Testfaelle.
+Alle 10 Vorschlaege aus Webrecherche und Code-Analyse sind als Ideen uebernommen; Umsetzung nach Absprache.
+
+- **F1 Mixed-/Variable-Strength:** ausgewaehlte Kategorien 3-wise, der Rest pairwise (wie ACTS, PICT-Teilmodelle).
+- **F2 Ungueltige Aequivalenzklassen:** hoechstens ein Fehlerwert je Testfall, damit sich Fehler nicht gegenseitig verdecken (wie PICT `~`, Tosca).
+- **F3 Abdeckungskurve:** Paarabdeckung nach den ersten N Testfaellen, z. B. 80-%-Marke (wie Hexawise); hilft bei knapper Testzeit.
+- **F4 Rueckverfolgbarkeit Anforderung -> Testfall:** Anforderungen aus den Projektinformationen mit Werten bzw. Testfaellen verknuepfen, Bericht nicht abgedeckter Anforderungen, Verknuepfung im Xray-Export.
+- **F5 Zustandsuebergangstest** (ISTQB CTAL-TA): Zustandsdiagramm bzw. -tabelle, Generierung fuer 0-Switch- und 1-Switch-Abdeckung sowie ungueltige Uebergaenge.
+  - **Import und Kompatibilitaet mit anderen Werkzeugen beruecksichtigen (Wunsch 2026-11-30):** Zustandsmodelle aus CATIA Magic System of Systems Architect, IBM Rhapsody, Sparx Systems Enterprise Architect und MATLAB (Stateflow) uebernehmen. Vorab klaeren, welche Exportformate die Werkzeuge liefern (z. B. XMI fuer UML/SysML-Zustandsautomaten, Stateflow-Modelle aus Simulink) und welche Elemente fuer die Testableitung noetig sind (Zustaende, Uebergaenge, Ereignisse, Waechterbedingungen, Start- und Endzustaende).
+- **F6 Testsequenzen und Anwendungsfall-Pfade:** mehrschrittige Ablaeufe aus Klassifikationen (wie im CTE), Use-Case-Testing nach ISTQB.
+- **F7 Generierungen vergleichen:** Anzahl, Abdeckung, neue, weggefallene und geaenderte Testfaelle; fuer Regression nach Modellaenderungen.
+- **F8 Testausfuehrung erfassen** (Status, Kommentar, Rueckimport). **Niedrige Prioritaet**; Ueberschneidung mit TestRail/Xray beachten, schlank halten.
+- **F9 Aequivalenzklassen-Assistent:** **ueber einen Import von User Stories und anschliessende Ermittlung der Aequivalenzklassen mit KI-Unterstuetzung** (Vorschlaege fuer gueltige und ungueltige Klassen, Bereiche und Grenzwerte), Anbindung an die vorhandene Grenzwertanalyse; Vorschlaege werden vom Nutzer geprueft und uebernommen.
+- **F10 Konkrete Testdaten je Klasse:** Generatoren wie Zufallswert im Bereich oder Beispielwert nach Muster (Trennung von Logik und Testdaten wie in Tosca).
+
+**Weitere kleine Ideen aus der Code-Analyse:**
 - **Filter und Suche** in Generierungsuebersicht und Testfalltabelle.
-- **Zustandsuebergangstest** (ISTQB CTAL-TA) und **Aequivalenzklassen-Assistent** mit Anbindung an die Grenzwertanalyse.
-  - **Modellimport fuer den Zustandsuebergangstest pruefen (Wunsch 2026-11-30):** Zustandsmodelle aus CATIA Magic System of Systems Architect, IBM Rhapsody, Sparx Systems Enterprise Architect und MATLAB (Stateflow) uebernehmen. Vorab klaeren, welche Exportformate die Werkzeuge liefern (z. B. XMI fuer UML/SysML-Zustandsautomaten, Stateflow-Modelle aus Simulink) und welche Elemente fuer die Testableitung noetig sind (Zustaende, Uebergaenge, Ereignisse, Waechterbedingungen, Start- und Endzustaende).
-- **Testausfuehrung schlank erfassen** (Status, Kommentar), Ueberschneidung mit TestRail/Xray beachten.
 - **pytest-Export** mit erwarteten Ergebnissen statt `pytest.skip("TODO")`.
 - **Tour (Punkt 15):** driver.js (MIT, klein, barrierearm); Intro.js und Shepherd.js stehen unter AGPL. 3 Kapitel (Modell, Generieren, Ergebnis) mit je 3-4 Schritten; Lernpunkte nur fuer tatsaechlich ausgefuehrte Aktionen, Fortschritt je Benutzer serverseitig.
 
