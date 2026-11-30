@@ -39,7 +39,11 @@ describe("Regel-Verbindungen im Reiter Regeln", () => {
     const list = screen.getByText("Noch keine Regeln angelegt.");
     expect(list.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
+    // Erst speichern, wenn das Formular seine Werte geladen hat (sonst ist es unter Last noch leer)
+    await screen.findAllByRole("option", { name: "rot" });
+    await screen.findAllByRole("option", { name: "S" });
     fireEvent.click(screen.getByRole("button", { name: "Regel speichern" }));
-    await waitFor(() => expect(screen.getByTestId("viz")).toHaveTextContent("key:5"));
+    await waitFor(() => expect(rulesApi.create).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByTestId("viz")).toHaveTextContent("key:5"), { timeout: 3000 });
   });
 });

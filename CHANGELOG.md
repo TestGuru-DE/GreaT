@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [1.12.3] – 2026-11-30 – Mehr Platz in der Projektansicht, aktuelle Entwicklungswerkzeuge
+
 ### 🎨 Oberflaeche
 - **Mehr Platz in der Projektansicht:** Die Regel-Verbindungen stehen jetzt im Reiter "Regeln" unter der Regel-Liste statt in einer eigenen Spalte; die Ansicht ist zweispaltig. Nach dem Anlegen oder Loeschen einer Regel aktualisieren sich die Verbindungen von selbst.
 
