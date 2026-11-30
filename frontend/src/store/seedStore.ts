@@ -136,7 +136,8 @@ export const useSeedStore = create<SeedStore>((set, get) => ({
     }
   },
 
-  gapFill: async (generationId, strategy = "pairwise", tStrength = 2) => {
+  // Ohne Angabe uebernimmt der Server Strategie und Staerke der Generierung
+  gapFill: async (generationId, strategy, tStrength) => {
     set({ loading: true, error: null, msg: null });
     try {
       const res = await seedApi.gapFill(generationId, strategy, tStrength);

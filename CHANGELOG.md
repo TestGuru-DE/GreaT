@@ -4,6 +4,16 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🛡️ Bedienung sicherer
+- **Rueckfrage vor jedem Projektloeschen:** Auch Projekte ohne Generierungen werden erst nach "Wirklich loeschen?" geloescht; Fokus auf "Abbrechen", Esc bricht ab.
+- **Strg+Z/Strg+Y beim Tippen** wirken nur auf den Text im Feld; bisher machten sie die letzte Modellaenderung auf dem Server rueckgaengig.
+- **"Regeln generieren" in der Entscheidungstabelle** fragt nach, wenn schon Wirkungen eingetragen sind: uebernehmen, verwerfen oder abbrechen (bisher gingen sie ohne Rueckfrage verloren).
+- **Gruppenumbenennung** fragt nach, bevor eigene Testfallnamen ersetzt werden.
+
+### 🐛 Bugfixes
+- **Beispielprojekte in der Windows-EXE:** `GREAT.spec` liefert den Ordner `examples/` mit, und der Pfad stimmt in der gepackten EXE. Bisher fehlten dort die Beispiele beim ersten Start und nach "Datenbank zuruecksetzen".
+- **"Luecken schliessen" mit Strategie und Staerke der Generierung:** bisher immer Pairwise (t=2), eine 3-wise-Generierung wurde nur auf Paare ergaenzt. Die Staerke t wird dafuer an der Generierung gespeichert (auch in der Datensicherung). API: `strategy` und `t_strength` von `POST /api/generations/{id}/gap-fill` sind optional.
+
 ## [1.12.1] – 2026-11-30 – Signierte Update-Pakete
 
 ### ⬆️ Updater

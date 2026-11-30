@@ -34,6 +34,9 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
   const toast = useToastStore();
   const [busy, setBusy] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  // Rueckfrage vor "Regeln generieren", wenn schon Wirkungen eingetragen sind (sonst gingen sie verloren)
+  const [regenerateAsk, setRegenerateAsk] = useState(false);
+  const hasEffects = rules.some((r) => Object.values(r.effects ?? {}).some((v) => v != null && v !== ""));
 
   // REQ-5013/5014/5019/5020: Optimierungsfelder
   const checksum = useDecisionTableStore((s) => s.checksum);
@@ -152,12 +155,36 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
           {/* Buttons */}
           <div className="flex gap-2">
             <button
-              onClick={() => void generate?.(effectiveProjectId)}
+              onClick={() => (hasEffects ? setRegenerateAsk(true) : void generate?.(effectiveProjectId))}
               className="px-3 py-1.5 text-sm bg-theme-accent text-white rounded-md hover:opacity-90 transition-opacity"
               aria-label={t('decisionTableView.generate')}
             >
               {t('decisionTableView.generate')}
             </button>
+            {regenerateAsk && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+                <div role="dialog" aria-modal="true" aria-labelledby="dt-regenerate-title"
+                  className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
+                  <h3 id="dt-regenerate-title" className="text-lg font-semibold text-theme-text mb-3">
+                    {t('decisionTableView.regenerateTitle')}
+                  </h3>
+                  <p className="text-sm text-theme-text-secondary mb-5">{t('decisionTableView.regenerateText')}</p>
+                  <div className="flex flex-col gap-2">
+                    <button type="button" className="btn-primary" autoFocus
+                      onClick={() => { setRegenerateAsk(false); void generate?.(effectiveProjectId, { keepEffects: true }); }}>
+                      {t('decisionTableView.regenerateKeep')}
+                    </button>
+                    <button type="button" className="btn-danger"
+                      onClick={() => { setRegenerateAsk(false); void generate?.(effectiveProjectId); }}>
+                      {t('decisionTableView.regenerateDiscard')}
+                    </button>
+                    <button type="button" className="btn-secondary" onClick={() => setRegenerateAsk(false)}>
+                      {t('decisionTableView.regenerateCancel')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
             <button
               onClick={() => runCollapse(effectiveProjectId)}
               className="px-3 py-1.5 text-sm bg-theme-accent text-white rounded-md hover:opacity-90 transition-opacity"

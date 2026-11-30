@@ -606,7 +606,8 @@ export const seedApi = {
   },
 
   // Gap Fill
-  gapFill: (generationId: number, strategy: string = "pairwise", tStrength: number = 2) =>
+  // Ohne Strategie/Staerke gelten die der Generierung
+  gapFill: (generationId: number, strategy?: string, tStrength?: number) =>
     api.post<GapFillResponse>(
       `/generations/${generationId}/gap-fill`,
       {},

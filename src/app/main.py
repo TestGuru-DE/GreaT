@@ -277,6 +277,9 @@ def _migrate_db() -> None:
         # REQ-6009: seed_set_id fuer Pflicht-Testfaelle
         if "seed_set_id" not in gen_have:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN seed_set_id INTEGER")
+        # Staerke t der Generierung (Luecken schliessen mit gleicher Staerke)
+        if "t_strength" not in gen_have:
+            conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN t_strength INTEGER")
         # REQ-4024: Audit-Trail fuer generations
         if "last_modified_by" not in gen_have:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN last_modified_by INTEGER")

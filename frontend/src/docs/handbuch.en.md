@@ -178,7 +178,7 @@ Under **Projects**, enter a name in the "New project..." field and click **"Crea
 
 ### 2.2 Deleting a project
 
-In the project list, **"Delete"** deletes a single project; to delete several at once, select them with the checkboxes and click **"Delete"** in the selection bar. A confirmation prevents accidental deletion.
+In the project list, **"Delete"** deletes a single project; to delete several at once, select them with the checkboxes and click **"Delete"** in the selection bar. A confirmation ("Really delete?", with the number of generations if there are any) always appears before deleting. The focus is on "Cancel"; Esc also cancels.
 
 > **Caution:** All categories, values, rules and generated test cases of the project are permanently lost.
 
@@ -331,7 +331,7 @@ You can sort categories and values by **drag & drop**:
 - **Categories:** Drag a category up or down in the tree
 - **Values:** Drag a value to a new position in the value list. Values can only be moved within their category.
 
-Both actions can be undone with **Ctrl+Z**.
+Both actions can be undone with **Ctrl+Z**. While typing in a field, Ctrl+Z and Ctrl+Y only affect the typed text, not the model.
 
 The order determines the order in generated test cases and exports.
 
@@ -478,6 +478,8 @@ When you activate the decision table, G.R.E.A.T. **automatically** generates all
 2. Effects are initially empty (—)
 3. You fill in the effects manually or semi-automatically
 4. G.R.E.A.T. automatically applies **collapsing** (see 4.7)
+
+> **Generating again:** if effects have already been entered, "Generate rules" asks: **Keep effects** (for rules with the same causes), **Discard all effects** or **Cancel**.
 
 > **Note:** The number of rules is limited by the maximum test cases setting (default 1000).
 
@@ -916,7 +918,7 @@ In the generation UI you find the **"Generate with rules"** option (checkbox). I
 
 When generating, you choose a seed set. G.R.E.A.T. takes over all seeds and only adds the combinations of the chosen strength that are still missing. The test case limit never cuts seeds, only the added test cases (with a notice).
 
-**Gap filling:** For an existing generation, **"Fill gaps"** creates a new generation that keeps the previous test cases and only adds missing combinations.
+**Gap filling:** For an existing generation, **"Fill gaps"** creates a new generation that keeps the previous test cases and only adds missing combinations. The strategy and strength of the generation apply: a 3-wise generation is completed to all triples, Each Choice to every value once. Generations from the decision table are completed pairwise.
 
 ### 6.11 Coverage display
 
@@ -934,7 +936,7 @@ New test cases are called TC_1, TC_2 and so on. You can give them meaningful nam
 | Name all test cases of a generation | **"Name test cases ..."** above the table: enter a name (e.g. "Postage test") and the first number, check the preview, **"Rename"**. Result: Postage test 1, Postage test 2, ... |
 
 - Names are **unique** within a generation (case-insensitive); a duplicate name is rejected.
-- Naming all test cases numbers them in the order in which they were created and **replaces all current names** of the generation.
+- Naming all test cases numbers them in the order in which they were created and **replaces all current names** of the generation. If test cases already have custom names (not TC_n), G.R.E.A.T. asks first.
 - The names appear in **all exports** (CSV and Excel in the first column "Test case", JSON, Markdown, Gherkin, test management and automation formats). The order of the test cases in the exports remains the order of creation.
 - With **gap filling**, test cases taken over keep their names; added test cases are called TC_n.
 

@@ -338,7 +338,7 @@ describe("REQ-6009: seedStore", () => {
         res = await result.current.gapFill(9);
       });
 
-      expect(seedApi.gapFill).toHaveBeenCalledWith(9, "pairwise", 2);
+      expect(seedApi.gapFill).toHaveBeenCalledWith(9, undefined, undefined);
       expect(result.current.loading).toBe(false);
       expect(result.current.msg).toEqual({ text: "Lueckenschluss: 3 ergaenzt", type: "ok" });
       expect(res).not.toBeNull();

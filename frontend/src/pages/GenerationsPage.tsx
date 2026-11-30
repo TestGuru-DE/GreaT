@@ -71,7 +71,8 @@ export default function GenerationsPage() {
     setFillingId(g.id);
     setError(null);
     try {
-      const report = await seedApi.gapFill(g.id, "pairwise", 2);
+      // Strategie und Staerke der Generierung uebernimmt der Server
+      const report = await seedApi.gapFill(g.id);
       const parts = [t("generations.gapFill.done", {
         seeds: report.seed_count,
         added: report.supplemented_count,

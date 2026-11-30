@@ -2,6 +2,7 @@
 // REQ-6005: i18n
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { isEditableTarget } from '../../hooks/useKeyboardShortcuts'
 
 interface UndoRedoToolbarProps {
   canUndo: boolean
@@ -15,11 +16,14 @@ export default function UndoRedoToolbar({ canUndo, canRedo, onUndo, onRedo }: Un
   // Keyboard-Shortcuts (Strg+Z / Strg+Y)
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
-      if (e.ctrlKey && e.key === 'z' && !e.shiftKey && canUndo) {
+      // In Eingabefeldern gehoert Strg+Z/Strg+Y dem Text (Browser-Rueckgaengig), nicht dem Modell
+      if (isEditableTarget(e.target)) return
+      const key = e.key.toLowerCase()
+      if (e.ctrlKey && key === 'z' && !e.shiftKey && canUndo) {
         e.preventDefault()
         onUndo()
       }
-      if (e.ctrlKey && (e.key === 'y' || (e.key === 'z' && e.shiftKey)) && canRedo) {
+      if (e.ctrlKey && (key === 'y' || (key === 'z' && e.shiftKey)) && canRedo) {
         e.preventDefault()
         onRedo()
       }

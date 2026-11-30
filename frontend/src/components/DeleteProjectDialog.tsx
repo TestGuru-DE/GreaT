@@ -1,19 +1,32 @@
-// REQ-2002: Dialog fuer Loeschen von Projekten mit verknuepften Generierungen
+// REQ-2002: Rueckfrage vor dem Loeschen von Projekten. Erscheint immer (auch ohne Generierungen),
+// damit ein Projekt nicht versehentlich statt geoeffnet geloescht wird. Fokus auf "Abbrechen", Esc bricht ab.
 // REQ-6005: i18n
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Project } from "../types";
 
 interface Props {
-  projects: Project[];          // betroffene Projekte (mit Generierungen)
+  projects: Project[];          // betroffene Projekte mit Generierungen
   generationCount: number;      // Gesamtzahl der Generierungen
+  targets?: Project[];          // alle zu loeschenden Projekte (Standard: projects)
   onConfirm: () => void;        // Ja – loeschen
   onCancel: () => void;         // Nein – abbrechen
   onShow: (project: Project) => void; // Anzeigen – zur Generierungsansicht
 }
 
-export default function DeleteProjectDialog({ projects, generationCount, onConfirm, onCancel, onShow }: Props) {
+export default function DeleteProjectDialog({ projects, generationCount, targets, onConfirm, onCancel, onShow }: Props) {
   const { t } = useTranslation();
-  const isSingle = projects.length === 1;
+  const all = targets ?? projects;
+  const isSingle = all.length === 1;
+  const withGenerations = generationCount > 0;
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    cancelRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
 
   const genWord = generationCount === 1 ? t('deleteProjectDialog.generationOne') : t('deleteProjectDialog.generationMany');
 
@@ -23,20 +36,28 @@ export default function DeleteProjectDialog({ projects, generationCount, onConfi
         <h3 id="delete-project-title" className="text-lg font-semibold text-theme-text mb-3">
           {isSingle ? t('deleteProjectDialog.titleSingle') : t('deleteProjectDialog.titleMultiple')}
         </h3>
-        <p className="text-sm text-theme-text-secondary mb-2">
-          {isSingle
-            ? <>
-                {t('deleteProjectDialog.messageSingle', { name: projects[0].name })}{" "}
-                <strong>{generationCount} {genWord}</strong> {t('common.linked')}.
-              </>
-            : <>
-                {t('deleteProjectDialog.messageMultiple', { count: projects.length })}{" "}
-                <strong>{generationCount} {genWord}</strong> {t('common.linked')}.
-              </>
-          }
-        </p>
+        {withGenerations ? (
+          <p className="text-sm text-theme-text-secondary mb-2">
+            {projects.length === 1
+              ? <>
+                  {t('deleteProjectDialog.messageSingle', { name: projects[0].name })}{" "}
+                  <strong>{generationCount} {genWord}</strong> {t('common.linked')}.
+                </>
+              : <>
+                  {t('deleteProjectDialog.messageMultiple', { count: projects.length })}{" "}
+                  <strong>{generationCount} {genWord}</strong> {t('common.linked')}.
+                </>
+            }
+          </p>
+        ) : (
+          <p className="text-sm text-theme-text-secondary mb-2" data-testid="delete-project-question">
+            {isSingle
+              ? t('deleteProjectDialog.questionSingle', { name: all[0].name })
+              : t('deleteProjectDialog.questionMultiple', { count: all.length })}
+          </p>
+        )}
         <p className="text-sm text-theme-warning bg-theme-bg border-2 border-theme-warning rounded-lg px-3 py-2 mb-5">
-          {t('deleteProjectDialog.warning')}
+          {withGenerations ? t('deleteProjectDialog.warning') : t('deleteProjectDialog.warningNoGenerations')}
         </p>
 
         <div className="flex flex-col gap-2">
@@ -44,10 +65,10 @@ export default function DeleteProjectDialog({ projects, generationCount, onConfi
             onClick={onConfirm}
             className="w-full px-4 py-2 bg-theme-danger-fill text-theme-accent-text rounded-lg hover:opacity-90 font-medium text-sm"
           >
-            {t('deleteProjectDialog.confirm')}
+            {withGenerations ? t('deleteProjectDialog.confirm') : t('deleteProjectDialog.confirmSimple')}
           </button>
 
-          {projects.length === 1 && (
+          {withGenerations && projects.length === 1 && (
             <button
               onClick={() => onShow(projects[0])}
               className="w-full px-4 py-2 border border-theme-border text-theme-text-secondary rounded-lg hover:bg-theme-surface-hover text-sm"
@@ -55,7 +76,7 @@ export default function DeleteProjectDialog({ projects, generationCount, onConfi
               {t('deleteProjectDialog.showSingle')}
             </button>
           )}
-          {projects.length > 1 && (
+          {withGenerations && projects.length > 1 && (
             <div className="flex flex-col gap-1 max-h-32 overflow-y-auto">
               {projects.map((p) => (
                 <button
@@ -70,6 +91,7 @@ export default function DeleteProjectDialog({ projects, generationCount, onConfi
           )}
 
           <button
+            ref={cancelRef}
             onClick={onCancel}
             className="w-full px-4 py-2 border border-theme-border text-theme-text-muted rounded-lg hover:bg-theme-surface-hover text-sm mt-1"
           >

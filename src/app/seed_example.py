@@ -15,6 +15,7 @@ wird EXAMPLES_VERSION erhoeht; dann werden nur fehlende Beispiele ergaenzt.
 from __future__ import annotations
 
 import logging
+import sys
 from pathlib import Path
 
 from sqlalchemy import func
@@ -25,7 +26,16 @@ from app.models import AppState, Category, DecisionTableState, Project
 log = logging.getLogger(__name__)
 
 EXAMPLE_PROJECT_NAME = "Portoberechnung (Beispiel)"
-EXAMPLES_DIR = Path(__file__).resolve().parents[2] / "examples"
+
+
+def _examples_dir() -> Path:
+    """Ordner der Beispielmodelle; in der gepackten EXE im Entpackordner von PyInstaller."""
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS) / "examples"
+    return Path(__file__).resolve().parents[2] / "examples"
+
+
+EXAMPLES_DIR = _examples_dir()
 EXAMPLES_VERSION = "4"
 _STATE_KEY = "examples_version"
 

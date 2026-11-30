@@ -58,6 +58,9 @@ export default function TestCasePanel({ projectId }: Props) {
   };
   const applyBulkRename = async () => {
     if (!bulk || !bulk.prefix.trim()) return;
+    // Eigene Namen (nicht TC_<n>) wuerden ersetzt: vorher nachfragen
+    const custom = testcases.filter((tc) => tc.name && !/^TC_\d+(_\d+)?$/.test(tc.name)).length;
+    if (custom > 0 && !window.confirm(t('testCasePanel.bulkRenameConfirm', { count: custom }))) return;
     try {
       await renameAllTestcases(bulk.prefix.trim(), bulk.start);
       toast.add(t('testCasePanel.bulkRenameDone', { count: testcases.length }), "success");

@@ -8,6 +8,7 @@ import { useProjectStore } from "../../store/projectStore";
 import { useToastStore } from "../../components/Toast";
 import i18n from "../../i18n";
 import type { Project } from "../../types";
+import { generateApi } from "../../api/client";
 
 vi.mock("react-router-dom", () => ({
   useNavigate: () => vi.fn(),
@@ -75,5 +76,37 @@ describe("DeleteProjectDialog", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog.textContent).toContain("3 generations linked");
     expect(dialog.textContent).not.toMatch(/Generierung/);
+  });
+});
+
+describe("Rueckfrage auch ohne Generierungen", () => {
+  function setup() {
+    vi.mocked(generateApi.listGenerations).mockResolvedValueOnce([]);
+    const deleteProject = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(useProjectStore).mockReturnValue({
+      projects: [project], loading: false, error: null, fetchProjects: vi.fn(), createProject: vi.fn(),
+      deleteProject, bulkDeleteForce: vi.fn(),
+    } as unknown as ReturnType<typeof useProjectStore>);
+    render(<ProjectsPage />);
+    fireEvent.click(screen.getByRole("button", { name: /Löschen/ }));
+    return deleteProject;
+  }
+
+  it("loescht erst nach Bestaetigung", async () => {
+    const deleteProject = setup();
+    await screen.findByRole("dialog");
+    expect(screen.getByTestId("delete-project-question")).toHaveTextContent("Projekt „Retoure“ wirklich löschen?");
+    expect(deleteProject).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Nein – abbrechen" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Ja – löschen" }));
+    await waitFor(() => expect(deleteProject).toHaveBeenCalledWith(3));
+  });
+
+  it("Abbrechen und Esc loeschen nichts", async () => {
+    const deleteProject = setup();
+    await screen.findByRole("dialog");
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(deleteProject).not.toHaveBeenCalled();
   });
 });

@@ -450,7 +450,11 @@
     "confirm": "Ja – alles löschen",
     "showSingle": "Anzeigen (Generierungen des Projekts)",
     "showMultiple": "Anzeigen: {{name}}",
-    "cancel": "Nein – abbrechen"
+    "cancel": "Nein – abbrechen",
+    "questionSingle": "Projekt „{{name}}“ wirklich löschen?",
+    "questionMultiple": "{{count}} Projekte wirklich löschen?",
+    "warningNoGenerations": "Das Löschen kann nicht rückgängig gemacht werden.",
+    "confirmSimple": "Ja – löschen"
   },
   "themeSwitcher": {
     "normal": "Normal (Graphit)",
@@ -1141,7 +1145,12 @@
     "loadError": "Kategorien konnten nicht geladen werden",
     "helpLabel": "Hilfe",
     "effectPlaceholder": "Wirkung",
-    "regeneratedAfterConstraints": "Constraints geändert: Tabelle neu erzeugt, eingetragene Wirkungen übernommen."
+    "regeneratedAfterConstraints": "Constraints geändert: Tabelle neu erzeugt, eingetragene Wirkungen übernommen.",
+    "regenerateTitle": "Regeln neu generieren",
+    "regenerateText": "In der Tabelle sind bereits Wirkungen eingetragen. Sollen sie für passende Regeln übernommen werden?",
+    "regenerateKeep": "Wirkungen übernehmen",
+    "regenerateDiscard": "Alle Wirkungen verwerfen",
+    "regenerateCancel": "Abbrechen"
   },
   "ruleVisualization": {
     "exclude": "Verboten",
@@ -1209,7 +1218,8 @@
     "riskDistCategory": "Kategorie",
     "riskDistValue": "Wert",
     "riskDistShare": "Anteil",
-    "riskDistFocus": "Fokus-Testfälle (von {{count}})"
+    "riskDistFocus": "Fokus-Testfälle (von {{count}})",
+    "bulkRenameConfirm": "{{count}} Testfälle haben bereits eigene Namen. Diese Namen werden ersetzt. Fortfahren?"
   },
   "bvaValidation": {
     "outside": "außerhalb",

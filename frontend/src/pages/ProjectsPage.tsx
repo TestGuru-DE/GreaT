@@ -24,6 +24,7 @@ export default function ProjectsPage() {
   // Dialog-State
   const [dialogData, setDialogData] = useState<{
     projects: Project[];
+    targets: Project[];
     generationCount: number;
     onConfirm: () => void;
   } | null>(null);
@@ -78,7 +79,7 @@ export default function ProjectsPage() {
     else setSelected(new Set(projects.map((p) => p.id)));
   };
 
-  /** Prüft ob Projekte Generierungen haben und zeigt ggf. Dialog. */
+  /** Zeigt immer die Rueckfrage; bei vorhandenen Generierungen mit deren Anzahl. */
   const confirmDelete = async (targetProjects: Project[], onConfirm: () => Promise<void>) => {
     setWorking(true);
     setMsg(null);
@@ -93,29 +94,25 @@ export default function ProjectsPage() {
       const affected = results.filter((r) => r.count > 0);
       const totalGens = affected.reduce((sum, r) => sum + r.count, 0);
 
-      if (totalGens === 0) {
-        // Keine Generierungen – direkt löschen
-        await onConfirm();
-      } else {
-        // Dialog zeigen
-        setDialogData({
-          projects: affected.map((r) => r.project),
-          generationCount: totalGens,
-          onConfirm: async () => {
-            setDialogData(null);
-            setWorking(true);
-            try {
-              await onConfirm();
-            } catch (e) {
-              // Fehler beim Loeschen sichtbar machen (vorher still verschluckt)
-              const msg = e instanceof ApiError ? e.message : String(e);
-              useToastStore.getState().add(msg, 'error');
-            } finally {
-              setWorking(false);
-            }
-          },
-        });
-      }
+      // Rueckfrage immer zeigen (auch ohne Generierungen), damit nichts versehentlich geloescht wird
+      setDialogData({
+        projects: affected.map((r) => r.project),
+        targets: targetProjects,
+        generationCount: totalGens,
+        onConfirm: async () => {
+          setDialogData(null);
+          setWorking(true);
+          try {
+            await onConfirm();
+          } catch (e) {
+            // Fehler beim Loeschen sichtbar machen (vorher still verschluckt)
+            const msg = e instanceof ApiError ? e.message : String(e);
+            useToastStore.getState().add(msg, 'error');
+          } finally {
+            setWorking(false);
+          }
+        },
+      });
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : String(e);
       useToastStore.getState().add(msg, 'error');
@@ -159,6 +156,7 @@ export default function ProjectsPage() {
       {dialogData && (
         <DeleteProjectDialog
           projects={dialogData.projects}
+          targets={dialogData.targets}
           generationCount={dialogData.generationCount}
           onConfirm={dialogData.onConfirm}
           onCancel={() => setDialogData(null)}

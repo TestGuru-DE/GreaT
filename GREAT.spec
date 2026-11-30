@@ -9,6 +9,7 @@ from pathlib import Path
 project_root = Path(__file__).parent
 src_dir = project_root / "src"
 frontend_dist = project_root / "frontend" / "dist"
+examples_dir = project_root / "examples"
 
 # Daten-Dateien: Frontend-Build einbetten
 datas = []
@@ -16,6 +17,8 @@ if frontend_dist.exists():
     datas.append((str(frontend_dist), "frontend/dist"))
 else:
     print("WARNUNG: frontend/dist existiert nicht. Fuehre zuerst 'npm run build' aus.")
+# Beispielprojekte (beim ersten Start und nach "Datenbank zuruecksetzen" angelegt)
+datas.append((str(examples_dir), "examples"))
 
 # Hidden imports fuer uvicorn/FastAPI (portable EXE)
 hiddenimports = [

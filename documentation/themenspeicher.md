@@ -149,17 +149,17 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ## 📋 Neue Punkte (aufgenommen 2026-11-30)
 
-**Status:** offen.
+**Status:** 12, 14, 17, 18, 19 und 21 umgesetzt (Block 17, 2026-11-30); die uebrigen offen.
 
 ### Sicherheit der Bedienung
 
-12. **Rueckfrage vor dem Loeschen eines Projekts:** Vor jedem Loeschen eine Abfrage "Wirklich loeschen?", damit ein Projekt nicht versehentlich statt geoeffnet geloescht wird.
+12. ✅ **Rueckfrage vor dem Loeschen eines Projekts:** Vor jedem Loeschen eine Abfrage "Wirklich loeschen?", damit ein Projekt nicht versehentlich statt geoeffnet geloescht wird.
     - **Ist-Stand:** Ein Projekt ohne Generierungen wird ohne Rueckfrage sofort geloescht; nur bei vorhandenen Generierungen erscheint ein Dialog.
 
 ### Beispiele
 
 13. **Projektinformationen im Porto-Beispiel:** Das Beispiel "Portoberechnung" mit sinnvollen, passenden Projektinformationen fuellen. Als Anforderungslink kein echtes Jira, sondern ein Link auf etwas anderes.
-14. **Alle Beispielprojekte nach "Datenbank zuruecksetzen":** Nach dem Zuruecksetzen sollen alle Beispielprojekte wieder erscheinen.
+14. ✅ **Alle Beispielprojekte nach "Datenbank zuruecksetzen":** Nach dem Zuruecksetzen sollen alle Beispielprojekte wieder erscheinen.
     - **Ist-Stand:** Im Quellcode-Betrieb legt das Zuruecksetzen alle 5 Beispiele neu an (geprueft 2026-11-30). Der Windows-Build (`GREAT.spec`) liefert den Ordner `examples/` aber nicht mit; dort fehlen die Beispiele. Zusaetzlich verschluckt das Anlegen Fehler einzelner Beispiele nur im Log.
 
 ### Einstieg
@@ -174,11 +174,11 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ### Fehler und Inkonsistenzen aus der Code-Analyse (2026-11-30, noch nicht entschieden)
 
-17. **Strg+Z/Strg+Y beim Tippen** macht die letzte Modellaenderung auf dem Server rueckgaengig statt den getippten Text (Undo-Leiste prueft das Eingabefeld nicht).
-18. **"Regeln generieren" in der Entscheidungstabelle** verwirft eingetragene Wirkungen ohne Rueckfrage.
-19. **"Luecken schliessen"** ist fest auf Pairwise (Staerke 2) eingestellt, unabhaengig von der Strategie der Generierung.
+17. ✅ **Strg+Z/Strg+Y beim Tippen** macht die letzte Modellaenderung auf dem Server rueckgaengig statt den getippten Text (Undo-Leiste prueft das Eingabefeld nicht).
+18. ✅ **"Regeln generieren" in der Entscheidungstabelle** verwirft eingetragene Wirkungen ohne Rueckfrage.
+19. ✅ **"Luecken schliessen"** ist fest auf Pairwise (Staerke 2) eingestellt, unabhaengig von der Strategie der Generierung.
 20. **Handbuch-Abweichungen:** 9.1 nennt andere System-Datenklassen als vorhanden; 7.1 (Sortierung nach Risiko) widerspricht 6.12; 4.4 nennt automatisches Collapsing (ist ein Knopf); Kapitel 8 beschreibt die Exporte Gherkin, pytest, Robot, Markdown, Xray, TestRail und Azure nicht; Pfeiltasten in Tabellen sind versprochen, in der Entscheidungstabelle aber nicht vorhanden.
-21. **Gruppenumbenennung ohne Rueckfrage** und ohne Rueckgaengig.
+21. ✅ **Gruppenumbenennung ohne Rueckfrage** und ohne Rueckgaengig.
 
 ### Feature-Vorschlaege aus Webrecherche und Code-Analyse (2026-11-30, noch nicht entschieden)
 

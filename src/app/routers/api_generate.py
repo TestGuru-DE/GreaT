@@ -427,6 +427,7 @@ def generate(
         project_id=pid,
         strategy=payload.strategy,
         seed_set_id=payload.seed_set_id,  # REQ-6009
+        t_strength=t_strength if payload.strategy == "t_wise" else None,
     )
     db.add(gen)
     db.flush()

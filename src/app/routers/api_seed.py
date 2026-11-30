@@ -273,19 +273,25 @@ def api_import_csv_seeds(
              dependencies=[Depends(require_writer)])
 def api_gap_fill(
     gid: DbId,
-    strategy: str = Query("pairwise", description="Strategie fuer Ergaenzung"),
-    t_strength: int = Query(2, ge=1, le=10, description="t-Staerke"),
+    strategy: Optional[str] = Query(None, description="Strategie fuer Ergaenzung (Standard: die der Generierung)"),
+    t_strength: Optional[int] = Query(None, ge=1, le=10, description="t-Staerke (Standard: die der Generierung)"),
     db: Session = Depends(get_db),
 ):
     """
     Schliesst Luecken einer bestehenden Generierung.
 
     Erzeugt eine NEUE Generierung = alte Testfaelle + Ergaenzung.
-    Die alte Generation bleibt unveraendert.
+    Die alte Generation bleibt unveraendert. Ohne Angabe gelten Strategie und Staerke
+    der Generierung (andere Strategien, z. B. Entscheidungstabelle: Pairwise).
     """
     gen = db.get(models.Generation, gid)
     if not gen:
         raise HTTPException(status_code=404, detail="Generierung nicht gefunden.")
+    from combinatorics.supplement import SUPPLEMENT_STRATEGIES
+    if strategy is None:
+        strategy = gen.strategy if gen.strategy in SUPPLEMENT_STRATEGIES else "pairwise"
+    if t_strength is None:
+        t_strength = gen.t_strength if (strategy == "t_wise" and gen.t_strength) else 2
 
     rule_engine = _build_rule_engine(db, gen.project_id)
 
@@ -311,6 +317,7 @@ def api_gap_fill(
         strategy=strategy,
         name=f"Lueckenschluss: {gen.name or gen.strategy}",
         seed_set_id=gen.seed_set_id,
+        t_strength=t_strength if strategy == "t_wise" else None,
     )
     db.add(new_gen)
     db.flush()

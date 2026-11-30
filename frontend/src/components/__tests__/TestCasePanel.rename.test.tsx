@@ -103,4 +103,32 @@ describe("Gruppenumbenennung", () => {
     fireEvent.click(screen.getByRole("button", { name: "Benennen" }));
     await waitFor(() => expect(renameAllTestcases).toHaveBeenCalledWith("Fall", 10));
   });
+
+  it("fragt nach, bevor eigene Namen ersetzt werden", async () => {
+    const base = store();
+    vi.mocked(useGenerateStore).mockReturnValue({
+      ...base, testcases: [{ ...base.testcases[0], name: "Leichter Brief" }, base.testcases[1]],
+    } as unknown as ReturnType<typeof useGenerateStore>);
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    render(<TestCasePanel projectId={1} />);
+    fireEvent.click(screen.getByRole("button", { name: /Testfälle benennen/ }));
+    fireEvent.change(screen.getByPlaceholderText("z. B. Portotestfall"), { target: { value: "Fall" } });
+    fireEvent.click(screen.getByRole("button", { name: "Benennen" }));
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining("1 Testfälle haben bereits eigene Namen"));
+    expect(renameAllTestcases).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Benennen" }));
+    await waitFor(() => expect(renameAllTestcases).toHaveBeenCalledWith("Fall", 1));
+    confirmSpy.mockRestore();
+  });
+
+  it("fragt bei Standardnamen TC_n nicht nach", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm");
+    render(<TestCasePanel projectId={1} />);
+    fireEvent.click(screen.getByRole("button", { name: /Testfälle benennen/ }));
+    fireEvent.change(screen.getByPlaceholderText("z. B. Portotestfall"), { target: { value: "Fall" } });
+    fireEvent.click(screen.getByRole("button", { name: "Benennen" }));
+    await waitFor(() => expect(renameAllTestcases).toHaveBeenCalled());
+    expect(confirmSpy).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
+  });
 });

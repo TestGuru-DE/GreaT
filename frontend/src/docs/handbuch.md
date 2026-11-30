@@ -178,7 +178,7 @@ Geben Sie unter **Projekte** einen Namen in das Feld "Neues Projekt" ein und kli
 
 ### 2.2 Projekt loeschen
 
-In der Projektliste loescht **"Loeschen"** ein einzelnes Projekt; mit den Kontrollkaestchen und dem Knopf **"Loeschen"** in der Auswahlleiste mehrere auf einmal. Eine Bestaetigung verhindert versehentliche Loeschungen.
+In der Projektliste loescht **"Loeschen"** ein einzelnes Projekt; mit den Kontrollkaestchen und dem Knopf **"Loeschen"** in der Auswahlleiste mehrere auf einmal. Vor dem Loeschen erscheint immer eine Rueckfrage ("Wirklich loeschen?", bei vorhandenen Generierungen mit deren Anzahl). Der Fokus liegt auf "Abbrechen"; Esc bricht ebenfalls ab.
 
 > **Achtung:** Alle Kategorien, Werte, Regeln und generierten Testfaelle des Projekts gehen unwiderruflich verloren.
 
@@ -331,7 +331,7 @@ Kategorien und Werte koennen per **Drag & Drop** sortiert werden:
 - **Kategorien:** Ziehen Sie eine Kategorie im Baum nach oben/unten
 - **Werte:** Ziehen Sie einen Wert in der Werteliste um. Werte lassen sich nur innerhalb ihrer Kategorie verschieben.
 
-Beide Aktionen lassen sich mit **Strg+Z** rueckgaengig machen.
+Beide Aktionen lassen sich mit **Strg+Z** rueckgaengig machen. Waehrend der Eingabe in einem Feld wirken Strg+Z und Strg+Y nur auf den getippten Text, nicht auf das Modell.
 
 Die Sortierung bestimmt die Reihenfolge in generierten Testfaellen und Exporten.
 
@@ -478,6 +478,8 @@ Bei Aktivierung der Entscheidungstabelle generiert G.R.E.A.T. **automatisch** al
 2. Wirkungen sind initial leer (—)
 3. Sie fueullen die Wirkungen manuell oder halb-automatisch
 4. G.R.E.A.T. wendet automatisch **Collapsing** an (siehe 4.7)
+
+> **Erneut generieren:** Sind bereits Wirkungen eingetragen, fragt "Regeln generieren" nach: **Wirkungen uebernehmen** (fuer Regeln mit denselben Ursachen), **Alle Wirkungen verwerfen** oder **Abbrechen**.
 
 > **Hinweis:** Die Anzahl der Regeln wird durch die Maximale-Testfaelle-Einstellung begrenzt (Default 1000).
 
@@ -914,7 +916,7 @@ In der Generierungs-UI finden Sie die Option **"Regeln anwenden"** (Checkbox). S
 
 Bei der Generierung waehlen Sie einen Seed-Satz aus. G.R.E.A.T. uebernimmt alle Seeds und ergaenzt nur die noch fehlenden Kombinationen der gewaehlten Staerke. Das Limit fuer die Testfallanzahl kuerzt nie Seeds, sondern nur die Ergaenzung (mit Hinweis).
 
-**Lueckenschluss:** Zu einer vorhandenen Generierung erzeugt "Luecken schliessen" eine neue Generierung, die die bisherigen Testfaelle behaelt und nur fehlende Kombinationen ergaenzt.
+**Lueckenschluss:** Zu einer vorhandenen Generierung erzeugt "Luecken schliessen" eine neue Generierung, die die bisherigen Testfaelle behaelt und nur fehlende Kombinationen ergaenzt. Dabei gelten Strategie und Staerke der Generierung: Eine 3-wise-Generierung wird auf alle Dreierkombinationen ergaenzt, Each Choice auf jeden Wert einmal. Generierungen aus der Entscheidungstabelle werden paarweise ergaenzt.
 
 ### 6.11 Abdeckungsanzeige
 
@@ -931,7 +933,7 @@ Neue Testfaelle heissen TC_1, TC_2 usw. Aussagekraeftige Namen vergeben Sie dire
 | Alle Testfaelle einer Generierung benennen | **"Testfaelle benennen ..."** ueber der Tabelle: Namen (z. B. "Portotestfall") und erste Nummer eingeben, Vorschau pruefen, **"Benennen"**. Ergebnis: Portotestfall 1, Portotestfall 2, ... |
 
 - Namen sind je Generierung **eindeutig** (Gross-/Kleinschreibung wird nicht unterschieden); ein doppelter Name wird abgelehnt.
-- Die Gruppenumbenennung nummeriert in der Reihenfolge der Erzeugung und **ersetzt alle bisherigen Namen** der Generierung.
+- Die Gruppenumbenennung nummeriert in der Reihenfolge der Erzeugung und **ersetzt alle bisherigen Namen** der Generierung. Haben Testfaelle bereits eigene Namen (nicht TC_n), fragt G.R.E.A.T. vorher nach.
 - Die Namen erscheinen in **allen Exporten** (CSV und Excel in der ersten Spalte "Testfall", JSON, Markdown, Gherkin, Testmanagement- und Automatisierungsformate). Die Reihenfolge der Testfaelle in den Exporten bleibt die der Erzeugung.
 - Beim **Lueckenschluss** behalten die uebernommenen Testfaelle ihre Namen; ergaenzte Testfaelle heissen TC_n.
 

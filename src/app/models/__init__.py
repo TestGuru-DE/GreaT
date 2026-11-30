@@ -105,6 +105,8 @@ class Generation(Base):
     coverage_meta = Column(Text, nullable=True)  # JSON-String (optional)ing (optional)
     # REQ-6009: Referenz auf Seed-Satz (optional)
     seed_set_id = Column(Integer, ForeignKey("seed_sets.id", ondelete="SET NULL"), nullable=True)
+    # Abdeckungsstaerke t der Strategie t_wise (fuer "Luecken schliessen" mit gleicher Staerke)
+    t_strength = Column(Integer, nullable=True)
     # REQ-4024: Audit-Trail
     last_modified_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     last_modified_at = Column(DateTime, nullable=True)

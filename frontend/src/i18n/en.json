@@ -450,7 +450,11 @@
     "confirm": "Yes – delete everything",
     "showSingle": "Show (generations of the project)",
     "showMultiple": "Show: {{name}}",
-    "cancel": "No – cancel"
+    "cancel": "No – cancel",
+    "questionSingle": "Really delete project “{{name}}”?",
+    "questionMultiple": "Really delete {{count}} projects?",
+    "warningNoGenerations": "Deleting cannot be undone.",
+    "confirmSimple": "Yes – delete"
   },
   "themeSwitcher": {
     "normal": "Normal (graphite)",
@@ -1141,7 +1145,12 @@
     "loadError": "Categories could not be loaded",
     "helpLabel": "Help",
     "effectPlaceholder": "Effect",
-    "regeneratedAfterConstraints": "Constraints changed: table regenerated, entered effects kept."
+    "regeneratedAfterConstraints": "Constraints changed: table regenerated, entered effects kept.",
+    "regenerateTitle": "Regenerate rules",
+    "regenerateText": "The table already contains effects. Should they be kept for matching rules?",
+    "regenerateKeep": "Keep effects",
+    "regenerateDiscard": "Discard all effects",
+    "regenerateCancel": "Cancel"
   },
   "ruleVisualization": {
     "exclude": "Forbidden",
@@ -1209,7 +1218,8 @@
     "riskDistCategory": "Category",
     "riskDistValue": "Value",
     "riskDistShare": "Share",
-    "riskDistFocus": "Focus test cases (of {{count}})"
+    "riskDistFocus": "Focus test cases (of {{count}})",
+    "bulkRenameConfirm": "{{count}} test cases already have custom names. These names will be replaced. Continue?"
   },
   "bvaValidation": {
     "outside": "outside",
