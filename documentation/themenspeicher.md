@@ -169,8 +169,7 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 ### Pruefungen
 
 16. **Umfassende Security-Pruefung:** Systematische Suche nach Sicherheitsluecken (Endpunkte und Rechte, Authentifizierung, Datei-Eingaenge, Ausgaben, Abhaengigkeiten, Updater).
-    - **Erste Kartierung (2026-11-30, Hypothesen, noch nicht bestaetigt):** Projektmitgliedschaften werden angelegt, aber von keinem Projekt-Endpunkt durchgesetzt (jeder Nutzer liest alle Projekte, jeder Editor aendert alle); Leser koennen die Komplett-Sicherung herunterladen; Start auf 0.0.0.0 mit bekanntem Erst-Passwort (Uebernahme im LAN moeglich, wer zuerst kommt); kein CSRF-Token (SameSite schuetzt nicht gegen andere Dienste auf localhost); keine Security-Header/CSP; Login-Rate-Limit nur je IP und Benutzer; Modell-Import liest den ganzen Body vor der Groessenpruefung; Restore ohne Gesamtgrenze; Abhaengigkeiten nur mit Untergrenzen; Coverage-CSV ohne Formelschutz; Dateiname im Modell-Export unmaskiert.
-    - **Pruefmodule:** automatische Basis (pip-audit, npm audit, bandit, semgrep, gitleaks); Zugriffsmatrix Rolle x Endpunkt als Testsuite (OWASP ASVS V8); Authentifizierung und Sitzung (V6/V7); Frontend, CSRF, Header mit ZAP gegen lokalen Testserver (V3/V4); Eingaben und Dateien mit Fuzzing (V5); Updater und Lieferkette (V10/V15); Konfiguration und Auslieferung (V13/V14).
+    - **Pruefung durchgefuehrt (Block 18, 2026-11-30).** Befunde und Empfehlungen stehen im internen Pruefbericht (nicht im Repository); Behebung in Block 19.
 
 ### Fehler und Inkonsistenzen aus der Code-Analyse (2026-11-30, noch nicht entschieden)
 
