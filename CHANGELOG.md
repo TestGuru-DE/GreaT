@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 📚 Beispiele und Handbuch
+- **Porto-Beispiel mit Projektinformationen:** Beschreibung, Testobjekt, Testziele, Testumfang, Anforderungen (mit Links auf die Deutsche Post und das Handbuch statt Jira), Testumgebung, Beteiligte, Kriterien und Projektrisiken. Bestehende Installationen erhalten die Angaben beim naechsten Start, sofern das Beispiel noch keine eigenen hat.
+- **Handbuch an das tatsaechliche Verhalten angepasst:** System-Datenklassen (9.1), Collapsing ueber "Regeln zusammenfassen" statt automatisch (4.4, 4.7), Don't Care ueber die Auswahl "—" (4.8), Reihenfolge der Exporte (6.12), neuer Abschnitt 8.6 zu den weiteren Exportformaten (Gherkin, pytest, Robot, JSON data-driven, Xray, TestRail, Azure DevOps, Markdown), Pfeiltasten (Tastenkuerzel).
+- **Neue und aktualisierte Bildschirmfotos:** Projektliste, Projektinformationen, Freigaben, Regel-Verbindungen im Reiter "Regeln".
+
 ## [1.12.3] – 2026-11-30 – Mehr Platz in der Projektansicht, aktuelle Entwicklungswerkzeuge
 
 ### 🎨 Oberflaeche

@@ -50,6 +50,9 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
+// Die eingebettete Regel-Visualisierung hat eigene Tests (RulesPanel.connections, RuleVisualization)
+vi.mock("../RuleVisualization", () => ({ default: () => null }));
+
 vi.mock("../../api/client", () => ({
   rulesApi: {
     list: vi.fn(),

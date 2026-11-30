@@ -35,7 +35,7 @@ def _examples_dir() -> Path:
 
 
 EXAMPLES_DIR = _examples_dir()
-EXAMPLES_VERSION = "4"
+EXAMPLES_VERSION = "5"
 _STATE_KEY = "examples_version"
 
 
@@ -85,6 +85,10 @@ def seed_example_project(db: Session, force: bool = False) -> list[str]:
             exists = find_project_by_name(db, model.project_name)
             if exists:
                 exists.is_example = True
+                # Bestehendes Beispiel ohne Projektinformationen: einmalig ergaenzen
+                if model.project_info is not None and not exists.info_json:
+                    from app.project_info import dump_info
+                    exists.info_json = dump_info(model.project_info)
                 # Bestehendes Beispiel: gespeicherte Entscheidungstabelle einmalig nachtragen
                 if model.decision_table is not None and db.get(DecisionTableState, exists.id) is None:
                     from app.services_decision_table_state import state_from_named

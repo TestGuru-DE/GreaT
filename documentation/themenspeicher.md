@@ -87,7 +87,7 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 *Weitere geparkte Themen werden hier ergänzt.*
 ## 🎨 Oberflaeche: modernes Design und lesbare Themes (aufgenommen 2026-11-27)
 
-**Status:** Umgesetzt (Graphit-Design nach Designbeispiel des Projektinhabers, linke Seitenleiste, Hell/Dunkel/System plus farbige Themes, automatischer Kontrast- und Farbklassentest). Offen: Bildschirmfotos im Handbuch erneuern.
+**Status:** Umgesetzt (Graphit-Design nach Designbeispiel des Projektinhabers, linke Seitenleiste, Hell/Dunkel/System plus farbige Themes, automatischer Kontrast- und Farbklassentest). Bildschirmfotos der geaenderten Ansichten erneuert (2026-11-30); weitere bei Bedarf.
 
 ### Anforderungen
 
@@ -149,7 +149,7 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ## 📋 Neue Punkte (aufgenommen 2026-11-30)
 
-**Status:** 12, 14, 16, 17, 18, 19 und 21 umgesetzt (Bloecke 17-19, 2026-11-30); die uebrigen offen.
+**Status:** 12, 13, 14, 16, 17, 18, 19, 20 und 21 umgesetzt (Bloecke 17-20, 2026-11-30); offen: 15 (Einsteiger-Tour).
 
 ### Sicherheit der Bedienung
 
@@ -158,7 +158,7 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ### Beispiele
 
-13. **Projektinformationen im Porto-Beispiel:** Das Beispiel "Portoberechnung" mit sinnvollen, passenden Projektinformationen fuellen. Als Anforderungslink kein echtes Jira, sondern ein Link auf etwas anderes.
+13. ✅ **Projektinformationen im Porto-Beispiel:** Das Beispiel "Portoberechnung" mit sinnvollen, passenden Projektinformationen fuellen. Als Anforderungslink kein echtes Jira, sondern ein Link auf etwas anderes.
 14. ✅ **Alle Beispielprojekte nach "Datenbank zuruecksetzen":** Nach dem Zuruecksetzen sollen alle Beispielprojekte wieder erscheinen.
     - **Ist-Stand:** Im Quellcode-Betrieb legt das Zuruecksetzen alle 5 Beispiele neu an (geprueft 2026-11-30). Der Windows-Build (`GREAT.spec`) liefert den Ordner `examples/` aber nicht mit; dort fehlen die Beispiele. Zusaetzlich verschluckt das Anlegen Fehler einzelner Beispiele nur im Log.
 
@@ -176,7 +176,7 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 17. ✅ **Strg+Z/Strg+Y beim Tippen** macht die letzte Modellaenderung auf dem Server rueckgaengig statt den getippten Text (Undo-Leiste prueft das Eingabefeld nicht).
 18. ✅ **"Regeln generieren" in der Entscheidungstabelle** verwirft eingetragene Wirkungen ohne Rueckfrage.
 19. ✅ **"Luecken schliessen"** ist fest auf Pairwise (Staerke 2) eingestellt, unabhaengig von der Strategie der Generierung.
-20. **Handbuch-Abweichungen:** 9.1 nennt andere System-Datenklassen als vorhanden; 7.1 (Sortierung nach Risiko) widerspricht 6.12; 4.4 nennt automatisches Collapsing (ist ein Knopf); Kapitel 8 beschreibt die Exporte Gherkin, pytest, Robot, Markdown, Xray, TestRail und Azure nicht; Pfeiltasten in Tabellen sind versprochen, in der Entscheidungstabelle aber nicht vorhanden.
+20. ✅ **Handbuch-Abweichungen:** 9.1 nennt andere System-Datenklassen als vorhanden; 7.1 (Sortierung nach Risiko) widerspricht 6.12; 4.4 nennt automatisches Collapsing (ist ein Knopf); Kapitel 8 beschreibt die Exporte Gherkin, pytest, Robot, Markdown, Xray, TestRail und Azure nicht; Pfeiltasten in Tabellen sind versprochen, in der Entscheidungstabelle aber nicht vorhanden.
 21. ✅ **Gruppenumbenennung ohne Rueckfrage** und ohne Rueckgaengig.
 
 ### Feature-Ideen (uebernommen 2026-11-30)

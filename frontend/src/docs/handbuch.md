@@ -38,7 +38,7 @@
    - 4.4 Automatische Regelgenerierung
    - 4.5 Constraints (E, O, I, R, M)
    - 4.6 Constraint-Dialog
-   - 4.7 Collapsing (automatische Reduktion)
+   - 4.7 Collapsing (Regeln zusammenfassen)
    - 4.8 Don't Care (—)
    - 4.9 Extended Entry (multiple Werte pro Ursache)
    - 4.10 Wirkungen als Text
@@ -78,6 +78,7 @@
    - 8.3 Excel-Export
    - 8.4 Fehlerwert-Kennzeichnung im Export
    - 8.5 Sprache und lange Werte im Export
+   - 8.6 Weitere Exportformate
 9. [Datenklassen](#9-datenklassen)
    - 9.1 System-Datenklassen
    - 9.2 Eigene Datenklassen
@@ -201,6 +202,8 @@ Ein Testmodell (Kategorien, Werte, Regeln, Constraints, Seed-Saetze) laesst sich
 Die Datei wird beim Import geprueft: Pflichtfeld `schemaVersion` (Zahl), keine unbekannten Schluessel, eindeutige Kategorienamen (ohne Gross-/Kleinschreibung). Constraints, deren Kategorien oder Werte fehlen, werden als "ungueltig" importiert und gemeldet. Beispiele liegen im Ordner `examples/`.
 
 ### 2.5 Projektinformationen
+
+![Projektinformationen](./screenshots/02-05-projektinformationen.png)
 
 Ueber den Umschalter **"Testmodell | Projektinformationen"** unter dem Projekttitel erfassen Sie Angaben zum Projekt, angelehnt an den Testplan nach ISTQB und ISO/IEC/IEEE 29119-3:
 
@@ -480,7 +483,7 @@ Bei Aktivierung der Entscheidungstabelle generiert G.R.E.A.T. **automatisch** al
 1. Tabelle wird mit allen Ursache-Kombinationen befuellt
 2. Wirkungen sind initial leer (—)
 3. Sie fueullen die Wirkungen manuell oder halb-automatisch
-4. G.R.E.A.T. wendet automatisch **Collapsing** an (siehe 4.7)
+4. Mit **"Regeln zusammenfassen"** fassen Sie gleichwertige Regeln zusammen (Collapsing, siehe 4.7)
 
 > **Erneut generieren:** Sind bereits Wirkungen eingetragen, fragt "Regeln generieren" nach: **Wirkungen uebernehmen** (fuer Regeln mit denselben Ursachen), **Alle Wirkungen verwerfen** oder **Abbrechen**.
 
@@ -523,7 +526,7 @@ Bei Aktivierung der Entscheidungstabelle generiert G.R.E.A.T. **automatisch** al
 
 **Erklaerung im Dialog:** Unten im Dialog erklaert ein Kasten den gewaehlten Constraint-Typ mit einem Beispiel. Ueber das Haekchen **"Erklaerung zum Constraint-Typ anzeigen"** blenden Sie ihn aus und ein; die Einstellung bleibt im Browser gespeichert.
 
-### 4.7 Collapsing (automatische Reduktion)
+### 4.7 Collapsing (Regeln zusammenfassen)
 
 **Collapsing** reduziert die Anzahl der Regeln, indem Regeln mit identischem Wirkungsverhalten zusammengefasst werden.
 
@@ -550,15 +553,15 @@ Bei Aktivierung der Entscheidungstabelle generiert G.R.E.A.T. **automatisch** al
 **Ergebnis:**
 - Die Anzahl der Regeln (Testfaelle) wird reduziert
 - Die Vollstaendigkeit bleibt gewaehrleistet
-- Collapsing wird automatisch nach jeder Aenderung angewendet
+- Collapsing starten Sie mit dem Knopf **"Regeln zusammenfassen"**; die Anzahl zusammengefasster Regeln steht danach am Knopf
 
 ### 4.8 Don't Care (—)
 
 **"—" (Don't Care / Irrelevant)** bedeutet: "Der Wert dieser Ursache ist fuer diese Regel unerheblich."
 
 **Entsteht durch:**
-- Collapsing (automatisch, siehe 4.7)
-- Manuelle Eingabe (Rechtsklick auf Zelle → "Don't Care setzen")
+- Collapsing ("Regeln zusammenfassen", siehe 4.7)
+- Manuelle Auswahl von **"—"** in der Auswahlliste einer Ursachen-Zelle
 
 **Bei der Generierung:**
 - Don't Care bedeutet: "Beide Werte (Ja und Nein) sind moeglich"
@@ -937,7 +940,7 @@ Neue Testfaelle heissen TC_1, TC_2 usw. Aussagekraeftige Namen vergeben Sie dire
 
 - Namen sind je Generierung **eindeutig** (Gross-/Kleinschreibung wird nicht unterschieden); ein doppelter Name wird abgelehnt.
 - Die Gruppenumbenennung nummeriert in der Reihenfolge der Erzeugung und **ersetzt alle bisherigen Namen** der Generierung. Haben Testfaelle bereits eigene Namen (nicht TC_n), fragt G.R.E.A.T. vorher nach.
-- Die Namen erscheinen in **allen Exporten** (CSV und Excel in der ersten Spalte "Testfall", JSON, Markdown, Gherkin, Testmanagement- und Automatisierungsformate). Die Reihenfolge der Testfaelle in den Exporten bleibt die der Erzeugung.
+- Die Namen erscheinen in **allen Exporten** (CSV und Excel in der ersten Spalte "Testfall", JSON, Markdown, Gherkin, Testmanagement- und Automatisierungsformate). Die Reihenfolge der Testfaelle in den Exporten bleibt die der Erzeugung (absteigend nach Risiko, Fehlerwerte am Ende; siehe 7.1).
 - Beim **Lueckenschluss** behalten die uebernommenen Testfaelle ihre Namen; ergaenzte Testfaelle heissen TC_n.
 
 ---
@@ -1056,6 +1059,23 @@ Im JSON-Format "data-driven" behalten `id`, `has_error_value` und `origin` ihre 
 - Spaltenkoepfe folgen der Sprache der Oberflaeche. Per API waehlt `?lang=de|en` die Sprache; ohne Angabe gilt der Header `Accept-Language`, sonst Deutsch.
 - Sehr lange Werte aus der Grenzwertanalyse (Stringlaenge ueber 500 Zeichen) speichert G.R.E.A.T. als Platzhalter, z. B. `<STR len=1001 charset=alnum>`. Beim Export der Testfaelle wird daraus eine echte Zeichenkette der angegebenen Laenge; derselbe Platzhalter ergibt immer dieselbe Zeichenkette. In der Oberflaeche und in der Modelldatei bleibt der Platzhalter stehen.
 
+### 8.6 Weitere Exportformate
+
+Ueber **"Export"** in der Generierungsuebersicht stehen neben CSV, Excel und JSON weitere Formate bereit, gruppiert nach Zweck:
+
+| Gruppe | Format | Inhalt |
+|---|---|---|
+| Automatisierung | **Gherkin (DE/EN)** | `.feature`-Datei mit Szenariogrundriss und Beispieltabelle; Schritte mit Platzhaltern, Ergebniskategorien als "Dann"-Schritte |
+| Automatisierung | **pytest** | `.py`-Datei mit `@pytest.mark.parametrize` ueber alle Kategorien |
+| Automatisierung | **Robot Framework** | `.robot`-Datei als datengetriebener Test (`Test Template`, eine Zeile je Testfall) |
+| Automatisierung | **JSON (data-driven)** | Liste von Objekten, eins je Testfall, z. B. fuer `test.each` oder JUnit 5 |
+| Testmanagement | **Xray (Jira)** | CSV nach dem Xray-Testimport, ein Testfall je Zeile |
+| Testmanagement | **TestRail** | CSV, ein Testfall je Zeile |
+| Testmanagement | **Azure DevOps** | CSV nach "Bulk import" der Azure Test Plans, jeder Schritt eine Zeile; die Spalte ID bleibt leer (neue Testfaelle) |
+| Dokumentation | **Markdown** | Tabelle fuer Wikis und Pull Requests |
+
+Alle Formate verwenden die Testfallnamen (6.12), kennzeichnen Fehlerwerte (8.4) und schuetzen Tabellenformate gegen Formel-Injektion.
+
 ---
 
 ## 9. Datenklassen
@@ -1064,14 +1084,18 @@ Im JSON-Format "data-driven" behalten `id`, `has_error_value` und `origin` ihre 
 
 G.R.E.A.T. liefert vordefinierte Datenklassen (Aequivalenzklassen) fuer haeufige Testparameter:
 
-| Datenklasse | Werte |
+| Datenklasse | Inhalt |
 |-------------|-------|
-| **Browser** | Chrome, Firefox, Safari, Edge, IE |
-| **Betriebssystem** | Windows, Linux, macOS, iOS, Android |
-| **Datenbank** | MySQL, PostgreSQL, Oracle, SQL Server, SQLite |
-| **Webserver** | Apache, Nginx, IIS, Tomcat |
-| **Aufloesung** | 800×600, 1024×768, 1920×1080, 2560×1440 |
-| **Sprache** | Deutsch, Englisch, Franzoesisch, Spanisch |
+| **Text – Grenzwerte & Sonderzeichen** | Leerer Text, Leerzeichen, sehr lange Texte, Sonderzeichen, Umlaute und Zeichen, die Systeme oft zum Absturz bringen |
+| **Zahlen – Grenzwerte & Sonderwerte** | 0, -1, 1, Extremwerte wie -2147483648, Gleitkomma- und Sonderwerte |
+| **Datum – Grenzwerte** | Schaltjahr, ungueltige Daten, sehr alte und sehr ferne Daten |
+| **E-Mail – Gueltige Beispiele** | Gueltige Adressen fuer Positivtests, z. B. mit Plus-Zeichen oder Subdomain |
+| **E-Mail – Ungueltige Beispiele** | Ungueltige Adressen fuer Negativtests, z. B. ohne Domain oder ohne @ |
+| **Wahrheitswerte – Alle Varianten** | Uebliche Schreibweisen von wahr/falsch inklusive Randfaelle |
+| **URLs – Grenzwerte** | URL-Eingaben fuer Sicherheits- und Validierungstests |
+| **Passwoerter – Schwache Beispiele** | Haeufige schwache Passwoerter und Randfaelle fuer Passwortfelder |
+
+Die Werte uebernehmen Sie mit **"Datenklasse anwenden"** in eine Kategorie (9.3).
 
 ### 9.2 Eigene Datenklassen
 
@@ -1135,7 +1159,7 @@ In den Einstellungen finden Sie die Option zur **Datenbank-Sicherung**. Dies ers
 
 **Was wird NICHT gesichert:**
 - **Benutzer und Passwörter:** Aus Sicherheitsgründen werden keine Benutzerdaten oder Passwörter gesichert. Nach dem Wiederherstellen müssen Sie sich mit bestehenden Accounts anmelden.
-- **System-Datenklassen:** Vordefinierte System-Datenklassen (Browser, Betriebssystem, etc.) werden nicht gesichert. Sie werden automatisch beim nächsten Start neu angelegt.
+- **System-Datenklassen:** Vordefinierte System-Datenklassen (Grenzwerte fuer Text, Zahlen, Datum usw.) werden nicht gesichert. Sie werden automatisch beim nächsten Start neu angelegt.
 - **System-Datenknoten:** Vordefinierte System-Datenknoten werden nicht gesichert.
 
 > **Tipp:** Vor dem Zurücksetzen der Datenbank (s. 2.3) immer eine Sicherung erstellen.
@@ -1180,6 +1204,8 @@ Unter **Einstellungen → Updates** (nur Admins) legst du fest, ob und wie G.R.E
 
 ### 11.2 Projekt-Freigabe
 
+![Freigaben](./screenshots/11-02-freigaben.png)
+
 Jeder sieht nur die Projekte, die fuer ihn freigegeben sind. **Admins sehen alle Projekte.**
 
 - Wer ein Projekt anlegt oder als Modelldatei importiert, erhaelt automatisch die Freigabe **"Bearbeiten"**.
@@ -1207,7 +1233,7 @@ Admins koennen ueber die Einstellungen neue Benutzer anlegen, Rollen zuweisen un
 | **Escape** | Schliessen / Abbrechen |
 | **Rechtsklick** | Kontextmenue oeffnen |
 | **Tab** | Zwischen Elementen navigieren |
-| **Pfeiltasten** | In Tabellen und Baumen navigieren |
+| **Pfeiltasten** | Im Export-Menue zwischen den Formaten wechseln |
 
 ---
 

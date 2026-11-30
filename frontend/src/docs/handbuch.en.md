@@ -38,7 +38,7 @@
    - 4.4 Automatic rule generation
    - 4.5 Constraints (E, O, I, R, M)
    - 4.6 Constraint dialog
-   - 4.7 Collapsing (automatic reduction)
+   - 4.7 Collapsing (merging rules)
    - 4.8 Don't care (—)
    - 4.9 Extended entry (multiple values per cause)
    - 4.10 Effects as text
@@ -78,6 +78,7 @@
    - 8.3 Excel export
    - 8.4 Error value marking in exports
    - 8.5 Language and long values in exports
+   - 8.6 Further export formats
 9. [Data Classes](#9-data-classes)
    - 9.1 System data classes
    - 9.2 Your own data classes
@@ -201,6 +202,8 @@ You can save a test model (categories, values, rules, constraints, seed sets) as
 The file is checked on import: required field `schemaVersion` (number), no unknown keys, unique category names (case-insensitive). Constraints whose categories or values are missing are imported as "invalid" and reported. Examples are in the `examples/` folder.
 
 ### 2.5 Project information
+
+![Project information](./screenshots/02-05-projektinformationen.png)
 
 Use the **"Test model | Project information"** switch below the project title to record information about the project, based on the test plan according to ISTQB and ISO/IEC/IEEE 29119-3:
 
@@ -480,7 +483,7 @@ When you activate the decision table, G.R.E.A.T. **automatically** generates all
 1. The table is filled with all cause combinations
 2. Effects are initially empty (—)
 3. You fill in the effects manually or semi-automatically
-4. G.R.E.A.T. automatically applies **collapsing** (see 4.7)
+4. **"Collapse rules"** merges equivalent rules (collapsing, see 4.7)
 
 > **Generating again:** if effects have already been entered, "Generate rules" asks: **Keep effects** (for rules with the same causes), **Discard all effects** or **Cancel**.
 
@@ -523,7 +526,7 @@ When you activate the decision table, G.R.E.A.T. **automatically** generates all
 
 **Explanation in the dialog:** At the bottom of the dialog, a box explains the selected constraint type with an example. Use the **"Show explanation of the constraint type"** checkbox to hide or show it; the setting is remembered in the browser.
 
-### 4.7 Collapsing (automatic reduction)
+### 4.7 Collapsing (merging rules)
 
 **Collapsing** reduces the number of rules by merging rules with identical effect behavior.
 
@@ -550,15 +553,15 @@ When you activate the decision table, G.R.E.A.T. **automatically** generates all
 **Result:**
 - The number of rules (test cases) is reduced
 - Completeness is preserved
-- Collapsing is applied automatically after every change
+- You start collapsing with the **"Collapse rules"** button; afterwards the button shows the number of merged rules
 
 ### 4.8 Don't care (—)
 
 **"—" (don't care / irrelevant)** means: "The value of this cause does not matter for this rule."
 
 **Created by:**
-- Collapsing (automatic, see 4.7)
-- Manual entry (right-click a cell → **"Set don't care"**)
+- Collapsing ("Collapse rules", see 4.7)
+- Manually choosing **"—"** in the drop-down list of a cause cell
 
 **During generation:**
 - Don't care means: "Both values (Yes and No) are possible"
@@ -940,7 +943,7 @@ New test cases are called TC_1, TC_2 and so on. You can give them meaningful nam
 
 - Names are **unique** within a generation (case-insensitive); a duplicate name is rejected.
 - Naming all test cases numbers them in the order in which they were created and **replaces all current names** of the generation. If test cases already have custom names (not TC_n), G.R.E.A.T. asks first.
-- The names appear in **all exports** (CSV and Excel in the first column "Test case", JSON, Markdown, Gherkin, test management and automation formats). The order of the test cases in the exports remains the order of creation.
+- The names appear in **all exports** (CSV and Excel in the first column "Test case", JSON, Markdown, Gherkin, test management and automation formats). The order of the test cases in the exports remains the order of creation (descending by risk, error values last; see 7.1).
 - With **gap filling**, test cases taken over keep their names; added test cases are called TC_n.
 
 ---
@@ -1059,6 +1062,23 @@ In the "JSON (data-driven)" format, `id`, `has_error_value` and `origin` keep th
 - Column headers follow the language of the user interface. Via the API, `?lang=de|en` selects the language; if it is not given, the `Accept-Language` header applies, otherwise German.
 - G.R.E.A.T. stores very long values from boundary value analysis (string length over 500 characters) as placeholders, e.g. `<STR len=1001 charset=alnum>`. When the test cases are exported, the placeholder becomes a real string of the given length; the same placeholder always produces the same string. In the user interface and in the model file, the placeholder stays as it is.
 
+### 8.6 Further export formats
+
+Besides CSV, Excel and JSON, **"Export"** in the generations overview offers further formats, grouped by purpose:
+
+| Group | Format | Content |
+|---|---|---|
+| Automation | **Gherkin (DE/EN)** | `.feature` file with scenario outline and examples table; steps with placeholders, result categories as "Then" steps |
+| Automation | **pytest** | `.py` file with `@pytest.mark.parametrize` over all categories |
+| Automation | **Robot Framework** | `.robot` file as data-driven test (`Test Template`, one row per test case) |
+| Automation | **JSON (data-driven)** | List of objects, one per test case, e.g. for `test.each` or JUnit 5 |
+| Test management | **Xray (Jira)** | CSV according to the Xray test import, one test case per row |
+| Test management | **TestRail** | CSV, one test case per row |
+| Test management | **Azure DevOps** | CSV according to "Bulk import" of Azure Test Plans, one row per step; the ID column stays empty (new test cases) |
+| Documentation | **Markdown** | Table for wikis and pull requests |
+
+All formats use the test case names (6.12), mark error values (8.4) and protect spreadsheet formats against formula injection.
+
 ---
 
 ## 9. Data Classes
@@ -1067,14 +1087,18 @@ In the "JSON (data-driven)" format, `id`, `has_error_value` and `origin` keep th
 
 G.R.E.A.T. provides predefined data classes (equivalence classes) for common test parameters:
 
-| Data class | Values |
+| Data class | Content |
 |-------------|-------|
-| **Browser** | Chrome, Firefox, Safari, Edge, IE |
-| **Operating system** | Windows, Linux, macOS, iOS, Android |
-| **Database** | MySQL, PostgreSQL, Oracle, SQL Server, SQLite |
-| **Web server** | Apache, Nginx, IIS, Tomcat |
-| **Resolution** | 800×600, 1024×768, 1920×1080, 2560×1440 |
-| **Language** | German, English, French, Spanish |
+| **Text – Grenzwerte & Sonderzeichen** (text boundaries and special characters) | Empty text, spaces, very long texts, special characters, umlauts and characters that often crash systems |
+| **Zahlen – Grenzwerte & Sonderwerte** (numbers) | 0, -1, 1, extreme values such as -2147483648, floating-point and special values |
+| **Datum – Grenzwerte** (dates) | Leap year, invalid dates, very old and very distant dates |
+| **E-Mail – Gültige Beispiele** (valid e-mail addresses) | Valid addresses for positive tests, e.g. with a plus sign or subdomain |
+| **E-Mail – Ungültige Beispiele** (invalid e-mail addresses) | Invalid addresses for negative tests, e.g. without domain or without @ |
+| **Wahrheitswerte – Alle Varianten** (boolean values) | Common spellings of true/false including edge cases |
+| **URLs – Grenzwerte** (URLs) | URL inputs for security and validation tests |
+| **Passwörter – Schwache Beispiele** (weak passwords) | Common weak passwords and edge cases for password fields |
+
+Apply the values to a category with **"Apply data class"** (9.3).
 
 ### 9.2 Your own data classes
 
@@ -1138,7 +1162,7 @@ In Settings you find the **Data Backup** option. It creates a JSON export of all
 
 **What is NOT backed up:**
 - **Users and passwords:** For security reasons, no user data or passwords are backed up. After restoring, you must log in with existing accounts.
-- **System data classes:** Predefined system data classes (Browser, Operating system, etc.) are not backed up. They are recreated automatically on the next start.
+- **System data classes:** Predefined system data classes (boundary values for text, numbers, dates etc.) are not backed up. They are recreated automatically on the next start.
 - **System data nodes:** Predefined system data nodes are not backed up.
 
 > **Tip:** Always create a backup before resetting the database (see 2.3).
@@ -1183,6 +1207,8 @@ Under **Settings → Updates** (admins only) you decide whether and how G.R.E.A.
 
 ### 11.2 Project sharing
 
+![Sharing](./screenshots/11-02-freigaben.png)
+
 Everyone only sees the projects shared with them. **Administrators see all projects.**
 
 - Whoever creates a project or imports it as a model file automatically gets the access **"Edit"**.
@@ -1210,7 +1236,7 @@ In Settings (**User Management**), admins can create new users, assign roles, an
 | **Escape** | Close / cancel |
 | **Right-click** | Open the context menu |
 | **Tab** | Move between elements |
-| **Arrow keys** | Navigate in tables and trees |
+| **Arrow keys** | Switch between formats in the export menu |
 
 ---
 

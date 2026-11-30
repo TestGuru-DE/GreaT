@@ -67,3 +67,79 @@ categories:
     orderIndex: 4
   - value: 14,90 €
     orderIndex: 5
+projectInfo:
+  description: |-
+    ## Ziel
+
+    Dieses Beispiel zeigt, wie G.R.E.A.T. aus wenigen Kategorien systematisch Testfälle für einen
+    **Portorechner** ableitet. Der Portopreis hängt von **Gewicht**, **Größe**, **Transportart** und
+    **Zielland** ab; die Kategorie *Portopreis* ist das erwartete Ergebnis.
+
+    ## So nutzen Sie das Beispiel
+
+    1. Unter **Testmodell** die Kategorien und Werte ansehen (Default-Werte sind markiert).
+    2. Im Reiter **Testfall-Generierung** z. B. *Pairwise* wählen und generieren.
+    3. Mit **Risikobasiert** und einem höheren Gewicht für *Gewicht* gezielt mehr Testfälle für teure Sendungen erzeugen.
+
+    > Die Preise sind Beispielwerte und keine aktuellen Tarife.
+  testObject: Portorechner im Webshop
+  testObjectVersion: '2.4'
+  objectives: |-
+    Nachweisen, dass der Portorechner für jede zulässige Kombination aus Gewicht, Größe, Transportart und Zielland den richtigen Preis anzeigt.
+    Grenzfälle beim Gewicht (500 g, 1 kg, 2 kg) gezielt abdecken.
+  scopeIn: |-
+    Preisberechnung im Bestellvorgang
+    Inland, EU und weltweit
+    Transportarten Standard, Express und Overnight
+  scopeOut: |-
+    Zahlungsabwicklung und Rechnungsstellung
+    Sendungsverfolgung
+    Sperrgut und Gefahrgut
+  assumptions: |-
+    Die Tarife liegen als Tabelle vor und ändern sich während des Tests nicht.
+    Gewicht und Größe werden vom Shop korrekt erfasst (eigener Test).
+  requirements:
+  - id: PORTO-1
+    title: Porto nach Gewicht, Größe und Zielland berechnen
+    link: https://www.deutschepost.de/
+  - id: PORTO-2
+    title: Zuschlag für Express und Overnight
+    link: https://www.deutschepost.de/
+  - id: DOKU-1
+    title: Beispiel im G.R.E.A.T.-Handbuch
+    link: https://github.com/TestGuru-DE/GreaT/blob/main/frontend/src/docs/handbuch.md
+  envHardware: Testserver mit 4 CPU-Kernen und 8 GB RAM
+  envSoftware: |-
+    Webshop 2.4 (Testumgebung)
+    Aktuelle Browser: Chrome, Firefox, Edge
+  envNetwork: Interne Testumgebung, kein Zugriff auf Live-Tarifdienste
+  envTestData: |-
+    Testartikel mit festen Gewichten (250 g, 750 g, 1,5 kg, 3 kg)
+    Testkunden mit Lieferadressen in Deutschland, der EU und weltweit
+  stakeholders:
+  - name: Erika Muster
+    role: Testmanagerin
+    contact: erika.muster@example.com
+  - name: Max Beispiel
+    role: Product Owner Versand
+    contact: max.beispiel@example.com
+  - name: Team Checkout
+    role: Entwicklung
+    contact: checkout-team@example.com
+  entryCriteria: |-
+    Tariftabelle freigegeben
+    Testumgebung mit Version 2.4 bereitgestellt
+    Testdaten geladen
+  exitCriteria: |-
+    Alle Pairwise-Testfälle ausgeführt, keine offenen Fehler der Priorität hoch
+    Alle Gewichtsgrenzen geprüft
+  risks:
+  - risk: Tarife ändern sich kurz vor dem Release
+    level: high
+    mitigation: Tariftabelle als Testdaten pflegen und Testfälle mit G.R.E.A.T. neu generieren
+  - risk: Rundung bei Zwischenpreisen
+    level: medium
+    mitigation: Erwartete Preise mit zwei Nachkommastellen in der Ergebniskategorie festhalten
+  - risk: Express für weltweite Sendungen nicht verfügbar
+    level: low
+    mitigation: Fachlich klären und bei Bedarf als Regel im Modell abbilden

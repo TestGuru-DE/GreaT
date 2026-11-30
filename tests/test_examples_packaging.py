@@ -37,3 +37,32 @@ def test_reset_restores_all_examples(admin_client):
     assert r.status_code == 200, r.text
     projects = sorted(p["name"] for p in admin_client.get("/api/projects").json())
     assert projects == sorted(names)
+
+
+def test_porto_example_has_project_info_and_backfills_existing():
+    """Das Porto-Beispiel bringt Projektinformationen mit; bestehende Installationen erhalten sie einmalig."""
+    from app import models
+    from app.database import SessionLocal
+    from app.project_info import load_info
+    db = SessionLocal()
+    try:
+        porto = db.query(models.Project).filter_by(name="Portoberechnung (Beispiel)").first()
+        if porto is None:
+            seed_example.seed_example_project(db, force=True)
+            porto = db.query(models.Project).filter_by(name="Portoberechnung (Beispiel)").one()
+        porto.info_json = None  # Stand einer aelteren Installation
+        db.commit()
+        seed_example.seed_example_project(db, force=True)
+        db.refresh(porto)
+        info = load_info(porto.info_json)
+        assert info.test_object == "Portorechner im Webshop"
+        assert [r.id for r in info.requirements] == ["PORTO-1", "PORTO-2", "DOKU-1"]
+        assert all(r.link.startswith("https://") and "jira" not in r.link for r in info.requirements)
+        # Vorhandene eigene Angaben bleiben unveraendert
+        porto.info_json = '{"test_object": "Eigene Angabe"}'
+        db.commit()
+        seed_example.seed_example_project(db, force=True)
+        db.refresh(porto)
+        assert load_info(porto.info_json).test_object == "Eigene Angabe"
+    finally:
+        db.close()
