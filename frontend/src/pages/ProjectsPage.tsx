@@ -10,6 +10,7 @@ import { ApiError } from "../api/ApiError";
 import { useToastStore } from "../components/Toast";
 import type { Project } from "../types";
 import DeleteProjectDialog from "../components/DeleteProjectDialog";
+import { useTourStore } from "../store/tourStore";
 
 export default function ProjectsPage() {
   const { t } = useTranslation();
@@ -50,6 +51,7 @@ export default function ProjectsPage() {
     try {
       await createProject(newName.trim());
       setNewName("");
+      useTourStore.getState().complete("create_project");
     } catch (e: unknown) {
       if (e instanceof ApiError) {
         if (e.status === 409) {
@@ -173,7 +175,7 @@ export default function ProjectsPage() {
           <p className="page-subtitle">{t('projects.subtitle')}</p>
         </header>
         <div className="card bg-theme-surface p-6">
-          <form onSubmit={handleCreate} className="flex gap-3 mb-6">
+          <form onSubmit={handleCreate} className="flex gap-3 mb-6" data-tour="project-create">
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
@@ -263,7 +265,7 @@ export default function ProjectsPage() {
                     <td className="px-4 py-2 font-medium text-theme-text">{p.name}</td>
                     <td className="px-4 py-2">
                       {/* B-34: Beschriftung in Textfarbe (Kontrast), Gefahr ueber den Rahmen */}
-                      <button onClick={() => navigate("/projects/" + p.id)}
+                      <button onClick={() => navigate("/projects/" + p.id)} data-tour="project-open"
                         className="btn-secondary !py-1 mr-2"><FolderOpen className="w-4 h-4" aria-hidden="true" />{t('projects.open')}</button>
                       <button onClick={() => handleDeleteSingle(p)} disabled={working}
                         className="btn-secondary !py-1 !border-theme-danger-border hover:!text-theme-danger"><Trash2 className="w-4 h-4" aria-hidden="true" />{t('projects.delete')}</button>

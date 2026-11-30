@@ -15,7 +15,8 @@
     "sectionWork": "Workspace",
     "sectionAccount": "Account and help",
     "toggleSidebar": "Collapse or expand sidebar",
-    "homeTitle": "Home"
+    "homeTitle": "Home",
+    "tour": "Learning path"
   },
   "login": {
     "title": "G.R.E.A.T. – Login",
@@ -1342,5 +1343,122 @@
       "cancel": "Cancel"
     },
     "navBadge": "Update available"
+  },
+  "tour": {
+    "next": "Next",
+    "back": "Back",
+    "done": "Done",
+    "stepOf": "{{current}} of {{total}}",
+    "close": "Close",
+    "earned": "+{{points}} learning points: {{title}} ({{done}} of {{total}})",
+    "progress": "{{done}} of {{total}} learning points reached",
+    "allDone": "All lessons completed – congratulations!",
+    "showMe": "Show me where",
+    "doneLabel": "Done",
+    "openLabel": "Open",
+    "welcome": {
+      "title": "Welcome to G.R.E.A.T.",
+      "text": "A short tour shows the most important areas. Afterwards the learning path guides you step by step through creating test cases; every task you perform earns learning points.",
+      "start": "Start tour",
+      "later": "Later",
+      "never": "Don't show again"
+    },
+    "panel": {
+      "title": "Learning path",
+      "intro": "Perform the tasks yourself, e.g. in the example project “Portoberechnung”. “Show me where” highlights the right place; you get the points as soon as the task is done.",
+      "overview": "Restart tour"
+    },
+    "chapters": {
+      "model": "1. Build the test model",
+      "generate": "2. Generate test cases",
+      "results": "3. Use the results",
+      "advanced": "4. Advanced"
+    },
+    "overview": {
+      "projects": {
+        "title": "Projects",
+        "text": "Your projects and the example projects. A project contains the test model of categories, values and rules."
+      },
+      "generations": {
+        "title": "Generations",
+        "text": "All generated test case sets with coverage, gap filling and export to many formats."
+      },
+      "tour": {
+        "title": "Learning path",
+        "text": "Here you find the tasks and your score. You can open the learning path at any time."
+      },
+      "help": {
+        "title": "Help",
+        "text": "The manual explains all features in detail. It also opens with F1."
+      }
+    },
+    "lessons": {
+      "open_project": {
+        "title": "Open a project",
+        "hint": "In the project list, open e.g. the example “Portoberechnung”."
+      },
+      "create_project": {
+        "title": "Create your own project",
+        "hint": "Enter a name in the project list and click “Create”."
+      },
+      "create_category": {
+        "title": "Create a category",
+        "hint": "Create a category in “Categories & Values”, e.g. “Payment method”."
+      },
+      "create_values": {
+        "title": "Create values",
+        "hint": "Expand a category and add values, e.g. “Invoice” and “PayPal”."
+      },
+      "set_default": {
+        "title": "Mark a default value",
+        "hint": "Right-click a value and choose “Mark as default” (or select a value and press D)."
+      },
+      "create_rule": {
+        "title": "Create a rule",
+        "hint": "Create a rule in the “Rules” tab, e.g. a forbidden combination."
+      },
+      "generate": {
+        "title": "Generate test cases",
+        "hint": "In the “Test Case Generation” tab, choose a strategy such as pairwise and generate."
+      },
+      "rename_testcases": {
+        "title": "Name test cases",
+        "hint": "Rename a test case by double-clicking it or use “Name test cases …”."
+      },
+      "view_coverage": {
+        "title": "View coverage",
+        "hint": "Under “Generations”, open the coverage of a generation."
+      },
+      "export": {
+        "title": "Export test cases",
+        "hint": "Export a generation, e.g. as Excel or Gherkin."
+      },
+      "classification_tree": {
+        "title": "View the classification tree",
+        "hint": "Open the “Classification tree” tab in a project."
+      },
+      "project_info": {
+        "title": "Save project information",
+        "hint": "Enter e.g. test objectives under “Project information” and save."
+      },
+      "decision_table": {
+        "title": "Create a decision table",
+        "hint": "Click “Generate rules” in the “Decision Table” tab (needs cause and effect categories)."
+      },
+      "risk_weight": {
+        "title": "Set a risk weight",
+        "hint": "Give a category or value a weight above 1 for risk-based generation."
+      }
+    },
+    "settings": {
+      "title": "Beginner tour",
+      "text": "The learning path guides you step by step through G.R.E.A.T.; completed tasks earn learning points.",
+      "open": "Open learning path",
+      "restart": "Restart tour",
+      "restartConfirm": "Reset your progress and restart the tour?"
+    },
+    "pointOne": "1 point",
+    "pointsMany": "{{count}} points",
+    "earnedOne": "+1 learning point: {{title}} ({{done}} of {{total}})"
   }
 }

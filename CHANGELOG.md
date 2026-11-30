@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🎓 Einsteiger-Tour mit Lernpunkten
+- **Willkommen beim ersten Anmelden** (und nach "Datenbank zuruecksetzen"): kurzer Rundgang durch die Seitenleiste; "Spaeter" oder "Nicht mehr anzeigen".
+- **Lernpfad** in der Seitenleiste mit Punktestand: 14 Aufgaben in 4 Kapiteln, zusammen 20 Lernpunkte (Leser: 5). Punkte gibt es nur fuer tatsaechlich ausgefuehrte Aktionen; "Zeig mir wo" hebt die passende Stelle hervor.
+- **Fortschritt je Benutzer** gespeichert (API `GET/PUT /auth/me/tour`, `POST /auth/me/tour/complete`, `POST /auth/me/tour/reset`); in den Einstellungen Lernpfad oeffnen oder Tour neu starten.
+- Hervorhebung mit driver.js (MIT-Lizenz), im Stil des aktiven Themes, mit Tastaturbedienung und reduzierter Animation bei entsprechender Systemeinstellung.
+
 ### 📚 Beispiele und Handbuch
 - **Porto-Beispiel mit Projektinformationen:** Beschreibung, Testobjekt, Testziele, Testumfang, Anforderungen (mit Links auf die Deutsche Post und das Handbuch statt Jira), Testumgebung, Beteiligte, Kriterien und Projektrisiken. Bestehende Installationen erhalten die Angaben beim naechsten Start, sofern das Beispiel noch keine eigenen hat.
 - **Handbuch an das tatsaechliche Verhalten angepasst:** System-Datenklassen (9.1), Collapsing ueber "Regeln zusammenfassen" statt automatisch (4.4, 4.7), Don't Care ueber die Auswahl "—" (4.8), Reihenfolge der Exporte (6.12), neuer Abschnitt 8.6 zu den weiteren Exportformaten (Gherkin, pytest, Robot, JSON data-driven, Xray, TestRail, Azure DevOps, Markdown), Pfeiltasten (Tastenkuerzel).

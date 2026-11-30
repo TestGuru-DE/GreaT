@@ -616,3 +616,15 @@
 .project-info-markdown blockquote { border-left: 3px solid var(--color-border-strong); padding-left: .75rem; color: var(--color-text-secondary); }
 .project-info-markdown table { border-collapse: collapse; }
 .project-info-markdown th, .project-info-markdown td { border: 1px solid var(--color-border); padding: .25rem .5rem; }
+
+/* Einsteiger-Tour: Hinweisfenster von driver.js im Stil des aktiven Themes */
+.driver-popover.great-tour-popover { background: var(--color-surface); color: var(--color-text-primary); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-card); max-width: 22rem; }
+.driver-popover.great-tour-popover .driver-popover-title { font-size: 1rem; font-weight: 600; color: var(--color-text-primary); }
+.driver-popover.great-tour-popover .driver-popover-description { color: var(--color-text-secondary); font-size: .875rem; }
+.driver-popover.great-tour-popover .driver-popover-progress-text { color: var(--color-text-secondary); }
+.driver-popover.great-tour-popover .driver-popover-footer button { background: var(--color-surface-2); color: var(--color-text-primary);
+  border: 1px solid var(--color-border); text-shadow: none; border-radius: var(--radius-sm); padding: .3rem .7rem; }
+.driver-popover.great-tour-popover .driver-popover-next-btn { background: var(--color-accent); color: var(--color-accent-text); border-color: var(--color-accent); }
+.driver-popover.great-tour-popover .driver-popover-close-btn { color: var(--color-text-secondary); }
+.driver-popover.great-tour-popover .driver-popover-arrow { border-color: var(--color-surface); }

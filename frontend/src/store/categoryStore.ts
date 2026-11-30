@@ -7,6 +7,7 @@
 import { create } from "zustand";
 import { categoriesApi, valuesApi, renameApi, reorderApi } from "../api/client";
 import type { Category, Value, CategoryType } from "../types";
+import { useTourStore } from "./tourStore";
 
 /** Stabiler Verweis auf ein Element, dessen Server-ID sich durch Undo/Redo aendern kann. */
 interface Ref { id: number }
@@ -179,6 +180,7 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
     createCategory: async (projectId, name, categoryType = "standard", isResult = false) => {
       const cat = await categoriesApi.create(projectId, { name, category_type: categoryType, is_result: isResult });
       set((s) => ({ categories: [...s.categories, cat], values: { ...s.values, [cat.id]: [] } }));
+      useTourStore.getState().complete("create_category");
       const ref = refFor(catRefs, cat.id);
       push({
         label: "createCategory",
@@ -249,6 +251,7 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
     createValue: async (categoryId, value, riskWeight = 1) => {
       const val = await valuesApi.create(categoryId, { value, risk_weight: riskWeight });
       set((s) => ({ values: { ...s.values, [categoryId]: [...(s.values[categoryId] ?? []), val] } }));
+      useTourStore.getState().complete("create_values");
       const catRef = refFor(catRefs, categoryId);
       const ref = refFor(valRefs, val.id);
       push({

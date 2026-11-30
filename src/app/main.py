@@ -36,6 +36,7 @@ from .routers import (
     auth,
 )
 from .routers import api_tokens  # REQ-6012
+from .routers import api_tour  # Einsteiger-Tour
 from .system_dataclasses import seed_system_dataclasses
 from .seed_example import seed_example_project
 from .bootstrap import ensure_first_admin, backfill_default_password_flags
@@ -242,6 +243,9 @@ def _add_language_column(conn) -> None:
     have = {c[1] for c in cols}
     if "language" not in have:
         conn.exec_driver_sql("ALTER TABLE users ADD COLUMN language VARCHAR(2)")
+    # Einsteiger-Tour: Fortschritt je Benutzer
+    if "tour_state" not in have:
+        conn.exec_driver_sql("ALTER TABLE users ADD COLUMN tour_state TEXT")
 
 
 def _migrate_db() -> None:
@@ -348,6 +352,7 @@ app.include_router(api_coverage.router, prefix="/api")          # REQ-6008: Abde
 app.include_router(api_seed.router, prefix="/api")              # REQ-6009: Seeds + Lueckenschluss
 app.include_router(api_project_info.router, prefix="/api")      # Projektinformationen
 app.include_router(auth.router)  # REQ-4001: Login/JWT (Prefix /auth)
+app.include_router(api_tour.router)  # Einsteiger-Tour (Prefix /auth/me/tour)
 
 # REQ-6012: API-Token Management
 app.include_router(api_tokens.router)  # /api/v1/api-tokens

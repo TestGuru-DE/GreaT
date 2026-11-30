@@ -13,6 +13,7 @@ import type { Strategy } from "../types";
 import { Download, ListOrdered, Pencil, TriangleAlert } from "lucide-react";
 import { useToastStore } from "./Toast";
 import { ApiError } from "../api/ApiError";
+import { useTourStore } from "../store/tourStore";
 
 // Bezeichnungen kommen aus den Uebersetzungen (testCasePanel.strategies.*)
 const STRATEGIES: { value: Strategy }[] = [
@@ -214,6 +215,7 @@ export default function TestCasePanel({ projectId }: Props) {
 
     // Download auslösen
     const url = URL.createObjectURL(blob);
+    useTourStore.getState().complete("export");
     const link = document.createElement("a");
     link.href = url;
     link.download = `${t("export.columns.fileName")}_${generationId ?? Date.now()}.csv`;

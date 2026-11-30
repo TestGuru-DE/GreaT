@@ -15,7 +15,8 @@
     "sectionWork": "Arbeitsbereich",
     "sectionAccount": "Konto und Hilfe",
     "toggleSidebar": "Seitenleiste ein- oder ausklappen",
-    "homeTitle": "Startseite"
+    "homeTitle": "Startseite",
+    "tour": "Lernpfad"
   },
   "login": {
     "title": "G.R.E.A.T. – Anmelden",
@@ -1342,5 +1343,122 @@
       "cancel": "Abbrechen"
     },
     "navBadge": "Update verfügbar"
+  },
+  "tour": {
+    "next": "Weiter",
+    "back": "Zurück",
+    "done": "Fertig",
+    "stepOf": "{{current}} von {{total}}",
+    "close": "Schließen",
+    "earned": "+{{points}} Lernpunkte: {{title}} ({{done}} von {{total}})",
+    "progress": "{{done}} von {{total}} Lernpunkten erreicht",
+    "allDone": "Alle Lektionen geschafft – herzlichen Glückwunsch!",
+    "showMe": "Zeig mir wo",
+    "doneLabel": "Erledigt",
+    "openLabel": "Offen",
+    "welcome": {
+      "title": "Willkommen bei G.R.E.A.T.",
+      "text": "Ein kurzer Rundgang zeigt die wichtigsten Bereiche. Danach führt dich der Lernpfad Schritt für Schritt durch die Testfallerstellung; für jede ausgeführte Aufgabe gibt es Lernpunkte.",
+      "start": "Rundgang starten",
+      "later": "Später",
+      "never": "Nicht mehr anzeigen"
+    },
+    "panel": {
+      "title": "Lernpfad",
+      "intro": "Führe die Aufgaben selbst aus, z. B. im Beispielprojekt „Portoberechnung“. „Zeig mir wo“ hebt die passende Stelle hervor; die Punkte gibt es, sobald die Aufgabe erledigt ist.",
+      "overview": "Rundgang erneut starten"
+    },
+    "chapters": {
+      "model": "1. Testmodell aufbauen",
+      "generate": "2. Testfälle erzeugen",
+      "results": "3. Ergebnisse nutzen",
+      "advanced": "4. Für Fortgeschrittene"
+    },
+    "overview": {
+      "projects": {
+        "title": "Projekte",
+        "text": "Hier liegen deine Projekte und die Beispielprojekte. Ein Projekt enthält das Testmodell aus Kategorien, Werten und Regeln."
+      },
+      "generations": {
+        "title": "Generierungen",
+        "text": "Alle erzeugten Testfallsätze mit Abdeckung, Lückenschluss und Export in viele Formate."
+      },
+      "tour": {
+        "title": "Lernpfad",
+        "text": "Hier findest du die Aufgaben und deinen Punktestand. Du kannst den Lernpfad jederzeit öffnen."
+      },
+      "help": {
+        "title": "Hilfe",
+        "text": "Das Handbuch erklärt alle Funktionen ausführlich. Es öffnet sich auch mit F1."
+      }
+    },
+    "lessons": {
+      "open_project": {
+        "title": "Ein Projekt öffnen",
+        "hint": "Öffne in der Projektliste z. B. das Beispiel „Portoberechnung“."
+      },
+      "create_project": {
+        "title": "Eigenes Projekt anlegen",
+        "hint": "Gib in der Projektliste einen Namen ein und klicke auf „Anlegen“."
+      },
+      "create_category": {
+        "title": "Kategorie anlegen",
+        "hint": "Lege im Bereich „Kategorien & Werte“ eine Kategorie an, z. B. „Zahlungsart“."
+      },
+      "create_values": {
+        "title": "Werte anlegen",
+        "hint": "Klappe eine Kategorie auf und füge Werte hinzu, z. B. „Rechnung“ und „PayPal“."
+      },
+      "set_default": {
+        "title": "Default-Wert markieren",
+        "hint": "Rechtsklick auf einen Wert und „Als Default markieren“ (oder Wert wählen und Taste D)."
+      },
+      "create_rule": {
+        "title": "Regel anlegen",
+        "hint": "Lege im Reiter „Regeln“ eine Regel an, z. B. eine verbotene Kombination."
+      },
+      "generate": {
+        "title": "Testfälle generieren",
+        "hint": "Wähle im Reiter „Testfall-Generierung“ eine Strategie, z. B. Pairwise, und generiere."
+      },
+      "rename_testcases": {
+        "title": "Testfälle benennen",
+        "hint": "Benenne einen Testfall per Doppelklick um oder nutze „Testfälle benennen …“."
+      },
+      "view_coverage": {
+        "title": "Abdeckung ansehen",
+        "hint": "Öffne unter „Generierungen“ bei einer Generierung die Abdeckung."
+      },
+      "export": {
+        "title": "Testfälle exportieren",
+        "hint": "Exportiere eine Generierung, z. B. als Excel oder Gherkin."
+      },
+      "classification_tree": {
+        "title": "Klassifikationsbaum ansehen",
+        "hint": "Öffne in einem Projekt den Reiter „Klassifikationsbaum“."
+      },
+      "project_info": {
+        "title": "Projektinformationen speichern",
+        "hint": "Trage unter „Projektinformationen“ z. B. Testziele ein und speichere."
+      },
+      "decision_table": {
+        "title": "Entscheidungstabelle erzeugen",
+        "hint": "Klicke im Reiter „Entscheidungstabelle“ auf „Regeln generieren“ (braucht Ursache- und Wirkungskategorien)."
+      },
+      "risk_weight": {
+        "title": "Risikogewicht setzen",
+        "hint": "Setze bei einer Kategorie oder einem Wert ein Gewicht über 1 für die risikobasierte Generierung."
+      }
+    },
+    "settings": {
+      "title": "Einsteiger-Tour",
+      "text": "Der Lernpfad führt Schritt für Schritt durch G.R.E.A.T.; erledigte Aufgaben bringen Lernpunkte.",
+      "open": "Lernpfad öffnen",
+      "restart": "Tour neu starten",
+      "restartConfirm": "Fortschritt zurücksetzen und die Tour neu starten?"
+    },
+    "pointOne": "1 Punkt",
+    "pointsMany": "{{count}} Punkte",
+    "earnedOne": "+1 Lernpunkt: {{title}} ({{done}} von {{total}})"
   }
 }

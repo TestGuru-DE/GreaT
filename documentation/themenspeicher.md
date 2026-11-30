@@ -34,6 +34,8 @@
 
 ## 🎓 Onboarding-Tour / In-App Guided Tour (geparkt seit 2026-07-01)
 
+**Status:** Umgesetzt als Einsteiger-Tour mit Lernpfad und Lernpunkten (Block 21, 2026-11-30; siehe Punkt 15 und Handbuch 1.6).
+
 **Entscheidung:** Interaktive Onboarding-Tour wird nach UX-Studien und Nutzerfeedback priorisiert.
 **Reaktivierung:** Nach Stabilisierung der Kernfunktionalität (Phase 3); geplante Umsetzung Phase 4–5.
 
@@ -149,7 +151,7 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ## 📋 Neue Punkte (aufgenommen 2026-11-30)
 
-**Status:** 12, 13, 14, 16, 17, 18, 19, 20 und 21 umgesetzt (Bloecke 17-20, 2026-11-30); offen: 15 (Einsteiger-Tour).
+**Status:** Alle Punkte 12 bis 21 umgesetzt (Bloecke 17-21, 2026-11-30).
 
 ### Sicherheit der Bedienung
 
@@ -164,7 +166,7 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ### Einstieg
 
-15. **Gefuehrte Tour fuer Einsteiger:** Beim ersten Start und nach "Datenbank zuruecksetzen" startet eine Tour; in den Einstellungen jederzeit wieder aktivierbar. Mit Lernpunkten und Fortschrittsanzeige (z. B. "5 von 20 Lernpunkten erreicht").
+15. ✅ **Gefuehrte Tour fuer Einsteiger:** Beim ersten Start und nach "Datenbank zuruecksetzen" startet eine Tour; in den Einstellungen jederzeit wieder aktivierbar. Mit Lernpunkten und Fortschrittsanzeige (z. B. "5 von 20 Lernpunkten erreicht").
 
 ### Pruefungen
 

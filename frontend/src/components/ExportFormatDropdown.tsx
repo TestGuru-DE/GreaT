@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { generateApi } from "../api/client";
+import { useTourStore } from "../store/tourStore";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -145,6 +146,7 @@ export default function ExportFormatDropdown({
         const filename = `${safeName}${format.extension}`;
 
         const url = URL.createObjectURL(blob);
+        useTourStore.getState().complete("export");
         const a = document.createElement("a");
         a.href = url;
         a.download = filename;

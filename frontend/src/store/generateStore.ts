@@ -4,6 +4,7 @@ import { generateApi } from "../api/client";
 import type { GenerationSummary } from "../api/client";
 import type { TestCaseOut, Strategy, RiskSummary, ResultCategory } from "../types";
 import { readMaxTestCases } from "../lib/maxTestCasesSetting"; // REQ-4018
+import { useTourStore } from "./tourStore";
 
 interface GenerateStore {
   testcases: TestCaseOut[];
@@ -56,6 +57,7 @@ export const useGenerateStore = create<GenerateStore>((set, get) => ({
         ...(testcaseCount ? { testcase_count: testcaseCount } : {}), // Risikobasiert: Anzahl
       });
       const data = await generateApi.getTestcases(res.generation_id);
+      useTourStore.getState().complete("generate");
       set({
         testcases: data.testcases,
         riskSummary: data.risk_summary,
@@ -125,6 +127,7 @@ export const useGenerateStore = create<GenerateStore>((set, get) => ({
 
   renameTestcase: async (testcaseId, name) => {
     const updated = await generateApi.renameTestcase(testcaseId, name);
+    useTourStore.getState().complete("rename_testcases");
     set((state) => ({
       testcases: state.testcases.map((tc) => (tc.id === testcaseId ? { ...tc, name: updated.name } : tc)),
     }));
@@ -134,6 +137,7 @@ export const useGenerateStore = create<GenerateStore>((set, get) => ({
     const { generationId } = get();
     if (generationId === null) return;
     const result = await generateApi.renameAllTestcases(generationId, prefix, start);
+    useTourStore.getState().complete("rename_testcases");
     // Server benennt in Erzeugungsreihenfolge (ID); lokal genauso zuordnen
     const order = [...get().testcases].sort((a, b) => a.id - b.id).map((tc) => tc.id);
     const nameById = new Map(order.map((id, i) => [id, result.names[i]]));

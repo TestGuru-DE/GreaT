@@ -12,6 +12,7 @@ import { useToastStore } from "./Toast";
 import type {
   ProjectAttachment, ProjectInfo, ProjectRisk, ProjectRiskLevel, RequirementRef, Stakeholder,
 } from "../types";
+import { useTourStore } from "../store/tourStore";
 
 export const EMPTY_PROJECT_INFO: ProjectInfo = {
   description: "", test_object: "", test_object_version: "", objectives: "", scope_in: "", scope_out: "",
@@ -173,6 +174,7 @@ export default function ProjectInfoPanel({ projectId, onDirtyChange }: {
       setSaved(info);
       setDraft(info);
       toast(t("projectInfo.saveSuccess"), "success");
+      useTourStore.getState().complete("project_info");
     } catch (err) {
       toast(t("projectInfo.saveError", { message: errorMessage(err) }), "error");
     } finally {

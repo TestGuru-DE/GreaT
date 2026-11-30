@@ -40,6 +40,8 @@ def reset_database_state(db: Session) -> dict:
         if table.name in keep:
             continue
         db.execute(table.delete())
+    # Einsteiger-Tour nach dem Zuruecksetzen wieder anbieten
+    db.query(User).update({User.tour_state: None}, synchronize_session=False)
     db.commit()
 
     seed_system_dataclasses(db)

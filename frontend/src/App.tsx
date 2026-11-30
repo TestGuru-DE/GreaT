@@ -21,11 +21,19 @@ import TopNav from "./components/TopNav";
 import { ToastContainer } from "./components/Toast";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { setupSystemThemeSync } from "./lib/theme";
+import TourPanel, { TourWelcome } from "./components/TourPanel";
+import { useAuthStore } from "./store/authStore";
+import { useTourStore } from "./store/tourStore";
 
 export default function App() {
   const [, setThemeUpdate] = useState(0);
   const location = useLocation();
   const isPublicPage = location.pathname === "/login";
+  // Einsteiger-Tour: Fortschritt laden, sobald ein Nutzer angemeldet ist
+  const userId = useAuthStore((s) => s.user?.user_id);
+  useEffect(() => {
+    if (userId) useTourStore.getState().load();
+  }, [userId]);
 
   useEffect(() => {
     // REQ-3062: Listen for OS theme changes
@@ -73,6 +81,8 @@ export default function App() {
             </Routes>
           </div>
         </ErrorBoundary>
+        {!isPublicPage && userId && <TourWelcome />}
+        {!isPublicPage && userId && <TourPanel />}
         <ToastContainer />
       </div>
     </I18nextProvider>

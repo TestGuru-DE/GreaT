@@ -69,6 +69,22 @@ export const authApi = {
   },
 };
 
+// Einsteiger-Tour: Fortschritt des angemeldeten Nutzers
+export interface TourState {
+  seen: boolean;
+  dismissed: boolean;
+  completed: string[];
+}
+
+export const tourApi = {
+  get: async (): Promise<TourState> => (await authClient.get<TourState>("/me/tour")).data,
+  update: async (patch: { seen?: boolean; dismissed?: boolean }): Promise<TourState> =>
+    (await authClient.put<TourState>("/me/tour", patch)).data,
+  complete: async (lesson: string): Promise<TourState> =>
+    (await authClient.post<TourState>("/me/tour/complete", { lesson })).data,
+  reset: async (): Promise<TourState> => (await authClient.post<TourState>("/me/tour/reset")).data,
+};
+
 // Legacy exports for backwards compatibility during migration
 export const login = authApi.login;
 export const logout = authApi.logout;

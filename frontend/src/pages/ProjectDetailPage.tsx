@@ -24,6 +24,7 @@ import { projectsApi } from "../api/client";
 import { ApiError } from "../api/ApiError";
 import { useToastStore } from "../components/Toast";
 import { Info, Pencil, Shapes, Upload, Users } from "lucide-react";
+import { useTourStore } from "../store/tourStore";
 
 type RightTab = "generate" | "rules" | "constraints" | "generations" | "seeds" | "decision" | "classification";
 
@@ -43,6 +44,13 @@ export default function ProjectDetailPage() {
   // Bereits im Store vorhandene Daten werden dabei sofort angezeigt (kein Blockieren/Flackern),
   // die Aktualisierung laeuft im Hintergrund.
   useEffect(() => { fetchProjects(); }, [fetchProjects]);
+  // Einsteiger-Tour: Projekt geoeffnet (Lernpunkt) und Ziel fuer "Zeig mir wo"
+  useEffect(() => {
+    if (!Number.isNaN(projectId)) {
+      useTourStore.getState().setLastProject(projectId);
+      useTourStore.getState().complete("open_project");
+    }
+  }, [projectId]);
   const project = projects.find((p) => p.id === projectId);
   const projectName = project?.name ?? `#${projectId}`;
 
@@ -186,7 +194,7 @@ export default function ProjectDetailPage() {
       {/* Zweispaltige Ansicht: Kategorien + Tabs (Regel-Verbindungen stehen im Reiter "Regeln") */}
       <div className={(view === "model" ? "" : "hidden ") + "flex-1 grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-4 px-6 md:px-8 py-4 min-h-0"}>
         {/* Linke Spalte: Kategorienbaum */}
-        <div className="card bg-theme-surface rounded-2xl p-4 overflow-auto">
+        <div className="card bg-theme-surface rounded-2xl p-4 overflow-auto" data-tour="category-tree">
           <h2 className="text-lg font-bold text-theme-text mb-3">
             {t('projectDetail.categoriesTitle')}
           </h2>
@@ -197,10 +205,10 @@ export default function ProjectDetailPage() {
         <div className="card bg-theme-surface rounded-2xl flex flex-col min-h-0 min-w-0">
           <div className="px-4 pt-4 pb-1 overflow-x-auto [scrollbar-width:thin]">
           <div className="segmented">
-            <button onClick={() => setRightTab("generate")} className={tabClass("generate")}>
+            <button onClick={() => setRightTab("generate")} className={tabClass("generate")} data-tour="tab-generate">
               {t('projectDetail.tabGenerate')}
             </button>
-            <button onClick={() => setRightTab("rules")} className={tabClass("rules")}>
+            <button onClick={() => setRightTab("rules")} className={tabClass("rules")} data-tour="tab-rules">
               {t('projectDetail.tabRules')}
             </button>
             <button onClick={() => setRightTab("constraints")} className={tabClass("constraints")}>
@@ -213,10 +221,10 @@ export default function ProjectDetailPage() {
             <button onClick={() => setRightTab("seeds")} className={tabClass("seeds")}>
               {t('projectDetail.tabSeeds')}
             </button>
-            <button onClick={() => setRightTab("decision")} className={tabClass("decision")}>
+            <button onClick={() => setRightTab("decision")} className={tabClass("decision")} data-tour="tab-decision">
               {t('projectDetail.tabDecision')}
             </button>
-            <button onClick={() => setRightTab("classification")} className={tabClass("classification")}>
+            <button onClick={() => setRightTab("classification")} className={tabClass("classification")} data-tour="tab-classification">
               {t('projectDetail.tabClassification', { defaultValue: 'Klassifikationsbaum' })}
             </button>
           </div>

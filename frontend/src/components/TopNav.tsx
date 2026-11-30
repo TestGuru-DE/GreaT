@@ -7,17 +7,19 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../store/authStore";
 import {
-  CircleHelp, Database, FileCode2, FolderKanban, KeyRound, LayoutGrid, ListChecks, LogOut,
+  CircleHelp, Database, FileCode2, FolderKanban, GraduationCap, KeyRound, LayoutGrid, ListChecks, LogOut,
   PanelLeftClose, PanelLeftOpen, Search, Settings,
 } from "lucide-react";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { updatesApi } from "../api/client";
+import { useTourStore } from "../store/tourStore";
+import { lessonsFor, pointsOf } from "../tour/lessons";
 
-type Item = { to: string; key: string; icon: ComponentType<{ className?: string }>; tile: string; end?: boolean };
+type Item = { to: string; key: string; icon: ComponentType<{ className?: string }>; tile: string; end?: boolean; tour?: string };
 
 const WORK_ITEMS: Item[] = [
-  { to: "/projects", key: "nav.projects", icon: FolderKanban, tile: "tile-blue", end: true },
-  { to: "/generations", key: "nav.generations", icon: ListChecks, tile: "tile-green" },
+  { to: "/projects", key: "nav.projects", icon: FolderKanban, tile: "tile-blue", end: true, tour: "nav-projects" },
+  { to: "/generations", key: "nav.generations", icon: ListChecks, tile: "tile-green", tour: "nav-generations" },
   { to: "/dataclasses", key: "nav.dataclasses", icon: Database, tile: "tile-violet" },
 ];
 
@@ -25,7 +27,7 @@ const ACCOUNT_ITEMS: Item[] = [
   { to: "/settings", key: "nav.settings", icon: Settings, tile: "tile-gray" },
   // REQ-4028: "Passwort aendern" fuer alle Rollen (Editor/Viewer haben keinen anderen Weg)
   { to: "/account/password", key: "nav.changePassword", icon: KeyRound, tile: "tile-orange" },
-  { to: "/help", key: "nav.help", icon: CircleHelp, tile: "tile-teal" },
+  { to: "/help", key: "nav.help", icon: CircleHelp, tile: "tile-teal", tour: "nav-help" },
 ];
 
 const COLLAPSE_KEY = "great-sidebar-collapsed";
@@ -65,6 +67,11 @@ export default function TopNav() {
       .catch(() => setUpdateHint(false));
   }, [isAdmin]);
   const searchRef = useRef<HTMLInputElement>(null);
+  // Einsteiger-Tour: Punktestand in der Seitenleiste
+  const tourLoaded = useTourStore((s) => s.loaded);
+  const tourCompleted = useTourStore((s) => s.completed);
+  const openTour = useTourStore((s) => s.openPanel);
+  const tourPoints = pointsOf(lessonsFor(user?.role), tourCompleted);
 
   // F1 oeffnet die Hilfe, Strg+K springt in die Suche
   useEffect(() => {
@@ -107,7 +114,8 @@ export default function TopNav() {
   const renderItem = (item: Item) => {
     const Icon = item.icon;
     return (
-      <NavLink key={item.to} to={item.to} end={item.end} className={itemClass(collapsed)} title={collapsed ? t(item.key) : undefined}>
+      <NavLink key={item.to} to={item.to} end={item.end} className={itemClass(collapsed)} title={collapsed ? t(item.key) : undefined}
+        data-tour={item.tour}>
         <span className={`icon-tile icon-tile-sm ${item.tile}`} aria-hidden="true"><Icon className="w-3.5 h-3.5" /></span>
         {!collapsed && <span className="truncate">{t(item.key)}</span>}
         {item.to === "/settings" && updateHint && (
@@ -177,6 +185,15 @@ export default function TopNav() {
         <div className="space-y-0.5">
           {!collapsed && <p className="px-2 pb-1 text-xs font-semibold text-theme-text-secondary">{t("nav.sectionAccount")}</p>}
           {ACCOUNT_ITEMS.map(renderItem)}
+          {/* Einsteiger-Tour: Lernpfad mit Punktestand */}
+          <button type="button" onClick={openTour} data-tour="nav-tour" className={itemClass(collapsed)({ isActive: false }) + " w-full"}
+            title={collapsed ? t("nav.tour") : undefined}>
+            <span className="icon-tile icon-tile-sm tile-teal" aria-hidden="true"><GraduationCap className="w-3.5 h-3.5" /></span>
+            {!collapsed && <span className="truncate">{t("nav.tour")}</span>}
+            {!collapsed && tourLoaded && (
+              <span className="ml-auto badge" data-testid="tour-points">{tourPoints.done}/{tourPoints.total}</span>
+            )}
+          </button>
           <a
             href="/docs"
             target="_blank"

@@ -15,6 +15,7 @@ import { BVADialog } from "./bva/BVADialog";
 import DataNodeApplyDialog from "./DataNodeApplyDialog";
 import UndoRedoToolbar from "./ui/UndoRedoToolbar";
 import { deleteWithConstraintCheck } from "../lib/constraintReference";
+import { useTourStore } from "../store/tourStore";
 
 interface Props { projectId: number; }
 
@@ -116,6 +117,7 @@ export default function CategoryTree({ projectId }: Props) {
       if (isDefault) await categoriesApi.unsetDefault(valId);
       else await categoriesApi.setDefault(valId);
       await fetchValues(catId);
+      if (!isDefault) useTourStore.getState().complete("set_default");
       toast.add(t(isDefault ? "categoryTree.toast.defaultRemoved" : "categoryTree.toast.defaultSet"));
     } catch { toast.add(t("categoryTree.toast.errorDefault"), "error"); }
   };
@@ -455,6 +457,7 @@ export default function CategoryTree({ projectId }: Props) {
                         try {
                           await categoryPropertiesApi.updateRiskWeight(cat.id, weight);
                           await fetchCategories(projectId);
+                          if (weight > 1) useTourStore.getState().complete("risk_weight");
                         } catch { toast.add(t("categoryTree.toast.error"), "error"); }
                       }}
                       className="w-12 px-1 py-0.5 text-xs border border-theme-border rounded text-center focus:outline-none focus:ring-1 focus:ring-theme-accent" />
@@ -514,6 +517,7 @@ export default function CategoryTree({ projectId }: Props) {
                                     const rw = Math.max(1, Math.min(10, Number(e.target.value)));
                                     await categoriesApi.updateProperties(v.id, { risk_weight: rw });
                                     fetchValues(cat.id);
+                                    if (rw > 1) useTourStore.getState().complete("risk_weight");
                                   }}
                                   className="w-10 px-1 py-0.5 text-xs border border-theme-border rounded text-center focus:outline-none focus:ring-1 focus:ring-theme-accent"
                                 />

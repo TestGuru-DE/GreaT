@@ -14,6 +14,7 @@
    - 1.3 Changing your password
    - 1.4 Project overview
    - 1.5 Example projects
+   - 1.6 Beginner tour and learning path
 2. [Managing Projects](#2-managing-projects)
    - 2.1 Creating a project
    - 2.2 Deleting a project
@@ -171,6 +172,25 @@ On first start and after resetting the database, G.R.E.A.T. creates five example
 | **Versandoptionen – Entscheidungstabelle mit Constraints (Beispiel)** (shipping options – decision table with constraints) | All constraint types E, O, I, R and M; of 2⁷ = 128 combinations, 21 valid rules remain, effects are filled in (chapter 4.5) |
 
 You can edit or delete the examples. Deleted examples only come back after you reset the database. The examples are also available as model files in the `examples/` folder (chapter 2.4).
+
+### 1.6 Beginner tour and learning path
+
+On your first sign-in (and after **"Reset database"**), G.R.E.A.T. welcomes you with a short dialog:
+
+![Welcome](./screenshots/01-06-willkommen.png)
+
+- **Start tour:** shows the most important areas of the sidebar in four steps and then opens the learning path.
+- **Later:** closes the dialog for this session; it appears again at the next sign-in.
+- **Don't show again:** hides the dialog permanently. The learning path remains available in the sidebar.
+
+The **learning path** (sidebar, with a score such as "3/20") guides you through test case design in four chapters: build the test model, generate test cases, use the results and advanced topics.
+
+![Learning path](./screenshots/01-06-lernpfad.png)
+
+- You only earn **learning points** when you actually perform the task, e.g. create a rule or generate test cases. A message shows the points reached ("+2 learning points ... 7 of 20").
+- **"Show me where"** switches to the right view and highlights the place. You can practise in the example project "Portoberechnung".
+- Viewers only see tasks that are possible without write access.
+- Progress is stored per user. In **Settings** under "Beginner tour" you open the learning path or restart the tour (this resets your progress).
 
 ---
 

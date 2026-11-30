@@ -14,6 +14,7 @@
    - 1.3 Passwort wechseln
    - 1.4 Projektuebersicht
    - 1.5 Beispielprojekte
+   - 1.6 Einsteiger-Tour und Lernpfad
 2. [Projekte verwalten](#2-projekte-verwalten)
    - 2.1 Projekt anlegen
    - 2.2 Projekt loeschen
@@ -171,6 +172,25 @@ Beim ersten Start und nach dem Zuruecksetzen der Datenbank legt G.R.E.A.T. fuenf
 | **Versandoptionen – Entscheidungstabelle mit Constraints (Beispiel)** | Alle Constraint-Typen E, O, I, R und M; von 2⁷ = 128 Kombinationen bleiben 21 gueltige Regeln, die Wirkungen sind ausgefuellt (Kapitel 4.5) |
 
 Sie koennen die Beispiele bearbeiten oder loeschen. Geloeschte Beispiele kommen erst nach einem Zuruecksetzen der Datenbank wieder. Die Beispiele liegen zusaetzlich als Modelldateien im Ordner `examples/` (Kapitel 2.4).
+
+### 1.6 Einsteiger-Tour und Lernpfad
+
+Beim ersten Anmelden (und nach **"Datenbank zuruecksetzen"**) begruesst G.R.E.A.T. Sie mit einem kurzen Dialog:
+
+![Willkommen](./screenshots/01-06-willkommen.png)
+
+- **Rundgang starten:** zeigt in vier Schritten die wichtigsten Bereiche der Seitenleiste und oeffnet danach den Lernpfad.
+- **Spaeter:** schliesst den Dialog fuer diese Sitzung; beim naechsten Anmelden erscheint er wieder.
+- **Nicht mehr anzeigen:** blendet den Dialog dauerhaft aus. Der Lernpfad bleibt ueber die Seitenleiste erreichbar.
+
+Der **Lernpfad** (Seitenleiste, mit Punktestand wie "3/20") fuehrt in vier Kapiteln durch die Testfallerstellung: Testmodell aufbauen, Testfaelle erzeugen, Ergebnisse nutzen und Fortgeschrittenes.
+
+![Lernpfad](./screenshots/01-06-lernpfad.png)
+
+- **Lernpunkte** gibt es nur, wenn Sie die Aufgabe tatsaechlich ausfuehren, z. B. eine Regel anlegen oder Testfaelle generieren. Eine Meldung zeigt die erreichten Punkte ("+2 Lernpunkte ... 7 von 20").
+- **"Zeig mir wo"** wechselt zur passenden Ansicht und hebt die Stelle hervor. Ueben koennen Sie im Beispielprojekt "Portoberechnung".
+- Leser (Rolle Viewer) sehen nur Aufgaben, die ohne Schreibrechte moeglich sind.
+- Der Fortschritt wird je Benutzer gespeichert. In den **Einstellungen** unter "Einsteiger-Tour" oeffnen Sie den Lernpfad oder starten die Tour neu (der Fortschritt wird dabei zurueckgesetzt).
 
 ---
 

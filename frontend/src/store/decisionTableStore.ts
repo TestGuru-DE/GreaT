@@ -11,6 +11,7 @@ import type {
   DecisionTableEffect,
   DecisionTableRow,
 } from "../api/client";
+import { useTourStore } from "./tourStore";
 
 interface DecisionTableChecksum {
   checksum: number;
@@ -163,6 +164,7 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
         projectId,
         stale: false,
       });
+      useTourStore.getState().complete("decision_table");
       await get().persist();
     } catch (e: unknown) {
       set({ error: e instanceof Error ? e.message : String(e) });

@@ -14,11 +14,17 @@ import ApiTokensCard from '../components/ApiTokensCard' // REQ-6012
 import UpdatesCard from '../components/UpdatesCard'
 import { backupApi, datanodesApi } from '../api/client'
 import { useAuthStore } from '../store/authStore'
+import { useTourStore } from '../store/tourStore'
+import { lessonsFor, pointsOf } from '../tour/lessons'
 
 export default function SettingsPage() {
   const { t } = useTranslation()
   // Datensicherung und Zuruecksetzen betreffen alle Projekte: nur fuer Admins
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin')
+  // Einsteiger-Tour: Fortschritt und Neustart
+  const role = useAuthStore((s) => s.user?.role)
+  const tour = useTourStore()
+  const tourPoints = pointsOf(lessonsFor(role), tour.completed)
   const [backupPassword, setBackupPassword] = useState('')
   const [restorePassword, setRestorePassword] = useState('')
   const [restoreFile, setRestoreFile] = useState<File | null>(null)
@@ -146,6 +152,19 @@ export default function SettingsPage() {
           {t('settings.appearance.description')}
         </p>
         <ThemeSwitcher />
+      </section>
+
+      <section className="card bg-theme-surface p-6 mb-6" data-testid="settings-tour">
+        <h2 className="text-xl font-bold text-theme-text mb-2">{t('tour.settings.title')}</h2>
+        <p className="text-sm text-theme-text-secondary mb-1">{t('tour.settings.text')}</p>
+        <p className="text-sm text-theme-text mb-4">{t('tour.progress', { done: tourPoints.done, total: tourPoints.total })}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary" onClick={tour.openPanel}>{t('tour.settings.open')}</button>
+          <button type="button" className="btn-secondary"
+            onClick={async () => { if (window.confirm(t('tour.settings.restartConfirm'))) await tour.reset() }}>
+            {t('tour.settings.restart')}
+          </button>
+        </div>
       </section>
 
       {!isAdmin && (

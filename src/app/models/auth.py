@@ -6,7 +6,7 @@ REQ-6012: API-Tokens fuer CI und Testwerkzeuge
 """
 from datetime import datetime, timezone
 from typing import Optional
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Text
 from sqlalchemy.orm import relationship
 from ..database import Base
 import argon2
@@ -32,6 +32,8 @@ class User(Base):
     token_version = Column(Integer, nullable=False, default=0, server_default='0')
     # REQ-6005: Sprachpraferenz des Nutzers (de/en, NULL = nicht gesetzt)
     language = Column(String(2), nullable=True)
+    # Einsteiger-Tour: Fortschritt als JSON (seen, dismissed, completed); NULL = noch nie gesehen
+    tour_state = Column(Text, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
     # Relationships

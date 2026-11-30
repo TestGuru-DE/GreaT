@@ -7,6 +7,7 @@ import type { Rule } from "../api/client";
 import type { Category } from "../types";
 import { TriangleAlert } from "lucide-react";
 import RuleVisualization from "./RuleVisualization";
+import { useTourStore } from "../store/tourStore";
 
 interface Props { projectId: number; }
 
@@ -92,6 +93,7 @@ export default function RulesPanel({ projectId }: Props) {
         then_values: form.type === "combine" ? form.then_vals : undefined,
       });
       setRules((prev) => [...prev, created]);
+      useTourStore.getState().complete("create_rule");
       if (created.conflict_with && created.conflict_with.length > 0) {
         setMsg({ text: t('rulesPanel.conflictWith', { ids: created.conflict_with.join(", #") }), type: "warn" });
       } else {

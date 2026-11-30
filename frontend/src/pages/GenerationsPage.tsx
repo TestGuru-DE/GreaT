@@ -10,6 +10,7 @@ import { useFormattedDate } from "../hooks/useFormattedDate";
 import ExportFormatDropdown from "../components/ExportFormatDropdown";
 import CoverageOverviewMatrix from "../components/CoverageOverviewMatrix";
 import { ClipboardList } from "lucide-react";
+import { useTourStore } from "../store/tourStore";
 
 interface GenWithProject extends GenerationSummary {
   projectId: number;
@@ -94,6 +95,7 @@ export default function GenerationsPage() {
   const toggleCoverage = (gid: number) => {
     const closing = coverageId === gid;
     setCoverageId(closing ? null : gid);
+    if (!closing) useTourStore.getState().complete("view_coverage");
     if (closing) load();  // gespeicherte 2-wise-Abdeckung in der Liste anzeigen
   };
 
@@ -137,7 +139,7 @@ export default function GenerationsPage() {
             <p>{t('generations.empty')}</p>
           </div>
         ) : (
-          <table className="w-full text-sm text-theme-text">
+          <table className="w-full text-sm text-theme-text" data-tour="generations-list">
             <thead>
               <tr className="border-b-2 border-theme-border text-left">
                 <th className="px-3 py-2 text-theme-text font-medium">{t('generations.columns.name')}</th>
