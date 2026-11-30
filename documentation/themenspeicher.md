@@ -146,3 +146,51 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 11. ✅ **Gruppenumbenennung:** Alle Testfaelle einer Generierung auf einmal benennen, mit fortlaufender Nummer, z. B. "Portotestfall 1", "Portotestfall 2" usw.
 
 ---
+
+## 📋 Neue Punkte (aufgenommen 2026-11-30)
+
+**Status:** offen.
+
+### Sicherheit der Bedienung
+
+12. **Rueckfrage vor dem Loeschen eines Projekts:** Vor jedem Loeschen eine Abfrage "Wirklich loeschen?", damit ein Projekt nicht versehentlich statt geoeffnet geloescht wird.
+    - **Ist-Stand:** Ein Projekt ohne Generierungen wird ohne Rueckfrage sofort geloescht; nur bei vorhandenen Generierungen erscheint ein Dialog.
+
+### Beispiele
+
+13. **Projektinformationen im Porto-Beispiel:** Das Beispiel "Portoberechnung" mit sinnvollen, passenden Projektinformationen fuellen. Als Anforderungslink kein echtes Jira, sondern ein Link auf etwas anderes.
+14. **Alle Beispielprojekte nach "Datenbank zuruecksetzen":** Nach dem Zuruecksetzen sollen alle Beispielprojekte wieder erscheinen.
+    - **Ist-Stand:** Im Quellcode-Betrieb legt das Zuruecksetzen alle 5 Beispiele neu an (geprueft 2026-11-30). Der Windows-Build (`GREAT.spec`) liefert den Ordner `examples/` aber nicht mit; dort fehlen die Beispiele. Zusaetzlich verschluckt das Anlegen Fehler einzelner Beispiele nur im Log.
+
+### Einstieg
+
+15. **Gefuehrte Tour fuer Einsteiger:** Beim ersten Start und nach "Datenbank zuruecksetzen" startet eine Tour; in den Einstellungen jederzeit wieder aktivierbar. Mit Lernpunkten und Fortschrittsanzeige (z. B. "5 von 20 Lernpunkten erreicht").
+
+### Pruefungen
+
+16. **Umfassende Security-Pruefung:** Systematische Suche nach Sicherheitsluecken (Endpunkte und Rechte, Authentifizierung, Datei-Eingaenge, Ausgaben, Abhaengigkeiten, Updater).
+    - **Erste Kartierung (2026-11-30, Hypothesen, noch nicht bestaetigt):** Projektmitgliedschaften werden angelegt, aber von keinem Projekt-Endpunkt durchgesetzt (jeder Nutzer liest alle Projekte, jeder Editor aendert alle); Leser koennen die Komplett-Sicherung herunterladen; Start auf 0.0.0.0 mit bekanntem Erst-Passwort (Uebernahme im LAN moeglich, wer zuerst kommt); kein CSRF-Token (SameSite schuetzt nicht gegen andere Dienste auf localhost); keine Security-Header/CSP; Login-Rate-Limit nur je IP und Benutzer; Modell-Import liest den ganzen Body vor der Groessenpruefung; Restore ohne Gesamtgrenze; Abhaengigkeiten nur mit Untergrenzen; Coverage-CSV ohne Formelschutz; Dateiname im Modell-Export unmaskiert.
+    - **Pruefmodule:** automatische Basis (pip-audit, npm audit, bandit, semgrep, gitleaks); Zugriffsmatrix Rolle x Endpunkt als Testsuite (OWASP ASVS V8); Authentifizierung und Sitzung (V6/V7); Frontend, CSRF, Header mit ZAP gegen lokalen Testserver (V3/V4); Eingaben und Dateien mit Fuzzing (V5); Updater und Lieferkette (V10/V15); Konfiguration und Auslieferung (V13/V14).
+
+### Fehler und Inkonsistenzen aus der Code-Analyse (2026-11-30, noch nicht entschieden)
+
+17. **Strg+Z/Strg+Y beim Tippen** macht die letzte Modellaenderung auf dem Server rueckgaengig statt den getippten Text (Undo-Leiste prueft das Eingabefeld nicht).
+18. **"Regeln generieren" in der Entscheidungstabelle** verwirft eingetragene Wirkungen ohne Rueckfrage.
+19. **"Luecken schliessen"** ist fest auf Pairwise (Staerke 2) eingestellt, unabhaengig von der Strategie der Generierung.
+20. **Handbuch-Abweichungen:** 9.1 nennt andere System-Datenklassen als vorhanden; 7.1 (Sortierung nach Risiko) widerspricht 6.12; 4.4 nennt automatisches Collapsing (ist ein Knopf); Kapitel 8 beschreibt die Exporte Gherkin, pytest, Robot, Markdown, Xray, TestRail und Azure nicht; Pfeiltasten in Tabellen sind versprochen, in der Entscheidungstabelle aber nicht vorhanden.
+21. **Gruppenumbenennung ohne Rueckfrage** und ohne Rueckgaengig.
+
+### Feature-Vorschlaege aus Webrecherche und Code-Analyse (2026-11-30, noch nicht entschieden)
+
+- **Mixed-/Variable-Strength:** ausgewaehlte Kategorien 3-wise, der Rest pairwise (wie ACTS, PICT-Teilmodelle).
+- **Ungueltige Aequivalenzklassen:** hoechstens ein Fehlerwert je Testfall, damit sich Fehler nicht verdecken (wie PICT `~`, Tosca).
+- **Abdeckungskurve:** Paarabdeckung nach den ersten N Testfaellen, z. B. 80-%-Marke (wie Hexawise).
+- **Rueckverfolgbarkeit Anforderung -> Testfall** mit Bericht nicht abgedeckter Anforderungen und Verknuepfung im Xray-Export.
+- **Generierungen vergleichen:** Anzahl, Abdeckung, neue und weggefallene Testfaelle.
+- **Filter und Suche** in Generierungsuebersicht und Testfalltabelle.
+- **Zustandsuebergangstest** (ISTQB CTAL-TA) und **Aequivalenzklassen-Assistent** mit Anbindung an die Grenzwertanalyse.
+- **Testausfuehrung schlank erfassen** (Status, Kommentar), Ueberschneidung mit TestRail/Xray beachten.
+- **pytest-Export** mit erwarteten Ergebnissen statt `pytest.skip("TODO")`.
+- **Tour (Punkt 15):** driver.js (MIT, klein, barrierearm); Intro.js und Shepherd.js stehen unter AGPL. 3 Kapitel (Modell, Generieren, Ergebnis) mit je 3-4 Schritten; Lernpunkte nur fuer tatsaechlich ausgefuehrte Aktionen, Fortschritt je Benutzer serverseitig.
+
+---
