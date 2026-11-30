@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [1.12.2] – 2026-11-30 – Projektfreigaben, Sicherheit, Rückfragen vor riskanten Aktionen
+
 ### 🔒 Sicherheit
 - **Projektfreigaben werden durchgesetzt:** Nicht-Admins sehen und bearbeiten nur freigegebene Projekte; wer ein Projekt anlegt oder importiert, erhaelt die Freigabe automatisch. Neuer Dialog "Freigaben" im Projektkopf (Personen auswaehlen, Rolle "Bearbeiten"/"Lesen", entfernen). Beispielprojekte sind fuer alle Benutzer freigegeben. Beim ersten Start werden vorhandene Projekte einmalig allen bisherigen Benutzern freigegeben.
 - **Sicherer Start:** standardmaessig nur am eigenen Rechner erreichbar (`GREAT_HOST=127.0.0.1`; Netzwerkbetrieb ausdruecklich ueber `GREAT_HOST=0.0.0.0`, auch per `.env`). Das bekannte Erst-Passwort gilt nur am eigenen Rechner.
