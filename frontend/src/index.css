@@ -603,3 +603,16 @@
   background: var(--color-accent);
   color: var(--color-accent-text);
 }
+
+/* Projektinformationen: Markdown-Vorschau der Beschreibung */
+.project-info-markdown > * + * { margin-top: .6rem; }
+.project-info-markdown h1 { font-size: 1.35rem; font-weight: 700; }
+.project-info-markdown h2 { font-size: 1.15rem; font-weight: 700; }
+.project-info-markdown h3 { font-size: 1rem; font-weight: 600; }
+.project-info-markdown ul { list-style: disc; padding-left: 1.25rem; }
+.project-info-markdown ol { list-style: decimal; padding-left: 1.25rem; }
+.project-info-markdown code { font-family: ui-monospace, monospace; background: var(--color-surface-2); padding: 0 .25rem; border-radius: 4px; }
+.project-info-markdown pre { background: var(--color-surface-2); padding: .6rem; border-radius: 8px; overflow-x: auto; }
+.project-info-markdown blockquote { border-left: 3px solid var(--color-border-strong); padding-left: .75rem; color: var(--color-text-secondary); }
+.project-info-markdown table { border-collapse: collapse; }
+.project-info-markdown th, .project-info-markdown td { border: 1px solid var(--color-border); padding: .25rem .5rem; }

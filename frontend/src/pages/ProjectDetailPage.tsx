@@ -18,11 +18,12 @@ import ModelExportDropdown from "../components/ModelExportDropdown";
 import ModelImportDialog from "../components/ModelImportDialog";
 import ClassificationTreeTab from "../components/ClassificationTreeTab";
 import SeedManager from "../components/SeedManager";
+import ProjectInfoPanel from "../components/ProjectInfoPanel";
 import { useConflictStore } from "../store/conflictStore";
 import { projectsApi } from "../api/client";
 import { ApiError } from "../api/ApiError";
 import { useToastStore } from "../components/Toast";
-import { Pencil, Upload } from "lucide-react";
+import { Info, Pencil, Shapes, Upload } from "lucide-react";
 
 type RightTab = "generate" | "rules" | "constraints" | "generations" | "seeds" | "decision" | "classification";
 
@@ -32,6 +33,9 @@ export default function ProjectDetailPage() {
   const navigate = useNavigate();
   const projectId = Number(id);
   const [rightTab, setRightTab] = useState<RightTab>("generate");
+  // Ansicht: Testmodell (Kategorien, Regeln, Generierung) oder Projektinformationen
+  const [view, setView] = useState<"model" | "info">("model");
+  const [infoDirty, setInfoDirty] = useState(false);
 
   const { projects, fetchProjects } = useProjectStore();
   // REQ-4019: Bei jedem Oeffnen dieser Ansicht (Sichtenwechsel/Navigation) Projektliste neu laden,
@@ -99,7 +103,7 @@ export default function ProjectDetailPage() {
       />
       {/* Breadcrumb-Header */}
       <header className="bg-theme-bg px-6 md:px-8 pt-6 pb-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button onClick={() => navigate("/projects")}
+        <button onClick={() => { if (!infoDirty || window.confirm(t('projectInfo.leaveConfirm'))) navigate("/projects"); }}
           className="btn-ghost !px-2 text-sm w-full justify-start sm:w-auto">
           {t('projectDetail.backToProjects')}
         </button>
@@ -149,8 +153,29 @@ export default function ProjectDetailPage() {
         )}
       </header>
 
+      {/* Umschalter Testmodell / Projektinformationen (beide bleiben geladen, Entwuerfe gehen nicht verloren) */}
+      <div className="px-6 md:px-8 pt-2">
+        <div className="segmented" role="tablist" aria-label={t('projectInfo.viewSwitch')}>
+          <button type="button" role="tab" aria-selected={view === "model"} onClick={() => setView("model")}
+            className="inline-flex items-center gap-1.5" data-testid="view-model">
+            <Shapes className="w-4 h-4" aria-hidden="true" />
+            {t('projectInfo.viewModel')}
+          </button>
+          <button type="button" role="tab" aria-selected={view === "info"} onClick={() => setView("info")}
+            className="inline-flex items-center gap-1.5" data-testid="view-info">
+            <Info className="w-4 h-4" aria-hidden="true" />
+            {t('projectInfo.viewInfo')}
+            {infoDirty && <span className="w-2 h-2 rounded-full bg-theme-warning" aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
+
+      <div className={view === "info" ? "" : "hidden"}>
+        <ProjectInfoPanel projectId={projectId} onDirtyChange={setInfoDirty} />
+      </div>
+
       {/* Dreispaltige Ansicht: Kategorien + Regeln-Visualisierung + Tabs */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[300px_280px_1fr] gap-4 px-6 md:px-8 py-4 min-h-0">
+      <div className={(view === "model" ? "" : "hidden ") + "flex-1 grid grid-cols-1 lg:grid-cols-[300px_280px_1fr] gap-4 px-6 md:px-8 py-4 min-h-0"}>
         {/* Linke Spalte: Kategorienbaum */}
         <div className="card bg-theme-surface rounded-2xl p-4 overflow-auto">
           <h2 className="text-lg font-bold text-theme-text mb-3">

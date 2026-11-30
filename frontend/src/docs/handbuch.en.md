@@ -19,6 +19,7 @@
    - 2.2 Deleting a project
    - 2.3 Resetting the database
    - 2.4 Exporting and importing a model as a file
+   - 2.5 Project information
 3. [Categories & Values](#3-categories-values)
    - 3.1 Creating categories
    - 3.2 Renaming & deleting categories
@@ -195,6 +196,21 @@ You can save a test model (categories, values, rules, constraints, seed sets) as
 - **Import model**: as a new project or to update an existing project. Before an update, a preview shows what will be added, changed or removed. Existing generations remain unchanged.
 
 The file is checked on import: required field `schemaVersion` (number), no unknown keys, unique category names (case-insensitive). Constraints whose categories or values are missing are imported as "invalid" and reported. Examples are in the `examples/` folder.
+
+### 2.5 Project information
+
+Use the **"Test model | Project information"** switch below the project title to record information about the project, based on the test plan according to ISTQB and ISO/IEC/IEEE 29119-3:
+
+- **General:** description (Markdown with preview), test object and version, test objectives, scope (in and out of scope), assumptions and constraints.
+- **Requirements (test basis):** list with ID, title and link, e.g. a Jira ticket. Links must start with `http://` or `https://` and open in a new tab.
+- **Test environment:** hardware, software, network and test data.
+- **Stakeholders:** name, role and contact.
+- **Entry and exit criteria** and **project risks** with level (low, medium, high) and mitigation.
+- **Attachments**, e.g. a specification as PDF: at most 10 MB per file (configurable via `GREAT_MAX_ATTACHMENT_MB`), up to 50 attachments per project. Attachments are always downloaded, never executed in the browser.
+
+**"Save"** stores the information; **"Discard"** restores the saved state. A dot on the switch indicates unsaved changes; they are kept when you switch to the test model.
+
+**Passing it on:** the information is included in the model file (key `projectInfo`) and in data backups. The contents of attachments are only included in data backups (encrypted as well for encrypted backups); the model file only lists the attachments with name, type and size. A model file without `projectInfo` leaves existing information unchanged when updating.
 
 ---
 
@@ -1111,6 +1127,7 @@ In Settings you find the **Data Backup** option. It creates a JSON export of all
 - User-defined data classes
 - Hierarchical data nodes
 - Decision table constraints
+- Project information and attachments (2.5)
 
 **What is NOT backed up:**
 - **Users and passwords:** For security reasons, no user data or passwords are backed up. After restoring, you must log in with existing accounts.

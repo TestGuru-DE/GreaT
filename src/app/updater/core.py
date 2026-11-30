@@ -272,15 +272,13 @@ def extract_package(package: bytes, target: Path, expected_version: str) -> list
 def create_backup(db: Session) -> dict:
     """Sicherung vor dem Update: Daten als JSON-Sicherung, bei SQLite zusaetzlich die Datenbankdatei."""
     from app.database import engine
-    from app.routers.api_backup import _export_data
+    from app.routers.api_backup import build_backup_zip
 
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     BACKUPS_DIR.mkdir(parents=True, exist_ok=True)
     files = []
     json_path = BACKUPS_DIR / f"vor-update_{stamp}.zip"
-    data = json.dumps(_export_data(db), ensure_ascii=False, indent=2).encode("utf-8")
-    with zipfile.ZipFile(json_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("backup.json", data)
+    json_path.write_bytes(build_backup_zip(db)[0])
     files.append(json_path.name)
     # Kopie der SQLite-Datei ueber die Verbindung, die die App tatsaechlich nutzt (nicht ueber einen
     # Pfad aus der Konfiguration: so wird keine andere Datenbankdatei geoeffnet oder veraendert).

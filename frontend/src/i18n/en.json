@@ -141,6 +141,92 @@
     "tabSeeds": "Seeds",
     "tabClassification": "Classification tree"
   },
+  "projectInfo": {
+    "viewSwitch": "View",
+    "viewModel": "Test model",
+    "viewInfo": "Project information",
+    "loading": "Loading project information…",
+    "loadError": "Project information could not be loaded: {{message}}",
+    "unsaved": "Unsaved changes",
+    "allSaved": "All changes saved",
+    "save": "Save",
+    "discard": "Discard",
+    "saveSuccess": "Project information saved",
+    "saveError": "Saving failed: {{message}}",
+    "leaveConfirm": "The project information has unsaved changes. Leave anyway?",
+    "edit": "Edit",
+    "preview": "Preview",
+    "previewEmpty": "No description yet.",
+    "descriptionHint": "Markdown is supported, e.g. **bold**, lists, tables and links.",
+    "sections": {
+      "general": "General",
+      "requirements": "Requirements (test basis)",
+      "environment": "Test environment",
+      "stakeholders": "Stakeholders",
+      "criteria": "Entry and exit criteria",
+      "risks": "Project risks",
+      "attachments": "Attachments"
+    },
+    "fields": {
+      "description": "Description",
+      "testObject": "Test object",
+      "testObjectVersion": "Version",
+      "objectives": "Test objectives",
+      "scopeIn": "In scope",
+      "scopeOut": "Out of scope",
+      "assumptions": "Assumptions and constraints",
+      "envHardware": "Hardware",
+      "envSoftware": "Software",
+      "envNetwork": "Network",
+      "envTestData": "Test data",
+      "entryCriteria": "Entry criteria",
+      "exitCriteria": "Exit criteria"
+    },
+    "requirement": {
+      "id": "ID",
+      "title": "Title",
+      "link": "Link",
+      "linkPlaceholder": "https://…",
+      "linkInvalid": "The link must start with http:// or https://.",
+      "open": "Open link",
+      "add": "Add requirement",
+      "remove": "Remove requirement",
+      "empty": "No requirements yet, e.g. a Jira ticket."
+    },
+    "stakeholder": {
+      "name": "Name",
+      "role": "Role",
+      "contact": "Contact",
+      "add": "Add stakeholder",
+      "remove": "Remove stakeholder",
+      "empty": "No stakeholders yet."
+    },
+    "risk": {
+      "risk": "Risk",
+      "level": "Level",
+      "mitigation": "Mitigation",
+      "add": "Add risk",
+      "remove": "Remove risk",
+      "empty": "No project risks yet.",
+      "levels": {
+        "none": "–",
+        "low": "low",
+        "medium": "medium",
+        "high": "high"
+      }
+    },
+    "attachment": {
+      "upload": "Attach file",
+      "hint": "At most {{size}} per file. Attachments are included in data backups; the model file only lists them.",
+      "empty": "No attachments yet.",
+      "download": "Download",
+      "remove": "Delete attachment",
+      "removeConfirm": "Delete attachment “{{name}}”?",
+      "removed": "Attachment deleted",
+      "uploaded": "“{{name}}” attached",
+      "tooLarge": "“{{name}}” is too large (at most {{size}} per file)."
+    }
+  },
   "generations": {
     "title": "All Generations",
     "loading": "Loading generations...",

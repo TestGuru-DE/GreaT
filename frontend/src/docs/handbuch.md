@@ -19,6 +19,7 @@
    - 2.2 Projekt loeschen
    - 2.3 Datenbank zuruecksetzen
    - 2.4 Modell als Datei exportieren und importieren
+   - 2.5 Projektinformationen
 3. [Kategorien & Werte](#3-kategorien-werte)
    - 3.1 Kategorien anlegen
    - 3.2 Kategorien umbenennen & loeschen
@@ -195,6 +196,21 @@ Ein Testmodell (Kategorien, Werte, Regeln, Constraints, Seed-Saetze) laesst sich
 - **Modell importieren**: als neues Projekt oder zur Aktualisierung eines bestehenden Projekts. Vor einer Aktualisierung zeigt eine Vorschau, was hinzukommt, sich aendert oder entfaellt. Bestehende Generierungen bleiben unveraendert.
 
 Die Datei wird beim Import geprueft: Pflichtfeld `schemaVersion` (Zahl), keine unbekannten Schluessel, eindeutige Kategorienamen (ohne Gross-/Kleinschreibung). Constraints, deren Kategorien oder Werte fehlen, werden als "ungueltig" importiert und gemeldet. Beispiele liegen im Ordner `examples/`.
+
+### 2.5 Projektinformationen
+
+Ueber den Umschalter **"Testmodell | Projektinformationen"** unter dem Projekttitel erfassen Sie Angaben zum Projekt, angelehnt an den Testplan nach ISTQB und ISO/IEC/IEEE 29119-3:
+
+- **Allgemein:** Beschreibung (Markdown mit Vorschau), Testobjekt und Version, Testziele, Testumfang (im und ausserhalb), Annahmen und Einschraenkungen.
+- **Anforderungen (Testbasis):** Liste mit ID, Titel und Link, z. B. ein Jira-Ticket. Links muessen mit `http://` oder `https://` beginnen und oeffnen sich in einem neuen Tab.
+- **Testumgebung:** Hardware, Software, Netz und Testdaten.
+- **Beteiligte:** Name, Rolle und Kontakt.
+- **Eingangs- und Endekriterien** sowie **Projektrisiken** mit Stufe (niedrig, mittel, hoch) und Massnahme.
+- **Dateianhaenge**, z. B. eine Spezifikation als PDF: hoechstens 10 MB je Datei (einstellbar ueber `GREAT_MAX_ATTACHMENT_MB`), bis zu 50 Anhaenge je Projekt. Anhaenge werden immer heruntergeladen, nie im Browser ausgefuehrt.
+
+Gespeichert wird mit **"Speichern"**; **"Verwerfen"** stellt den gespeicherten Stand wieder her. Ungespeicherte Aenderungen zeigt ein Punkt am Umschalter an, sie bleiben beim Wechsel zum Testmodell erhalten.
+
+**Weitergabe:** Die Angaben gehen mit der Modelldatei (Schluessel `projectInfo`) und der Datensicherung mit. Die Inhalte der Anhaenge stehen nur in der Datensicherung (bei verschluesselter Sicherung ebenfalls verschluesselt); die Modelldatei listet die Anhaenge nur mit Name, Typ und Groesse auf. Eine Modelldatei ohne `projectInfo` laesst vorhandene Angaben beim Aktualisieren unveraendert.
 
 ---
 
@@ -1108,6 +1124,7 @@ In den Einstellungen finden Sie die Option zur **Datenbank-Sicherung**. Dies ers
 - Benutzerdefinierte Datenklassen
 - Hierarchische Datenknoten
 - Entscheidungstabelle-Constraints
+- Projektinformationen und Dateianhaenge (2.5)
 
 **Was wird NICHT gesichert:**
 - **Benutzer und Passwörter:** Aus Sicherheitsgründen werden keine Benutzerdaten oder Passwörter gesichert. Nach dem Wiederherstellen müssen Sie sich mit bestehenden Accounts anmelden.

@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 from app import models
 from app.logging_config import get_logger
 
+from app.project_info import AttachmentRef, load_info
+
 from .models import GreatModel, ModelCategory, ModelConstraint, ModelRule, ModelValue
 
 log = get_logger(__name__)
@@ -163,6 +165,9 @@ def export_model(db: Session, project_id: int) -> GreatModel:
         rules=rules,
         decision_constraints=decision_constraints,
         constraints=constraint_models,
+        project_info=_project_info(project),
+        attachments=[AttachmentRef(filename=a.filename, content_type=a.content_type, size=a.size)
+                     for a in project.attachments],
     )
 
     log.info("model_exported", project_id=project_id, project_name=project.name)
@@ -176,3 +181,9 @@ def _decision_table(db: Session, project_id: int):
 
     named = state_to_named(db, project_id)
     return ModelDecisionTable(**named) if named else None
+
+
+def _project_info(project):
+    """Projektinformationen oder None, wenn keine erfasst sind (Dateien bleiben dann unveraendert)."""
+    info = load_info(project.info_json)
+    return None if info.is_empty() else info

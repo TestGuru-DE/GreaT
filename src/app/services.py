@@ -575,6 +575,7 @@ def force_delete_project(db: Session, pid: int) -> None:
     from .models.project_membership import ProjectMembership
     db.query(DecisionTableConstraint).filter(DecisionTableConstraint.project_id == pid).delete(synchronize_session=False)
     db.query(ProjectMembership).filter(ProjectMembership.project_id == pid).delete(synchronize_session=False)
+    db.query(models.ProjectAttachment).filter(models.ProjectAttachment.project_id == pid).delete(synchronize_session=False)
     db.query(models.Project).filter(models.Project.id == pid).delete(synchronize_session=False)
 
 

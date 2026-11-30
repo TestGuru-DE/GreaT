@@ -326,3 +326,57 @@ export interface CategoryHierarchyResponse {
   category_name: string;
   roots: HierarchyNode[];
 }
+
+// Projektinformationen (angelehnt an ISTQB-Testplan / ISO 29119-3)
+export interface RequirementRef {
+  id: string;
+  title: string;
+  link: string;
+}
+
+export interface Stakeholder {
+  name: string;
+  role: string;
+  contact: string;
+}
+
+export type ProjectRiskLevel = "" | "low" | "medium" | "high";
+
+export interface ProjectRisk {
+  risk: string;
+  level: ProjectRiskLevel;
+  mitigation: string;
+}
+
+export interface ProjectInfo {
+  description: string;
+  test_object: string;
+  test_object_version: string;
+  objectives: string;
+  scope_in: string;
+  scope_out: string;
+  assumptions: string;
+  requirements: RequirementRef[];
+  env_hardware: string;
+  env_software: string;
+  env_network: string;
+  env_test_data: string;
+  stakeholders: Stakeholder[];
+  entry_criteria: string;
+  exit_criteria: string;
+  risks: ProjectRisk[];
+}
+
+export interface ProjectAttachment {
+  id: number;
+  filename: string;
+  content_type: string;
+  size: number;
+  created_at: string;
+}
+
+export interface ProjectInfoResponse {
+  info: ProjectInfo;
+  attachments: ProjectAttachment[];
+  max_attachment_bytes: number;
+}

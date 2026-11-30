@@ -80,6 +80,12 @@ def _apply_decision_table(db: Session, project: models.Project, decision_table) 
         state_from_named(db, project.id, decision_table.model_dump(by_alias=True), commit=False)
 
 
+def _apply_project_info(project: models.Project, model: GreatModel) -> None:
+    """Projektinformationen uebernehmen; die Anhangliste ist nur informativ (Inhalte nur in der Sicherung)."""
+    from app.project_info import dump_info
+    project.info_json = dump_info(model.project_info) if model.project_info is not None else None
+
+
 def _apply_seed_sets(db: Session, project: models.Project, model: GreatModel) -> None:
     """BUG A-13 / REQ-6009: Seed-Saetze aus dem Modell anlegen."""
     import json as json_mod
@@ -123,6 +129,7 @@ def _create_new_project(db: Session, model: GreatModel) -> models.Project:
     _apply_constraints(db, project, model, cat_name_to_id, catval_to_id)
     _apply_seed_sets(db, project, model)
     _apply_decision_table(db, project, model.decision_table)
+    _apply_project_info(project, model)
 
     db.commit()
     log.info("model_imported_new", project_id=project.id, project_name=project.name)
@@ -195,6 +202,9 @@ def _update_existing_project(
     elif previous_decision_table:
         from app.services_decision_table_state import state_from_named
         state_from_named(db, project.id, previous_decision_table, commit=False)
+    if "project_info" in model.model_fields_set:
+        # Aeltere Dateien ohne projectInfo lassen vorhandene Informationen unberuehrt
+        _apply_project_info(project, model)
 
     db.commit()
     log.info("model_updated", project_id=project.id, project_name=project.name)

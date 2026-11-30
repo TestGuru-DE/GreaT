@@ -105,7 +105,7 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ## 📋 Neue Punkte aus dem Test (aufgenommen 2026-11-29)
 
-**Status:** Punkte 1 bis 8, 10 und 11 umgesetzt (2026-11-29); offen: 9.
+**Status:** Alle Punkte 1 bis 11 umgesetzt (2026-11-30).
 
 ### Funktionen
 
@@ -132,7 +132,7 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ### Projekte
 
-9. **Projektinformationen speichern:** Projekte sollen Informationen speichern koennen, z. B. Texte, Dokumentation und das zugehoerige Requirement (etwa ein Jira-Ticket).
+9. ✅ **Projektinformationen speichern:** Projekte sollen Informationen speichern koennen, z. B. Texte, Dokumentation und das zugehoerige Requirement (etwa ein Jira-Ticket).
    - **Entscheidung (2026-11-29), angelehnt an ISTQB-Testplan und ISO/IEC/IEEE 29119-3:**
      - Allgemein: Beschreibung (Markdown), Testobjekt mit Version, Testziele, Testumfang (im/ausserhalb), Annahmen und Einschraenkungen
      - Anforderungen (Testbasis): Liste mit ID, Titel und Link (z. B. Jira-Ticket)

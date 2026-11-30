@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from ..name_validation import reject_control_chars  # BUG A-02
+from ..project_info import AttachmentRef, ProjectInfo
 
 
 # ---------------------------------------------------------------------------
@@ -203,6 +204,9 @@ class GreatModel(BaseModel):
     seed_sets: List[ModelSeedSet] = Field(default_factory=list, alias="seedSets")
     # Gespeicherte Entscheidungstabelle (optional)
     decision_table: Optional[ModelDecisionTable] = Field(default=None, alias="decisionTable")
+    # Projektinformationen (optional); Anhaenge nur als Liste, ihr Inhalt geht nur in die Datensicherung
+    project_info: Optional[ProjectInfo] = Field(default=None, alias="projectInfo")
+    attachments: List[AttachmentRef] = Field(default_factory=list)
 
     model_config = ConfigDict(
         populate_by_name=True,

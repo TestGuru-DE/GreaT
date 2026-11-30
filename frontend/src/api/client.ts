@@ -8,6 +8,7 @@ import type {
   Category, CategoryCreate,
   Value, ValueCreate,
   GenerateRequest, GenerateResponse, TestCaseOut, RiskSummary, ResultCategory,
+  ProjectAttachment, ProjectInfo, ProjectInfoResponse,
 } from "../types";
 // R-10: Gemeinsame Typen stehen in types/index.ts; hier nur weitergereicht (keine Doppeldefinition)
 import type {
@@ -655,4 +656,23 @@ export const updatesApi = {
   check: () => api.post<UpdateOverview>("/updates/check").then((r) => r.data),
   prepare: (backup: boolean) => api.post<UpdateOverview>("/updates/prepare", { backup }).then((r) => r.data),
   restart: () => api.post<{ restarting: boolean }>("/updates/restart").then((r) => r.data),
+};
+
+// Projektinformationen und Dateianhaenge
+export const projectInfoApi = {
+  get: (projectId: number) =>
+    api.get<ProjectInfoResponse>(`/projects/${projectId}/info`).then((r) => r.data),
+  update: (projectId: number, info: ProjectInfo) =>
+    api.put<ProjectInfoResponse>(`/projects/${projectId}/info`, info).then((r) => r.data),
+  upload: (projectId: number, file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return api.post<ProjectAttachment>(`/projects/${projectId}/attachments`, fd, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }).then((r) => r.data);
+  },
+  download: (projectId: number, attachmentId: number) =>
+    api.get<Blob>(`/projects/${projectId}/attachments/${attachmentId}`, { responseType: "blob" }).then((r) => r.data),
+  remove: (projectId: number, attachmentId: number) =>
+    api.delete(`/projects/${projectId}/attachments/${attachmentId}`),
 };

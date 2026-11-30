@@ -141,6 +141,92 @@
     "tabSeeds": "Seeds",
     "tabClassification": "Klassifikationsbaum"
   },
+  "projectInfo": {
+    "viewSwitch": "Ansicht",
+    "viewModel": "Testmodell",
+    "viewInfo": "Projektinformationen",
+    "loading": "Lade Projektinformationen…",
+    "loadError": "Projektinformationen konnten nicht geladen werden: {{message}}",
+    "unsaved": "Ungespeicherte Änderungen",
+    "allSaved": "Alle Änderungen gespeichert",
+    "save": "Speichern",
+    "discard": "Verwerfen",
+    "saveSuccess": "Projektinformationen gespeichert",
+    "saveError": "Speichern fehlgeschlagen: {{message}}",
+    "leaveConfirm": "Die Projektinformationen enthalten ungespeicherte Änderungen. Trotzdem verlassen?",
+    "edit": "Bearbeiten",
+    "preview": "Vorschau",
+    "previewEmpty": "Noch keine Beschreibung.",
+    "descriptionHint": "Markdown wird unterstützt, z. B. **fett**, Listen, Tabellen und Links.",
+    "sections": {
+      "general": "Allgemein",
+      "requirements": "Anforderungen (Testbasis)",
+      "environment": "Testumgebung",
+      "stakeholders": "Beteiligte",
+      "criteria": "Eingangs- und Endekriterien",
+      "risks": "Projektrisiken",
+      "attachments": "Dateianhänge"
+    },
+    "fields": {
+      "description": "Beschreibung",
+      "testObject": "Testobjekt",
+      "testObjectVersion": "Version",
+      "objectives": "Testziele",
+      "scopeIn": "Im Testumfang",
+      "scopeOut": "Außerhalb des Testumfangs",
+      "assumptions": "Annahmen und Einschränkungen",
+      "envHardware": "Hardware",
+      "envSoftware": "Software",
+      "envNetwork": "Netz",
+      "envTestData": "Testdaten",
+      "entryCriteria": "Eingangskriterien",
+      "exitCriteria": "Endekriterien"
+    },
+    "requirement": {
+      "id": "ID",
+      "title": "Titel",
+      "link": "Link",
+      "linkPlaceholder": "https://…",
+      "linkInvalid": "Der Link muss mit http:// oder https:// beginnen.",
+      "open": "Link öffnen",
+      "add": "Anforderung hinzufügen",
+      "remove": "Anforderung entfernen",
+      "empty": "Noch keine Anforderungen, z. B. ein Jira-Ticket."
+    },
+    "stakeholder": {
+      "name": "Name",
+      "role": "Rolle",
+      "contact": "Kontakt",
+      "add": "Beteiligte Person hinzufügen",
+      "remove": "Beteiligte Person entfernen",
+      "empty": "Noch keine Beteiligten."
+    },
+    "risk": {
+      "risk": "Risiko",
+      "level": "Stufe",
+      "mitigation": "Maßnahme",
+      "add": "Risiko hinzufügen",
+      "remove": "Risiko entfernen",
+      "empty": "Noch keine Projektrisiken.",
+      "levels": {
+        "none": "–",
+        "low": "niedrig",
+        "medium": "mittel",
+        "high": "hoch"
+      }
+    },
+    "attachment": {
+      "upload": "Datei anhängen",
+      "hint": "Höchstens {{size}} je Datei. Anhänge gehen in die Datensicherung mit; die Modelldatei listet sie nur auf.",
+      "empty": "Noch keine Anhänge.",
+      "download": "Herunterladen",
+      "remove": "Anhang löschen",
+      "removeConfirm": "Anhang „{{name}}“ löschen?",
+      "removed": "Anhang gelöscht",
+      "uploaded": "„{{name}}“ angehängt",
+      "tooLarge": "„{{name}}“ ist zu groß (höchstens {{size}} je Datei)."
+    }
+  },
   "generations": {
     "title": "Alle Generierungen",
     "loading": "Lade Generierungen...",

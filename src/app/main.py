@@ -32,6 +32,7 @@ from .routers import (
     api_constraints,  # REQ-6001: Logische Constraints
     api_coverage,     # REQ-6008: Abdeckungsanzeige
     api_seed,         # REQ-6009: Seeds und Lueckenschluss
+    api_project_info,  # Projektinformationen und Dateianhaenge
     auth,
 )
 from .routers import api_tokens  # REQ-6012
@@ -250,6 +251,10 @@ def _migrate_db() -> None:
         if "vtype" not in have:
             conn.exec_driver_sql("ALTER TABLE 'values' ADD COLUMN vtype TEXT DEFAULT 'string'")
             conn.exec_driver_sql("UPDATE 'values' SET vtype='string' WHERE vtype IS NULL")
+        # Projektinformationen
+        proj_have = {c[1] for c in conn.exec_driver_sql("PRAGMA table_info('projects')").fetchall()}
+        if proj_have and "info_json" not in proj_have:
+            conn.exec_driver_sql("ALTER TABLE 'projects' ADD COLUMN info_json TEXT")
         cols_rules = conn.exec_driver_sql("PRAGMA table_info('rules')").fetchall()
         rules_have = {c[1] for c in cols_rules}
         if "then_values_json" not in rules_have:
@@ -328,6 +333,7 @@ app.include_router(api_model.router)  # REQ-6013: Modell-Export/Import (Prefix /
 app.include_router(api_constraints.router, prefix="/api/v1")  # REQ-6001: Logische Constraints (Prefix /api/v1/projects)
 app.include_router(api_coverage.router, prefix="/api")          # REQ-6008: Abdeckungsanzeige
 app.include_router(api_seed.router, prefix="/api")              # REQ-6009: Seeds + Lueckenschluss
+app.include_router(api_project_info.router, prefix="/api")      # Projektinformationen
 app.include_router(auth.router)  # REQ-4001: Login/JWT (Prefix /auth)
 
 # REQ-6012: API-Token Management
@@ -344,6 +350,7 @@ app.include_router(api_dataclasses.router, prefix="/api/v1")
 app.include_router(api_datanodes.router, prefix="/api/v1")
 app.include_router(api_coverage.router, prefix="/api/v1")  # REQ-6008: v1-Alias
 app.include_router(api_seed.router, prefix="/api/v1")      # REQ-6009: v1-Alias
+app.include_router(api_project_info.router, prefix="/api/v1")
 
 
 def _v1_alias(router):

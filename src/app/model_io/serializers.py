@@ -45,6 +45,11 @@ def _model_to_dict(model: GreatModel) -> Dict[str, Any]:
     # Optionale Entscheidungstabelle nur ausgeben, wenn vorhanden (Dateien ohne Tabelle bleiben unveraendert)
     if data.get("decisionTable") is None:
         data.pop("decisionTable", None)
+    # Projektinformationen und Anhangliste nur ausgeben, wenn vorhanden
+    if data.get("projectInfo") is None:
+        data.pop("projectInfo", None)
+    if not data.get("attachments"):
+        data.pop("attachments", None)
     return data
 
 

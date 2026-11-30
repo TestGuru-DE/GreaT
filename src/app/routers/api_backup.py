@@ -52,11 +52,6 @@ def _make_key(password: str, salt: bytes) -> bytes:
     return base64.urlsafe_b64encode(kdf.derive(password.encode()))
 
 
-def _encrypt(data: bytes, password: str, salt: bytes) -> bytes:
-    """Encrypt data with password using Fernet (AES-128)."""
-    return Fernet(_make_key(password, salt)).encrypt(data)
-
-
 def _decrypt(data: bytes, password: str, salt: bytes = None) -> bytes:
     """Decrypt data with password. Falls kein Salt: LEGACY_SALT als Fallback."""
     if salt is None:
@@ -71,8 +66,11 @@ def _decrypt(data: bytes, password: str, salt: bytes = None) -> bytes:
 # Export (Backup v2.0)
 # ---------------------------------------------------------------------------
 
-def _export_data(db: Session) -> dict:
+def _export_data(db: Session, blobs: dict[str, bytes] | None = None) -> dict:
     """Alle Daten als dict serialisieren (v2.0 Format mit Namen statt IDs).
+
+    blobs: Wird ein dict uebergeben, landen die Inhalte der Dateianhaenge darin
+    (Pfad im ZIP -> Bytes) und die Anhaenge verweisen ueber "file" darauf.
 
     Enthalt:
     - Projekte mit allen Feldern
@@ -267,6 +265,19 @@ def _export_data(db: Session) -> dict:
             }
             proj_data["constraints"].append(c_data)
 
+        # Projektinformationen und Dateianhaenge (Inhalt als eigener ZIP-Eintrag)
+        from app.project_info import load_info
+        info = load_info(p.info_json)
+        proj_data["info"] = None if info.is_empty() else info.model_dump(mode="json")
+        proj_data["attachments"] = []
+        for att in p.attachments:
+            att_data: dict = {"filename": att.filename, "content_type": att.content_type, "size": att.size}
+            if blobs is not None:
+                path = f"attachments/{len(blobs) + 1}"
+                blobs[path] = att.data
+                att_data["file"] = path
+            proj_data["attachments"].append(att_data)
+
         result["projects"].append(proj_data)
 
     return result
@@ -276,7 +287,7 @@ def _export_data(db: Session) -> dict:
 # Restore (atomar, robust)
 # ---------------------------------------------------------------------------
 
-def _restore_data(db: Session, backup: schemas.BackupSchema) -> int:
+def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, bytes] | None = None) -> int:
     """Restore Backup-Daten atomar in die Datenbank.
 
     - Namenskonflikt-Handling: bestehende Projekte bekommen Suffix _restored_{n}
@@ -310,6 +321,22 @@ def _restore_data(db: Session, backup: schemas.BackupSchema) -> int:
         project = models.Project(name=name)
         db.add(project)
         db.flush()
+
+        # Projektinformationen und Dateianhaenge (Anhaenge nur, wenn ihr Inhalt in der Sicherung liegt)
+        from app.project_info import dump_info, safe_content_type
+        if proj_data.info is not None:
+            project.info_json = dump_info(proj_data.info)
+        for att_data in proj_data.attachments:
+            content = (blobs or {}).get(att_data.file or "")
+            if content is None:
+                continue
+            db.add(models.ProjectAttachment(
+                project_id=project.id,
+                filename=att_data.filename,
+                content_type=safe_content_type(att_data.content_type),
+                size=len(content),
+                data=content,
+            ))
 
         # Kategorie-Namen -> neue IDs mappen
         cat_name_to_id: dict[str, int] = {}
@@ -540,6 +567,56 @@ def _restore_data(db: Session, backup: schemas.BackupSchema) -> int:
 
 
 # ---------------------------------------------------------------------------
+# ZIP-Aufbau (auch fuer die Sicherung vor einem Update)
+# ---------------------------------------------------------------------------
+
+ATTACHMENTS_PREFIX = "attachments/"
+
+
+def build_backup_zip(db: Session, password: str | None = None) -> tuple[bytes, int]:
+    """Sicherung als ZIP-Bytes; mit Passwort sind Daten und Anhaenge verschluesselt.
+
+    Gibt (ZIP-Inhalt, Anzahl Projekte) zurueck.
+    """
+    blobs: dict[str, bytes] = {}
+    data = _export_data(db, blobs)
+    json_bytes = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+    zip_buffer = io.BytesIO()
+    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        if password is None:
+            zf.writestr("backup.json", json_bytes)
+            for path, content in blobs.items():
+                zf.writestr(path, content)
+        else:
+            salt = os.urandom(16)
+            fernet = Fernet(_make_key(password, salt))
+            zf.writestr("backup.json.enc", fernet.encrypt(json_bytes))
+            zf.writestr("backup.salt", base64.b64encode(salt).decode())
+            zf.writestr("README.txt", "Diese Sicherung ist verschluesselt.")
+            for path, content in blobs.items():
+                zf.writestr(path + ".enc", fernet.encrypt(content))
+    return zip_buffer.getvalue(), len(data["projects"])
+
+
+def _read_attachment_blobs(zf: zipfile.ZipFile, fernet=None) -> dict[str, bytes]:
+    """Anhaenge aus dem ZIP lesen (bei verschluesselter Sicherung entschluesseln)."""
+    blobs: dict[str, bytes] = {}
+    for name in zf.namelist():
+        if not name.startswith(ATTACHMENTS_PREFIX):
+            continue
+        if fernet is not None:
+            if not name.endswith(".enc"):
+                continue
+            try:
+                blobs[name[:-4]] = fernet.decrypt(zf.read(name))
+            except InvalidToken:
+                raise HTTPException(status_code=400, detail="Falsches Passwort oder beschadigte Datei")
+        else:
+            blobs[name] = zf.read(name)
+    return blobs
+
+
+# ---------------------------------------------------------------------------
 # GET /api/backup – Nur unverschlusselt, Passwort in URL -> 400
 # ---------------------------------------------------------------------------
 
@@ -560,17 +637,10 @@ def create_backup(
             detail="Das Passwort darf nicht in der URL uebergeben werden. Nutze POST /api/backup mit JSON-Body."
         )
 
-    data = _export_data(db)
-    json_bytes = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
-
-    zip_buffer = io.BytesIO()
-    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("backup.json", json_bytes)
-    zip_buffer.seek(0)
-
-    log.info("backup_created", projects_count=len(data["projects"]))
+    content, projects_count = build_backup_zip(db)
+    log.info("backup_created", projects_count=projects_count)
     return StreamingResponse(
-        zip_buffer,
+        io.BytesIO(content),
         media_type="application/zip",
         headers={"Content-Disposition": "attachment; filename=great_backup.zip"},
     )
@@ -597,21 +667,10 @@ def create_backup_encrypted(
             detail="Verschluesselung nicht verfuegbar. Installiere 'cryptography'."
         )
 
-    salt = os.urandom(16)
-    data = _export_data(db)
-    json_bytes = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
-    encrypted = _encrypt(json_bytes, body.password, salt)
-
-    zip_buffer = io.BytesIO()
-    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("backup.json.enc", encrypted)
-        zf.writestr("backup.salt", base64.b64encode(salt).decode())
-        zf.writestr("README.txt", "Diese Sicherung ist verschluesselt.")
-    zip_buffer.seek(0)
-
-    log.info("encrypted_backup_created", projects_count=len(data["projects"]))
+    content, projects_count = build_backup_zip(db, body.password)
+    log.info("encrypted_backup_created", projects_count=projects_count)
     return StreamingResponse(
-        zip_buffer,
+        io.BytesIO(content),
         media_type="application/zip",
         headers={"Content-Disposition": "attachment; filename=great_backup_encrypted.zip"},
     )
@@ -685,8 +744,10 @@ async def restore_backup(
                 salt_b64 = zf.read("backup.salt").decode() if "backup.salt" in names else None
                 salt = base64.b64decode(salt_b64) if salt_b64 else None
                 json_bytes = _decrypt(encrypted, password, salt)
+                blobs = _read_attachment_blobs(zf, Fernet(_make_key(password, salt or LEGACY_SALT)))
             elif "backup.json" in names:
                 json_bytes = zf.read("backup.json")
+                blobs = _read_attachment_blobs(zf)
             else:
                 raise HTTPException(
                     status_code=400,
@@ -708,7 +769,7 @@ async def restore_backup(
 
     # Atomarer Restore
     try:
-        restored = _restore_data(db, backup)
+        restored = _restore_data(db, backup, blobs)
         db.commit()
         log.info("backup_restored", projects_restored=restored)
         return {"status": "ok", "projects_restored": restored}

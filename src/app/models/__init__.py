@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, func
-from sqlalchemy.orm import relationship
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, LargeBinary, func
+from sqlalchemy.orm import relationship, deferred
 from ..database import Base
 from sqlalchemy import Boolean, String
 
@@ -21,6 +21,8 @@ class Project(Base):
     # REQ-4024: Audit-Trail
     last_modified_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     last_modified_at = Column(DateTime, nullable=True)
+    # Projektinformationen (Beschreibung, Testbasis, Umgebung, Beteiligte, Kriterien, Risiken) als JSON
+    info_json = Column(Text, nullable=True)
 
     categories = relationship("Category", back_populates="project", cascade="all, delete-orphan")
     generations = relationship("Generation", back_populates="project", cascade="all, delete-orphan")
@@ -28,6 +30,23 @@ class Project(Base):
     rules = relationship("Rule", back_populates="project", cascade="all, delete-orphan")
     constraints = relationship("Constraint", back_populates="project", cascade="all, delete-orphan")  # REQ-6001
     seed_sets = relationship("SeedSet", back_populates="project", cascade="all, delete-orphan")  # REQ-6009
+    attachments = relationship("ProjectAttachment", back_populates="project", cascade="all, delete-orphan",
+                               order_by="ProjectAttachment.id")
+
+
+class ProjectAttachment(Base):
+    """Dateianhang eines Projekts (z. B. Spezifikation als PDF); Inhalt wird nur bei Bedarf geladen."""
+    __tablename__ = "project_attachments"
+    id = Column(Integer, primary_key=True)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    filename = Column(String(255), nullable=False)
+    content_type = Column(String(150), nullable=False, default="application/octet-stream")
+    size = Column(Integer, nullable=False, default=0)
+    data = deferred(Column(LargeBinary, nullable=False))
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+    project = relationship("Project", back_populates="attachments")
 
 class Category(Base):
     __tablename__ = "categories"

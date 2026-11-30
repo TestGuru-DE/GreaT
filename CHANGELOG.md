@@ -9,6 +9,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Rate-Limit nicht mehr ueber den Token-Praefix missbrauchbar (A-07):** Gezaehlt wird je Token erst nach erfolgreicher Pruefung. Fehlgeschlagene Token-Pruefungen sind je Client-IP begrenzt (20/Minute) und werden vor der aufwendigen Hash-Pruefung abgewiesen.
 - **Constraints nur mit Kategorien und Werten des eigenen Projekts (K-05):** Fremde oder unbekannte IDs liefern 422 `constraint_reference_invalid`; `/constraints/validate` meldet sie als Fehler.
 
+### 📋 Projektinformationen
+- **Neue Ansicht "Projektinformationen"** (Umschalter unter dem Projekttitel), angelehnt an ISTQB-Testplan und ISO/IEC/IEEE 29119-3: Beschreibung (Markdown mit Vorschau), Testobjekt und Version, Testziele, Testumfang, Annahmen; Anforderungen mit ID, Titel und Link (z. B. Jira); Testumgebung; Beteiligte; Eingangs- und Endekriterien; Projektrisiken mit Stufe und Massnahme.
+- **Dateianhaenge** je Projekt (hoechstens 10 MB je Datei, `GREAT_MAX_ATTACHMENT_MB`; bis zu 50 je Projekt), Download immer als Datei.
+- **Weitergabe:** Angaben in Modelldatei (`projectInfo`) und Datensicherung; Anhaenge nur in der Datensicherung (eigene ZIP-Eintraege, bei verschluesselter Sicherung verschluesselt), die Modelldatei listet sie nur auf. Auch die Sicherung vor einem Update enthaelt die Anhaenge.
+- **API:** `GET/PUT /api/projects/{id}/info`, `POST /api/projects/{id}/attachments`, `GET/DELETE /api/projects/{id}/attachments/{aid}`.
+
 ### ⚖️ Risikogewicht fuer Kategorien
 - **Kategoriegewicht 1-10** zusaetzlich zum Wertgewicht (Kategoriebaum, Modelldatei, Datensicherung, API `PATCH /api/categories/{id}/properties`). Anteil eines Werts am Gesamtrisiko = Kategorieanteil x Wertanteil.
 - **Risikobasierte Generierung als Fokus-Testfaelle:** Jeder Testfall prueft gezielt einen Wert; die Zahl der Fokus-Testfaelle je Wert folgt seinem Anteil, jeder Wert mindestens einmal; Umfeld zuerst auf Default, weitere Fokus-Testfaelle in anderem Umfeld. Fehlerwerte werden wie bei den anderen Strategien einbezogen.

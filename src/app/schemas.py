@@ -3,6 +3,7 @@ import re
 from typing import List, Optional, Dict
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
 from .name_validation import reject_control_chars  # BUG A-02
+from .project_info import ProjectInfo
 
 USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9._@-]{3,50}$")
 
@@ -583,6 +584,14 @@ class BackupConstraintSchema(BaseModel):
     is_valid: bool = True
 
 
+class BackupAttachmentSchema(BaseModel):
+    """Dateianhang; der Inhalt liegt als eigener Eintrag (file) im ZIP."""
+    filename: str = Field(min_length=1, max_length=255)
+    content_type: str = "application/octet-stream"
+    size: int = 0
+    file: str | None = None
+
+
 class BackupProjectSchema(BaseModel):
     name: str
     categories: list[BackupCategorySchema] = []
@@ -594,6 +603,9 @@ class BackupProjectSchema(BaseModel):
     constraints: list[BackupConstraintSchema] = []
     # Gespeicherte Entscheidungstabelle (namensbasiert, siehe services_decision_table_state)
     decision_table: Optional[dict] = None
+    # Projektinformationen und Dateianhaenge
+    info: Optional[ProjectInfo] = None
+    attachments: list[BackupAttachmentSchema] = []
 
 
 class BackupSchema(BaseModel):
