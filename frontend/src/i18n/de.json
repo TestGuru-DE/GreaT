@@ -67,6 +67,7 @@
   "home": {
     "title": "G.R.E.A.T.",
     "subtitle": "Georgs Radikal Einfacher Automatisierter TestcaseDesigner",
+    "subtitleTranslation": "",
     "footer": "v{{version}} · F1 für Hilfe",
     "tiles": {
       "projects": {

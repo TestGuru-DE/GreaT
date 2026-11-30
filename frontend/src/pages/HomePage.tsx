@@ -69,6 +69,8 @@ const TILES: Tile[] = [
 export default function HomePage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  // Leer im Deutschen (leere Texte gelten in i18next als fehlend, daher defaultValue)
+  const subtitleTranslation = t('home.subtitleTranslation', { defaultValue: '' });
 
   return (
     <div className="max-w-6xl px-6 md:px-10 py-10">
@@ -77,8 +79,12 @@ export default function HomePage() {
         <h1 className="text-4xl md:text-5xl font-bold text-theme-text tracking-tight mb-3">
           {t('home.title')}
         </h1>
+        {/* Der Langname ist ein Eigenname und bleibt in jeder Sprache deutsch; die Uebersetzung steht klein dahinter */}
         <p className="text-lg text-theme-text-secondary max-w-2xl">
-          {t('home.subtitle')}
+          <span lang="de" data-testid="home-subtitle">{t('home.subtitle')}</span>
+          {subtitleTranslation && (
+            <span className="text-sm ml-2" data-testid="home-subtitle-translation">{subtitleTranslation}</span>
+          )}
         </p>
       </header>
 

@@ -1,6 +1,6 @@
 # G.R.E.A.T. — User Manual
 
-**Georg's Radically Simple Automated Testcase Designer**
+**Georgs Radikal Einfacher Automatisierter TestcaseDesigner** (Georg's radically simple automated test case designer)
 
 *Version 1.8.0 | As of November 2026*
 
