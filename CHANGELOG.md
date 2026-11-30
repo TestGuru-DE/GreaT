@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [1.12.0] – 2026-11-30 – Projektinformationen, Risikogewicht, Testfallnamen, Entscheidungstabelle, Updater
+
 ### 🔒 Sicherheit
 - **Scopes von API-Tokens gelten fuer alle Endpunkte (A-03):** Bisher nur bei `generate` geprueft. Zuordnung fuer `/api/*`: Modell-Datei lesen/schreiben `models:read`/`models:write`, Testfall-Exporte `export`, Generierung und Lueckenschluss `generate`, sonst lesend `projects:read` und aendernd `projects:write`. Fehlender Scope: 403 mit `X-Error-Code: insufficient_scope`.
 - **Rate-Limit nicht mehr ueber den Token-Praefix missbrauchbar (A-07):** Gezaehlt wird je Token erst nach erfolgreicher Pruefung. Fehlgeschlagene Token-Pruefungen sind je Client-IP begrenzt (20/Minute) und werden vor der aufwendigen Hash-Pruefung abgewiesen.
