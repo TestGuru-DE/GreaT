@@ -1,19 +1,24 @@
 ﻿/** B-32: Navigation nur nach Login sichtbar */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import App from "../App";
 
-// Mock matchMedia for theme system
+// Mock matchMedia for theme system (jsdom kennt matchMedia nicht; spyOn braucht seit
+// Vitest 3 eine vorhandene Funktion, daher stubGlobal)
 beforeEach(() => {
-  vi.spyOn(window, "matchMedia").mockReturnValue({
+  vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({
     matches: false,
     addListener: vi.fn(),
     removeListener: vi.fn(),
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
     dispatchEvent: vi.fn(),
-  } as unknown as MediaQueryList);
+  } as unknown as MediaQueryList));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 vi.mock("../lib/theme", () => ({

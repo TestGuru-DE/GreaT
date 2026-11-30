@@ -102,7 +102,9 @@ function checkFile(filePath: string): string[] {
   const ignoredLines = new Set<number>();
   for (let i = 0; i < lines.length; i++) {
     if (I18N_IGNORE_PATTERN.test(lines[i])) {
-      ignoredLines.add(i + 1); // Next line is ignored
+      // Zeilennummern sind 1-basiert: Kommentar steht in Zeile i + 1,
+      // ausgenommen wird die NAECHSTE Zeile (i + 2).
+      ignoredLines.add(i + 2);
     }
   }
 
@@ -245,6 +247,29 @@ function TestComponent() {
     try {
       const violations = checkFile(tempFile);
       expect(violations.length).toBe(0);
+    } finally {
+      fs.unlinkSync(tempFile);
+    }
+  });
+
+  it("i18n-ignore nimmt genau die naechste Zeile aus, nicht die Kommentarzeile", () => {
+    const testContent = [
+      "function TestComponent() {",
+      "  return (",
+      "    <div>",
+      "      // i18n-ignore",
+      "      <span>Ausgenommener Text</span>",
+      "      <span>Gemeldeter Text</span>",
+      "    </div>",
+      "  );",
+      "}",
+    ].join("\n");
+    const tempFile = path.join(__dirname, "__temp_test_file4.tsx");
+    fs.writeFileSync(tempFile, testContent);
+
+    try {
+      const violations = checkFile(tempFile);
+      expect(violations).toEqual(['Line 6: "Gemeldeter Text"']);
     } finally {
       fs.unlinkSync(tempFile);
     }

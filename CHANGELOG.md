@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🔧 Entwicklung
+- **Frontend-Entwicklungswerkzeuge aktualisiert:** Vite 8, Vitest 5, @vitejs/plugin-react 6 (betrifft nur Entwicklung, Tests und Build, nicht die ausgelieferte Oberflaeche). Node.js ab 22.12 fuer die Frontend-Entwicklung noetig.
+- **Pruefung auf feste Texte in der Oberflaeche:** `// i18n-ignore` nimmt jetzt wie dokumentiert die naechste Zeile aus (bisher nur die Kommentarzeile selbst); mit Test abgesichert.
+
 ## [1.12.2] – 2026-11-30 – Projektfreigaben, Sicherheit, Rückfragen vor riskanten Aktionen
 
 ### 🔒 Sicherheit
