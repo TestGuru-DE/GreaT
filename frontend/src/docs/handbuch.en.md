@@ -759,7 +759,7 @@ A combine rule says: "If category A has value X, category B may **only** have on
 
 ![Rule visualization](./screenshots/05-05-visualisierung.png)
 
-G.R.E.A.T. shows rules as **SVG-based connecting lines** between the values of different categories:
+In the **Rules** tab, the **rule connections** appear below the rule list: G.R.E.A.T. shows rules as **SVG-based connecting lines** between the values of different categories. After a rule is created or deleted, the view updates automatically.
 
 | Rule type | Line style | Color |
 |----------|-----------|-------|

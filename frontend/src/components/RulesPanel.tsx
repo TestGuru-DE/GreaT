@@ -6,6 +6,7 @@ import { rulesApi, categoriesApi, valuesApi } from "../api/client";
 import type { Rule } from "../api/client";
 import type { Category } from "../types";
 import { TriangleAlert } from "lucide-react";
+import RuleVisualization from "./RuleVisualization";
 
 interface Props { projectId: number; }
 
@@ -313,6 +314,14 @@ export default function RulesPanel({ projectId }: Props) {
           </ul>
         )}
       </div>
+
+      {/* Regel-Verbindungen (frueher eigene Spalte; hier unter der Liste, damit die Ansicht mehr Platz hat) */}
+      <section className="border border-theme-border rounded-2xl bg-theme-surface overflow-hidden" data-testid="rule-connections">
+        <h3 className="text-sm font-semibold text-theme-text px-4 pt-3">{t('projectDetail.ruleConnections')}</h3>
+        <div className="px-1 pb-1">
+          <RuleVisualization projectId={projectId} refreshKey={rules.map((r) => r.id).join(",")} />
+        </div>
+      </section>
     </div>
   );
 }

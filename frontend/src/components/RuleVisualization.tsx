@@ -8,7 +8,8 @@ import type { Rule } from "../api/client";
 import type { Category, Value } from "../types";
 import { ClipboardList } from "lucide-react";
 
-interface Props { projectId: number; }
+// refreshKey: aendert sich, wenn Regeln angelegt oder geloescht wurden (Neuladen)
+interface Props { projectId: number; refreshKey?: string; }
 
 interface RuleWithInfo extends Rule {
   if_category_name: string;
@@ -58,7 +59,7 @@ const CAT_GAP = 20;
 const PADDING = 14;
 const LINE_GAP = 4; // Abstand zwischen parallelen Linien
 
-export default function RuleVisualization({ projectId }: Props) {
+export default function RuleVisualization({ projectId, refreshKey }: Props) {
   const { t } = useTranslation();
   const [rules, setRules] = useState<RuleWithInfo[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -102,7 +103,7 @@ export default function RuleVisualization({ projectId }: Props) {
     }
   }, [projectId]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useEffect(() => { loadData(); }, [loadData, refreshKey]);
 
   // Resize-Handler für anpassbare Höhe
   useEffect(() => {

@@ -759,7 +759,7 @@ Eine Combine-Regel sagt: "Wenn Kategorie A den Wert X hat, darf Kategorie B **nu
 
 ![Regelvisualisierung](./screenshots/05-05-visualisierung.png)
 
-G.R.E.A.T. zeigt Regeln als **SVG-basierte Verbindungslinien** zwischen den Werten verschiedener Kategorien:
+Im Reiter **Regeln** stehen unter der Regel-Liste die **Regel-Verbindungen**: G.R.E.A.T. zeigt Regeln als **SVG-basierte Verbindungslinien** zwischen den Werten verschiedener Kategorien. Nach dem Anlegen oder Loeschen einer Regel aktualisiert sich die Darstellung von selbst.
 
 | Regeltyp | Linienstil | Farbe |
 |----------|-----------|-------|

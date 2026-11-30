@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🎨 Oberflaeche
+- **Mehr Platz in der Projektansicht:** Die Regel-Verbindungen stehen jetzt im Reiter "Regeln" unter der Regel-Liste statt in einer eigenen Spalte; die Ansicht ist zweispaltig. Nach dem Anlegen oder Loeschen einer Regel aktualisieren sich die Verbindungen von selbst.
+
 ### 🔧 Entwicklung
 - **Frontend-Entwicklungswerkzeuge aktualisiert:** Vite 8, Vitest 5, @vitejs/plugin-react 6 (betrifft nur Entwicklung, Tests und Build, nicht die ausgelieferte Oberflaeche). Node.js ab 22.12 fuer die Frontend-Entwicklung noetig.
 

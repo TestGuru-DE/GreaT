@@ -13,7 +13,6 @@ import GenerationsPanel from "../components/GenerationsPanel";
 import StaleDataWarning from "../components/StaleDataWarning";
 import DecisionTable from "../components/DecisionTable";
 import CauseEffectGraph from "../components/CauseEffectGraph";
-import RuleVisualization from "../components/RuleVisualization";
 import ModelExportDropdown from "../components/ModelExportDropdown";
 import ModelImportDialog from "../components/ModelImportDialog";
 import ClassificationTreeTab from "../components/ClassificationTreeTab";
@@ -184,24 +183,14 @@ export default function ProjectDetailPage() {
         <ProjectInfoPanel projectId={projectId} onDirtyChange={setInfoDirty} />
       </div>
 
-      {/* Dreispaltige Ansicht: Kategorien + Regeln-Visualisierung + Tabs */}
-      <div className={(view === "model" ? "" : "hidden ") + "flex-1 grid grid-cols-1 lg:grid-cols-[300px_280px_1fr] gap-4 px-6 md:px-8 py-4 min-h-0"}>
+      {/* Zweispaltige Ansicht: Kategorien + Tabs (Regel-Verbindungen stehen im Reiter "Regeln") */}
+      <div className={(view === "model" ? "" : "hidden ") + "flex-1 grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-4 px-6 md:px-8 py-4 min-h-0"}>
         {/* Linke Spalte: Kategorienbaum */}
         <div className="card bg-theme-surface rounded-2xl p-4 overflow-auto">
           <h2 className="text-lg font-bold text-theme-text mb-3">
             {t('projectDetail.categoriesTitle')}
           </h2>
           <CategoryTree projectId={projectId} />
-        </div>
-
-        {/* Mittlere Spalte: Regeln-Visualisierung (REQ-NEU) */}
-        <div className="card bg-theme-surface rounded-2xl overflow-hidden flex-col min-h-0 hidden lg:flex">
-          <h2 className="text-lg font-bold text-theme-text px-4 pt-4 mb-1">
-            {t('projectDetail.ruleConnections')}
-          </h2>
-          <div className="flex-1 overflow-hidden px-1 pb-1">
-            <RuleVisualization projectId={projectId} />
-          </div>
         </div>
 
         {/* Rechte Spalte: Tabs */}
