@@ -189,6 +189,7 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 - **Generierungen vergleichen:** Anzahl, Abdeckung, neue und weggefallene Testfaelle.
 - **Filter und Suche** in Generierungsuebersicht und Testfalltabelle.
 - **Zustandsuebergangstest** (ISTQB CTAL-TA) und **Aequivalenzklassen-Assistent** mit Anbindung an die Grenzwertanalyse.
+  - **Modellimport fuer den Zustandsuebergangstest pruefen (Wunsch 2026-11-30):** Zustandsmodelle aus CATIA Magic System of Systems Architect, IBM Rhapsody, Sparx Systems Enterprise Architect und MATLAB (Stateflow) uebernehmen. Vorab klaeren, welche Exportformate die Werkzeuge liefern (z. B. XMI fuer UML/SysML-Zustandsautomaten, Stateflow-Modelle aus Simulink) und welche Elemente fuer die Testableitung noetig sind (Zustaende, Uebergaenge, Ereignisse, Waechterbedingungen, Start- und Endzustaende).
 - **Testausfuehrung schlank erfassen** (Status, Kommentar), Ueberschneidung mit TestRail/Xray beachten.
 - **pytest-Export** mit erwarteten Ergebnissen statt `pytest.skip("TODO")`.
 - **Tour (Punkt 15):** driver.js (MIT, klein, barrierearm); Intro.js und Shepherd.js stehen unter AGPL. 3 Kapitel (Modell, Generieren, Ergebnis) mit je 3-4 Schritten; Lernpunkte nur fuer tatsaechlich ausgefuehrte Aktionen, Fortschritt je Benutzer serverseitig.
