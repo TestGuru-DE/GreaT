@@ -49,6 +49,10 @@ def _token_for(username: str, scopes, role: str = "editor") -> str:
         user.is_active = True
         user.default_password_active = False
         user.token_version = 0
+        db.flush()
+        # Hier geht es um Scopes, nicht um Projektfreigaben: Freigabe fuer alle Projekte
+        from tests.conftest import _grant_all_projects
+        _grant_all_projects(db, user)
         db.commit()
         db.refresh(user)
         raw, _ = create_api_token(db, user, _unique("t"), list(scopes), days=30)

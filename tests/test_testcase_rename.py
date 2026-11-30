@@ -31,6 +31,19 @@ def generation(auth_client):
     return gid
 
 
+def _grant_viewer(gid, username):
+    """Lese-Freigabe fuer das Projekt der Generierung (Schreiben bleibt verboten)."""
+    from app.models.auth import User
+    from app.project_access import grant
+    db = SessionLocal()
+    try:
+        pid = db.get(models.Generation, gid).project_id
+        grant(db, pid, db.query(User).filter_by(username=username).one().id, "viewer")
+        db.commit()
+    finally:
+        db.close()
+
+
 def _cases(client, gid):
     return client.get(f"/api/generations/{gid}/testcases").json()["testcases"]
 
@@ -79,6 +92,7 @@ def test_bulk_rename_validation(auth_client, generation):
 
 def test_renaming_needs_write_access(generation):
     viewer = _make_token_client("leserin", "viewer")
+    _grant_viewer(generation, "leserin")
     tc_id = _cases(viewer, generation)[0]["id"]
     assert viewer.patch(f"/api/testcases/{tc_id}/name", json={"name": "X"}).status_code == 403
     assert viewer.post(f"/api/generations/{generation}/testcases/rename", json={"prefix": "X"}).status_code == 403

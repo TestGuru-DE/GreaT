@@ -13,7 +13,8 @@ from dotenv import load_dotenv
 load_dotenv()  # lädt .env falls vorhanden
 
 GREAT_PORT: int = int(os.getenv("GREAT_PORT", "8000"))
-GREAT_HOST: str = os.getenv("GREAT_HOST", "0.0.0.0")
+# Standard nur dieser Rechner; Zugriff aus dem Netz nur ausdruecklich mit GREAT_HOST=0.0.0.0
+GREAT_HOST: str = os.getenv("GREAT_HOST", "127.0.0.1")
 
 # REQ-5001: Datenbank-Pfad fuer portable EXE
 # Wenn als PyInstaller-EXE gefroren: DB im User-Home-Verzeichnis (.great/)

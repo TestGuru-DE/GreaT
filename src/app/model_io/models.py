@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from ..name_validation import reject_control_chars  # BUG A-02
+from ..name_validation import check_expression_size, reject_control_chars  # BUG A-02
 from ..project_info import AttachmentRef, ProjectInfo
 
 
@@ -128,6 +128,11 @@ class ModelConstraint(BaseModel):
         if v not in ("forbid", "implies"):
             raise ValueError(f"kind must be 'forbid' or 'implies', got '{v}'")
         return v
+
+    @field_validator("expression")
+    @classmethod
+    def _limit_expression_size(cls, v):
+        return v if v is None else check_expression_size(v)
 
 
 # ---------------------------------------------------------------------------

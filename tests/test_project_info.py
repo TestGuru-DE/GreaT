@@ -77,6 +77,14 @@ def test_invalid_info_rejected(auth_client, pid, bad):
 def test_viewer_cannot_change(pid):
     from tests.conftest import _make_token_client
     viewer = _make_token_client("infoviewer", "viewer")
+    from app.models.auth import User
+    from app.project_access import grant
+    db = SessionLocal()
+    try:
+        grant(db, pid, db.query(User).filter_by(username="infoviewer").one().id, "viewer")
+        db.commit()
+    finally:
+        db.close()
     assert viewer.get(f"/api/projects/{pid}/info").status_code == 200
     assert viewer.put(f"/api/projects/{pid}/info", json=INFO).status_code == 403
     assert viewer.post(f"/api/projects/{pid}/attachments",

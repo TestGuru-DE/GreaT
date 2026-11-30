@@ -9,8 +9,8 @@ class ProjectMembership(Base):
     __tablename__ = "project_memberships"
 
     id = Column(Integer, primary_key=True, index=True)
-    project_id = Column(Integer, ForeignKey("projects.id"), nullable=False)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     role = Column(String(20), nullable=False, default="viewer", server_default="viewer")  # editor, viewer
 
     project = relationship("Project", back_populates="memberships")

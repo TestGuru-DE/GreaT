@@ -18,11 +18,13 @@ from sqlalchemy.orm import Session
 from itertools import combinations
 
 from ..database import get_db
+from ..export_utils import escape_spreadsheet_value
+from ..project_access import project_access
 from ..auth_deps import require_api_capable
 from .. import models, schemas
 from combinatorics.coverage import calculate_coverage, compute_heatmap
 
-router = APIRouter(tags=["API"], dependencies=[Depends(require_api_capable)])
+router = APIRouter(tags=["API"], dependencies=[Depends(require_api_capable), Depends(project_access)])
 
 # Version des Cache-Formats in Generation.coverage_meta (bei Aenderung der Berechnung erhoehen)
 _CACHE_VERSION = 2
@@ -322,7 +324,9 @@ def get_uncovered_tuples(
         writer = csv.writer(output, delimiter=";", lineterminator="\r\n")
         writer.writerow(["Kategorien", "Werte"])
         for row in tuples_out:
-            writer.writerow([", ".join(row["categories"]), ", ".join(row["values"])])
+            # Formelschutz wie bei den Testfall-Exporten (=, +, -, @ am Zellanfang)
+            writer.writerow([escape_spreadsheet_value(", ".join(row["categories"])),
+                             escape_spreadsheet_value(", ".join(row["values"]))])
         return Response(
             content=output.getvalue().encode("utf-8-sig"),
             media_type="text/csv; charset=utf-8",

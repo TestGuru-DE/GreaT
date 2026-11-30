@@ -38,7 +38,7 @@ describe("ProtectedRoute - REQ-4028 passwordChangeRequired Guard", () => {
 
     vi.mocked(useAuthStore).mockImplementation((selector) => {
       const state = {
-        user: { id: 1, username: "admin", role: "admin", is_active: true },
+        user: { user_id: 1, username: "admin", role: "admin", is_active: true },
         isLoading: false,
         error: null,
         passwordChangeRequired: true,
@@ -73,7 +73,7 @@ describe("ProtectedRoute - REQ-4028 passwordChangeRequired Guard", () => {
 
     vi.mocked(useAuthStore).mockImplementation((selector) => {
       const state = {
-        user: { id: 1, username: "admin", role: "admin", is_active: true },
+        user: { user_id: 1, username: "admin", role: "admin", is_active: true },
         isLoading: false,
         error: null,
         passwordChangeRequired: false,
@@ -110,7 +110,7 @@ describe("ProtectedRoute - REQ-4028 passwordChangeRequired Guard", () => {
 
     vi.mocked(useAuthStore).mockImplementation((selector) => {
       const state = {
-        user: { id: 1, username: "admin", role: "admin", is_active: true },
+        user: { user_id: 1, username: "admin", role: "admin", is_active: true },
         isLoading: false,
         error: null,
         passwordChangeRequired: true,

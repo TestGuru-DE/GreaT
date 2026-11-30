@@ -52,7 +52,7 @@ describe("TopNav - REQ-4028 Passwort aendern Navigation", () => {
 
     vi.mocked(useAuthStore).mockImplementation((selector) => {
       const state = {
-        user: { id: 1, username: "admin", role: "admin", is_active: true },
+        user: { user_id: 1, username: "admin", role: "admin", is_active: true },
         isLoading: false,
         error: null,
         passwordChangeRequired: false,

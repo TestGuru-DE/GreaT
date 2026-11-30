@@ -79,6 +79,11 @@ def _validate_token_and_load_user(
     if token_tv != user.token_version:
         return None, "session_expired"
 
+    # Nach dem Logout ist das Access-Token gesperrt
+    from .auth_utils import is_access_token_revoked
+    if is_access_token_revoked(payload):
+        return None, "session_expired"
+
     return user, None
 
 

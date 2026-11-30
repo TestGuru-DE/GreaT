@@ -145,11 +145,7 @@ class TestProjectVisibility:
         assert test_project["id"] in project_ids
 
     def test_viewer_without_membership_sees_no_projects(self, viewer_client, viewer_user):
-        """Viewer sieht nun alle Projekte (auch ohne Mitgliedschaft).
-
-        Projektbezogene Sichtbarkeit folgt mit REQ-4023.
-        Bis dahin: alle api_capable-Rollen sehen alle Projekte.
-        """
+        """Ohne Freigabe sieht ein Viewer kein Projekt (REQ-4023)."""
         # Stelle sicher, dass keine Mitgliedschaft existiert
         db = SessionLocal()
         try:
@@ -162,9 +158,7 @@ class TestProjectVisibility:
 
         r = viewer_client.get("/api/projects")
         assert r.status_code == 200
-        # Viewer sieht alle Projekte (mindestens das Beispielprojekt)
-        projects = r.json()
-        assert len(projects) >= 1
+        assert r.json() == []
 
     def test_viewer_with_membership_sees_project(self, viewer_client, viewer_user, test_project):
         """Viewer mit Mitgliedschaft sieht das Projekt."""
@@ -197,7 +191,7 @@ class TestSharingEndpoints:
     """Tests fuer die Sharing-Endpunkte."""
 
     def test_get_members_no_access(self, viewer_client, viewer_user, test_project):
-        """GET /api/sharing/project/{id}/members ohne Zugriff -> 403."""
+        """GET /api/sharing/project/{id}/members ohne Freigabe -> 404 (Existenz wird nicht verraten)."""
         # Stelle sicher, dass keine Mitgliedschaft existiert
         db = SessionLocal()
         try:
@@ -210,7 +204,7 @@ class TestSharingEndpoints:
             db.close()
 
         r = viewer_client.get(f"/api/sharing/project/{test_project['id']}/members")
-        assert r.status_code == 403
+        assert r.status_code == 404
 
     def test_add_member_success(self, admin_client, admin_user, viewer_user, test_project):
         """POST /api/sharing/project/{id}/members -> 201."""

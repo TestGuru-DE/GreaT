@@ -4,6 +4,21 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🔒 Sicherheit
+- **Projektfreigaben werden durchgesetzt:** Nicht-Admins sehen und bearbeiten nur freigegebene Projekte; wer ein Projekt anlegt oder importiert, erhaelt die Freigabe automatisch. Neuer Dialog "Freigaben" im Projektkopf (Personen auswaehlen, Rolle "Bearbeiten"/"Lesen", entfernen). Beispielprojekte sind fuer alle Benutzer freigegeben. Beim ersten Start werden vorhandene Projekte einmalig allen bisherigen Benutzern freigegeben.
+- **Sicherer Start:** standardmaessig nur am eigenen Rechner erreichbar (`GREAT_HOST=127.0.0.1`; Netzwerkbetrieb ausdruecklich ueber `GREAT_HOST=0.0.0.0`, auch per `.env`). Das bekannte Erst-Passwort gilt nur am eigenen Rechner.
+- **Datensicherung, Wiederherstellung und Zuruecksetzen nur fuer Admins.**
+- **Schutz gegen Anfragen von fremden Seiten (CSRF)** ueber eine Herkunftspruefung und **Security-Header** (Content-Security-Policy, Schutz vor Einbetten in fremde Seiten u. a.).
+- **Anmeldung:** Begrenzung von Fehlversuchen je Rechner ueber alle Benutzernamen, gleiche Antwortzeit fuer unbekannte Benutzernamen, Abmelden sperrt die Sitzung sofort.
+- **Weitere Haertung:** Formelschutz auch im CSV der fehlenden Kombinationen, robuste Download-Dateinamen, Grenzen fuer entpackte Sicherungen, Modell-Import und Constraint-Ausdruecke, Entwicklungsmodus (`reload`) beim direkten Start abgeschaltet.
+- **Abhaengigkeiten aktualisiert:** starlette 1.10, anyio 4.16, certifi 2026.11, axios 1.21, react-router 6.30.6; neue Datei `requirements.lock` mit den getesteten Versionen.
+- **Feste Testsuite fuer Rechte, CSRF und Header:** jede neue Route muss dort eingeordnet werden.
+
+### 🐛 Bugfixes
+- **Projektnamen mit Umlauten oder Sonderzeichen:** Modell-Export (Fehler 500 bei z. B. "–" oder "✓") und doppelte Namen mit Umlaut (Fehler 500 statt Hinweis) korrigiert.
+- **Projekt umbenennen auf einen vorhandenen Namen** meldet jetzt "existiert bereits" statt Fehler 500; auch bei anderer Gross-/Kleinschreibung.
+- **Benutzerverwaltung:** Der Loeschen-Knopf beim eigenen Konto ist wieder ausgeblendet (die ID des angemeldeten Nutzers wurde im Frontend unter falschem Namen gelesen).
+
 ### 🛡️ Bedienung sicherer
 - **Rueckfrage vor jedem Projektloeschen:** Auch Projekte ohne Generierungen werden erst nach "Wirklich loeschen?" geloescht; Fokus auf "Abbrechen", Esc bricht ab.
 - **Strg+Z/Strg+Y beim Tippen** wirken nur auf den Text im Feld; bisher machten sie die letzte Modellaenderung auf dem Server rueckgaengig.

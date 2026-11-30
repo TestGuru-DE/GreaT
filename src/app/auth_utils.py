@@ -128,3 +128,63 @@ def decode_token(token: str) -> dict:
         raise
     except jwt.InvalidTokenError as e:
         raise jwt.InvalidTokenError(f"Invalid token: {e}")
+
+
+# ---------------------------------------------------------------------------
+# Anmeldung: Herkunft und gleichmaessige Laufzeit
+# ---------------------------------------------------------------------------
+
+def is_local_client(host) -> bool:
+    """True fuer Anfragen vom eigenen Rechner (Loopback). Kein IP-Format (z. B. Testclient) gilt als lokal."""
+    import ipaddress
+    if not host:
+        return True
+    try:
+        return ipaddress.ip_address(str(host).split("%")[0]).is_loopback
+    except ValueError:
+        return str(host) in ("localhost", "testclient")
+
+
+_DUMMY_HASH = None
+
+
+def verify_dummy_password(password: str) -> None:
+    """Prueft gegen einen festen Hash, damit unbekannte Benutzernamen gleich lange brauchen wie bekannte."""
+    global _DUMMY_HASH
+    import argon2
+    hasher = argon2.PasswordHasher()
+    if _DUMMY_HASH is None:
+        _DUMMY_HASH = hasher.hash("great-dummy-password-for-timing")
+    try:
+        hasher.verify(_DUMMY_HASH, password or "")
+    except argon2.exceptions.VerificationError:
+        pass
+    except argon2.exceptions.InvalidHashError:
+        pass
+
+
+
+# ---------------------------------------------------------------------------
+# Logout: Access-Token bis zum Ablauf sperren (jti). Im Speicher; nach einem Neustart
+# gelten die hoechstens 15 Minuten gueltigen Access-Tokens wieder bis zu ihrem Ablauf.
+# ---------------------------------------------------------------------------
+
+_REVOKED_JTI: dict = {}
+
+
+def revoke_access_token(token: str) -> None:
+    import time
+    try:
+        payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
+    except jwt.InvalidTokenError:
+        return
+    now = time.time()
+    for jti, exp in list(_REVOKED_JTI.items()):
+        if exp < now:
+            del _REVOKED_JTI[jti]
+    if payload.get("jti"):
+        _REVOKED_JTI[payload["jti"]] = float(payload.get("exp", now + 900))
+
+
+def is_access_token_revoked(payload: dict) -> bool:
+    return bool(payload.get("jti")) and payload["jti"] in _REVOKED_JTI

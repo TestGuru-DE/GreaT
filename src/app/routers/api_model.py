@@ -15,13 +15,15 @@ from sqlalchemy.orm import Session
 
 from app.auth_deps import require_editor_or_admin
 from app.database import get_db
+from ..project_access import project_access
 from app.logging_config import get_logger
 from app.models.auth import User
 
 from app import model_io
+from app.export_utils import content_disposition
 from app.model_io.applier import ProjectNameConflict
 
-router = APIRouter(prefix="/api/v1/projects", tags=["model-io"])
+router = APIRouter(prefix="/api/v1/projects", tags=["model-io"], dependencies=[Depends(project_access)])
 log = get_logger(__name__)
 
 # Maximalgroesse fuer Upload (5 MB)
@@ -60,7 +62,7 @@ def export_project_model(
         content=content,
         media_type=media_type,
         headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Disposition": content_disposition(filename),
         },
     )
 
@@ -77,10 +79,21 @@ async def import_model_new_project(
     REQ-6013: POST /api/v1/projects/import-model
     Bei Namenskonflikt: Suffix _imported_{n}.
     """
-    body = await request.body()
-
-    # Groessenpruefung
-    if len(body) > MAX_UPLOAD_BYTES:
+    # Groessenpruefung waehrend des Lesens (nicht erst die ganze Datei in den Speicher holen)
+    declared = request.headers.get("content-length")
+    too_large = declared is not None and declared.isdigit() and int(declared) > MAX_UPLOAD_BYTES
+    body = b""
+    if not too_large:
+        chunks = []
+        size = 0
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > MAX_UPLOAD_BYTES:
+                too_large = True
+                break
+            chunks.append(chunk)
+        body = b"".join(chunks)
+    if too_large:
         raise HTTPException(
             status_code=413,
             detail=f"Datei zu gross. Maximum: {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.",
@@ -104,6 +117,9 @@ async def import_model_new_project(
 
     try:
         project = model_io.apply_model(db, None, content, fmt)
+        from ..project_access import grant
+        grant(db, project.id, current_user.id, "editor")
+        db.commit()
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:

@@ -42,6 +42,34 @@ def pytest_configure(config):
         seed_example_project(db)
     finally:
         db.close()
+    _share_new_projects_with_fixture_users()
+
+
+# Projektfreigaben (REQ-4023): Viele Tests legen Projekte direkt in der Datenbank an und greifen dann
+# als Fixture-Nutzer (auth_client, editor_client) darauf zu. Diese Nutzer erhalten deshalb automatisch
+# eine Freigabe fuer jedes Projekt. Rechte-Tests verwenden andere Nutzernamen und pruefen die echte Logik.
+FIXTURE_USERS_WITH_ACCESS = ("testuser", "editortest")
+
+
+def _share_new_projects_with_fixture_users():
+    from sqlalchemy import event, select
+    from app import models
+    from app.models.auth import User
+    from app.models.project_membership import ProjectMembership
+
+    @event.listens_for(models.Project, "after_insert")
+    def _grant(mapper, connection, target):  # noqa: ARG001
+        rows = connection.execute(select(User.id, User.role).where(User.username.in_(FIXTURE_USERS_WITH_ACCESS))).all()
+        for uid, role in rows:
+            connection.execute(ProjectMembership.__table__.insert().values(
+                project_id=target.id, user_id=uid, role="editor" if role in ("admin", "editor") else "viewer"))
+
+
+def _grant_all_projects(db, user):
+    from app import models
+    from app.project_access import grant
+    for (pid,) in db.query(models.Project.id).all():
+        grant(db, pid, user.id, "editor" if user.role in ("admin", "editor") else "viewer")
 
 
 # ---------------------------------------------------------------------------
@@ -70,6 +98,9 @@ def _make_token_client(username: str, role: str) -> TestClient:
         user.default_password_active = False
         user.token_version = 0
         user.set_password(password)
+        db.flush()
+        if username in FIXTURE_USERS_WITH_ACCESS:
+            _grant_all_projects(db, user)
         db.commit()
         db.refresh(user)
         token = create_access_token(user.id, user.username, user.role, user.token_version)
@@ -89,12 +120,13 @@ def pytest_runtest_setup(item):
     """Rate-Limiter je Test leeren (sonst 429 durch Tests untereinander)."""
     from app.rate_limiter import (
         login_rate_limiter,
+        login_ip_rate_limiter,
         first_start_hint_rate_limiter,
         password_change_rate_limiter,
         token_rate_limiter,
         token_failure_rate_limiter,
     )
-    for limiter in (login_rate_limiter, first_start_hint_rate_limiter, password_change_rate_limiter,
+    for limiter in (login_rate_limiter, login_ip_rate_limiter, first_start_hint_rate_limiter, password_change_rate_limiter,
                     token_rate_limiter, token_failure_rate_limiter):
         limiter._requests.clear()
 

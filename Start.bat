@@ -8,6 +8,10 @@ rem   - Frontend-Pakete, wenn frontend\node_modules fehlt oder package-lock.json
 rem Merker der letzten erfolgreichen Installation liegen in .great-start\ (nicht versioniert).
 
 if "%GREAT_PORT%"=="" set GREAT_PORT=8000
+rem Netzwerk: Standard nur dieser Rechner. Fuer Zugriff aus dem Netz GREAT_HOST=0.0.0.0 setzen
+rem (Umgebungsvariable oder Zeile GREAT_HOST=0.0.0.0 in .env).
+if "%GREAT_HOST%"=="" if exist .env for /f "tokens=1,* delims==" %%a in ('findstr /b /c:"GREAT_HOST=" .env') do set GREAT_HOST=%%b
+if "%GREAT_HOST%"=="" set GREAT_HOST=127.0.0.1
 
 echo ================================================
 echo  G.R.E.A.T. - TestcaseDesigner
@@ -86,7 +90,7 @@ popd
 echo.
 echo Starte FastAPI Backend...
 set PYTHONPATH=src
-python -m uvicorn src.app.main:app --host 0.0.0.0 --port %GREAT_PORT%
+python -m uvicorn src.app.main:app --host %GREAT_HOST% --port %GREAT_PORT%
 rem Exit-Code 75: Neustart fuer ein Update angefordert
 if errorlevel 75 if not errorlevel 76 (
   echo.

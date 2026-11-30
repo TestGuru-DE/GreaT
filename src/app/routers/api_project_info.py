@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import List
-from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import Response
@@ -19,9 +18,11 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from .. import models
+from ..project_access import project_access
 from ..api_types import DbId
 from ..auth_deps import require_api_capable, require_writer
 from ..database import get_db
+from ..export_utils import content_disposition
 from ..project_info import (
     MAX_ATTACHMENTS_PER_PROJECT,
     ProjectInfo,
@@ -32,7 +33,7 @@ from ..project_info import (
     safe_content_type,
 )
 
-router = APIRouter(tags=["Projektinformationen"], dependencies=[Depends(require_api_capable)])
+router = APIRouter(tags=["Projektinformationen"], dependencies=[Depends(require_api_capable), Depends(project_access)])
 
 
 class AttachmentRead(BaseModel):
@@ -129,13 +130,12 @@ def _attachment(db: Session, pid: int, aid: int) -> models.ProjectAttachment:
 @router.get("/projects/{pid}/attachments/{aid}")
 def download_attachment(pid: DbId, aid: DbId, db: Session = Depends(get_db)):
     attachment = _attachment(db, pid, aid)
-    ascii_name = attachment.filename.encode("ascii", "replace").decode().replace('"', "_").replace("?", "_")
     return Response(
         content=attachment.data,
         media_type=safe_content_type(attachment.content_type),
         headers={
             # Immer als Download, nie im Browser ausfuehren
-            "Content-Disposition": f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(attachment.filename)}",
+            "Content-Disposition": content_disposition(attachment.filename),
             "X-Content-Type-Options": "nosniff",
             "Content-Security-Policy": "sandbox",
         },

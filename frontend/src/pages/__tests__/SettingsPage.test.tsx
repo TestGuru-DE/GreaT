@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import SettingsPage from '../SettingsPage';
+import { useAuthStore } from '../../store/authStore';
 
 // REQ-6005: i18n mock for SettingsPage tests
 vi.mock("react-i18next", () => ({
@@ -67,6 +68,11 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
+// Admin-Karten mit eigener API (hier nicht Gegenstand)
+vi.mock('../../components/UpdatesCard', () => ({ default: () => null }));
+vi.mock('../../components/UserManagement', () => ({ default: () => null }));
+vi.mock('../../components/ApiTokensCard', () => ({ default: () => null }));
+
 vi.mock('../../api/client', () => ({
   backupApi: {
     create: vi.fn(),
@@ -92,6 +98,8 @@ beforeEach(() => {
   (backupApi.reset as any).mockResolvedValue({ status: 'ok', reset: true });
   (backupApi.restore as any).mockResolvedValue({ projects_restored: 0 });
   (datanodesApi.getBugMagnetStatus as any).mockResolvedValue({ imported: false });
+  // Datensicherung und Zuruecksetzen sind Admins vorbehalten
+  useAuthStore.setState({ user: { user_id: 1, username: "admin", role: "admin", is_active: true } });
 });
 
 describe('SettingsPage', () => {
@@ -198,5 +206,15 @@ describe('SettingsPage', () => {
     expect(screen.queryByRole('dialog', { name: /Datenbank wirklich zuruecksetzen\?/i })).not.toBeInTheDocument();
     // reset should not have been called - only create might have been called for backup
     expect(backupApi.reset).not.toHaveBeenCalled();
+  });
+});
+
+describe('SettingsPage fuer Nicht-Admins', () => {
+  it('zeigt statt Sicherung und Zuruecksetzen nur einen Hinweis', () => {
+    useAuthStore.setState({ user: { user_id: 2, username: "ed", role: "editor", is_active: true } });
+    render(<SettingsPage />);
+    expect(screen.getByTestId('settings-admin-only')).toBeInTheDocument();
+    expect(screen.queryByText('Sicherung herunterladen')).not.toBeInTheDocument();
+    expect(screen.queryByText('Datenbank zuruecksetzen')).not.toBeInTheDocument();
   });
 });

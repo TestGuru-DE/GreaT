@@ -221,7 +221,7 @@ export default function UserManagement() {
                     >
                       {t('userManagement.actions.changePassword')}
                     </button>
-                    {u.id !== user.id && (
+                    {u.id !== user.user_id && (
                       <button
                         onClick={() => {
                           setShowDeleteDialog(u);

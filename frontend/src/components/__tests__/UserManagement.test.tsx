@@ -89,8 +89,9 @@ describe("UserManagement - REQ-4025", () => {
     { id: 3, username: "viewer1", role: "viewer", is_active: false },
   ];
 
-  const mockCurrentUser: MockUser = {
-    id: 1,
+  // So liefert /auth/me den angemeldeten Nutzer (ID als user_id)
+  const mockCurrentUser = {
+    user_id: 1,
     username: "admin",
     role: "admin",
     is_active: true,

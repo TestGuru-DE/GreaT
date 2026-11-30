@@ -375,7 +375,8 @@
       "owner": "Besitzer",
       "ownerSelf": "Ich selbst",
       "ownerHint": "Admins können Tokens für technische Nutzer (Rolle api_user) anlegen, z. B. für CI-Pipelines."
-    }
+    },
+    "adminOnlyHint": "Datensicherung, Wiederherstellung und das Zurücksetzen der Datenbank betreffen alle Projekte und sind Administratoren vorbehalten. Einzelne Projekte gibst du über „Modell exportieren“ weiter."
   },
   "changePassword": {
     "title": "Passwort ändern",
@@ -1271,11 +1272,26 @@
     }
   },
   "projectMembers": {
-    "title": "Projekt-Mitglieder",
-    "remove": "Entfernen",
+    "title": "Freigaben",
+    "button": "Freigaben",
+    "intro": "Nur freigegebene Personen sehen dieses Projekt. „Bearbeiten“ erlaubt Änderungen (für Editoren), „Lesen“ nur das Ansehen.",
+    "empty": "Noch keine Freigaben.",
+    "remove": "Freigabe entfernen",
+    "removeFor": "Freigabe für {{name}} entfernen",
+    "removeConfirm": "Freigabe für „{{name}}“ entfernen? Die Person sieht das Projekt danach nicht mehr.",
+    "roleFor": "Rolle für {{name}}",
     "userIdPlaceholder": "Benutzer-ID",
     "userFallback": "Benutzer #{{id}}",
-    "add": "Hinzufügen"
+    "add": "Freigeben",
+    "person": "Person",
+    "choose": "Person auswählen …",
+    "role": "Rolle",
+    "roleEditor": "Bearbeiten",
+    "roleViewer": "Lesen",
+    "you": "(du)",
+    "close": "Schließen",
+    "readOnly": "Freigaben ändern können Administratoren und Editoren mit der Rolle „Bearbeiten“.",
+    "adminHint": "Administratoren sehen alle Projekte und brauchen keine Freigabe."
   },
   "updates": {
     "title": "Updates",

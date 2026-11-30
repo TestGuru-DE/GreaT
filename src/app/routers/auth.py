@@ -14,7 +14,9 @@ from ..models.auth import User, RefreshToken
 from ..auth_utils import create_access_token, create_refresh_token, decode_access_token, decode_refresh_token
 from ..auth_deps import get_current_user, get_current_user_unrestricted, password_change_required, require_admin, require_writer, require_api_capable
 from ..config import JWT_ACCESS_TOKEN_EXPIRE_MINUTES, JWT_REFRESH_TOKEN_EXPIRE_DAYS, GREAT_COOKIE_SECURE
-from ..rate_limiter import login_rate_limiter, first_start_hint_rate_limiter, password_change_rate_limiter
+from ..rate_limiter import login_rate_limiter, login_ip_rate_limiter, first_start_hint_rate_limiter, password_change_rate_limiter
+from ..auth_utils import is_local_client, verify_dummy_password
+from ..bootstrap import DEFAULT_ADMIN_PASSWORD
 from ..config import GREAT_TRUST_PROXY_HEADERS
 from ..schemas import PasswordChangeRequest, UserPreferencesRequest
 from ..password_policy import PasswordError
@@ -77,7 +79,8 @@ def login(
         else request.client.host
     )
     key = f"{client_ip}|{form_data.username.lower()}"
-    is_limited, retry_after = login_rate_limiter.is_rate_limited(key, is_failure=True)
+    ip_limited, ip_retry = login_ip_rate_limiter.peek(client_ip)
+    is_limited, retry_after = (True, ip_retry) if ip_limited else login_rate_limiter.is_rate_limited(key, is_failure=True)
     if is_limited:
         raise HTTPException(
             status_code=429,
@@ -89,8 +92,15 @@ def login(
     user = db.query(User).filter(
         func.lower(User.username) == form_data.username.lower()
     ).first()
+    if user is None:
+        verify_dummy_password(form_data.password)  # gleiche Laufzeit wie bei bekanntem Namen
     if not user or not user.check_password(form_data.password):
+        login_ip_rate_limiter.is_rate_limited(client_ip, is_failure=True)
         raise HTTPException(status_code=401, detail="Ungültige Anmeldedaten")
+
+    # Das bekannte Erst-Passwort gilt nur am eigenen Rechner (sonst Uebernahme im Netz moeglich)
+    if form_data.password == DEFAULT_ADMIN_PASSWORD and not is_local_client(client_ip):
+        raise HTTPException(status_code=403, detail="Mit dem Erst-Passwort ist die Anmeldung nur an diesem Rechner moeglich. Bitte dort anmelden und das Passwort aendern.")
 
     # Deaktivierte Konten zuerst abweisen: sonst verriete die Antwort die Rolle api_user
     if not user.is_active:
@@ -135,6 +145,12 @@ def logout(
         if rt:
             rt.is_revoked = True
             db.commit()
+
+    # Access-Token bis zum Ablauf sperren
+    access = request.cookies.get("access_token")
+    if access:
+        from ..auth_utils import revoke_access_token
+        revoke_access_token(access)
 
     # B-26: Delete cookies via helper
     _delete_auth_cookie(response, "access_token")
@@ -234,7 +250,8 @@ def first_start_hint(
             detail="too_many_requests",
             headers={"Retry-After": str(retry_after), "Cache-Control": "no-store"},
         )
-    return {"show_hint": is_first_start_hint_active(db)}
+    # Der Hinweis aufs Erst-Passwort erscheint nur am eigenen Rechner (dort ist es auch nur gueltig)
+    return {"show_hint": is_local_client(client_ip) and is_first_start_hint_active(db)}
 
 
 # ---------------------------------------------------------------------------

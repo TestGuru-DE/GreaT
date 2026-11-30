@@ -12,13 +12,15 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..project_access import accessible_project_ids, can_write, grant, project_access
+from ..name_validation import find_project_by_name
 from ..name_validation import reject_control_chars  # BUG A-02
 from ..auth_deps import require_api_capable, require_writer
 from ..api_types import DbId
 from .. import models, schemas
 from combinatorics.boundary_value import generate_bva_values, BVAError
 
-router = APIRouter(tags=["API"], dependencies=[Depends(require_api_capable)])
+router = APIRouter(tags=["API"], dependencies=[Depends(require_api_capable), Depends(project_access)])
 
 
 def _generation_display_name(g: "models.Generation") -> str:
@@ -51,19 +53,25 @@ def list_projects(
     """
     query = db.query(models.Project)
     if name:
-        query = query.filter(func.lower(models.Project.name) == name.lower())
+        match = find_project_by_name(db, name)
+        query = query.filter(models.Project.id == (match.id if match else -1))
+    # Projektfreigaben: Nicht-Admins sehen nur freigegebene Projekte
+    allowed = accessible_project_ids(db, current_user)
+    if allowed is not None:
+        query = query.filter(models.Project.id.in_(allowed or {-1}))
     return query.order_by(models.Project.id).all()
 
 
 @router.post("/projects", response_model=schemas.ProjectRead, dependencies=[Depends(require_writer)])
-def create_project(payload: schemas.ProjectCreate, db: Session = Depends(get_db)):
-    exists = db.query(models.Project).filter(
-        func.lower(models.Project.name) == payload.name.lower()
-    ).first()
+def create_project(payload: schemas.ProjectCreate, db: Session = Depends(get_db),
+                   current_user=Depends(require_writer)):
+    exists = find_project_by_name(db, payload.name)
     if exists:
         raise HTTPException(status_code=409, detail=f"Ein Projekt mit dem Namen '{payload.name}' existiert bereits.")
     p = models.Project(name=payload.name)
     db.add(p)
+    db.flush()
+    grant(db, p.id, current_user.id, "editor")  # Ersteller erhaelt die Freigabe
     db.commit()
     db.refresh(p)
     return p
@@ -654,14 +662,15 @@ def list_generations(pid: DbId, db: Session = Depends(get_db)):
 
 
 @router.post("/projects/bulk-delete", response_model=schemas.BulkDeleteResponse, dependencies=[Depends(require_writer)])
-def bulk_delete_projects(payload: schemas.BulkDeleteRequest, db: Session = Depends(get_db)):
+def bulk_delete_projects(payload: schemas.BulkDeleteRequest, db: Session = Depends(get_db),
+                         current_user=Depends(require_writer)):
     """REQ-2002: Mehrere Projekte loeschen (blockiert wenn Generierungen vorhanden)."""
     from ..services import delete_project as svc_delete_project
     deleted = 0
     blocked = []
     for pid in payload.project_ids:
         p = db.get(models.Project, pid)
-        if not p:
+        if not p or not can_write(db, pid, current_user):
             continue
         try:
             svc_delete_project(db, pid, force=False)
@@ -676,13 +685,14 @@ def bulk_delete_projects(payload: schemas.BulkDeleteRequest, db: Session = Depen
 
 
 @router.post("/projects/bulk-delete-force", response_model=schemas.BulkDeleteResponse, dependencies=[Depends(require_writer)])
-def bulk_delete_projects_force(payload: schemas.BulkDeleteRequest, db: Session = Depends(get_db)):
+def bulk_delete_projects_force(payload: schemas.BulkDeleteRequest, db: Session = Depends(get_db),
+                               current_user=Depends(require_writer)):
     """REQ-2002: Mehrere Projekte inkl. aller abhängiger Daten löschen."""
     from ..services import force_delete_project
     deleted = 0
     for pid in payload.project_ids:
         p = db.get(models.Project, pid)
-        if not p:
+        if not p or not can_write(db, pid, current_user):
             continue
         force_delete_project(db, pid)
         deleted += 1
@@ -909,6 +919,9 @@ def update_project(
     """REQ-4021: Projekt aktualisieren; Version-Konflikt -> 409."""
     from ..concurrency import update_with_version
     update_data = payload.model_dump(exclude={"version"}, exclude_unset=True)
+    if update_data.get("name") and find_project_by_name(db, update_data["name"], exclude_id=pid):
+        raise HTTPException(status_code=409,
+                            detail=f"Ein Projekt mit dem Namen '{update_data['name']}' existiert bereits.")
     return update_with_version(
         db=db,
         model=models.Project,

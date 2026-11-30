@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..auth_deps import get_current_user, require_writer, require_api_capable
+from ..project_access import project_access
 from ..database import get_db
 from ..api_types import DbId
 from ..models import Category, Project
@@ -25,7 +26,7 @@ from ..services_decision_table import (
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/decision-table", tags=["decision-table"])
+router = APIRouter(prefix="/api/decision-table", tags=["decision-table"], dependencies=[Depends(project_access)])
 
 
 class DecisionTableGenerateRequest(BaseModel):

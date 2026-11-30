@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app import models
@@ -65,7 +64,8 @@ class ProjectNameConflict(ValueError):
 
 def _project_by_name(db: Session, name: str) -> Optional[models.Project]:
     """Projekt mit diesem Namen, ohne Gross-/Kleinschreibung (wie beim Anlegen)."""
-    return db.query(models.Project).filter(func.lower(models.Project.name) == name.lower()).first()
+    from app.name_validation import find_project_by_name
+    return find_project_by_name(db, name)
 
 
 def _apply_decision_table(db: Session, project: models.Project, decision_table) -> None:

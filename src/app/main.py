@@ -66,6 +66,9 @@ async def lifespan(app: FastAPI):
         # REQ-4020/REQ-4027: Erst-Admin beim Start sicherstellen, Flag-Bestandsmigration
         ensure_first_admin(db)
         backfill_default_password_flags(db)
+        # Projektfreigaben: bestehende Projekte einmalig allen bisherigen Nutzern freigeben
+        from .project_access import migrate_existing_projects
+        migrate_existing_projects(db)
         # B-09: Reparieren zyklischer parent_id-Referenzen in Bestandsdaten
         repaired = repair_cycles_on_startup(db)
         if repaired:
@@ -200,6 +203,11 @@ async def log_requests(request, call_next):
         )
 
 
+# CSRF-Schutz (Herkunftspruefung) und Security-Header
+from .middleware import security as _security  # noqa: E402
+from .config import GREAT_TRUST_PROXY_HEADERS  # noqa: E402
+_security.install(app, CORS_ORIGINS, GREAT_TRUST_PROXY_HEADERS)
+
 # RISK-S-006/007: Docs-Auth-Middleware muss ZULETZT registriert werden (LIFO -> aeusserste Schicht)
 app.add_middleware(DocsAuthMiddleware)
 
@@ -255,6 +263,8 @@ def _migrate_db() -> None:
         proj_have = {c[1] for c in conn.exec_driver_sql("PRAGMA table_info('projects')").fetchall()}
         if proj_have and "info_json" not in proj_have:
             conn.exec_driver_sql("ALTER TABLE 'projects' ADD COLUMN info_json TEXT")
+        if proj_have and "is_example" not in proj_have:
+            conn.exec_driver_sql("ALTER TABLE 'projects' ADD COLUMN is_example INTEGER NOT NULL DEFAULT 0")
         cols_rules = conn.exec_driver_sql("PRAGMA table_info('rules')").fetchall()
         rules_have = {c[1] for c in cols_rules}
         if "then_values_json" not in rules_have:
@@ -432,4 +442,4 @@ if FRONTEND_DIST.exists():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app.main:app", host=GREAT_HOST, port=GREAT_PORT, reload=True)
+    uvicorn.run("app.main:app", host=GREAT_HOST, port=GREAT_PORT, reload=False)

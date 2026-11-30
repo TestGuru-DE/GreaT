@@ -15,13 +15,14 @@ from sqlalchemy.orm import Session
 import httpx
 
 from ..database import get_db
+from ..project_access import project_access
 from ..auth_deps import require_api_capable, require_writer, require_admin
 from ..api_types import DbId
 from .. import models, schemas
 from ..models.auth import User
 from ..dataclass_validator import validate_value, DATACLASS_TYPES
 
-router = APIRouter(tags=["Datenklassen"], dependencies=[Depends(require_api_capable)])
+router = APIRouter(tags=["Datenklassen"], dependencies=[Depends(require_api_capable), Depends(project_access)])
 
 BUGMAGNET_URL = "https://raw.githubusercontent.com/gojko/bugmagnet/master/template/config.json"
 

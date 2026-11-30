@@ -1,7 +1,7 @@
-"""Projekt-Sichtbarkeit Bugfix-Tests.
+"""Projekt-Sichtbarkeit.
 
-Alle Rollen (editor, viewer, api_user) sehen alle Projekte.
-Nur Admin/Editor duerfen Projekte erstellen (require_writer).
+Seit den durchgesetzten Projektfreigaben (REQ-4023) sehen Nicht-Admins nur freigegebene Projekte;
+wer ein Projekt anlegt, erhaelt die Freigabe automatisch. Nur Admin/Editor duerfen Projekte erstellen.
 """
 import pytest
 from fastapi.testclient import TestClient
@@ -43,7 +43,7 @@ def _client_for(user_id: int) -> TestClient:
 
 
 class TestProjectVisibility:
-    """Alle api_capable-Rollen sehen alle Projekte."""
+    """Nicht-Admins sehen genau die freigegebenen Projekte."""
 
     def test_editor_sees_own_created_project(self):
         editor_id = _add_user("vis_editor", "editor")
@@ -60,33 +60,31 @@ class TestProjectVisibility:
         projects = r.json()
         assert any(p["id"] == pid for p in projects)
 
-    def test_viewer_sees_all_projects(self, admin_client):
-        # Admin erstellt ein Projekt
+    def test_viewer_sees_only_shared_projects(self, admin_client):
         r = admin_client.post("/api/projects", json={"name": "ViewerTestProject"})
         assert r.status_code == 200
         pid = r.json()["id"]
 
-        # Viewer sieht das Projekt
         viewer_id = _add_user("vis_viewer", "viewer")
         client = _client_for(viewer_id)
-        r = client.get("/api/projects")
-        assert r.status_code == 200
-        projects = r.json()
-        assert any(p["id"] == pid for p in projects)
+        assert not any(p["id"] == pid for p in client.get("/api/projects").json())
+        assert client.get(f"/api/projects/{pid}/categories").status_code == 404
 
-    def test_api_user_sees_all_projects(self, admin_client):
-        # Admin erstellt ein Projekt
+        r = admin_client.post(f"/api/sharing/project/{pid}/members", json={"user_id": viewer_id, "role": "viewer"})
+        assert r.status_code == 201
+        assert any(p["id"] == pid for p in client.get("/api/projects").json())
+        assert client.get(f"/api/projects/{pid}/categories").status_code == 200
+
+    def test_api_user_sees_only_shared_projects(self, admin_client):
         r = admin_client.post("/api/projects", json={"name": "ApiUserProject"})
         assert r.status_code == 200
         pid = r.json()["id"]
 
-        # api_user sieht das Projekt
         api_id = _add_user("vis_apiuser", "api_user")
         client = _client_for(api_id)
-        r = client.get("/api/projects")
-        assert r.status_code == 200
-        projects = r.json()
-        assert any(p["id"] == pid for p in projects)
+        assert not any(p["id"] == pid for p in client.get("/api/projects").json())
+        admin_client.post(f"/api/sharing/project/{pid}/members", json={"user_id": api_id, "role": "viewer"})
+        assert any(p["id"] == pid for p in client.get("/api/projects").json())
 
     def test_viewer_still_cannot_create_project(self):
         viewer_id = _add_user("vis_viewer2", "viewer")

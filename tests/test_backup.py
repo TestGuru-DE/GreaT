@@ -12,17 +12,17 @@ import pytest
 from app.main import app
 
 
-def test_backup_download_returns_zip(auth_client):
+def test_backup_download_returns_zip(admin_client):
     """GET /api/backup returns valid ZIP file."""
-    r = auth_client.get("/api/backup")
+    r = admin_client.get("/api/backup")
     assert r.status_code == 200
     assert r.headers["content-type"] == "application/zip"
     assert "great_backup" in r.headers.get("content-disposition", "")
 
 
-def test_backup_contains_json(auth_client):
+def test_backup_contains_json(admin_client):
     """ZIP contains backup.json with version and projects."""
-    r = auth_client.get("/api/backup")
+    r = admin_client.get("/api/backup")
     zf = zipfile.ZipFile(io.BytesIO(r.content))
     assert "backup.json" in zf.namelist()
     data = json.loads(zf.read("backup.json"))
@@ -31,15 +31,15 @@ def test_backup_contains_json(auth_client):
     assert data["version"] == "2.0"  # v2.0
 
 
-def test_backup_password_in_url_returns_400(auth_client):
+def test_backup_password_in_url_returns_400(admin_client):
     """B-12: GET /api/backup?password=... returns 400."""
-    r = auth_client.get("/api/backup?password=test123")
+    r = admin_client.get("/api/backup?password=test123")
     assert r.status_code == 400
 
 
-def test_backup_with_password_via_post(auth_client):
+def test_backup_with_password_via_post(admin_client):
     """Verschluesseltes Backup via POST /api/backup."""
-    r = auth_client.post("/api/backup", json={"password": "test123"})
+    r = admin_client.post("/api/backup", json={"password": "test123"})
     assert r.status_code == 200
     zf = zipfile.ZipFile(io.BytesIO(r.content))
     assert "backup.json.enc" in zf.namelist()
@@ -48,9 +48,9 @@ def test_backup_with_password_via_post(auth_client):
     assert "README.txt" in zf.namelist()
 
 
-def test_backup_valid_json_structure(auth_client):
+def test_backup_valid_json_structure(admin_client):
     """Backup JSON has valid structure (v2.0)."""
-    r = auth_client.get("/api/backup")
+    r = admin_client.get("/api/backup")
     zf = zipfile.ZipFile(io.BytesIO(r.content))
     data = json.loads(zf.read("backup.json"))
     assert data["version"] == "2.0"
@@ -106,9 +106,9 @@ def test_restore_invalid_zip_fails(admin_client):
     assert r.status_code == 400
 
 
-def test_backup_filename_contains_date(auth_client):
+def test_backup_filename_contains_date(admin_client):
     """Backup filename contains 'great_backup'."""
-    r = auth_client.get("/api/backup")
+    r = admin_client.get("/api/backup")
     disposition = r.headers.get("content-disposition", "")
     assert "great_backup" in disposition
     assert ".zip" in disposition
@@ -128,8 +128,17 @@ def test_restore_with_correct_password(admin_client):
     assert r.json()["status"] == "ok"
 
 
-def test_backup_filename_encrypted(auth_client):
+def test_backup_filename_encrypted(admin_client):
     """Verschluesseltes Backup hat 'encrypted' im Dateinamen."""
-    r = auth_client.post("/api/backup", json={"password": "test"})
+    r = admin_client.post("/api/backup", json={"password": "test"})
     disposition = r.headers.get("content-disposition", "")
     assert "encrypted" in disposition.lower()
+
+
+def test_backup_only_for_admins(auth_client):
+    """Die Komplett-Sicherung enthaelt alle Projekte: Editoren und Leser duerfen sie nicht herunterladen."""
+    from tests.conftest import _make_token_client
+    viewer = _make_token_client("sicherung_leser", "viewer")
+    for client in (auth_client, viewer):
+        assert client.get("/api/backup").status_code == 403
+        assert client.post("/api/backup", json={"password": "test123"}).status_code == 403

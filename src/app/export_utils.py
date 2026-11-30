@@ -63,3 +63,14 @@ def concrete_value(value: Any) -> Any:
 def concrete_assignments(assignments: dict) -> dict:
     """Alle Werte einer Belegung mit concrete_value aufloesen."""
     return {k: concrete_value(v) for k, v in assignments.items()}
+
+
+
+def content_disposition(filename: str) -> str:
+    """Content-Disposition fuer Downloads: ASCII-Ersatzname plus UTF-8-Name (RFC 6266/5987).
+
+    Anfuehrungszeichen, Steuerzeichen und Zeichen ausserhalb von ASCII koennen den Header nicht brechen.
+    """
+    from urllib.parse import quote
+    ascii_name = "".join(c if 32 <= ord(c) < 127 and c not in '"\\' else "_" for c in filename) or "download"
+    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename, safe='')}"

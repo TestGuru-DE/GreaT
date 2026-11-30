@@ -32,7 +32,7 @@ function overview(patch: Partial<UpdateOverview> = {}): UpdateOverview {
 }
 
 function asRole(role: string) {
-  useAuthStore.setState({ user: { id: 1, username: "u", role } } as never);
+  useAuthStore.setState({ user: { user_id: 1, username: "u", role } } as never);
 }
 
 describe("UpdatesCard", () => {

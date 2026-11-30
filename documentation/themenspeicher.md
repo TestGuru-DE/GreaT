@@ -149,7 +149,7 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ## 📋 Neue Punkte (aufgenommen 2026-11-30)
 
-**Status:** 12, 14, 17, 18, 19 und 21 umgesetzt (Block 17, 2026-11-30); die uebrigen offen.
+**Status:** 12, 14, 16, 17, 18, 19 und 21 umgesetzt (Bloecke 17-19, 2026-11-30); die uebrigen offen.
 
 ### Sicherheit der Bedienung
 
@@ -168,8 +168,8 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 
 ### Pruefungen
 
-16. **Umfassende Security-Pruefung:** Systematische Suche nach Sicherheitsluecken (Endpunkte und Rechte, Authentifizierung, Datei-Eingaenge, Ausgaben, Abhaengigkeiten, Updater).
-    - **Pruefung durchgefuehrt (Block 18, 2026-11-30).** Befunde und Empfehlungen stehen im internen Pruefbericht (nicht im Repository); Behebung in Block 19.
+16. ✅ **Umfassende Security-Pruefung:** Systematische Suche nach Sicherheitsluecken (Endpunkte und Rechte, Authentifizierung, Datei-Eingaenge, Ausgaben, Abhaengigkeiten, Updater).
+    - **Pruefung durchgefuehrt (Block 18) und Befunde behoben (Block 19, 2026-11-30).** Details im internen Pruefbericht.
 
 ### Fehler und Inkonsistenzen aus der Code-Analyse (2026-11-30, noch nicht entschieden)
 

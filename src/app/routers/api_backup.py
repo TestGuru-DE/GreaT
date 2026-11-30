@@ -21,7 +21,7 @@ from app import models, schemas
 from app.models.auth import User
 from app.logging_config import get_logger
 from app.services import reset_database_state
-from app.auth_deps import require_api_capable, require_admin
+from app.auth_deps import require_admin
 
 try:
     from cryptography.fernet import Fernet, InvalidToken
@@ -626,7 +626,7 @@ def _read_attachment_blobs(zf: zipfile.ZipFile, fernet=None) -> dict[str, bytes]
 def create_backup(
     password: str = Query(default=None),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_api_capable),
+    current_user: User = Depends(require_admin),  # Komplett-Sicherung nur fuer Admins
 ):
     """Backup aller Daten als ZIP herunterladen (unverschlusselt).
 
@@ -656,7 +656,7 @@ def create_backup(
 def create_backup_encrypted(
     body: schemas.BackupPasswordRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_api_capable),
+    current_user: User = Depends(require_admin),  # Komplett-Sicherung nur fuer Admins
 ):
     """Verschluesseltes Backup aller Daten als ZIP herunterladen.
 
@@ -721,8 +721,12 @@ async def restore_backup(
     zip_buffer = io.BytesIO(content)
     try:
         with zipfile.ZipFile(zip_buffer, "r") as zf:
-            # Zip-Bomb-Schutz
-            for info in zf.infolist():
+            # Zip-Bomb-Schutz: je Eintrag und insgesamt (Anhaenge duerfen die Sicherung groesser machen)
+            infos = zf.infolist()
+            total_limit = max_bytes * 20
+            if len(infos) > 10_000 or sum(i.file_size for i in infos) > total_limit:
+                raise HTTPException(status_code=413, detail="Die Sicherung ist entpackt zu gross")
+            for info in infos:
                 if info.file_size > max_bytes:
                     raise HTTPException(
                         status_code=413,

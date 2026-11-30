@@ -61,6 +61,10 @@ def create_user(
     )
     new_user.set_password(payload.password)
     db.add(new_user)
+    db.flush()
+    # Beispielprojekte sind fuer jeden Nutzer sichtbar
+    from ..project_access import share_examples_with
+    share_examples_with(db, new_user)
     db.commit()
     db.refresh(new_user)
     return new_user

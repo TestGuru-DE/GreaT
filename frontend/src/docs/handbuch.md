@@ -120,6 +120,9 @@ Beim allerersten Start des Systems zeigt die Login-Seite das **Standardpasswort*
 - Der Standard-Admin-Benutzer heisst `admin`
 - Das Standardpasswort wird einmalig bei der Login-Seite angezeigt
 - Nach der ersten Anmeldung sind Sie **verpflichtet**, das Passwort zu aendern (siehe 1.3)
+- Das Standardpasswort funktioniert **nur am eigenen Rechner** (localhost). Von anderen Rechnern aus wird die Anmeldung damit abgewiesen, und die Login-Seite zeigt dort keinen Hinweis darauf.
+
+**Netzwerk:** G.R.E.A.T. ist standardmaessig nur am eigenen Rechner erreichbar (`127.0.0.1`). Fuer den Zugriff aus dem Netz setzen Sie `GREAT_HOST=0.0.0.0` als Umgebungsvariable oder als Zeile in der Datei `.env` und starten neu. Aendern Sie vorher das Admin-Passwort.
 
 > **Hinweis:** Kopieren Sie das Standardpasswort sofort in einen Passwort-Manager. Nach dem Verlassen der Login-Seite ist es nicht mehr einsehbar.
 
@@ -1115,6 +1118,8 @@ Standardmaessig werden maximal **1000 Testfaelle** pro Generierung erzeugt. Dies
 
 In den Einstellungen finden Sie die Option zur **Datenbank-Sicherung**. Dies erstellt einen JSON-Export aller Projekte, Kategorien, Werte, Regeln und Testfaelle.
 
+> **Nur fuer Administratoren:** Sicherung, Wiederherstellung und das Zuruecksetzen der Datenbank betreffen alle Projekte. Editoren und Leser sehen in den Einstellungen stattdessen einen Hinweis; einzelne Projekte geben sie ueber **"Modell exportieren"** weiter (2.4).
+
 **Sicherungsoptionen:**
 - **Unverschlusselt:** Herunterladen ohne Passwort (schnell, fuer lokale Sicherung)
 - **Verschluesselt:** Passwort eingeben fuer AES-128-Verschluesselung (empfohlen fuer externe Speicherung)
@@ -1175,7 +1180,15 @@ Unter **Einstellungen → Updates** (nur Admins) legst du fest, ob und wie G.R.E
 
 ### 11.2 Projekt-Freigabe
 
-Admins und Projektbesitzer koennen Projekte an andere Benutzer freigeben. Der freigegebene Benutzer erhaelt Zugriff entsprechend seiner Rolle.
+Jeder sieht nur die Projekte, die fuer ihn freigegeben sind. **Admins sehen alle Projekte.**
+
+- Wer ein Projekt anlegt oder als Modelldatei importiert, erhaelt automatisch die Freigabe **"Bearbeiten"**.
+- **"Freigaben"** im Kopf der Projektansicht zeigt, wer Zugriff hat. Admins und Editoren mit der Freigabe "Bearbeiten" koennen dort Personen hinzufuegen, ihre Rolle aendern oder die Freigabe entfernen.
+- **"Bearbeiten"** erlaubt Aenderungen, sofern die Person Editor ist; **"Lesen"** nur das Ansehen und Exportieren. Ein Leser (Rolle Viewer) kann auch mit "Bearbeiten" nichts aendern.
+- Die **Beispielprojekte** sind fuer alle Benutzer freigegeben, auch fuer spaeter angelegte.
+- Technische Benutzer (API-Tokens) brauchen ebenfalls eine Freigabe fuer die Projekte, auf die ihre Pipeline zugreift.
+
+> **Umstellung:** Beim ersten Start mit dieser Version werden alle vorhandenen Projekte einmalig allen bisherigen Benutzern freigegeben (Editoren mit "Bearbeiten", alle anderen mit "Lesen"), damit niemand den Zugriff verliert. Danach steuern Sie die Freigaben gezielt.
 
 ### 11.3 Benutzer verwalten
 

@@ -19,6 +19,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, 
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..project_access import project_access
 from ..auth_deps import require_api_capable, require_writer
 from ..api_types import DbId
 from .. import models, schemas
@@ -34,7 +35,7 @@ from ..services_seed import (
 )
 from ..routers.api_generate import _build_rule_engine
 
-router = APIRouter(tags=["Seeds (REQ-6009)"], dependencies=[Depends(require_api_capable)])
+router = APIRouter(tags=["Seeds (REQ-6009)"], dependencies=[Depends(require_api_capable), Depends(project_access)])
 
 
 # ---------------------------------------------------------------------------

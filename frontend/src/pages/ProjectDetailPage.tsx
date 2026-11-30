@@ -19,11 +19,12 @@ import ModelImportDialog from "../components/ModelImportDialog";
 import ClassificationTreeTab from "../components/ClassificationTreeTab";
 import SeedManager from "../components/SeedManager";
 import ProjectInfoPanel from "../components/ProjectInfoPanel";
+import ProjectMembers from "../components/ProjectMembers";
 import { useConflictStore } from "../store/conflictStore";
 import { projectsApi } from "../api/client";
 import { ApiError } from "../api/ApiError";
 import { useToastStore } from "../components/Toast";
-import { Info, Pencil, Shapes, Upload } from "lucide-react";
+import { Info, Pencil, Shapes, Upload, Users } from "lucide-react";
 
 type RightTab = "generate" | "rules" | "constraints" | "generations" | "seeds" | "decision" | "classification";
 
@@ -59,6 +60,8 @@ export default function ProjectDetailPage() {
 
   // REQ-6013: Import-Dialog
   const [showImportDialog, setShowImportDialog] = useState(false);
+  // Projektfreigaben
+  const [showMembers, setShowMembers] = useState(false);
 
   async function saveName(name: string, version?: number): Promise<void> {
     try {
@@ -138,6 +141,11 @@ export default function ProjectDetailPage() {
             )}
             {/* REQ-6013: Export/Import im Header */}
             <div className="ml-auto flex items-center gap-2">
+              <button type="button" onClick={() => setShowMembers(true)} className="btn-secondary"
+                data-testid="open-project-members">
+                <Users className="w-4 h-4" aria-hidden="true" />
+                <span>{t("projectMembers.button")}</span>
+              </button>
               <ModelExportDropdown projectId={projectId} projectName={projectName} />
               <button
                 type="button"
@@ -152,6 +160,8 @@ export default function ProjectDetailPage() {
           </>
         )}
       </header>
+
+      {showMembers && <ProjectMembers projectId={projectId} onClose={() => setShowMembers(false)} />}
 
       {/* Umschalter Testmodell / Projektinformationen (beide bleiben geladen, Entwuerfe gehen nicht verloren) */}
       <div className="px-6 md:px-8 pt-2">

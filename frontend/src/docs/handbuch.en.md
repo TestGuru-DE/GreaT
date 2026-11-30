@@ -120,6 +120,9 @@ The very first time the system starts, the login page shows the **default passwo
 - The default admin user is called `admin`
 - The default password is shown once on the login page
 - After your first login you **must** change the password (see 1.3)
+- The default password only works **on this computer** (localhost). Sign-ins with it from other computers are rejected, and the login page shows no hint there.
+
+**Network:** by default, G.R.E.A.T. is only reachable on this computer (`127.0.0.1`). For access from the network, set `GREAT_HOST=0.0.0.0` as an environment variable or as a line in the `.env` file and restart. Change the admin password first.
 
 > **Note:** Copy the default password into a password manager right away. Once you leave the login page, you can no longer see it.
 
@@ -1118,6 +1121,8 @@ By default, at most **1000 test cases** are created per generation. This prevent
 
 In Settings you find the **Data Backup** option. It creates a JSON export of all projects, categories, values, rules and test cases.
 
+> **Administrators only:** backup, restore and resetting the database affect all projects. Editors and viewers see a hint in Settings instead; they pass on single projects with **"Export model"** (2.4).
+
 **Backup options:**
 - **Unencrypted:** Download without a password (fast, for local backups)
 - **Encrypted:** Enter a password for AES-128 encryption (recommended for external storage)
@@ -1178,7 +1183,15 @@ Under **Settings → Updates** (admins only) you decide whether and how G.R.E.A.
 
 ### 11.2 Project sharing
 
-Admins and project owners can share projects with other users. The user the project is shared with gets access according to their role.
+Everyone only sees the projects shared with them. **Administrators see all projects.**
+
+- Whoever creates a project or imports it as a model file automatically gets the access **"Edit"**.
+- **"Sharing"** in the header of the project view shows who has access. Administrators and editors with "Edit" access can add people, change their role or remove access there.
+- **"Edit"** allows changes if the person is an editor; **"Read"** only viewing and exporting. A viewer cannot change anything even with "Edit".
+- The **example projects** are shared with all users, including users created later.
+- Technical users (API tokens) also need access to the projects their pipeline uses.
+
+> **Switch-over:** on the first start with this version, all existing projects are shared once with all existing users (editors with "Edit", everyone else with "Read") so that nobody loses access. Afterwards you control sharing deliberately.
 
 ### 11.3 Managing users
 

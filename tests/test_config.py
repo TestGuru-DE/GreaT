@@ -56,12 +56,12 @@ def test_custom_port_string_parsing():
 
 
 def test_default_host():
-    """Default GREAT_HOST ist 0.0.0.0."""
+    """Default GREAT_HOST ist 127.0.0.1 (nur dieser Rechner; Netzwerk nur ausdruecklich)."""
     os.environ.pop("GREAT_HOST", None)
 
     _reload_config()
     from app.config import GREAT_HOST
-    assert GREAT_HOST == "0.0.0.0", f"Expected GREAT_HOST=0.0.0.0, got {GREAT_HOST}"
+    assert GREAT_HOST == "127.0.0.1", f"Expected GREAT_HOST=127.0.0.1, got {GREAT_HOST}"
 
 
 def test_env_example_exists():

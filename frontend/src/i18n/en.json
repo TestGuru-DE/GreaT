@@ -375,7 +375,8 @@
       "owner": "Owner",
       "ownerSelf": "Myself",
       "ownerHint": "Admins can create tokens for technical users (role api_user), e.g. for CI pipelines."
-    }
+    },
+    "adminOnlyHint": "Data backup, restore and resetting the database affect all projects and are reserved for administrators. To pass on a single project, use “Export model”."
   },
   "changePassword": {
     "title": "Change Password",
@@ -1271,11 +1272,26 @@
     }
   },
   "projectMembers": {
-    "title": "Project members",
-    "remove": "Remove",
+    "title": "Sharing",
+    "button": "Sharing",
+    "intro": "Only people the project is shared with can see it. “Edit” allows changes (for editors), “Read” only viewing.",
+    "empty": "Not shared with anyone yet.",
+    "remove": "Remove access",
+    "removeFor": "Remove access for {{name}}",
+    "removeConfirm": "Remove access for “{{name}}”? The person will no longer see the project.",
+    "roleFor": "Role for {{name}}",
     "userIdPlaceholder": "User ID",
     "userFallback": "User #{{id}}",
-    "add": "Add"
+    "add": "Share",
+    "person": "Person",
+    "choose": "Choose a person …",
+    "role": "Role",
+    "roleEditor": "Edit",
+    "roleViewer": "Read",
+    "you": "(you)",
+    "close": "Close",
+    "readOnly": "Administrators and editors with the role “Edit” can change sharing.",
+    "adminHint": "Administrators see all projects and need no sharing."
   },
   "updates": {
     "title": "Updates",

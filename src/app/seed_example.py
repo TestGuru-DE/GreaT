@@ -18,7 +18,6 @@ import logging
 import sys
 from pathlib import Path
 
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models import AppState, Category, DecisionTableState, Project
@@ -82,18 +81,21 @@ def seed_example_project(db: Session, force: bool = False) -> list[str]:
     for path in files:
         try:
             model = model_io.from_yaml(path.read_text(encoding="utf-8"))
-            exists = (
-                db.query(Project)
-                .filter(func.lower(Project.name) == model.project_name.lower())
-                .first()
-            )
+            from app.name_validation import find_project_by_name
+            exists = find_project_by_name(db, model.project_name)
             if exists:
+                exists.is_example = True
                 # Bestehendes Beispiel: gespeicherte Entscheidungstabelle einmalig nachtragen
                 if model.decision_table is not None and db.get(DecisionTableState, exists.id) is None:
                     from app.services_decision_table_state import state_from_named
                     state_from_named(db, exists.id, model.decision_table.model_dump(by_alias=True))
                 continue
             project = model_io.apply_model(db, None, model.model_dump(mode="json"), "dict")
+            project.is_example = True
+            # Beispiele sind fuer alle Nutzer sichtbar
+            from app.project_access import share_with_all_users
+            share_with_all_users(db, [project.id])
+            db.commit()
             created.append(project.name)
         except Exception:  # noqa: BLE001 - ein defektes Beispiel darf den Start nicht verhindern
             db.rollback()

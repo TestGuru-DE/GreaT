@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..project_access import project_access
 from ..auth_deps import require_api_capable, require_writer
 from .. import models, schemas
 from ..constraints.ast_parser import validate_ast, count_leaf_nodes, MAX_LEAF_NODES
@@ -41,7 +42,7 @@ def _require_own_references(project_id: int, ast_dict: dict, db: Session) -> Non
             },
         )
 
-router = APIRouter(tags=["Constraints"], dependencies=[Depends(require_api_capable)])
+router = APIRouter(tags=["Constraints"], dependencies=[Depends(require_api_capable), Depends(project_access)])
 
 
 def _parse_expression(expression_json: str) -> dict:

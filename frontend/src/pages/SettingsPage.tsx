@@ -13,9 +13,12 @@ import UserManagement from '../components/UserManagement' // REQ-4025
 import ApiTokensCard from '../components/ApiTokensCard' // REQ-6012
 import UpdatesCard from '../components/UpdatesCard'
 import { backupApi, datanodesApi } from '../api/client'
+import { useAuthStore } from '../store/authStore'
 
 export default function SettingsPage() {
   const { t } = useTranslation()
+  // Datensicherung und Zuruecksetzen betreffen alle Projekte: nur fuer Admins
+  const isAdmin = useAuthStore((s) => s.user?.role === 'admin')
   const [backupPassword, setBackupPassword] = useState('')
   const [restorePassword, setRestorePassword] = useState('')
   const [restoreFile, setRestoreFile] = useState<File | null>(null)
@@ -145,6 +148,14 @@ export default function SettingsPage() {
         <ThemeSwitcher />
       </section>
 
+      {!isAdmin && (
+        <section className="card bg-theme-surface p-6 mb-6" data-testid="settings-admin-only">
+          <h2 className="text-xl font-bold text-theme-text mb-2">{t('settings.backup.title')}</h2>
+          <p className="text-sm text-theme-text-secondary">{t('settings.adminOnlyHint')}</p>
+        </section>
+      )}
+
+      {isAdmin && (<>
       <section className="card bg-theme-surface p-6 mb-6">
         <h2 className="text-xl font-bold text-theme-text mb-4">{t('settings.backup.title')}</h2>
         <div className="space-y-4">
@@ -220,6 +231,7 @@ export default function SettingsPage() {
           )}
         </div>
       </section>
+      </>)}
 
       {resetDialogOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="dialog" aria-label={t('settings.database.dialog.title')}>

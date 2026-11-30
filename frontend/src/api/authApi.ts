@@ -10,7 +10,7 @@ export interface AuthResponse {
 }
 
 export interface UserInfo {
-  id: number;
+  user_id: number; // so liefert /auth/me die ID
   username: string;
   role: string;
   is_active: boolean;

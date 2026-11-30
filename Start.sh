@@ -76,6 +76,12 @@ fi
 
 # Port konfigurieren (REQ-4007: GREAT_PORT Umgebungsvariable)
 GREAT_PORT=${GREAT_PORT:-8000}
+# Netzwerk: Standard nur dieser Rechner. Fuer Zugriff aus dem Netz GREAT_HOST=0.0.0.0 setzen
+# (Umgebungsvariable oder Zeile GREAT_HOST=0.0.0.0 in .env).
+if [ -z "${GREAT_HOST:-}" ] && [ -f .env ]; then
+  GREAT_HOST=$(grep -E '^GREAT_HOST=' .env | tail -n 1 | cut -d= -f2- | tr -d '\r')
+fi
+GREAT_HOST=${GREAT_HOST:-127.0.0.1}
 
 # Server starten
 echo ""
@@ -88,7 +94,7 @@ echo "╚═══════════════════════�
 echo ""
 
 set +e
-GREAT_PORT=$GREAT_PORT uvicorn app.main:app --app-dir src --port $GREAT_PORT
+GREAT_PORT=$GREAT_PORT uvicorn app.main:app --app-dir src --host "$GREAT_HOST" --port $GREAT_PORT
 EXIT_CODE=$?
 set -e
 # Exit-Code 75: Neustart fuer ein Update angefordert

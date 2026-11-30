@@ -37,6 +37,7 @@ class RateLimiter:
             - retry_after_seconds: Sekunden bis naechster Versuch moeglich (0 wenn nicht limited)
         """
         now = time.time()
+        self._purge_if_large(now)
 
         # Alte Eintraege auerraumen (außerhalb des Zeitfensters)
         self._requests[key] = [
@@ -61,6 +62,14 @@ class RateLimiter:
 
         return False, 0
 
+    def _purge_if_large(self, now: float, limit: int = 10_000) -> None:
+        """Abgelaufene Eintraege entfernen, wenn viele Schluessel angefallen sind (kein unbegrenztes Wachstum)."""
+        if len(self._requests) <= limit:
+            return
+        for k in list(self._requests):
+            if not any(now - t < self.time_window for t in self._requests[k]):
+                del self._requests[k]
+
     def peek(self, key: str) -> Tuple[bool, int]:
         """Prueft das Limit, ohne einen Versuch zu zaehlen oder zurueckzusetzen."""
         now = time.time()
@@ -77,6 +86,8 @@ class RateLimiter:
 # Globale Instanz fuer Login-Endpoint (fuer MVP)
 # In Production: Redis-basiert mit shared state zwischen Worker-Instances
 login_rate_limiter = RateLimiter(max_attempts=5, time_window=60)
+# Password-Spraying: Fehlversuche je IP ueber alle Benutzernamen
+login_ip_rate_limiter = RateLimiter(max_attempts=30, time_window=600)
 
 # REQ-4027 AK-11: Statusendpunkt GET /auth/first-start-hint, 10 Anfragen/Minute/IP
 first_start_hint_rate_limiter = RateLimiter(max_attempts=10, time_window=60)

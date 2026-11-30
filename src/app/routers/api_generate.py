@@ -14,6 +14,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..project_access import project_access
 from ..auth_deps import require_api_capable, require_writer, require_scope
 from ..api_types import DbId
 from .. import models, schemas
@@ -61,7 +62,7 @@ def _get_export_headers(lang: str = "de") -> dict:
     """Returns translated export column headers for the given language."""
     return _EXPORT_HEADERS.get(lang, _EXPORT_HEADERS["de"])
 
-router = APIRouter(tags=["API"], dependencies=[Depends(require_api_capable)])
+router = APIRouter(tags=["API"], dependencies=[Depends(require_api_capable), Depends(project_access)])
 
 
 

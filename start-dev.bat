@@ -2,6 +2,10 @@
 setlocal
 
 if "%GREAT_PORT%"=="" set GREAT_PORT=8000
+rem Netzwerk: Standard nur dieser Rechner. Fuer Zugriff aus dem Netz GREAT_HOST=0.0.0.0 setzen
+rem (Umgebungsvariable oder Zeile GREAT_HOST=0.0.0.0 in .env).
+if "%GREAT_HOST%"=="" if exist .env for /f "tokens=1,* delims==" %%a in ('findstr /b /c:"GREAT_HOST=" .env') do set GREAT_HOST=%%b
+if "%GREAT_HOST%"=="" set GREAT_HOST=127.0.0.1
 
 echo ================================================
 echo  G.R.E.A.T. - Entwicklungsmodus
@@ -31,4 +35,4 @@ timeout /t 2 /nobreak >nul
 echo [3/3] Starte FastAPI Backend (dieses Fenster)...
 echo.
 set PYTHONPATH=src
-python -m uvicorn src.app.main:app --host 0.0.0.0 --port %GREAT_PORT% --reload
+python -m uvicorn src.app.main:app --host %GREAT_HOST% --port %GREAT_PORT% --reload

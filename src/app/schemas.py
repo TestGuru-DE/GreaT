@@ -2,7 +2,7 @@
 import re
 from typing import List, Optional, Dict
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
-from .name_validation import reject_control_chars  # BUG A-02
+from .name_validation import check_expression_size, reject_control_chars  # BUG A-02
 from .project_info import ProjectInfo
 
 USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9._@-]{3,50}$")
@@ -583,6 +583,11 @@ class BackupConstraintSchema(BaseModel):
     expression: dict
     is_valid: bool = True
 
+    @field_validator("expression")
+    @classmethod
+    def _limit_expression_size(cls, v):
+        return v if v is None else check_expression_size(v)
+
 
 class BackupAttachmentSchema(BaseModel):
     """Dateianhang; der Inhalt liegt als eigener Eintrag (file) im ZIP."""
@@ -655,6 +660,11 @@ class ConstraintCreate(BaseModel):
             raise ValueError(f"kind muss einer von {VALID_CONSTRAINT_KINDS} sein.")
         return v
 
+    @field_validator("expression")
+    @classmethod
+    def _limit_expression_size(cls, v):
+        return v if v is None else check_expression_size(v)
+
 
 class ConstraintUpdate(BaseModel):
     """Partielle Aktualisierung eines Constraints."""
@@ -670,6 +680,11 @@ class ConstraintUpdate(BaseModel):
         if v is not None and v not in VALID_CONSTRAINT_KINDS:
             raise ValueError(f"kind muss einer von {VALID_CONSTRAINT_KINDS} sein.")
         return v
+
+    @field_validator("expression")
+    @classmethod
+    def _limit_expression_size(cls, v):
+        return v if v is None else check_expression_size(v)
 
 
 class ConstraintRead(BaseModel):
@@ -717,6 +732,11 @@ class ConstraintValidateRequest(BaseModel):
         if v not in VALID_CONSTRAINT_KINDS:
             raise ValueError(f"kind muss einer von {VALID_CONSTRAINT_KINDS} sein.")
         return v
+
+    @field_validator("expression")
+    @classmethod
+    def _limit_expression_size(cls, v):
+        return v if v is None else check_expression_size(v)
 
 
 class ConstraintValidateResponse(BaseModel):

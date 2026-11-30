@@ -1,11 +1,18 @@
-﻿// REQ-4023: Sharing-API-Calls fuer Projekt-Mitgliederverwaltung
-// Teil von EPIC-18 (Multi-User) / Sprint 13
+﻿// REQ-4023: Projektfreigaben (Mitglieder eines Projekts)
 import api from "./client";
+
+export type MemberRole = "editor" | "viewer";
 
 export interface Member {
   user_id: number;
   username?: string;
-  role: "editor" | "viewer";
+  role: MemberRole;
+}
+
+export interface ShareableUser {
+  id: number;
+  username: string;
+  role: string;
 }
 
 export const sharingApi = {
@@ -14,18 +21,21 @@ export const sharingApi = {
     return data;
   },
 
-  addProjectMember: async (
-    projectId: number,
-    userId: number,
-    role: string = "viewer"
-  ): Promise<void> => {
+  /** Aktive Nutzer zur Auswahl beim Freigeben (nur fuer Admins und Editoren). */
+  listUsers: async (): Promise<ShareableUser[]> => {
+    const { data } = await api.get<ShareableUser[]>("/sharing/users");
+    return data;
+  },
+
+  addProjectMember: async (projectId: number, userId: number, role: MemberRole = "viewer"): Promise<void> => {
     await api.post(`/sharing/project/${projectId}/members`, { user_id: userId, role });
   },
 
-  removeProjectMember: async (
-    projectId: number,
-    userId: number
-  ): Promise<void> => {
+  updateProjectMember: async (projectId: number, userId: number, role: MemberRole): Promise<void> => {
+    await api.patch(`/sharing/project/${projectId}/members/${userId}`, { role });
+  },
+
+  removeProjectMember: async (projectId: number, userId: number): Promise<void> => {
     await api.delete(`/sharing/project/${projectId}/members/${userId}`);
   },
 };
