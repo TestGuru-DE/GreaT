@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [1.13.0] – 2026-11-30 – Einsteiger-Tour mit Lernpunkten, Porto-Beispiel mit Projektinformationen
+
 ### 🎓 Einsteiger-Tour mit Lernpunkten
 - **Willkommen beim ersten Anmelden** (und nach "Datenbank zuruecksetzen"): kurzer Rundgang durch die Seitenleiste; "Spaeter" oder "Nicht mehr anzeigen".
 - **Lernpfad** in der Seitenleiste mit Punktestand: 14 Aufgaben in 4 Kapiteln, zusammen 20 Lernpunkte (Leser: 5). Punkte gibt es nur fuer tatsaechlich ausgefuehrte Aktionen; "Zeig mir wo" hebt die passende Stelle hervor.
