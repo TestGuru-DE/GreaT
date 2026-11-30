@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [1.12.1] – 2026-11-30 – Signierte Update-Pakete
+
+### ⬆️ Updater
+- **Oeffentlicher Signaturschluessel eingetragen:** Ab dieser Version kann der eingebaute Updater signierte Release-Pakete pruefen und installieren. Das Release enthaelt das Paket `great-1.12.1.zip` mit Signatur.
+
 ## [1.12.0] – 2026-11-30 – Projektinformationen, Risikogewicht, Testfallnamen, Entscheidungstabelle, Updater
 
 ### 🔒 Sicherheit

@@ -1,3 +1,4 @@
 # Oeffentlicher Ed25519-Schluessel fuer signierte Release-Pakete (eine Zeile, Base64).
 # Erzeugen: python tools/make_release.py keygen  (der private Schluessel bleibt beim Release-Verantwortlichen)
 # Solange hier kein Schluessel steht, kann der Updater nur pruefen, aber nichts installieren.
+4tipoT5cp0LQIoBZWKrHVe2nlRECvr38OyNsspB+zT0=
