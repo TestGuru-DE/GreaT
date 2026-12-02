@@ -4,9 +4,11 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [1.14.0] – 2026-12-02 – Negativtests mit einem Fehlerwert je Testfall, Abdeckungskurve
+
 ### 🧪 Negativtests und Abdeckungskurve
 - **Hoechstens ein Fehlerwert je Testfall** (Option bei der Generierung, standardmaessig an): Die Strategie arbeitet mit den gueltigen Werten, jeder Fehlerwert erhaelt einen eigenen Testfall mit sonst gueltigen Werten (Default-Wert bevorzugt, Regeln eingehalten). So verdecken sich Fehler nicht gegenseitig.
-- **Each Choice:** zuletzt ein Sammel-Negativtestfall mit allen Fehlerwerten zugleich.
+- **Each Choice:** zuletzt Sammel-Negativtestfaelle mit allen Fehlerwerten zugleich (bei mehreren Fehlerwerten je Kategorie entsprechend mehrere).
 - Paar-Abdeckung und "Luecken schliessen" zaehlen bei solchen Generierungen nur gueltige Werte; die 1-wise-Abdeckung umfasst alle Werte. Die Einstellung wird an der Generierung gespeichert (auch in der Datensicherung).
 - **Abdeckungskurve** in der Generierungsuebersicht: Paarabdeckung nach den ersten N Testfaellen mit Markierung bei 80 % und Tabellenansicht (API `GET /api/generations/{id}/coverage/curve`).
 - **API-Hinweis:** `POST /api/projects/{id}/generate` hat das neue Feld `single_error` (Standard `true`). Fuer das fruehere Verhalten `"single_error": false` senden.
