@@ -123,7 +123,22 @@
     "selectCheckbox": "Select all",
     "subtitle": "Create projects and open them to edit categories, rules and test cases.",
     "searchActive": "Filtered by \"{{query}}\"",
-    "searchClear": "Clear filter"
+    "searchClear": "Clear filter",
+    "archiveSuccess": "Project \"{{name}}\" was archived.",
+    "archiveSuccessMany": "{{count}} projects were archived.",
+    "archiveFileSuccess": "Archive file for \"{{name}}\" saved, the project was deleted.",
+    "restoreSuccess": "Project \"{{name}}\" was restored.",
+    "importArchive": "Import archive file",
+    "importArchiveHint": "Fully restore a project from an archive file (.great-archiv.zip)",
+    "importArchiveSuccess": "Project \"{{name}}\" was created from the archive file.",
+    "importArchiveRenamed": "The name already existed. The project was created as \"{{name}}\".",
+    "bulkArchive": "Archive",
+    "archiveTitle": "Archive ({{count}})",
+    "archiveIntro": "Archived projects are hidden and read-only. You can restore them, download them as an archive file or delete them permanently.",
+    "archivedAt": "Archived on",
+    "restore": "Restore",
+    "archiveFileDownload": "Archive file",
+    "deleteFinal": "Delete permanently"
   },
   "projectDetail": {
     "invalidId": "Invalid project ID",
@@ -456,7 +471,11 @@
     "questionSingle": "Really delete project “{{name}}”?",
     "questionMultiple": "Really delete {{count}} projects?",
     "warningNoGenerations": "Deleting cannot be undone.",
-    "confirmSimple": "Yes – delete"
+    "confirmSimple": "Yes – delete",
+    "archive": "Archive instead of deleting",
+    "archiveHint": "Hidden and read-only, can be restored at any time",
+    "archiveFile": "Save as archive file and delete",
+    "archiveFileHint": "Downloads everything (model, generations, project information, attachments), then deletes"
   },
   "themeSwitcher": {
     "normal": "Normal (graphite)",

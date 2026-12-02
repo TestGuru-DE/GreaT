@@ -66,7 +66,8 @@ def _decrypt(data: bytes, password: str, salt: bytes = None) -> bytes:
 # Export (Backup v2.0)
 # ---------------------------------------------------------------------------
 
-def _export_data(db: Session, blobs: dict[str, bytes] | None = None) -> dict:
+def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
+                 project_ids: list[int] | None = None, include_global: bool = True) -> dict:
     """Alle Daten als dict serialisieren (v2.0 Format mit Namen statt IDs).
 
     blobs: Wird ein dict uebergeben, landen die Inhalte der Dateianhaenge darin
@@ -87,8 +88,14 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None) -> dict:
     - Benutzer / Passwoerter
     - System-Datenklassen (is_system=True)
     - System-Datenknoten (is_system=True)
+
+    project_ids: nur diese Projekte (Projektarchiv); include_global=False laesst die
+    projektuebergreifenden Datenklassen und Datenknoten weg.
     """
-    projects = db.query(models.Project).all()
+    query = db.query(models.Project)
+    if project_ids is not None:
+        query = query.filter(models.Project.id.in_(project_ids or [-1]))
+    projects = query.order_by(models.Project.id).all()
     result = {
         "version": "2.0",
         "exported_at": datetime.now(timezone.utc).isoformat(),
@@ -102,6 +109,7 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None) -> dict:
 
         proj_data: dict = {
             "name": p.name,
+            "archived_at": p.archived_at.isoformat() if p.archived_at else None,
             "categories": [],
             "rules": [],
             "generations": [],
@@ -150,6 +158,17 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None) -> dict:
             }
             proj_data["rules"].append(rule_data)
 
+        # Seed-Saetze (Belegungen ueber Kategorienamen)
+        seed_names: dict[int, str] = {}
+        proj_data["seed_sets"] = []
+        for seed_set in sorted(p.seed_sets, key=lambda s: s.id):
+            seed_names[seed_set.id] = seed_set.name
+            proj_data["seed_sets"].append({
+                "name": seed_set.name,
+                "cases": [json.loads(sc.assignment_json or "{}")
+                          for sc in sorted(seed_set.seed_cases, key=lambda c: (c.order_index, c.id))],
+            })
+
         # Generierungen + TestCases
         for gen in p.generations:
             gen_data: dict = {
@@ -159,23 +178,26 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None) -> dict:
                 "coverage_meta": gen.coverage_meta,
                 "t_strength": gen.t_strength,
                 "single_error": bool(gen.single_error),
+                "seed_set_name": seed_names.get(gen.seed_set_id),
                 "testcases": [],
             }
             for tc in gen.testcases:
                 tc_data: dict = {
                     "name": tc.name,
+                    "origin": tc.origin,
                     "assignments": {},
                 }
                 for tcval in tc.values:
-                    cat_name = cat_id_to_name.get(tcval.category_id, f"unknown_{tcval.category_id}")
+                    # Geloeschte Kategorie: gespeicherter Name (B-18) statt Platzhalter
+                    cat_name = cat_id_to_name.get(tcval.category_id) or tcval.category_name or f"unknown_{tcval.category_id}"
                     tc_data["assignments"][cat_name] = tcval.value
                 gen_data["testcases"].append(tc_data)
             proj_data["generations"].append(gen_data)
 
-        # Datenklassen (nur benutzerdefinierte, is_system=False)
+        # Datenklassen (nur benutzerdefinierte, is_system=False; projektuebergreifend)
         user_dataclasses = db.query(models.DataClass).filter(
             models.DataClass.is_system == False
-        ).all()
+        ).all() if include_global else []
         for dc in user_dataclasses:
             dc_data: dict = {
                 "name": dc.name,
@@ -203,7 +225,7 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None) -> dict:
                 result_nodes.append(node_data)
             return result_nodes
 
-        proj_data["data_nodes"] = _export_data_nodes(None)
+        proj_data["data_nodes"] = _export_data_nodes(None) if include_global else []
 
         # Decision Constraints
         from app.models.decision_table_constraint import DecisionTableConstraint
@@ -289,7 +311,8 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None) -> dict:
 # Restore (atomar, robust)
 # ---------------------------------------------------------------------------
 
-def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, bytes] | None = None) -> int:
+def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, bytes] | None = None,
+                  keep_archived: bool = True, created: list | None = None) -> int:
     """Restore Backup-Daten atomar in die Datenbank.
 
     - Namenskonflikt-Handling: bestehende Projekte bekommen Suffix _restored_{n}
@@ -299,6 +322,9 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
     - Generierungen + TestCases: Kategorie-Namen zurueck zu IDs mappen
     - Datenklassen, Datenknoten (rekursiv), Decision Constraints
     - EIN db.commit() am Ende (atomar)
+
+    keep_archived=False legt archivierte Projekte als aktive an (Import eines Projektarchivs);
+    created sammelt die angelegten Projekte.
 
     Gibt Anzahl wiederhergestellter Projekte zurueck.
     """
@@ -321,8 +347,15 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                     raise ValueError(f"Zu viele Konflikte fuer Projekt '{name}'")
 
         project = models.Project(name=name)
+        if keep_archived and proj_data.archived_at:
+            try:
+                project.archived_at = datetime.fromisoformat(proj_data.archived_at)
+            except ValueError:
+                project.archived_at = datetime.now(timezone.utc)
         db.add(project)
         db.flush()
+        if created is not None:
+            created.append(project)
 
         # Projektinformationen und Dateianhaenge (Anhaenge nur, wenn ihr Inhalt in der Sicherung liegt)
         from app.project_info import dump_info, safe_content_type
@@ -384,6 +417,17 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                 )
                 db.add(rule)
 
+        # Seed-Saetze
+        seed_ids: dict[str, int] = {}
+        for seed_data in proj_data.seed_sets:
+            seed_set = models.SeedSet(project_id=project.id, name=seed_data.name)
+            db.add(seed_set)
+            db.flush()
+            seed_ids.setdefault(seed_data.name, seed_set.id)
+            for index, case in enumerate(seed_data.cases):
+                db.add(models.SeedCase(seed_set_id=seed_set.id, order_index=index,
+                                       assignment_json=json.dumps(case, ensure_ascii=False)))
+
         # Generierungen + TestCases
         for gen_data in proj_data.generations:
             gen = models.Generation(
@@ -393,6 +437,7 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                 coverage_meta=gen_data.get("coverage_meta"),
                 t_strength=gen_data.get("t_strength"),
                 single_error=bool(gen_data.get("single_error", False)),
+                seed_set_id=seed_ids.get(gen_data.get("seed_set_name") or ""),
             )
             db.add(gen)
             db.flush()
@@ -402,6 +447,7 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                 tc = models.TestCase(
                     generation_id=gen.id,
                     name=tc_name,
+                    origin=tc_data.get("origin"),
                 )
                 db.add(tc)
                 db.flush()
@@ -412,6 +458,7 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                         tcval = models.TestCaseValue(
                             testcase_id=tc.id,
                             category_id=tc_cat_id,
+                            category_name=cat_name,
                             value=val_value,
                         )
                         db.add(tcval)
@@ -620,6 +667,68 @@ def _read_attachment_blobs(zf: zipfile.ZipFile, fernet=None) -> dict[str, bytes]
     return blobs
 
 
+def load_backup_zip(content: bytes, password: str | None, max_bytes: int) -> tuple[schemas.BackupSchema, dict[str, bytes]]:
+    """Sicherungs-ZIP pruefen und lesen (Zip-Bomb-Schutz, optional entschluesseln, Schema pruefen).
+
+    Wird auch fuer Projektarchive genutzt. Die Eintraege werden nur im Speicher gelesen, nie entpackt.
+    """
+    zip_buffer = io.BytesIO(content)
+    try:
+        with zipfile.ZipFile(zip_buffer, "r") as zf:
+            # Zip-Bomb-Schutz: je Eintrag und insgesamt (Anhaenge duerfen die Sicherung groesser machen)
+            infos = zf.infolist()
+            total_limit = max_bytes * 20
+            if len(infos) > 10_000 or sum(i.file_size for i in infos) > total_limit:
+                raise HTTPException(status_code=413, detail="Die Sicherung ist entpackt zu gross")
+            for info in infos:
+                if info.file_size > max_bytes:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"Datei '{info.filename}' zu gross nach Entpacken."
+                    )
+
+            names = zf.namelist()
+            if "backup.json.enc" in names:
+                if not password:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Passwort erforderlich"
+                    )
+                if not CRYPTO_AVAILABLE:
+                    raise HTTPException(
+                        status_code=501,
+                        detail="Verschluesselung nicht verfuegbar"
+                    )
+
+                encrypted = zf.read("backup.json.enc")
+                salt_b64 = zf.read("backup.salt").decode() if "backup.salt" in names else None
+                salt = base64.b64decode(salt_b64) if salt_b64 else None
+                json_bytes = _decrypt(encrypted, password, salt)
+                blobs = _read_attachment_blobs(zf, Fernet(_make_key(password, salt or LEGACY_SALT)))
+            elif "backup.json" in names:
+                json_bytes = zf.read("backup.json")
+                blobs = _read_attachment_blobs(zf)
+            else:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Ungueltige Backup-Datei"
+                )
+    except zipfile.BadZipFile:
+        raise HTTPException(status_code=400, detail="Keine gueltige ZIP-Datei")
+
+    # JSON + Pydantic-Validierung
+    try:
+        data = json.loads(json_bytes)
+    except json.JSONDecodeError as e:
+        raise HTTPException(status_code=400, detail=f"Ungueltiges JSON: {e}")
+
+    try:
+        backup = schemas.BackupSchema.model_validate(data)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Ungueltiges Backup-Format: {e}")
+    return backup, blobs
+
+
 # ---------------------------------------------------------------------------
 # GET /api/backup – Nur unverschlusselt, Passwort in URL -> 400
 # ---------------------------------------------------------------------------
@@ -720,60 +829,7 @@ async def restore_backup(
             detail=f"Datei zu gross. Maximum: {MAX_MB} MB."
         )
 
-    zip_buffer = io.BytesIO(content)
-    try:
-        with zipfile.ZipFile(zip_buffer, "r") as zf:
-            # Zip-Bomb-Schutz: je Eintrag und insgesamt (Anhaenge duerfen die Sicherung groesser machen)
-            infos = zf.infolist()
-            total_limit = max_bytes * 20
-            if len(infos) > 10_000 or sum(i.file_size for i in infos) > total_limit:
-                raise HTTPException(status_code=413, detail="Die Sicherung ist entpackt zu gross")
-            for info in infos:
-                if info.file_size > max_bytes:
-                    raise HTTPException(
-                        status_code=413,
-                        detail=f"Datei '{info.filename}' zu gross nach Entpacken."
-                    )
-
-            names = zf.namelist()
-            if "backup.json.enc" in names:
-                if not password:
-                    raise HTTPException(
-                        status_code=400,
-                        detail="Passwort erforderlich"
-                    )
-                if not CRYPTO_AVAILABLE:
-                    raise HTTPException(
-                        status_code=501,
-                        detail="Verschluesselung nicht verfuegbar"
-                    )
-
-                encrypted = zf.read("backup.json.enc")
-                salt_b64 = zf.read("backup.salt").decode() if "backup.salt" in names else None
-                salt = base64.b64decode(salt_b64) if salt_b64 else None
-                json_bytes = _decrypt(encrypted, password, salt)
-                blobs = _read_attachment_blobs(zf, Fernet(_make_key(password, salt or LEGACY_SALT)))
-            elif "backup.json" in names:
-                json_bytes = zf.read("backup.json")
-                blobs = _read_attachment_blobs(zf)
-            else:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Ungueltige Backup-Datei"
-                )
-    except zipfile.BadZipFile:
-        raise HTTPException(status_code=400, detail="Keine gueltige ZIP-Datei")
-
-    # JSON + Pydantic-Validierung
-    try:
-        data = json.loads(json_bytes)
-    except json.JSONDecodeError as e:
-        raise HTTPException(status_code=400, detail=f"Ungueltiges JSON: {e}")
-
-    try:
-        backup = schemas.BackupSchema.model_validate(data)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Ungueltiges Backup-Format: {e}")
+    backup, blobs = load_backup_zip(content, password, max_bytes)
 
     # Atomarer Restore
     try:

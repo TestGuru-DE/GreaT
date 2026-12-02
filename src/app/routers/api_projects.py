@@ -6,7 +6,8 @@ REQ-1213: Rename-Endpunkte
 """
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field as PydanticField, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -46,6 +47,7 @@ def list_projects(
     db: Session = Depends(get_db),
     current_user=Depends(require_api_capable),
     name: Optional[str] = None,  # REQ-6012: Komfort-Endpunkt fuer Pipelines
+    archived: bool = False,  # True: nur archivierte Projekte
 ):
     """Alle Projekte listen. Projektbezogene Sichtbarkeit folgt mit REQ-4023.
 
@@ -55,6 +57,10 @@ def list_projects(
     if name:
         match = find_project_by_name(db, name)
         query = query.filter(models.Project.id == (match.id if match else -1))
+    elif archived:
+        query = query.filter(models.Project.archived_at.isnot(None))
+    else:
+        query = query.filter(models.Project.archived_at.is_(None))
     # Projektfreigaben: Nicht-Admins sehen nur freigegebene Projekte
     allowed = accessible_project_ids(db, current_user)
     if allowed is not None:
@@ -83,6 +89,81 @@ def delete_project(pid: DbId, db: Session = Depends(get_db), force: bool = False
     from ..services import delete_project as svc_delete_project
     svc_delete_project(db, pid, force=force)
     return {"ok": True, "id": pid}
+
+
+# ---------------------------------------------------------------------------
+# Archivieren (Rechte wie beim Loeschen)
+# ---------------------------------------------------------------------------
+
+def _writable_project(db: Session, pid: int, user) -> "models.Project":
+    project = db.get(models.Project, pid)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Projekt nicht gefunden")
+    if not can_write(db, pid, user):
+        raise HTTPException(status_code=403, detail="Keine Schreibfreigabe fuer dieses Projekt")
+    return project
+
+
+@router.post("/projects/{pid}/archive", response_model=schemas.ProjectRead)
+def archive_project(pid: DbId, db: Session = Depends(get_db), current_user=Depends(require_writer)):
+    """Projekt archivieren: aus der Projektliste ausgeblendet und schreibgeschuetzt."""
+    from ..project_archive import set_archived
+    project = _writable_project(db, pid, current_user)
+    if project.archived_at is None:
+        set_archived(project, True)
+        db.commit()
+        db.refresh(project)
+    return project
+
+
+@router.post("/projects/{pid}/unarchive", response_model=schemas.ProjectRead)
+def unarchive_project(pid: DbId, db: Session = Depends(get_db), current_user=Depends(require_writer)):
+    """Archiviertes Projekt wiederherstellen."""
+    from ..project_archive import set_archived
+    project = _writable_project(db, pid, current_user)
+    if project.archived_at is not None:
+        set_archived(project, False)
+        db.commit()
+        db.refresh(project)
+    return project
+
+
+@router.get("/projects/{pid}/archive-file")
+def download_project_archive(pid: DbId, db: Session = Depends(get_db), current_user=Depends(require_writer)):
+    """Vollstaendige Archivdatei eines Projekts (auch fuer archivierte Projekte)."""
+    from ..export_utils import content_disposition
+    from ..project_archive import archive_filename, build_project_archive
+    project = _writable_project(db, pid, current_user)
+    return Response(
+        content=build_project_archive(db, project),
+        media_type="application/zip",
+        headers={"Content-Disposition": content_disposition(archive_filename(project.name))},
+    )
+
+
+@router.post("/projects/import-archive")
+async def import_project_archive(file: UploadFile = File(...), db: Session = Depends(get_db),
+                                 current_user=Depends(require_writer)):
+    """Archivdatei einlesen; das Projekt wird als aktives Projekt angelegt (bei gleichem Namen umbenannt)."""
+    from ..config import GREAT_MAX_BACKUP_MB
+    from ..project_archive import import_project_archive as do_import
+    max_bytes = GREAT_MAX_BACKUP_MB * 1024 * 1024
+    if file.size and file.size > max_bytes:
+        raise HTTPException(status_code=413, detail=f"Datei zu gross. Maximum: {GREAT_MAX_BACKUP_MB} MB.")
+    content = await file.read(max_bytes + 1)
+    if len(content) > max_bytes:
+        raise HTTPException(status_code=413, detail=f"Datei zu gross. Maximum: {GREAT_MAX_BACKUP_MB} MB.")
+    try:
+        project, renamed = do_import(db, content, max_bytes)
+        grant(db, project.id, current_user.id, "editor")
+        db.commit()
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Die Datei ist kein Projektarchiv")
+    return {"projectId": project.id, "projectName": project.name, "renamed": renamed}
 
 
 # ---------------------------------------------------------------------------

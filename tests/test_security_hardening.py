@@ -24,7 +24,7 @@ from tests.conftest import _make_token_client
 GLOBAL_ROUTES = re.compile(
     r"^/api(/v1)?/("
     r"dataclasses|datanodes|users|api-tokens|admin/api-tokens|backup|updates|strategies|"
-    r"projects$|projects/bulk-delete|projects/import-model|sharing/users"
+    r"projects$|projects/bulk-delete|projects/import-model|projects/import-archive|sharing/users"
     r")"
 )
 BODY_PROJECT_ROUTES = ("/decision-table/generate", "/decision-table/constraints", "/decision-table/collapse",

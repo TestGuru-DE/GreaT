@@ -4,6 +4,16 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🗄️ Projekte archivieren
+- **Archivieren statt loeschen:** Die Rueckfrage beim Loeschen bietet "Archivieren statt loeschen" an. Das Projekt bleibt erhalten, ist aus der Projektliste ausgeblendet und schreibgeschuetzt; mehrere markierte Projekte ueber "Archivieren" in der Auswahlleiste.
+- **Als Archivdatei speichern und loeschen:** vollstaendige Datei `<Projekt>.great-archiv.zip` mit Modell, Generierungen und Testfaellen, Seed-Saetzen, Entscheidungstabelle, Projektinformationen und Anhaengen; geloescht wird erst nach erfolgreichem Download.
+- **Bereich "Archiv"** unter der Projektliste: wiederherstellen, Archivdatei herunterladen, endgueltig loeschen.
+- **Archivdatei importieren** auf der Projektseite: legt das Projekt vollstaendig als aktives Projekt an, bei gleichem Namen als "Name (wiederhergestellt)".
+- Rechte wie beim Loeschen. API: `POST /api/projects/{id}/archive`, `.../unarchive`, `GET .../archive-file`, `POST /api/projects/import-archive`, `GET /api/projects?archived=true`. Aendernde Anfragen an archivierte Projekte werden mit 409 abgewiesen.
+
+### 💾 Datensicherung
+- Die Komplettsicherung enthaelt jetzt auch Seed-Saetze (samt Verknuepfung zur Generierung), den Archivstatus und die Herkunft der Testfaelle; Testfallwerte geloeschter Kategorien behalten ihren Kategorienamen.
+
 ## [1.14.0] – 2026-12-02 – Negativtests mit einem Fehlerwert je Testfall, Abdeckungskurve
 
 ### 🧪 Negativtests und Abdeckungskurve

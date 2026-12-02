@@ -1,5 +1,6 @@
 # src/app/schemas.py
 import re
+from datetime import datetime
 from typing import List, Optional, Dict
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
 from .name_validation import check_expression_size, reject_control_chars  # BUG A-02
@@ -21,6 +22,7 @@ class ProjectRead(BaseModel):
     id: int
     name: str
     version: int = 0  # REQ-4021: Versionsnummer fuer Konflikterkennung
+    archived_at: Optional[datetime] = None  # Archiviert seit (None = aktiv)
     model_config = ConfigDict(from_attributes=True)
 
 class CategoryCreate(BaseModel):
@@ -600,6 +602,12 @@ class BackupAttachmentSchema(BaseModel):
     file: str | None = None
 
 
+class BackupSeedSetSchema(BaseModel):
+    """Seed-Satz: Belegungen ueber Kategorienamen (None = frei)."""
+    name: str = Field(min_length=1, max_length=300)
+    cases: list[dict[str, Optional[str]]] = []
+
+
 class BackupProjectSchema(BaseModel):
     name: str
     categories: list[BackupCategorySchema] = []
@@ -614,6 +622,8 @@ class BackupProjectSchema(BaseModel):
     # Projektinformationen und Dateianhaenge
     info: Optional[ProjectInfo] = None
     attachments: list[BackupAttachmentSchema] = []
+    seed_sets: list[BackupSeedSetSchema] = []
+    archived_at: Optional[str] = None
 
 
 class BackupSchema(BaseModel):

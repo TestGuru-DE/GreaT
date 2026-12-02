@@ -136,6 +136,31 @@ export const projectsApi = {
   
   bulkDeleteForce: (ids: number[]) =>
     api.post<{deleted: number; blocked: number[]}>("/projects/bulk-delete-force", { project_ids: ids }).then((r) => r.data),
+
+  // Archivieren: ausgeblendet und schreibgeschuetzt, wiederherstellbar
+  listArchived: () => api.get<Project[]>("/projects", { params: { archived: true } }).then((r) => r.data),
+  archive: (id: number) => api.post<Project>("/projects/" + id + "/archive").then((r) => r.data),
+  unarchive: (id: number) => api.post<Project>("/projects/" + id + "/unarchive").then((r) => r.data),
+  /** Vollstaendige Archivdatei herunterladen (Modell, Generierungen, Projektinformationen, Anhaenge) */
+  downloadArchive: async (id: number, name: string) => {
+    const r = await api.get<Blob>("/projects/" + id + "/archive-file", { responseType: "blob" });
+    const safe = name.replace(/[\\/:*?"<>|]+/g, "_").trim() || "projekt";
+    const url = URL.createObjectURL(new Blob([r.data], { type: "application/zip" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${safe}.great-archiv.zip`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  },
+  importArchive: (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return api.post<{ projectId: number; projectName: string; renamed: boolean }>("/projects/import-archive", fd, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }).then((r) => r.data);
+  },
 };
 
 // --- Kategorien ---

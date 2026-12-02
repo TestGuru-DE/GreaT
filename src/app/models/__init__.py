@@ -25,6 +25,8 @@ class Project(Base):
     info_json = Column(Text, nullable=True)
     # Beispielprojekt (wird allen Nutzern freigegeben, auch spaeter angelegten)
     is_example = Column(Boolean, nullable=False, default=False, server_default="0")
+    # Archiviert: aus der Projektliste ausgeblendet und schreibgeschuetzt (None = aktiv)
+    archived_at = Column(DateTime, nullable=True)
 
     categories = relationship("Category", back_populates="project", cascade="all, delete-orphan")
     generations = relationship("Generation", back_populates="project", cascade="all, delete-orphan")

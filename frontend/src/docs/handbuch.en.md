@@ -21,6 +21,7 @@
    - 2.3 Resetting the database
    - 2.4 Exporting and importing a model as a file
    - 2.5 Project information
+   - 2.6 Archiving projects
 3. [Categories & Values](#3-categories-values)
    - 3.1 Creating categories
    - 3.2 Renaming & deleting categories
@@ -204,7 +205,7 @@ Under **Projects**, enter a name in the "New project..." field and click **"Crea
 
 In the project list, **"Delete"** deletes a single project; to delete several at once, select them with the checkboxes and click **"Delete"** in the selection bar. A confirmation ("Really delete?", with the number of generations if there are any) always appears before deleting. The focus is on "Cancel"; Esc also cancels.
 
-> **Caution:** All categories, values, rules and generated test cases of the project are permanently lost.
+> **Caution:** All categories, values, rules and generated test cases of the project are permanently lost. If you might need the project later, choose **"Archive instead of deleting"** or **"Save as archive file and delete"** in the confirmation (2.6).
 
 ### 2.3 Resetting the database
 
@@ -239,6 +240,27 @@ Use the **"Test model | Project information"** switch below the project title to
 **Passing it on:** the information is included in the model file (key `projectInfo`) and in data backups. The contents of attachments are only included in data backups (encrypted as well for encrypted backups); the model file only lists the attachments with name, type and size. A model file without `projectInfo` leaves existing information unchanged when updating.
 
 ---
+
+### 2.6 Archiving projects
+
+![Confirmation with archiving](./screenshots/02-06-loeschdialog-archiv.png)
+
+Instead of deleting a project, you can archive it. The delete confirmation (2.2) offers two ways:
+
+- **"Archive instead of deleting"**: the project keeps all its data but disappears from the project list and becomes read-only. Changes and new generations are only possible after restoring it. To archive several selected projects, use **"Archive"** in the selection bar.
+- **"Save as archive file and delete"** (single project only): G.R.E.A.T. downloads an archive file `<project name>.great-archiv.zip` and only then deletes the project. If the file cannot be created, the project is kept. Check that the file arrived in your download folder.
+
+Archived projects are listed below the project list in the expandable **"Archive"** section with the archiving date. There you can **restore** a project, download it as an **archive file** or **delete it permanently** (with confirmation).
+
+![Archive section](./screenshots/02-06-archiv.png)
+
+**What does the archive file contain?** Everything that belongs to the project: categories and values, rules, logical constraints, the decision table with its constraints, seed sets, all generations with their test cases and settings, project information and attachments including their content. Users, shares and the cross-project data classes are not included.
+
+**Importing an archive file:** the **"Import archive file"** button next to "Create project" fully recreates the project from the file as an active project. If the name already exists, the new project is called "Name (wiederhergestellt)". Whoever imports it gets the editor share. A full backup (10.3) is not an archive file and is rejected here.
+
+**Permissions:** like deleting, archiving, restoring and the archive file are reserved for users with write permission and an editor share for the project.
+
+> **Tip:** for readable, versionable models without generations, the model export (2.4) is still the right choice; for a complete backup of a single project, use the archive file.
 
 ## 3. Categories & Values
 
@@ -1422,6 +1444,11 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `DELETE` | `/projects/{pid}` | Delete a project | Writer |
 | `PUT` | `/projects/{pid}` | Update a project | Writer |
 | `POST` | `/projects/bulk-delete` | Delete several projects | Writer |
+| `GET` | `/projects?archived=true` | Archived projects | All |
+| `POST` | `/projects/{pid}/archive` | Archive a project (hidden, read-only) | Writer |
+| `POST` | `/projects/{pid}/unarchive` | Restore an archived project | Writer |
+| `GET` | `/projects/{pid}/archive-file` | Download the archive file (ZIP) | Writer |
+| `POST` | `/projects/import-archive` | Import an archive file as a new project (multipart, field `file`) | Writer |
 
 #### Values (`/categories/{cid}/values/*`)
 

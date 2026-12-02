@@ -14,6 +14,7 @@ mit Lese-Freigabe bei aendernden Anfragen: 403.
 from __future__ import annotations
 
 import json
+import re
 from typing import Iterable, Optional
 
 from fastapi import Depends, HTTPException, Request
@@ -37,6 +38,17 @@ _BODY_PROJECT_PATHS = ("/decision-table/generate", "/decision-table/constraints"
 # Fachliche Lese-Operationen per POST (pruefen/berechnen, aendern nichts)
 _READ_ONLY_POSTS = ("/testcases/check", "/constraints/validate", "/model/preview",
                     "/decision-table/generate", "/decision-table/validate", "/decision-table/collapse")
+
+
+# Archivierte Projekte sind schreibgeschuetzt; erlaubt bleiben Wiederherstellen und endgueltiges Loeschen
+_ARCHIVE_EXEMPT_RE = re.compile(r"/projects/\d+(/archive|/unarchive)?$")
+
+
+def _archive_exempt(method: str, path: str) -> bool:
+    match = _ARCHIVE_EXEMPT_RE.search(path)
+    if match is None:
+        return False
+    return method == "DELETE" if match.group(1) is None else method == "POST"
 
 
 def is_admin(user: User) -> bool:
@@ -174,6 +186,10 @@ async def project_access(request: Request, db: Session = Depends(get_db),
     write = request.method not in SAFE_METHODS and not path.endswith(_READ_ONLY_POSTS)
     if write and not can_write(db, pid, user):
         raise HTTPException(status_code=403, detail="Keine Schreibfreigabe fuer dieses Projekt")
+    if write and not _archive_exempt(request.method, path):
+        project = db.get(models.Project, pid)
+        if project is not None and project.archived_at is not None:
+            raise HTTPException(status_code=409, detail="Das Projekt ist archiviert und schreibgeschuetzt")
 
 
 MIGRATION_KEY = "project_memberships_v1"

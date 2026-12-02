@@ -21,6 +21,7 @@
    - 2.3 Datenbank zuruecksetzen
    - 2.4 Modell als Datei exportieren und importieren
    - 2.5 Projektinformationen
+   - 2.6 Projekte archivieren
 3. [Kategorien & Werte](#3-kategorien-werte)
    - 3.1 Kategorien anlegen
    - 3.2 Kategorien umbenennen & loeschen
@@ -204,7 +205,7 @@ Geben Sie unter **Projekte** einen Namen in das Feld "Neues Projekt" ein und kli
 
 In der Projektliste loescht **"Loeschen"** ein einzelnes Projekt; mit den Kontrollkaestchen und dem Knopf **"Loeschen"** in der Auswahlleiste mehrere auf einmal. Vor dem Loeschen erscheint immer eine Rueckfrage ("Wirklich loeschen?", bei vorhandenen Generierungen mit deren Anzahl). Der Fokus liegt auf "Abbrechen"; Esc bricht ebenfalls ab.
 
-> **Achtung:** Alle Kategorien, Werte, Regeln und generierten Testfaelle des Projekts gehen unwiderruflich verloren.
+> **Achtung:** Alle Kategorien, Werte, Regeln und generierten Testfaelle des Projekts gehen unwiderruflich verloren. Wer das Projekt spaeter vielleicht noch braucht, waehlt in der Rueckfrage **"Archivieren statt loeschen"** oder **"Als Archivdatei speichern und loeschen"** (2.6).
 
 ### 2.3 Datenbank zuruecksetzen
 
@@ -239,6 +240,27 @@ Gespeichert wird mit **"Speichern"**; **"Verwerfen"** stellt den gespeicherten S
 **Weitergabe:** Die Angaben gehen mit der Modelldatei (Schluessel `projectInfo`) und der Datensicherung mit. Die Inhalte der Anhaenge stehen nur in der Datensicherung (bei verschluesselter Sicherung ebenfalls verschluesselt); die Modelldatei listet die Anhaenge nur mit Name, Typ und Groesse auf. Eine Modelldatei ohne `projectInfo` laesst vorhandene Angaben beim Aktualisieren unveraendert.
 
 ---
+
+### 2.6 Projekte archivieren
+
+![Rueckfrage mit Archivieren](./screenshots/02-06-loeschdialog-archiv.png)
+
+Statt ein Projekt zu loeschen, koennen Sie es archivieren. Die Rueckfrage beim Loeschen (2.2) bietet dafuer zwei Wege an:
+
+- **"Archivieren statt loeschen"**: Das Projekt bleibt mit allen Daten erhalten, verschwindet aber aus der Projektliste und ist schreibgeschuetzt. Aenderungen und neue Generierungen sind erst nach dem Wiederherstellen moeglich. Mehrere markierte Projekte archivieren Sie ueber **"Archivieren"** in der Auswahlleiste.
+- **"Als Archivdatei speichern und loeschen"** (nur fuer ein Projekt): G.R.E.A.T. laedt eine Archivdatei `<Projektname>.great-archiv.zip` herunter und loescht das Projekt erst danach. Kann die Datei nicht erzeugt werden, bleibt das Projekt erhalten. Pruefen Sie, ob die Datei in Ihrem Download-Ordner angekommen ist.
+
+Archivierte Projekte stehen unter der Projektliste im aufklappbaren Bereich **"Archiv"** mit dem Archivierungsdatum. Dort koennen Sie ein Projekt **wiederherstellen**, als **Archivdatei** herunterladen oder **endgueltig loeschen** (mit Rueckfrage).
+
+![Bereich Archiv](./screenshots/02-06-archiv.png)
+
+**Was steht in der Archivdatei?** Alles, was zum Projekt gehoert: Kategorien und Werte, Regeln, logische Constraints, Entscheidungstabelle mit ihren Constraints, Seed-Saetze, alle Generierungen mit ihren Testfaellen und Einstellungen, Projektinformationen und Dateianhaenge mit Inhalt. Nicht enthalten sind Benutzer, Freigaben und die projektuebergreifenden Datenklassen.
+
+**Archivdatei importieren:** Der Knopf **"Archivdatei importieren"** neben "Projekt anlegen" legt das Projekt aus der Datei vollstaendig wieder an, als aktives Projekt. Gibt es den Namen schon, heisst das neue Projekt "Name (wiederhergestellt)". Wer importiert, erhaelt die Bearbeiter-Freigabe. Eine Komplettsicherung (10.3) ist keine Archivdatei und wird hier abgelehnt.
+
+**Rechte:** Archivieren, Wiederherstellen und die Archivdatei sind wie das Loeschen Nutzern mit Schreibrecht und Bearbeiter-Freigabe fuer das Projekt vorbehalten.
+
+> **Tipp:** Fuer lesbare, versionierbare Modelle ohne Generierungen eignet sich weiterhin der Modell-Export (2.4); fuer eine vollstaendige Sicherung eines einzelnen Projekts die Archivdatei.
 
 ## 3. Kategorien & Werte
 
@@ -1419,6 +1441,11 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `DELETE` | `/projects/{pid}` | Projekt loeschen | Writer |
 | `PUT` | `/projects/{pid}` | Projekt aktualisieren | Writer |
 | `POST` | `/projects/bulk-delete` | Mehrere Projekte loeschen | Writer |
+| `GET` | `/projects?archived=true` | Archivierte Projekte | Alle |
+| `POST` | `/projects/{pid}/archive` | Projekt archivieren (ausgeblendet, schreibgeschuetzt) | Writer |
+| `POST` | `/projects/{pid}/unarchive` | Archiviertes Projekt wiederherstellen | Writer |
+| `GET` | `/projects/{pid}/archive-file` | Archivdatei (ZIP) herunterladen | Writer |
+| `POST` | `/projects/import-archive` | Archivdatei als neues Projekt importieren (multipart, Feld `file`) | Writer |
 
 #### Werte (`/categories/{cid}/values/*`)
 

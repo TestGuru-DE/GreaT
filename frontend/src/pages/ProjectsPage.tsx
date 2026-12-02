@@ -1,11 +1,11 @@
 // REQ-1204 + REQ-2002: Projektliste mit Checkboxen fuer Bulk-Delete und Generierungs-Pruefung
 // REQ-6005: i18n
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { FolderOpen, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Download, FolderOpen, Plus, Trash2, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useProjectStore } from "../store/projectStore";
-import { generateApi } from "../api/client";
+import { generateApi, projectsApi } from "../api/client";
 import { ApiError } from "../api/ApiError";
 import { useToastStore } from "../components/Toast";
 import type { Project } from "../types";
@@ -13,7 +13,7 @@ import DeleteProjectDialog from "../components/DeleteProjectDialog";
 import { useTourStore } from "../store/tourStore";
 
 export default function ProjectsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { projects, loading, error, fetchProjects, createProject, deleteProject, bulkDeleteForce } =
     useProjectStore();
   const [newName, setNewName] = useState("");
@@ -28,14 +28,25 @@ export default function ProjectsPage() {
     targets: Project[];
     generationCount: number;
     onConfirm: () => void;
+    onArchive?: () => void;
+    onArchiveFile?: () => void;
   } | null>(null);
+
+  // Archivierte Projekte (ausgeblendet, schreibgeschuetzt) und Import einer Archivdatei
+  const [archived, setArchived] = useState<Project[]>([]);
+  const importRef = useRef<HTMLInputElement>(null);
+  const fetchArchived = useCallback(async () => {
+    try { setArchived(await projectsApi.listArchived()); } catch { setArchived([]); }
+  }, []);
+  const showError = (e: unknown) =>
+    useToastStore.getState().add(e instanceof ApiError ? e.message : String(e), 'error');
 
   const navigate = useNavigate();
   // Suche aus der Seitenleiste (?q=...): filtert die angezeigte Liste
   const [searchParams, setSearchParams] = useSearchParams();
   const query = (searchParams.get("q") || "").trim().toLowerCase();
 
-  useEffect(() => { fetchProjects(); }, [fetchProjects]);
+  useEffect(() => { fetchProjects(); fetchArchived(); }, [fetchProjects, fetchArchived]);
 
   useEffect(() => {
     setSelected((prev) => {
@@ -81,8 +92,76 @@ export default function ProjectsPage() {
     else setSelected(new Set(projects.map((p) => p.id)));
   };
 
-  /** Zeigt immer die Rueckfrage; bei vorhandenen Generierungen mit deren Anzahl. */
-  const confirmDelete = async (targetProjects: Project[], onConfirm: () => Promise<void>) => {
+  /** Archivieren: aus der Liste ausblenden (wiederherstellbar) */
+  const archiveProjects = async (targets: Project[]) => {
+    if (targets.length === 0) return;
+    setWorking(true);
+    try {
+      for (const p of targets) await projectsApi.archive(p.id);
+      setMsg({ text: targets.length === 1
+        ? t('projects.archiveSuccess', { name: targets[0].name })
+        : t('projects.archiveSuccessMany', { count: targets.length }), ok: true });
+      setSelected(new Set());
+    } catch (e) {
+      showError(e);
+    } finally {
+      await Promise.all([fetchProjects(), fetchArchived()]);
+      setWorking(false);
+    }
+  };
+
+  /** Archivdatei speichern, danach loeschen (nur wenn der Download geklappt hat) */
+  const archiveFileAndDelete = async (project: Project) => {
+    setWorking(true);
+    try {
+      await projectsApi.downloadArchive(project.id, project.name);
+      await deleteProject(project.id);
+      setMsg({ text: t('projects.archiveFileSuccess', { name: project.name }), ok: true });
+    } catch (e) {
+      showError(e);
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const restoreProject = async (project: Project) => {
+    setWorking(true);
+    try {
+      await projectsApi.unarchive(project.id);
+      setMsg({ text: t('projects.restoreSuccess', { name: project.name }), ok: true });
+    } catch (e) {
+      showError(e);
+    } finally {
+      await Promise.all([fetchProjects(), fetchArchived()]);
+      setWorking(false);
+    }
+  };
+
+  const downloadArchive = async (project: Project) => {
+    try { await projectsApi.downloadArchive(project.id, project.name); } catch (e) { showError(e); }
+  };
+
+  const importArchive = async (file: File | undefined) => {
+    if (!file) return;
+    setWorking(true);
+    setMsg(null);
+    try {
+      const res = await projectsApi.importArchive(file);
+      setMsg({ text: res.renamed
+        ? t('projects.importArchiveRenamed', { name: res.projectName })
+        : t('projects.importArchiveSuccess', { name: res.projectName }), ok: true });
+      await fetchProjects();
+    } catch (e) {
+      showError(e);
+    } finally {
+      if (importRef.current) importRef.current.value = "";
+      setWorking(false);
+    }
+  };
+
+  /** Zeigt immer die Rueckfrage; bei vorhandenen Generierungen mit deren Anzahl.
+   *  withArchive: Archivieren als Alternative anbieten (nicht beim endgueltigen Loeschen aus dem Archiv). */
+  const confirmDelete = async (targetProjects: Project[], onConfirm: () => Promise<void>, withArchive = true) => {
     setWorking(true);
     setMsg(null);
     try {
@@ -114,6 +193,9 @@ export default function ProjectsPage() {
             setWorking(false);
           }
         },
+        onArchive: withArchive ? () => { setDialogData(null); archiveProjects(targetProjects); } : undefined,
+        onArchiveFile: withArchive && targetProjects.length === 1
+          ? () => { setDialogData(null); archiveFileAndDelete(targetProjects[0]); } : undefined,
       });
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : String(e);
@@ -129,6 +211,15 @@ export default function ProjectsPage() {
       await deleteProject(project.id);
       setMsg({ text: t('projects.deleteSuccess', { name: project.name }), ok: true });
     });
+  };
+
+  /** Endgueltig loeschen aus dem Archiv (ohne erneutes Archiv-Angebot) */
+  const handleDeleteArchived = (project: Project) => {
+    confirmDelete([project], async () => {
+      await projectsApi.forceDelete(project.id);
+      setMsg({ text: t('projects.deleteSuccess', { name: project.name }), ok: true });
+      await fetchArchived();
+    }, false);
   };
 
   /** Löscht alle markierten Projekte */
@@ -161,6 +252,8 @@ export default function ProjectsPage() {
           targets={dialogData.targets}
           generationCount={dialogData.generationCount}
           onConfirm={dialogData.onConfirm}
+          onArchive={dialogData.onArchive}
+          onArchiveFile={dialogData.onArchiveFile}
           onCancel={() => setDialogData(null)}
           onShow={(p) => {
             setDialogData(null);
@@ -188,6 +281,13 @@ export default function ProjectsPage() {
               <Plus className="w-4 h-4" aria-hidden="true" />
               {creating ? t('projects.createBtnLoading') : t('projects.createBtn')}
             </button>
+            <button type="button" className="btn-secondary" disabled={working}
+              onClick={() => importRef.current?.click()} title={t('projects.importArchiveHint')}>
+              <Upload className="w-4 h-4" aria-hidden="true" />{t('projects.importArchive')}
+            </button>
+            <input ref={importRef} type="file" accept=".zip,application/zip" className="hidden"
+              data-testid="import-archive-input" aria-label={t('projects.importArchive')}
+              onChange={(e) => importArchive(e.target.files?.[0])} />
           </form>
 
           {error && (
@@ -221,6 +321,10 @@ export default function ProjectsPage() {
               <button onClick={handleBulkDelete} disabled={working}
                 className="btn-danger ml-2">
                 {working ? t('projects.bulkDeleteChecking') : t('projects.bulkDelete')}
+              </button>
+              <button onClick={() => archiveProjects(projects.filter((p) => selected.has(p.id)))} disabled={working}
+                className="btn-secondary !py-1">
+                <Archive className="w-4 h-4" aria-hidden="true" />{t('projects.bulkArchive')}
               </button>
               <button onClick={() => setSelected(new Set())} className="ml-auto text-xs text-theme-text-secondary hover:text-theme-text">
                 {t('projects.deselectAllBtn')}
@@ -274,6 +378,50 @@ export default function ProjectsPage() {
                 ))}
               </tbody>
             </table>
+          )}
+
+          {/* Archiv: ausgeblendete, schreibgeschuetzte Projekte */}
+          {archived.length > 0 && (
+            <details className="mt-6" data-testid="project-archive">
+              <summary className="cursor-pointer text-sm font-semibold text-theme-text">
+                <Archive className="w-4 h-4 inline mr-1 align-text-bottom" aria-hidden="true" />
+                {t('projects.archiveTitle', { count: archived.length })}
+              </summary>
+              <p className="text-xs text-theme-text-secondary mt-1 mb-2">{t('projects.archiveIntro')}</p>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b-2 border-theme-border">
+                    <th className="px-4 py-2 text-left text-theme-text-secondary font-medium">{t('projects.name')}</th>
+                    <th className="px-4 py-2 text-left text-theme-text-secondary font-medium w-40">{t('projects.archivedAt')}</th>
+                    <th className="px-4 py-2 text-left text-theme-text-secondary font-medium">{t('projects.actions')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {archived.map((p) => (
+                    <tr key={p.id} className="border-b border-theme-border">
+                      <td className="px-4 py-2 text-theme-text">{p.name}</td>
+                      <td className="px-4 py-2 text-theme-text-secondary">
+                        {p.archived_at ? new Date(p.archived_at).toLocaleDateString(i18n.language) : ""}
+                      </td>
+                      <td className="px-4 py-2">
+                        <div className="flex flex-wrap gap-2">
+                          <button onClick={() => restoreProject(p)} disabled={working} className="btn-secondary !py-1">
+                            <ArchiveRestore className="w-4 h-4" aria-hidden="true" />{t('projects.restore')}
+                          </button>
+                          <button onClick={() => downloadArchive(p)} disabled={working} className="btn-secondary !py-1">
+                            <Download className="w-4 h-4" aria-hidden="true" />{t('projects.archiveFileDownload')}
+                          </button>
+                          <button onClick={() => handleDeleteArchived(p)} disabled={working}
+                            className="btn-secondary !py-1 !border-theme-danger-border hover:!text-theme-danger">
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />{t('projects.deleteFinal')}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
           )}
         </div>
       </main>

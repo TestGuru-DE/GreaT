@@ -12,9 +12,12 @@ interface Props {
   onConfirm: () => void;        // Ja – loeschen
   onCancel: () => void;         // Nein – abbrechen
   onShow: (project: Project) => void; // Anzeigen – zur Generierungsansicht
+  onArchive?: () => void;       // Archivieren statt loeschen (ausgeblendet, wiederherstellbar)
+  onArchiveFile?: () => void;   // Archivdatei speichern, danach loeschen (nur ein Projekt)
 }
 
-export default function DeleteProjectDialog({ projects, generationCount, targets, onConfirm, onCancel, onShow }: Props) {
+export default function DeleteProjectDialog({ projects, generationCount, targets, onConfirm, onCancel, onShow,
+  onArchive, onArchiveFile }: Props) {
   const { t } = useTranslation();
   const all = targets ?? projects;
   const isSingle = all.length === 1;
@@ -61,6 +64,20 @@ export default function DeleteProjectDialog({ projects, generationCount, targets
         </p>
 
         <div className="flex flex-col gap-2">
+          {onArchive && (
+            <button onClick={onArchive} data-testid="archive-project"
+              className="w-full px-4 py-2 border border-theme-border text-theme-text rounded-lg hover:bg-theme-surface-hover text-sm text-left">
+              <span className="font-medium">{t('deleteProjectDialog.archive')}</span>
+              <span className="block text-xs text-theme-text-secondary">{t('deleteProjectDialog.archiveHint')}</span>
+            </button>
+          )}
+          {onArchiveFile && isSingle && (
+            <button onClick={onArchiveFile} data-testid="archive-file-delete"
+              className="w-full px-4 py-2 border border-theme-border text-theme-text rounded-lg hover:bg-theme-surface-hover text-sm text-left">
+              <span className="font-medium">{t('deleteProjectDialog.archiveFile')}</span>
+              <span className="block text-xs text-theme-text-secondary">{t('deleteProjectDialog.archiveFileHint')}</span>
+            </button>
+          )}
           <button
             onClick={onConfirm}
             className="w-full px-4 py-2 bg-theme-danger-fill text-theme-accent-text rounded-lg hover:opacity-90 font-medium text-sm"

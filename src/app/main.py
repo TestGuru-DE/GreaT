@@ -269,6 +269,8 @@ def _migrate_db() -> None:
             conn.exec_driver_sql("ALTER TABLE 'projects' ADD COLUMN info_json TEXT")
         if proj_have and "is_example" not in proj_have:
             conn.exec_driver_sql("ALTER TABLE 'projects' ADD COLUMN is_example INTEGER NOT NULL DEFAULT 0")
+        if proj_have and "archived_at" not in proj_have:
+            conn.exec_driver_sql("ALTER TABLE 'projects' ADD COLUMN archived_at DATETIME")
         cols_rules = conn.exec_driver_sql("PRAGMA table_info('rules')").fetchall()
         rules_have = {c[1] for c in cols_rules}
         if "then_values_json" not in rules_have:

@@ -123,7 +123,22 @@
     "selectCheckbox": "Alle auswählen",
     "subtitle": "Lege Projekte an und öffne sie, um Kategorien, Regeln und Testfälle zu bearbeiten.",
     "searchActive": "Gefiltert nach „{{query}}“",
-    "searchClear": "Filter aufheben"
+    "searchClear": "Filter aufheben",
+    "archiveSuccess": "Projekt \"{{name}}\" wurde archiviert.",
+    "archiveSuccessMany": "{{count}} Projekte wurden archiviert.",
+    "archiveFileSuccess": "Archivdatei für \"{{name}}\" gespeichert, das Projekt wurde gelöscht.",
+    "restoreSuccess": "Projekt \"{{name}}\" wurde wiederhergestellt.",
+    "importArchive": "Archivdatei importieren",
+    "importArchiveHint": "Ein Projekt aus einer Archivdatei (.great-archiv.zip) vollständig wiederherstellen",
+    "importArchiveSuccess": "Projekt \"{{name}}\" wurde aus der Archivdatei angelegt.",
+    "importArchiveRenamed": "Den Namen gab es schon. Das Projekt wurde als \"{{name}}\" angelegt.",
+    "bulkArchive": "Archivieren",
+    "archiveTitle": "Archiv ({{count}})",
+    "archiveIntro": "Archivierte Projekte sind ausgeblendet und schreibgeschützt. Sie können sie wiederherstellen, als Archivdatei herunterladen oder endgültig löschen.",
+    "archivedAt": "Archiviert am",
+    "restore": "Wiederherstellen",
+    "archiveFileDownload": "Archivdatei",
+    "deleteFinal": "Endgültig löschen"
   },
   "projectDetail": {
     "invalidId": "Ungültige Projekt-ID",
@@ -456,7 +471,11 @@
     "questionSingle": "Projekt „{{name}}“ wirklich löschen?",
     "questionMultiple": "{{count}} Projekte wirklich löschen?",
     "warningNoGenerations": "Das Löschen kann nicht rückgängig gemacht werden.",
-    "confirmSimple": "Ja – löschen"
+    "confirmSimple": "Ja – löschen",
+    "archive": "Archivieren statt löschen",
+    "archiveHint": "Ausgeblendet und schreibgeschützt, jederzeit wiederherstellbar",
+    "archiveFile": "Als Archivdatei speichern und löschen",
+    "archiveFileHint": "Lädt alles herunter (Modell, Generierungen, Projektinformationen, Anhänge) und löscht danach"
   },
   "themeSwitcher": {
     "normal": "Normal (Graphit)",
