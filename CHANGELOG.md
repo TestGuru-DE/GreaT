@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [1.15.0] – 2026-12-02 – Projekte archivieren, Archivdatei und Import
+
 ### 🗄️ Projekte archivieren
 - **Archivieren statt loeschen:** Die Rueckfrage beim Loeschen bietet "Archivieren statt loeschen" an. Das Projekt bleibt erhalten, ist aus der Projektliste ausgeblendet und schreibgeschuetzt; mehrere markierte Projekte ueber "Archivieren" in der Auswahlleiste.
 - **Als Archivdatei speichern und loeschen:** vollstaendige Datei `<Projekt>.great-archiv.zip` mit Modell, Generierungen und Testfaellen, Seed-Saetzen, Entscheidungstabelle, Projektinformationen und Anhaengen; geloescht wird erst nach erfolgreichem Download.
