@@ -11,6 +11,9 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Archivdatei importieren** auf der Projektseite: legt das Projekt vollstaendig als aktives Projekt an, bei gleichem Namen als "Name (wiederhergestellt)".
 - Rechte wie beim Loeschen. API: `POST /api/projects/{id}/archive`, `.../unarchive`, `GET .../archive-file`, `POST /api/projects/import-archive`, `GET /api/projects?archived=true`. Aendernde Anfragen an archivierte Projekte werden mit 409 abgewiesen.
 
+### 📚 Handbuch
+- **Heatmaps auffindbar beschrieben (6.11):** Weg ueber "Generierungen" → "Abdeckung" → Klick auf eine Kachel, Bedeutung der Farben und Symbole, Wechsel des Kategorienpaars; mit Bildschirmfotos. Englischer Hinweis in der Heatmap nennt jetzt wie der Knopf "Fill gaps".
+
 ### 💾 Datensicherung
 - Die Komplettsicherung enthaelt jetzt auch Seed-Saetze (samt Verknuepfung zur Generierung), den Archivstatus und die Herkunft der Testfaelle; Testfallwerte geloeschter Kategorien behalten ihren Kategorienamen.
 

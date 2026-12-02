@@ -999,7 +999,25 @@ Bei der Generierung waehlen Sie einen Seed-Satz aus. G.R.E.A.T. uebernimmt alle 
 
 ### 6.11 Abdeckungsanzeige
 
-Die Generierungsuebersicht zeigt je Generierung die **2-wise-Abdeckung** in Prozent. Die Abdeckungsmatrix zeigt fuer jedes Kategorienpaar, wie viele moegliche Wertepaare abgedeckt sind (Heatmap). Kombinationen, die durch Regeln oder Constraints unmoeglich sind, zaehlen nicht als "moeglich". Fehlende Paare lassen sich als Liste oder CSV anzeigen und mit "Luecken schliessen" ergaenzen.
+Die Generierungsuebersicht zeigt je Generierung die **2-wise-Abdeckung** in Prozent. Kombinationen, die durch Regeln oder Constraints unmoeglich sind, zaehlen nicht als "moeglich".
+
+**Abdeckungsmatrix oeffnen:** Klicken Sie in der Seitenleiste auf **"Generierungen"** und in der Zeile einer Generierung auf **"Abdeckung"**. Darunter klappt die Abdeckungsmatrix auf:
+
+- oben die **1-wise-** und **2-wise-Abdeckung** in Prozent (abgedeckt / moeglich),
+- darunter **eine Kachel je Kategorienpaar** mit Prozent und Anzahl der abgedeckten Wertepaare; die Farbe zeigt, wie gut das Paar abgedeckt ist,
+- bei Luecken die Knoepfe **"… nicht abgedeckt"** (Liste der fehlenden Wertepaare) und **"Als CSV exportieren"**.
+
+![Abdeckungsmatrix mit Kacheln](./screenshots/06-11-abdeckung-kacheln.png)
+
+**Heatmap eines Kategorienpaars:** Ein Klick auf eine Kachel oeffnet die Heatmap fuer dieses Paar. Die Zeilen sind die Werte der ersten, die Spalten die Werte der zweiten Kategorie; jede Zelle zeigt, in wie vielen Testfaellen das Wertepaar vorkommt:
+
+- **gruen bzw. blaugruen**: abgedeckt (je kraeftiger, desto haeufiger),
+- **✕ auf dunkelrotem Grund**: nicht abgedeckt; ein Klick darauf erinnert an **"Luecken schliessen"**,
+- **⊘ grau**: durch eine Regel oder ein Constraint ausgeschlossen.
+
+Ueber **"Kategorie A"** und **"Kategorie B"** waehlen Sie ein anderes Paar, ohne zur Uebersicht zurueckzukehren; **"← Zurueck zur Uebersicht"** fuehrt zu den Kacheln. Fehlende Paare ergaenzt **"Luecken schliessen"** in der Zeile der Generierung (6.10).
+
+![Heatmap eines Kategorienpaars](./screenshots/06-11-heatmap.png)
 
 **Abdeckungskurve:** Unter der Abdeckungsmatrix zeigt eine Kurve, wie viel Prozent der Paare die ersten N Testfaelle abdecken (in der Reihenfolge der Generierung, also hohe Risiken zuerst). Darueber steht, nach wie vielen Testfaellen 80 % und 100 % erreicht sind; die gestrichelte Linie markiert 80 %. Fahren Sie mit der Maus ueber die Kurve, um den Wert fuer einen bestimmten Testfall zu sehen; **"Als Tabelle anzeigen"** listet alle Werte. Bei knapper Testzeit sehen Sie so, ab welchem Testfall sich weitere Tests kaum noch lohnen.
 

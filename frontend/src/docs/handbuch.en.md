@@ -1001,7 +1001,25 @@ When generating, you choose a seed set. G.R.E.A.T. takes over all seeds and only
 
 ### 6.11 Coverage display
 
-The generation overview shows the **2-wise coverage** in percent for each generation. The coverage matrix shows, for every pair of categories, how many possible value pairs are covered (heatmap). Combinations that are impossible because of rules or constraints do not count as "possible". You can display missing pairs as a list or CSV and add them with **"Fill gaps"**.
+The generation overview shows the **2-wise coverage** in percent for each generation. Combinations that are impossible because of rules or constraints do not count as "possible".
+
+**Opening the coverage matrix:** click **"Generations"** in the sidebar and then **"Coverage"** in the row of a generation. The coverage matrix expands below it:
+
+- at the top the **1-wise** and **2-wise coverage** in percent (covered / possible),
+- below it **one tile per pair of categories** with the percentage and number of covered value pairs; the colour shows how well the pair is covered,
+- if there are gaps, the buttons **"… not covered"** (list of missing value pairs) and **"Export as CSV"**.
+
+![Coverage matrix with tiles](./screenshots/06-11-abdeckung-kacheln.png)
+
+**Heatmap of a pair of categories:** clicking a tile opens the heatmap for that pair. Rows are the values of the first category, columns the values of the second; each cell shows in how many test cases the value pair occurs:
+
+- **green or teal**: covered (the stronger the colour, the more often),
+- **✕ on dark red**: not covered; clicking it reminds you of **"Fill gaps"**,
+- **⊘ grey**: excluded by a rule or constraint.
+
+Use **"Category A"** and **"Category B"** to switch to another pair without going back to the overview; **"← Back to overview"** returns to the tiles. **"Fill gaps"** in the row of the generation adds missing pairs (6.10).
+
+![Heatmap of a pair of categories](./screenshots/06-11-heatmap.png)
 
 **Coverage curve:** below the coverage matrix, a curve shows what percentage of the pairs the first N test cases cover (in the order of the generation, i.e. high risks first). Above it you see after how many test cases 80 % and 100 % are reached; the dashed line marks 80 %. Move the mouse over the curve to see the value for a specific test case; **"Show as table"** lists all values. When test time is short, you can see from which test case further tests hardly add anything.
 

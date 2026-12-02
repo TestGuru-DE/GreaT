@@ -978,7 +978,7 @@
     "overviewAria": "Coverage overview",
     "cellTitle": "{{row}} + {{col}}: {{count}} test cases ({{status}})",
     "uncovered": "✕ Not covered",
-    "gapHint": "Use <strong>Close gaps</strong> to add these combinations.",
+    "gapHint": "Use <strong>Fill gaps</strong> to add these combinations.",
     "legendHigh": "Highly covered",
     "legendLow": "Barely covered",
     "legendExcluded": "⊘ Excluded by rule",
