@@ -80,7 +80,8 @@ def test_fehlerwert_testfall_landet_am_ende_trotz_hohem_risiko(auth_client, clea
     resp = auth_client.patch(f"/api/values/{broken_value_id}/properties", json={"allowed": False})
     assert resp.status_code == 200
 
-    resp = auth_client.post(f"/api/projects/{pid}/generate", json={"strategy": "all"})
+    # Ohne "ein Fehlerwert je Testfall", damit der Fehlerwert mit beiden Browsern kombiniert wird
+    resp = auth_client.post(f"/api/projects/{pid}/generate", json={"strategy": "all", "single_error": False})
     assert resp.status_code == 200
     gen_id = resp.json()["generation_id"]
 

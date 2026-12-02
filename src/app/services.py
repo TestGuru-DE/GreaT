@@ -207,6 +207,28 @@ def load_result_categories(db: Session, project_id: int) -> List[dict]:
 
 
 
+def load_error_values_by_category(db: Session, project_id: int) -> Dict[str, List[str]]:
+    """{Kategoriename: [Fehlerwerte]} der Eingangskategorien (ohne Ergebnis-Kategorien)."""
+    rows = (
+        db.query(models.Category.name, models.Value.value)
+        .join(models.Value, models.Value.category_id == models.Category.id)
+        .filter(models.Category.project_id == project_id, models.Category.is_result == False,  # noqa: E712
+                models.Value.allowed == False)  # noqa: E712
+        .order_by(models.Category.order_index, models.Category.id, models.Value.order_index, models.Value.id)
+        .all()
+    )
+    out: Dict[str, List[str]] = {}
+    for cat, value in rows:
+        out.setdefault(cat, []).append(value)
+    return out
+
+
+def valid_only_catmap(db: Session, project_id: int, catmap: Dict[str, List[str]]) -> Dict[str, List[str]]:
+    """catmap ohne Fehlerwerte (Kategorien ohne gueltigen Wert bleiben unveraendert)."""
+    from .single_error import split_errors
+    return split_errors(catmap, load_error_values_by_category(db, project_id))[0]
+
+
 def load_error_values(db: Session, project_id: int) -> set:
     """BUG-5 + REQ-3063: Gibt alle Wert-Strings zurück die als Fehlerwert markiert sind (allowed=False)."""
     cats = db.query(models.Category).filter(models.Category.project_id == project_id).all()

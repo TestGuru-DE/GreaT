@@ -1221,7 +1221,9 @@
     "riskDistValue": "Wert",
     "riskDistShare": "Anteil",
     "riskDistFocus": "Fokus-Testfälle (von {{count}})",
-    "bulkRenameConfirm": "{{count}} Testfälle haben bereits eigene Namen. Diese Namen werden ersetzt. Fortfahren?"
+    "bulkRenameConfirm": "{{count}} Testfälle haben bereits eigene Namen. Diese Namen werden ersetzt. Fortfahren?",
+    "singleError": "Höchstens ein Fehlerwert je Testfall",
+    "singleErrorHint": "Jeder Fehlerwert erhält einen eigenen Testfall mit sonst gültigen Werten, damit sich Fehler nicht gegenseitig verdecken. Bei Each Choice folgt zuletzt ein Testfall mit allen Fehlerwerten."
   },
   "bvaValidation": {
     "outside": "außerhalb",
@@ -1460,5 +1462,16 @@
     "pointOne": "1 Punkt",
     "pointsMany": "{{count}} Punkte",
     "earnedOne": "+1 Lernpunkt: {{title}} ({{done}} von {{total}})"
+  },
+  "coverageCurve": {
+    "title": "Abdeckungskurve (Paare)",
+    "summary": "80 % der Paare sind nach {{n80}} von {{total}} Testfällen abgedeckt, 100 % nach {{n100}}.",
+    "summaryNo80": "Mit allen {{total}} Testfällen werden keine 80 % der Paare erreicht.",
+    "tooltip": "Testfall {{n}}: {{pct}} % ({{covered}} von {{possible}} Paaren)",
+    "xAxis": "Anzahl Testfälle",
+    "table": "Als Tabelle anzeigen",
+    "colN": "Testfälle",
+    "colPct": "Abdeckung",
+    "error": "Die Abdeckungskurve konnte nicht berechnet werden."
   }
 }

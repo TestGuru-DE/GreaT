@@ -9,6 +9,7 @@ import type { GenerationSummary } from "../api/client";
 import { useFormattedDate } from "../hooks/useFormattedDate";
 import ExportFormatDropdown from "../components/ExportFormatDropdown";
 import CoverageOverviewMatrix from "../components/CoverageOverviewMatrix";
+import CoverageCurve from "../components/CoverageCurve";
 import { ClipboardList } from "lucide-react";
 import { useTourStore } from "../store/tourStore";
 
@@ -214,6 +215,7 @@ export default function GenerationsPage() {
                   <tr className="border-b border-theme-border">
                     <td colSpan={7} className="px-3 py-3">
                       <CoverageOverviewMatrix generationId={g.id} />
+                      <CoverageCurve generationId={g.id} />
                     </td>
                   </tr>
                 )}

@@ -117,6 +117,9 @@ class GenerateRequest(BaseModel):
     t_strength: Optional[int] = Field(default=None, ge=1, le=10)
     # Risikobasiert: gewuenschte Anzahl Testfaelle (ohne Angabe: Vorschlag)
     testcase_count: Optional[int] = Field(default=None, ge=1, le=100000)
+    # Hoechstens ein Fehlerwert je Testfall (Negativtests); bei Each Choice zusaetzlich ein
+    # Sammel-Negativtestfall mit allen Fehlerwerten
+    single_error: bool = True
     # REQ-6009: Seeds
     seed_set_id: Optional[int] = None  # Referenz auf gespeicherten Seed-Satz
     seeds: Optional[List[dict]] = None  # Inline-Seed-Liste [{"A": "a1", "B": null}, ...]

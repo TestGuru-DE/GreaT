@@ -294,6 +294,8 @@ def _migrate_db() -> None:
         # Staerke t der Generierung (Luecken schliessen mit gleicher Staerke)
         if "t_strength" not in gen_have:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN t_strength INTEGER")
+        if "single_error" not in gen_have:
+            conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN single_error INTEGER NOT NULL DEFAULT 0")
         # REQ-4024: Audit-Trail fuer generations
         if "last_modified_by" not in gen_have:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN last_modified_by INTEGER")

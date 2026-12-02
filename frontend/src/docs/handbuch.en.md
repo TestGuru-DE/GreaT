@@ -304,7 +304,7 @@ Error values (also called "invalid values") are inputs that are **not allowed** 
 3. The value is marked with a **✕** symbol (red)
 
 **Behavior during generation:**
-- Error values are included in test case generation
+- Error values are included in test case generation; by default with **at most one error value per test case** (6.9)
 - Test cases with error values are sorted **to the end of the list**
 - Exports contain an "Error Value" column (YES/NO)
 
@@ -826,6 +826,24 @@ Building blocks of a condition:
 
 When you save, G.R.E.A.T. checks the constraint and lists values that can then no longer occur in any valid test case. If a category or value used by a constraint is about to be deleted, G.R.E.A.T. asks you first; affected constraints are marked as **invalid** and are not applied during generation until you edit them. Generation reports constraints that were not applied as a notice.
 
+
+**Operation ("Constraints" tab):**
+1. Choose the kind: **Forbid** or **Implication** (if-then) and enter a name.
+2. Build the condition: **"Add condition"** (category, operator, value or values) and, if needed, **"Add group"** (AND/OR, can be negated with NOT). For an implication, build the **consequence** the same way.
+3. The **text preview** shows the constraint as a sentence (e.g. "IF Gewicht = ueber 10 kg THEN Versandart = Spedition"); **"Copy"** copies it, e.g. for reviews.
+4. **"Save constraint"**. Saved constraints appear in the list below; **"Edit"** loads a constraint back into the editor, the trash icon deletes it after a confirmation.
+
+**Rule, logical constraint or decision table constraint?**
+
+| | Classic rule (5.1-5.4) | Logical constraint (5.7) | Decision table constraint (4.5) |
+|---|---|---|---|
+| Tab | Rules | Constraints | Decision table |
+| Scope | exactly two categories | any number of categories, AND/OR/NOT | causes and effects of the decision table |
+| Applies to | all generation strategies (option "Generate with rules") | all generation strategies (like rules) | only the rules of the decision table |
+| Typical for | simple prohibitions, dependencies, allowed value sets | business conditions across several parameters | E, O, I, R, M according to the cause-effect graph method |
+
+> **Tip:** Start with classic rules. If a rule with two categories is not enough (e.g. "freight forwarder only for weight over 10 kg **and** destination Germany"), write a logical constraint.
+
 ---
 
 ## 6. Test Case Generation
@@ -879,6 +897,8 @@ Ensures that **every value** occurs in at least one test case. Produces the **sm
 - Quick overview
 - Very large test spaces
 - In combination with other strategies
+
+**Negative tests:** with the option "At most one error value per test case" (6.9), every error value gets its own test case, and a final combined negative test case contains all error values at once.
 
 ### 6.5 Linear Expansion
 
@@ -936,6 +956,17 @@ In the generation UI you find the **"Generate with rules"** option (checkbox). I
 
 > **Note:** Rules can significantly reduce the number of generated test cases. The coverage goal of the method (e.g. every value pair for pairwise) applies to all combinations that are possible under the rules.
 
+
+**At most one error value per test case (negative tests)**
+
+The option **"At most one error value per test case"** (checkbox, on by default) ensures clean negative tests: if several error values meet in one test case, the first error masks the others because the system stops at the first one.
+
+- The chosen strategy only uses the **valid** values (e.g. all valid pairs for pairwise).
+- **Each error value** gets **its own test case**; the other categories are set to their default value (3.6), otherwise to the first valid value. If a rule forbids this combination, G.R.E.A.T. uses a matching test case of the generation as the basis; if the error value cannot be tested at all, a hint appears.
+- **Each Choice:** a final **combined negative test case** contains all error values at once (if a category has several error values, as many are created as needed until each one was included).
+- For such generations, the **pair coverage** (6.11) only counts valid values; the 1-wise coverage shows that every error value is tested. "Fill gaps" also only adds valid combinations.
+- Without the checkbox, error values are combined like all other values (previous behavior). Via the API, `single_error` (default `true`) controls the option; seed generations are not affected.
+
 ---
 
 ### 6.10 Mandatory test cases (seeds) and gap filling
@@ -949,6 +980,10 @@ When generating, you choose a seed set. G.R.E.A.T. takes over all seeds and only
 ### 6.11 Coverage display
 
 The generation overview shows the **2-wise coverage** in percent for each generation. The coverage matrix shows, for every pair of categories, how many possible value pairs are covered (heatmap). Combinations that are impossible because of rules or constraints do not count as "possible". You can display missing pairs as a list or CSV and add them with **"Fill gaps"**.
+
+**Coverage curve:** below the coverage matrix, a curve shows what percentage of the pairs the first N test cases cover (in the order of the generation, i.e. high risks first). Above it you see after how many test cases 80 % and 100 % are reached; the dashed line marks 80 %. Move the mouse over the curve to see the value for a specific test case; **"Show as table"** lists all values. When test time is short, you can see from which test case further tests hardly add anything.
+
+![Coverage curve](./screenshots/06-11-abdeckungskurve.png)
 
 
 ### 6.12 Naming test cases
@@ -1266,6 +1301,8 @@ In Settings (**User Management**), admins can create new users, assign roles, an
 |---------|-----------|
 | **Equivalence class** | Set of input values that the system treats the same way (ISTQB) |
 | **All Combinations** | Complete Cartesian product of all values |
+| **Constraint (decision table)** | Condition between causes or effects of the decision table (E, O, I, R, M; chapter 4.5) |
+| **Constraint (logical)** | Prohibition or if-then condition across any number of categories (chapter 5.7) |
 | **Boundary value analysis (BVA)** | Test technique that examines the boundaries of value ranges |
 | **Default value** | Standard value for linear expansion; exactly one per category |
 | **Error value** | Value with `allowed=False`; represents invalid input |
@@ -1274,7 +1311,9 @@ In Settings (**User Management**), admins can create new users, assign roles, an
 | **Linear expansion** | Generation strategy: one test case per category, the others on default |
 | **MC/DC** | Modified Condition/Decision Coverage; test criterion for safety-critical software |
 | **Orthogonal array** | Mathematical structure for minimal test sets with pair coverage |
+| **Negative test** | Test case with one error value; checks that the system rejects invalid input (6.9) |
 | **Pairwise testing** | Testing all possible pairs of values (T=2) |
+| **Rule** | Relation between exactly two categories: prohibition, dependency or combine (chapter 5) |
 | **Risk weight** | Value 1–10 per value; higher = riskier |
 | **Risk-based testing** | Test strategy that focuses on high-risk areas |
 | **Test case** | A concrete combination of values of all categories |
@@ -1406,7 +1445,18 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/projects/{pid}/rules` | Create a new rule | Writer |
 | `DELETE` | `/projects/{pid}/rules/{rid}` | Delete a rule | Writer |
 
-**Rule types:** `forbidden`, `dependency`, `combine`
+**Rule types:** `exclude` (forbidden), `dependency`, `combine`
+
+**Logical constraints** (prefix `/api/v1/projects/{project_id}/constraints`):
+
+| Method | Endpoint | Description | Role |
+|---------|----------|-------------|-------|
+| `GET` | `/api/v1/projects/{project_id}/constraints` | All logical constraints of a project | All |
+| `POST` | `/api/v1/projects/{project_id}/constraints` | Create a constraint (`name`, `kind`: `forbid`/`implies`, `expression`) | Writer |
+| `PUT` | `/api/v1/projects/{project_id}/constraints/{constraint_id}` | Change a constraint | Writer |
+| `DELETE` | `/api/v1/projects/{project_id}/constraints/{constraint_id}` | Delete a constraint | Writer |
+| `POST` | `/api/v1/projects/{project_id}/constraints/validate` | Check a constraint without saving | All |
+| `POST` | `/api/v1/projects/{project_id}/constraints/convert-from-rule/{rule_id}` | Convert a classic rule into a logical constraint | Writer |
 
 #### Generation (`/projects/{pid}/generate`, `/generations/*`)
 

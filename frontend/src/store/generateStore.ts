@@ -18,6 +18,9 @@ interface GenerateStore {
   riskSummary: RiskSummary | null; // REQ-3051
   resultCategories: ResultCategory[];
   setStrategy: (s: Strategy) => void;
+  /** Hoechstens ein Fehlerwert je Testfall (Standard: an) */
+  singleError: boolean;
+  setSingleError: (on: boolean) => void;
   generate: (projectId: number, applyRules?: boolean, tStrength?: number, seedSetId?: number, testcaseCount?: number) => Promise<void>;
   warnings: string[];  // BUG R-05: Hinweise der letzten Generierung
   fetchGenerations: (projectId: number) => Promise<void>;
@@ -44,6 +47,8 @@ export const useGenerateStore = create<GenerateStore>((set, get) => ({
   resultCategories: [],
 
   setStrategy: (strategy) => set({ strategy }),
+  singleError: true,
+  setSingleError: (singleError) => set({ singleError }),
 
   generate: async (projectId, applyRules = false, tStrength = 2, seedSetId, testcaseCount) => {
     set({ loading: true, error: null, warnings: [], testcases: [], riskSummary: null, resultCategories: [] });
@@ -51,6 +56,7 @@ export const useGenerateStore = create<GenerateStore>((set, get) => ({
       const res = await generateApi.run(projectId, { 
         strategy: get().strategy, 
         apply_rules: applyRules,
+        single_error: get().singleError !== false,
         t_strength: tStrength, // BUG-3: T-Wise Stärke
         limit: readMaxTestCases(), // REQ-4018: Obergrenze aus Einstellungen respektieren
         ...(seedSetId ? { seed_set_id: seedSetId } : {}), // REQ-6009

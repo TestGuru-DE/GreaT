@@ -319,6 +319,7 @@ def api_gap_fill(
         name=f"Lueckenschluss: {gen.name or gen.strategy}",
         seed_set_id=gen.seed_set_id,
         t_strength=t_strength if strategy == "t_wise" else None,
+        single_error=bool(gen.single_error),
     )
     db.add(new_gen)
     db.flush()

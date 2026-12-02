@@ -158,6 +158,7 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None) -> dict:
                 "created_at": gen.created_at.isoformat() if gen.created_at else None,
                 "coverage_meta": gen.coverage_meta,
                 "t_strength": gen.t_strength,
+                "single_error": bool(gen.single_error),
                 "testcases": [],
             }
             for tc in gen.testcases:
@@ -391,6 +392,7 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                 name=gen_data.get("name"),
                 coverage_meta=gen_data.get("coverage_meta"),
                 t_strength=gen_data.get("t_strength"),
+                single_error=bool(gen_data.get("single_error", False)),
             )
             db.add(gen)
             db.flush()

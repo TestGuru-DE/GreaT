@@ -304,7 +304,7 @@ Fehlerwerte (auch "Ungueltige Werte" genannt) sind Eingaben, die **nicht erlaubt
 3. Der Wert wird mit einem **✕**-Symbol (rot) gekennzeichnet
 
 **Verhalten bei Generierung:**
-- Fehlerwerte werden in die Testfallgenerierung einbezogen
+- Fehlerwerte werden in die Testfallgenerierung einbezogen; standardmaessig mit **hoechstens einem Fehlerwert je Testfall** (6.9)
 - Testfaelle mit Fehlerwerten werden **ans Ende der Liste** sortiert
 - Im Export erscheint eine Spalte "Fehlerwert" (JA/NEIN)
 
@@ -824,6 +824,24 @@ Bausteine einer Bedingung:
 
 Beim Speichern prueft G.R.E.A.T. den Constraint und nennt Werte, die danach in keinem gueltigen Testfall mehr vorkommen koennen. Wird eine verwendete Kategorie oder ein Wert geloescht, fragt G.R.E.A.T. vorher nach; betroffene Constraints werden als **ungueltig** markiert und bei der Generierung nicht angewendet, bis Sie sie bearbeiten. Die Generierung meldet nicht angewendete Constraints als Hinweis.
 
+
+**Bedienung (Reiter "Constraints"):**
+1. Typ waehlen: **Verbot** oder **Implikation** (Wenn-Dann), Namen vergeben.
+2. Bedingung aufbauen: **"Bedingung hinzufuegen"** (Kategorie, Operator, Wert bzw. Werte) und bei Bedarf **"Gruppe hinzufuegen"** (UND/ODER, mit NICHT verneinbar). Bei einer Implikation folgt die **Folge** genauso.
+3. Die **Textdarstellung** zeigt den Constraint als Satz (z. B. "WENN Gewicht = ueber 10 kg DANN Versandart = Spedition"); **"Kopieren"** uebernimmt sie, z. B. fuer Reviews.
+4. **"Constraint speichern"**. Gespeicherte Constraints stehen in der Liste darunter; **"Bearbeiten"** laedt einen Constraint zurueck in den Editor, das Papierkorb-Symbol loescht ihn nach Rueckfrage.
+
+**Regel, logischer Constraint oder Constraint der Entscheidungstabelle?**
+
+| | Klassische Regel (5.1-5.4) | Logischer Constraint (5.7) | Constraint der Entscheidungstabelle (4.5) |
+|---|---|---|---|
+| Reiter | Regeln | Constraints | Entscheidungstabelle |
+| Umfang | genau zwei Kategorien | beliebig viele Kategorien, UND/ODER/NICHT | Ursachen und Wirkungen der Entscheidungstabelle |
+| Wirkt auf | alle Generierungsstrategien (Option "Mit Regeln generieren") | alle Generierungsstrategien (wie Regeln) | nur die Regeln der Entscheidungstabelle |
+| Typisch fuer | einfache Verbote, Abhaengigkeiten, erlaubte Wertemengen | fachliche Bedingungen ueber mehrere Parameter | E, O, I, R, M nach der Ursache-Wirkungs-Graph-Methode |
+
+> **Tipp:** Beginnen Sie mit klassischen Regeln. Reicht eine Regel mit zwei Kategorien nicht aus (z. B. "Spedition nur bei Gewicht ueber 10 kg **und** Zielland Deutschland"), formulieren Sie einen logischen Constraint.
+
 ---
 
 ## 6. Testfall-Generierung
@@ -877,6 +895,8 @@ Stellt sicher, dass **jeder Wert** in mindestens einem Testfall vorkommt. Liefer
 - Schneller Ueberblick
 - Sehr grosse Testraeme
 - Kombination mit anderen Strategien
+
+**Negativtests:** Mit der Option "Hoechstens ein Fehlerwert je Testfall" (6.9) erhaelt jeder Fehlerwert einen eigenen Testfall, und zuletzt folgt ein Sammel-Negativtestfall mit allen Fehlerwerten zugleich.
 
 ### 6.5 Lineare Expansion
 
@@ -934,6 +954,17 @@ In der Generierungs-UI finden Sie die Option **"Regeln anwenden"** (Checkbox). S
 
 > **Hinweis:** Regeln koennen die Anzahl der generierten Testfaelle deutlich reduzieren. Das Abdeckungsziel der Methode (z. B. jedes Wertepaar bei Pairwise) gilt fuer alle Kombinationen, die unter den Regeln moeglich sind.
 
+
+**Hoechstens ein Fehlerwert je Testfall (Negativtests)**
+
+Die Option **"Hoechstens ein Fehlerwert je Testfall"** (Checkbox, standardmaessig an) sorgt fuer saubere Negativtests: Treffen mehrere Fehlerwerte in einem Testfall zusammen, verdeckt der erste Fehler die weiteren, weil das System beim ersten abbricht.
+
+- Die gewaehlte Strategie arbeitet nur mit den **gueltigen** Werten (z. B. alle gueltigen Paare bei Pairwise).
+- **Jeder Fehlerwert** erhaelt einen **eigenen Testfall**; die uebrigen Kategorien stehen auf ihrem Default-Wert (3.6), sonst auf dem ersten gueltigen Wert. Verbietet eine Regel diese Kombination, nimmt G.R.E.A.T. einen passenden Testfall der Generierung als Grundlage; ist der Fehlerwert gar nicht pruefbar, erscheint ein Hinweis.
+- **Each Choice:** Zuletzt folgt ein **Sammel-Negativtestfall** mit allen Fehlerwerten zugleich (hat eine Kategorie mehrere Fehlerwerte, entstehen so viele, bis jeder einmal dabei war).
+- Die **Paar-Abdeckung** (6.11) zaehlt fuer solche Generierungen nur gueltige Werte; die 1-wise-Abdeckung zeigt, dass jeder Fehlerwert geprueft wird. "Luecken schliessen" ergaenzt ebenfalls nur gueltige Kombinationen.
+- Ohne Haken werden Fehlerwerte wie alle anderen Werte kombiniert (frueheres Verhalten). Per API steuert `single_error` (Standard `true`) die Option; Seed-Generierungen sind nicht betroffen.
+
 ---
 
 ### 6.10 Pflicht-Testfaelle (Seeds) und Lueckenschluss
@@ -947,6 +978,10 @@ Bei der Generierung waehlen Sie einen Seed-Satz aus. G.R.E.A.T. uebernimmt alle 
 ### 6.11 Abdeckungsanzeige
 
 Die Generierungsuebersicht zeigt je Generierung die **2-wise-Abdeckung** in Prozent. Die Abdeckungsmatrix zeigt fuer jedes Kategorienpaar, wie viele moegliche Wertepaare abgedeckt sind (Heatmap). Kombinationen, die durch Regeln oder Constraints unmoeglich sind, zaehlen nicht als "moeglich". Fehlende Paare lassen sich als Liste oder CSV anzeigen und mit "Luecken schliessen" ergaenzen.
+
+**Abdeckungskurve:** Unter der Abdeckungsmatrix zeigt eine Kurve, wie viel Prozent der Paare die ersten N Testfaelle abdecken (in der Reihenfolge der Generierung, also hohe Risiken zuerst). Darueber steht, nach wie vielen Testfaellen 80 % und 100 % erreicht sind; die gestrichelte Linie markiert 80 %. Fahren Sie mit der Maus ueber die Kurve, um den Wert fuer einen bestimmten Testfall zu sehen; **"Als Tabelle anzeigen"** listet alle Werte. Bei knapper Testzeit sehen Sie so, ab welchem Testfall sich weitere Tests kaum noch lohnen.
+
+![Abdeckungskurve](./screenshots/06-11-abdeckungskurve.png)
 
 ### 6.12 Testfaelle benennen
 
@@ -1263,6 +1298,8 @@ Admins koennen ueber die Einstellungen neue Benutzer anlegen, Rollen zuweisen un
 |---------|-----------|
 | **Aequivalenzklasse** | Menge von Eingabewerten, die vom System gleich behandelt werden (ISTQB) |
 | **All Combinations** | Vollstaendige kartesische Produkt aller Werte |
+| **Constraint (Entscheidungstabelle)** | Bedingung zwischen Ursachen bzw. Wirkungen der Entscheidungstabelle (E, O, I, R, M; Kapitel 4.5) |
+| **Constraint (logisch)** | Verbot oder Wenn-Dann-Bedingung ueber beliebig viele Kategorien (Kapitel 5.7) |
 | **Boundary Value Analysis (BVA)** | Testtechnik, die die Grenzen von Wertebereichen untersucht |
 | **Default-Wert** | Standardwert fuer Lineare Expansion; pro Kategorie genau einer |
 | **Fehlerwert** | Wert mit `allowed=False`; repraesentiert ungueltige Eingabe |
@@ -1271,7 +1308,9 @@ Admins koennen ueber die Einstellungen neue Benutzer anlegen, Rollen zuweisen un
 | **Lineare Expansion** | Generierungsstrategie: pro Kategorie ein Testfall, andere auf Default |
 | **MC/DC** | Modified Condition/Decision Coverage; Testkriterium fuer Sicherheitskritische Software |
 | **Orthogonales Array** | Mathematische Struktur fuer minimale Testsaetze mit Paar-Abdeckung |
+| **Negativtest** | Testfall mit einem Fehlerwert; prueft, dass das System ungueltige Eingaben ablehnt (6.9) |
 | **Pairwise Testing** | Testung aller moeglichen Paare von Werten (T=2) |
+| **Regel** | Beziehung zwischen genau zwei Kategorien: Verbot, Abhaengigkeit oder Kombinieren (Kapitel 5) |
 | **Risiko-Gewicht** | Wert 1–10 pro Wert; hoeher = risikoreicher |
 | **Risk-Based Testing** | Teststrategie, die den Fokus auf hochriskante Bereiche legt |
 | **Testfall** | Eine konkrete Kombination von Werten aller Kategorien |
@@ -1403,7 +1442,18 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/projects/{pid}/rules` | Neue Regel anlegen | Writer |
 | `DELETE` | `/projects/{pid}/rules/{rid}` | Regel loeschen | Writer |
 
-**Regeltypen:** `forbidden`, `dependency`, `combine`
+**Regeltypen:** `exclude` (verboten), `dependency`, `combine`
+
+**Logische Constraints** (Prefix `/api/v1/projects/{project_id}/constraints`):
+
+| Methode | Endpoint | Beschreibung | Rolle |
+|---------|----------|-------------|-------|
+| `GET` | `/api/v1/projects/{project_id}/constraints` | Alle logischen Constraints eines Projekts | Alle |
+| `POST` | `/api/v1/projects/{project_id}/constraints` | Constraint anlegen (`name`, `kind`: `forbid`/`implies`, `expression`) | Writer |
+| `PUT` | `/api/v1/projects/{project_id}/constraints/{constraint_id}` | Constraint aendern | Writer |
+| `DELETE` | `/api/v1/projects/{project_id}/constraints/{constraint_id}` | Constraint loeschen | Writer |
+| `POST` | `/api/v1/projects/{project_id}/constraints/validate` | Constraint pruefen, ohne zu speichern | Alle |
+| `POST` | `/api/v1/projects/{project_id}/constraints/convert-from-rule/{rule_id}` | Klassische Regel in einen logischen Constraint umwandeln | Writer |
 
 #### Generierung (`/projects/{pid}/generate`, `/generations/*`)
 

@@ -481,6 +481,10 @@ def gap_fill_generation(
     catmap = load_categories_values(db, project_id)
     if not catmap or any(len(v) == 0 for v in catmap.values()):
         raise HTTPException(status_code=400, detail="Projekt muss Kategorien und Werte enthalten.")
+    if gen.single_error:
+        # Hoechstens ein Fehlerwert je Testfall: nur gueltige Kombinationen ergaenzen
+        from .services import valid_only_catmap
+        catmap = valid_only_catmap(db, project_id, catmap)
 
     result_categories = load_result_categories(db, project_id)
     result_cat_names = [c.name for c in result_categories]

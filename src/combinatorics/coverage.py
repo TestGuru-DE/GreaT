@@ -334,3 +334,32 @@ def _get_covered_tuples(
                     covered.add(tup)
 
     return covered
+
+
+
+def coverage_curve(
+    testcases: List[Dict[str, str]],
+    categories: Dict[str, List[str]],
+    t: int = 2,
+    rule_engine=None,
+    result_category_names: Optional[List[str]] = None,
+    feasibility=None,
+) -> Tuple[int, List[int]]:
+    """Abdeckungskurve: wie viele der moeglichen t-Tupel die ersten N Testfaelle abdecken.
+
+    Returns:
+        (Anzahl moeglicher Tupel, [abgedeckte Tupel nach Testfall 1, 2, ..., N])
+    """
+    result_names = set(result_category_names or [])
+    active_cats = {name: vals for name, vals in categories.items() if name not in result_names}
+    cat_names = sorted(active_cats.keys())
+    if not cat_names or (t >= 2 and len(cat_names) < 2):
+        return 0, [0 for _ in testcases]
+    t = min(t, len(cat_names))
+    possible, _excluded = _get_all_tuples(cat_names, active_cats, t, rule_engine, feasibility)
+    covered: set = set()
+    counts: List[int] = []
+    for tc in testcases:
+        covered |= _get_covered_tuples([tc], cat_names, active_cats, t) & possible
+        counts.append(len(covered))
+    return len(possible), counts

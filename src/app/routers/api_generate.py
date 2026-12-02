@@ -352,6 +352,7 @@ def generate(
             coverage_after = 0.0
             warnings: list[str] = list(skipped_constraints)
             rule_count = len(db.query(models.Rule).filter(models.Rule.project_id == pid).all())
+            single_error = False
 
             if payload.seed_set_id or payload.seeds:
                 # Seed-Generierung
@@ -371,11 +372,22 @@ def generate(
                 coverage_after = report.coverage_after
             else:
                 # Normale Generierung
+                from ..services import load_error_values_by_category, load_default_values
+                from ..single_error import build_error_cases, split_errors
+                valid_map, error_map = split_errors(catmap, load_error_values_by_category(db, pid))
+                single_error = bool(payload.single_error and error_map)
                 cases = generate_cases(
-                    catmap, payload.strategy, db=db, project_id=pid,
+                    valid_map if single_error else catmap, payload.strategy, db=db, project_id=pid,
                     t_strength=t_strength, rule_engine=rule_engine, deadline=deadline,
                     risk_count=payload.testcase_count,
                 )
+                if single_error:
+                    # Je Fehlerwert ein eigener Testfall; Each Choice: zuletzt alle Fehlerwerte zusammen
+                    cases, error_warnings = build_error_cases(
+                        cases, valid_map, error_map, defaults=load_default_values(db, pid),
+                        rule_engine=rule_engine, combined=payload.strategy == "each",
+                    )
+                    warnings.extend(error_warnings)
 
                 # Nach Generierung pruefen, ob Timeout erreicht wurde
                 if _time.time() > deadline:
@@ -399,6 +411,9 @@ def generate(
                 # BUG-5/REQ-3018: Fehlerwert-Sortierung
                 error_values = load_error_values(db, pid)
                 cases = sort_testcases_error_last(cases, error_values)
+                if single_error:
+                    from ..single_error import move_combined_last
+                    cases = move_combined_last(cases, error_map)
     except BudgetExceeded:
         raise _timeout_error(timeout)
 
@@ -429,6 +444,7 @@ def generate(
         strategy=payload.strategy,
         seed_set_id=payload.seed_set_id,  # REQ-6009
         t_strength=t_strength if payload.strategy == "t_wise" else None,
+        single_error=single_error,
     )
     db.add(gen)
     db.flush()

@@ -1221,7 +1221,9 @@
     "riskDistValue": "Value",
     "riskDistShare": "Share",
     "riskDistFocus": "Focus test cases (of {{count}})",
-    "bulkRenameConfirm": "{{count}} test cases already have custom names. These names will be replaced. Continue?"
+    "bulkRenameConfirm": "{{count}} test cases already have custom names. These names will be replaced. Continue?",
+    "singleError": "At most one error value per test case",
+    "singleErrorHint": "Each error value gets its own test case with otherwise valid values so that errors do not mask each other. With Each Choice, a final test case contains all error values."
   },
   "bvaValidation": {
     "outside": "outside",
@@ -1460,5 +1462,16 @@
     "pointOne": "1 point",
     "pointsMany": "{{count}} points",
     "earnedOne": "+1 learning point: {{title}} ({{done}} of {{total}})"
+  },
+  "coverageCurve": {
+    "title": "Coverage curve (pairs)",
+    "summary": "80 % of the pairs are covered after {{n80}} of {{total}} test cases, 100 % after {{n100}}.",
+    "summaryNo80": "All {{total}} test cases together do not reach 80 % of the pairs.",
+    "tooltip": "Test case {{n}}: {{pct}} % ({{covered}} of {{possible}} pairs)",
+    "xAxis": "Number of test cases",
+    "table": "Show as table",
+    "colN": "Test cases",
+    "colPct": "Coverage",
+    "error": "The coverage curve could not be calculated."
   }
 }

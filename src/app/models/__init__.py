@@ -109,6 +109,8 @@ class Generation(Base):
     seed_set_id = Column(Integer, ForeignKey("seed_sets.id", ondelete="SET NULL"), nullable=True)
     # Abdeckungsstaerke t der Strategie t_wise (fuer "Luecken schliessen" mit gleicher Staerke)
     t_strength = Column(Integer, nullable=True)
+    # Hoechstens ein Fehlerwert je Testfall (Abdeckung der Paare zaehlt dann nur gueltige Werte)
+    single_error = Column(Boolean, nullable=False, default=False, server_default="0")
     # REQ-4024: Audit-Trail
     last_modified_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     last_modified_at = Column(DateTime, nullable=True)

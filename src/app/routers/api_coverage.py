@@ -22,7 +22,7 @@ from ..export_utils import escape_spreadsheet_value
 from ..project_access import project_access
 from ..auth_deps import require_api_capable
 from .. import models, schemas
-from combinatorics.coverage import calculate_coverage, compute_heatmap
+from combinatorics.coverage import calculate_coverage, compute_heatmap, coverage_curve
 
 router = APIRouter(tags=["API"], dependencies=[Depends(require_api_capable), Depends(project_access)])
 
@@ -154,6 +154,15 @@ def _load_generation_data(db: Session, gen_id: int):
     return gen, categories, catmap, testcases, result_category_names, name_by_id, testcases_db
 
 
+def _tuple_catmap(db: Session, gen, catmap: Dict[str, List[str]]) -> Dict[str, List[str]]:
+    """Werte fuer Paar-/Tripel-Abdeckung: ohne Fehlerwerte, wenn die Generierung je Testfall
+    hoechstens einen Fehlerwert enthaelt (Fehlerwerte werden dort bewusst nicht kombiniert)."""
+    if not getattr(gen, "single_error", False):
+        return catmap
+    from ..services import valid_only_catmap
+    return valid_only_catmap(db, gen.project_id, catmap)
+
+
 # ---------------------------------------------------------------------------
 # GET /api/generations/{gid}/coverage
 # ---------------------------------------------------------------------------
@@ -198,11 +207,16 @@ def get_coverage(
 
     gen, categories, catmap, testcases, result_names, name_by_id, testcases_db = _load_generation_data(db, gid)
     rule_engine, checker = _engine_and_checker(db, gen.project_id, catmap)
+    # 1-wise: alle Werte; Paare/Tripel: bei "ein Fehlerwert je Testfall" nur gueltige Werte
+    full_catmap, full_checker = catmap, checker
+    catmap = _tuple_catmap(db, gen, catmap)
+    if catmap is not full_catmap:
+        rule_engine, checker = _engine_and_checker(db, gen.project_id, catmap)
 
     if cached is not None:
         result = dict(cached)
     else:
-        c1 = calculate_coverage(testcases, catmap, 1, rule_engine, result_names, feasibility=checker)
+        c1 = calculate_coverage(testcases, full_catmap, 1, rule_engine, result_names, feasibility=full_checker)
         c2 = calculate_coverage(testcases, catmap, 2, rule_engine, result_names, feasibility=checker)
 
         # Heatmap-Uebersicht aller Kategorienpaare
@@ -244,6 +258,39 @@ def get_coverage(
 
 
 # ---------------------------------------------------------------------------
+# GET /api/generations/{gid}/coverage/curve – Abdeckung nach den ersten N Testfaellen
+# ---------------------------------------------------------------------------
+
+@router.get("/generations/{gid}/coverage/curve")
+def get_coverage_curve(
+    gid: int,
+    t: int = Query(2, ge=1, le=3, description="t-wise Staerke"),
+    db: Session = Depends(get_db),
+):
+    """Abdeckungskurve in der Reihenfolge der Testfaelle (Prioritaet bei knapper Testzeit).
+
+    Liefert je Testfall die erreichte Abdeckung in Prozent sowie, nach wie vielen Testfaellen
+    80 % bzw. 100 % erreicht sind.
+    """
+    gen, categories, catmap, testcases, result_names, name_by_id, testcases_db = _load_generation_data(db, gid)
+    if t >= 2:
+        catmap = _tuple_catmap(db, gen, catmap)
+    rule_engine, checker = _engine_and_checker(db, gen.project_id, catmap)
+    try:
+        possible, counts = coverage_curve(testcases, catmap, t, rule_engine, result_names, feasibility=checker)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail={"code": "coverage_too_large", "detail": str(e)})
+    points = [{"n": i + 1, "covered": c, "pct": round(c / possible * 100, 2) if possible else 0.0}
+              for i, c in enumerate(counts)]
+
+    def first_at(pct: float):
+        return next((p["n"] for p in points if p["pct"] >= pct), None)
+
+    return {"generation_id": gid, "t": t, "possible": possible, "points": points,
+            "n_80": first_at(80), "n_100": first_at(100)}
+
+
+# ---------------------------------------------------------------------------
 # GET /api/generations/{gid}/coverage/pair
 # ---------------------------------------------------------------------------
 
@@ -260,6 +307,7 @@ def get_heatmap_pair(
     den Status (covered/uncovered/excluded) und die TC-IDs.
     """
     gen, categories, catmap, testcases, result_names, name_by_id, testcases_db = _load_generation_data(db, gid)
+    catmap = _tuple_catmap(db, gen, catmap)
 
     if a not in catmap:
         raise HTTPException(status_code=400, detail=f"Unbekannte Kategorie: {a}")
@@ -310,6 +358,7 @@ def get_uncovered_tuples(
     if format not in ("json", "csv"):
         raise HTTPException(status_code=422, detail="format muss json oder csv sein")
     gen, categories, catmap, testcases, result_names, name_by_id, testcases_db = _load_generation_data(db, gid)
+    catmap = _tuple_catmap(db, gen, catmap)
     rule_engine, checker = _engine_and_checker(db, gen.project_id, catmap)
 
     try:

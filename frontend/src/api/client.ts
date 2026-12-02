@@ -538,7 +538,20 @@ export const logicalConstraintsApi = {
 
 
 
+// Abdeckungskurve: Abdeckung nach den ersten N Testfaellen
+export interface CoverageCurve {
+  generation_id: number;
+  t: number;
+  possible: number;
+  points: { n: number; covered: number; pct: number }[];
+  n_80: number | null;
+  n_100: number | null;
+}
+
 export const coverageApi = {
+  getCurve: (generationId: number, t: number = 2) =>
+    api.get<CoverageCurve>(`/generations/${generationId}/coverage/curve`, { params: { t } }).then((r) => r.data),
+
   getCoverage: (generationId: number, t: number = 2) =>
     api.get<CoverageResponse>(`/generations/${generationId}/coverage`, { params: { t } }).then((r) => r.data),
 

@@ -42,6 +42,7 @@ export default function TestCasePanel({ projectId }: Props) {
     updateAssignment,
     renameTestcase, renameAllTestcases,
     warnings, // BUG R-05
+    singleError, setSingleError,
   } = useGenerateStore();
   const toast = useToastStore();
   // Testfall per Doppelklick umbenennen
@@ -260,6 +261,17 @@ export default function TestCasePanel({ projectId }: Props) {
             className="rounded border-theme-border text-theme-link focus:ring-theme-accent"
           />
           {t('testCasePanel.applyRules')}
+        </label>
+        {/* Hoechstens ein Fehlerwert je Testfall (Negativtests) */}
+        <label className="flex items-center gap-2 text-sm text-theme-text-secondary cursor-pointer"
+          title={t('testCasePanel.singleErrorHint')}>
+          <input
+            type="checkbox"
+            checked={singleError !== false}
+            onChange={(e) => setSingleError?.(e.target.checked)}
+            className="rounded border-theme-border text-theme-link focus:ring-theme-accent"
+          />
+          {t('testCasePanel.singleError')}
         </label>
         {/* BUG-3: T-Wise Stärke Eingabe */}
         {strategy === "t_wise" && (

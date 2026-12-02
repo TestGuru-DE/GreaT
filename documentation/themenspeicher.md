@@ -186,8 +186,8 @@ Keine spezifischen Requirements derzeit – abhängig von UX-Evaluationsergebnis
 Alle 10 Vorschlaege aus Webrecherche und Code-Analyse sind als Ideen uebernommen; Umsetzung nach Absprache.
 
 - **F1 Mixed-/Variable-Strength:** ausgewaehlte Kategorien 3-wise, der Rest pairwise (wie ACTS, PICT-Teilmodelle).
-- **F2 Ungueltige Aequivalenzklassen:** hoechstens ein Fehlerwert je Testfall, damit sich Fehler nicht gegenseitig verdecken (wie PICT `~`, Tosca).
-- **F3 Abdeckungskurve:** Paarabdeckung nach den ersten N Testfaellen, z. B. 80-%-Marke (wie Hexawise); hilft bei knapper Testzeit.
+- ✅ **F2 Ungueltige Aequivalenzklassen:** hoechstens ein Fehlerwert je Testfall, damit sich Fehler nicht gegenseitig verdecken (wie PICT `~`, Tosca). Umgesetzt in Block 22 (2026-12-02) als Option (Standard an); bei Each Choice zusaetzlich ein Sammel-Negativtestfall mit allen Fehlerwerten (Wunsch PO).
+- ✅ **F3 Abdeckungskurve:** Paarabdeckung nach den ersten N Testfaellen, z. B. 80-%-Marke (wie Hexawise); hilft bei knapper Testzeit.
 - **F4 Rueckverfolgbarkeit Anforderung -> Testfall:** Anforderungen aus den Projektinformationen mit Werten bzw. Testfaellen verknuepfen, Bericht nicht abgedeckter Anforderungen, Verknuepfung im Xray-Export.
 - **F5 Zustandsuebergangstest** (ISTQB CTAL-TA): Zustandsdiagramm bzw. -tabelle, Generierung fuer 0-Switch- und 1-Switch-Abdeckung sowie ungueltige Uebergaenge.
   - **Import und Kompatibilitaet mit anderen Werkzeugen beruecksichtigen (Wunsch 2026-11-30):** Zustandsmodelle aus CATIA Magic System of Systems Architect, IBM Rhapsody, Sparx Systems Enterprise Architect und MATLAB (Stateflow) uebernehmen. Vorab klaeren, welche Exportformate die Werkzeuge liefern (z. B. XMI fuer UML/SysML-Zustandsautomaten, Stateflow-Modelle aus Simulink) und welche Elemente fuer die Testableitung noetig sind (Zustaende, Uebergaenge, Ereignisse, Waechterbedingungen, Start- und Endzustaende).

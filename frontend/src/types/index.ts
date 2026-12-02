@@ -79,6 +79,7 @@ export interface GenerateRequest {
   t_strength?: number;     // BUG-3: T-Wise Stärke (default 2)
   seed_set_id?: number;    // REQ-6009 / BUG K-09: Seed-Satz als Startpunkt
   testcase_count?: number; // Risikobasiert: gewuenschte Anzahl Testfaelle
+  single_error?: boolean;  // Hoechstens ein Fehlerwert je Testfall (Standard: an)
 }
 
 export interface GenerateResponse {
