@@ -10,6 +10,9 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Widerspruchspruefung nach dem Speichern eines Constraints:** Bei Ueberschreitung erscheint der Hinweis "Widerspruchspruefung unvollstaendig"; das Speichern selbst ist nicht betroffen. Die Testfallpruefung meldet in diesem Fall vorsichtig "vervollstaendigbar".
 - Die Machbarkeitspruefung beachtet das Zeitlimit auch bei vielen kleinen Pruefungen (z. B. je Tupel der Abdeckung).
 
+### 🐛 Fehlerbehebung
+- **Luecken schliessen und Generierung mit Seeds** brachen in Projekten mit Ergebnis-Kategorie (z. B. "Portopreis" im Beispiel Portoberechnung) mit "Interner Serverfehler" ab. Behoben.
+
 ## [1.15.0] – 2026-12-02 – Projekte archivieren, Archivdatei und Import
 
 ### 🗄️ Projekte archivieren

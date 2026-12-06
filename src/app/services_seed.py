@@ -372,7 +372,7 @@ def generate_with_seeds(
         catmap = default_values_first(catmap, load_default_values(db, project_id))
 
     result_categories = load_result_categories(db, project_id)
-    result_cat_names = [c.name for c in result_categories]
+    result_cat_names = [c["name"] for c in result_categories]
 
     # Seeds aus DB oder inline
     seeds_raw: List[Dict[str, Optional[str]]] = []
@@ -486,7 +486,7 @@ def gap_fill_generation(
         catmap = valid_only_catmap(db, project_id, catmap)
 
     result_categories = load_result_categories(db, project_id)
-    result_cat_names = [c.name for c in result_categories]
+    result_cat_names = [c["name"] for c in result_categories]
 
     # Bestehende TCs laden
     testcases = (
