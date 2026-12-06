@@ -15,8 +15,10 @@ vi.mock("../../api/client", () => ({
   analysisApi: {
     list: vi.fn(), create: vi.fn(), get: vi.fn(), update: vi.fn(), remove: vi.fn(), formats: vi.fn(),
     importText: vi.fn(), importFile: vi.fn(), updateRequirement: vi.fn(), deleteRequirement: vi.fn(),
-    merge: vi.fn(), split: vi.fn(), ungroup: vi.fn(), move: vi.fn(),
+    merge: vi.fn(), split: vi.fn(), ungroup: vi.fn(), move: vi.fn(), runs: vi.fn(), startRun: vi.fn(),
+    deleteRun: vi.fn(),
   },
+  aiApi: { available: vi.fn() },
 }));
 import { analysisApi } from "../../api/client";
 
@@ -54,6 +56,7 @@ describe("Anforderungs-Analyse", () => {
     asRole("editor");
     vi.mocked(analysisApi.get).mockResolvedValue(structuredClone(ANALYSIS));
     vi.mocked(analysisApi.formats).mockResolvedValue({ pdf: true });
+    vi.mocked(analysisApi.runs).mockResolvedValue([]);
   });
 
   it("Liste: Editor legt an, Loeschen nur fuer eigene Analysen", async () => {

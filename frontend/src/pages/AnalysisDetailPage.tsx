@@ -3,11 +3,13 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Pencil } from "lucide-react";
-import { analysisApi, type AiAnalysis } from "../api/client";
+import { analysisApi, type AiAnalysis, type AiRequirement } from "../api/client";
 import { useAuthStore } from "../store/authStore";
 import { useFormattedDate } from "../hooks/useFormattedDate";
 import ImportPanel from "../components/analysis/ImportPanel";
 import RequirementTree from "../components/analysis/RequirementTree";
+import RunList from "../components/analysis/RunList";
+import RunStartPanel from "../components/analysis/RunStartPanel";
 import { analysisErrorText } from "../components/analysis/analysisErrors";
 
 export default function AnalysisDetailPage() {
@@ -20,6 +22,7 @@ export default function AnalysisDetailPage() {
   const [analysis, setAnalysis] = useState<AiAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [analyzing, setAnalyzing] = useState<AiRequirement | null>(null);
   const [form, setForm] = useState({ title: "", description: "", language: "de" as "de" | "en" });
 
   useEffect(() => {
@@ -103,7 +106,12 @@ export default function AnalysisDetailPage() {
           {canWrite && (
             <ImportPanel analysisId={analysisId} onImported={setAnalysis} />
           )}
-          <RequirementTree analysis={analysis} canWrite={canWrite} onChange={setAnalysis} />
+          {canWrite && analyzing && (
+            <RunStartPanel key={analyzing.id} analysisId={analysisId} requirement={analyzing} onClose={() => setAnalyzing(null)} />
+          )}
+          <RequirementTree analysis={analysis} canWrite={canWrite} onChange={setAnalysis}
+            onAnalyze={canWrite ? setAnalyzing : undefined} />
+          <RunList analysisId={analysisId} canWrite={canWrite} />
         </>
       )}
     </main>

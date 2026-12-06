@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  ArrowDown, ArrowUp, ChevronDown, ChevronRight, Combine, Pencil, Scissors, Trash2, Ungroup,
+  ArrowDown, ArrowUp, ChevronDown, ChevronRight, Combine, Pencil, Scissors, Sparkles, Trash2, Ungroup,
 } from "lucide-react";
 import { analysisApi, type AiAnalysis, type AiRequirement } from "../../api/client";
 import { analysisErrorText } from "./analysisErrors";
@@ -23,11 +23,12 @@ interface Props {
   analysis: AiAnalysis;
   canWrite: boolean;
   onChange: (a: AiAnalysis) => void;
+  onAnalyze?: (r: AiRequirement) => void;
 }
 
 type Mode = { kind: "edit" | "split"; id: number } | null;
 
-export default function RequirementTree({ analysis, canWrite, onChange }: Props) {
+export default function RequirementTree({ analysis, canWrite, onChange, onAnalyze }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -138,6 +139,11 @@ export default function RequirementTree({ analysis, canWrite, onChange }: Props)
           </div>
           {canWrite && (
             <div className="flex items-center gap-1 shrink-0">
+              {onAnalyze && (r.text.trim() || children.length > 0) && (
+                <button type="button" className="btn-ghost btn-icon !p-1 !text-theme-accent" onClick={() => onAnalyze(r)}
+                  title={t("analysis.tree.analyze")} aria-label={t("analysis.tree.analyzeTitle", { title: r.title })}
+                  data-testid={`req-analyze-${r.id}`}><Sparkles className="w-4 h-4" aria-hidden="true" /></button>
+              )}
               <button type="button" className="btn-ghost btn-icon !p-1" disabled={index === 0}
                 onClick={() => void act(() => analysisApi.move(analysis.id, r.id, "up"))}
                 title={t("analysis.tree.up")} aria-label={t("analysis.tree.up")}><ArrowUp className="w-4 h-4" aria-hidden="true" /></button>

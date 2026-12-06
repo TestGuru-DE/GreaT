@@ -814,7 +814,16 @@ export const aiApi = {
   chainDefaults: () => api.get<AiChainDefaults>("/ai/chain/defaults").then((r) => r.data),
   trialChain: (data: { provider_id: number; text: string; language: "de" | "en"; steps?: AiChainStep[] }) =>
     api.post<AiTrialResult>("/ai/chain/trial", data).then((r) => r.data),
+  available: () => api.get<AiAvailableProvider[]>("/ai/available").then((r) => r.data),
 };
+
+export interface AiAvailableProvider {
+  id: number;
+  name: string;
+  kind: AiKind;
+  model: string;
+  cloud: boolean;
+}
 
 // Anforderungs-Analyse (lesen: alle; aendern: Admin/Editor)
 export type ImportMode = "auto" | "whole" | "paragraphs";
@@ -845,6 +854,50 @@ export interface AiAnalysisSummary {
 
 export interface AiAnalysis extends AiAnalysisSummary {
   requirements: AiRequirement[];
+}
+
+export type AiRunStatus = "running" | "done" | "failed";
+export type AiValueKind = "valid" | "invalid" | "boundary";
+export type AiSuggestionStatus = "open" | "accepted" | "rejected";
+
+export interface AiRunSummary {
+  id: number;
+  requirement_id: number | null;
+  requirement_title: string;
+  provider_name: string | null;
+  model: string | null;
+  language: "de" | "en";
+  status: AiRunStatus;
+  error_code: string | null;
+  failed_step: number | null;
+  step_count: number;
+  steps_done: number;
+  total_tokens: number;
+  created_by_name: string | null;
+  created_at: string;
+  finished_at: string | null;
+  suggestion_count: number;
+}
+
+export interface AiSuggestion {
+  id: number;
+  parent_id: number | null;
+  kind: "category" | "value";
+  position: number;
+  name: string;
+  value_kind: AiValueKind | null;
+  source_quote: string | null;
+  quote_start: number | null;
+  quote_end: number | null;
+  status: AiSuggestionStatus;
+  edited: boolean;
+}
+
+export interface AiRun extends AiRunSummary {
+  input_text: string;
+  steps: AiTrialStep[];
+  questions: string[];
+  suggestions: AiSuggestion[];
 }
 
 export interface AiAnalysisInput {
@@ -882,6 +935,14 @@ export const analysisApi = {
     api.post<AiAnalysis>(`/ai/analyses/${id}/requirements/${reqId}/ungroup`).then((r) => r.data),
   move: (id: number, reqId: number, direction: "up" | "down") =>
     api.post<AiAnalysis>(`/ai/analyses/${id}/requirements/${reqId}/move`, { direction }).then((r) => r.data),
+  runs: (id: number) => api.get<AiRunSummary[]>(`/ai/analyses/${id}/runs`).then((r) => r.data),
+  startRun: (id: number, data: { requirement_id: number; provider_id: number; privacy_ack: boolean }) =>
+    api.post<AiRunSummary>(`/ai/analyses/${id}/runs`, data).then((r) => r.data),
+  getRun: (id: number, runId: number) => api.get<AiRun>(`/ai/analyses/${id}/runs/${runId}`).then((r) => r.data),
+  deleteRun: (id: number, runId: number) => api.delete(`/ai/analyses/${id}/runs/${runId}`).then(() => undefined),
+  updateSuggestion: (id: number, suggestionId: number,
+    data: { status?: AiSuggestionStatus; name?: string; value_kind?: AiValueKind }) =>
+    api.put<AiRun>(`/ai/analyses/${id}/suggestions/${suggestionId}`, data).then((r) => r.data),
 };
 
 // Projektinformationen und Dateianhaenge

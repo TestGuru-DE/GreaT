@@ -1349,6 +1349,16 @@ Jede Anforderung behält ihre **Herkunft** (Dateiname und Stelle, z. B. „Zeile
 
 **Gruppe auflösen** holt die Unterpunkte eine Ebene nach oben; eine Gruppe ohne eigenen Text entfällt dabei. Mit den Pfeilen ändern Sie die Reihenfolge, mit **Bearbeiten** Titel, Kennung und Text.
 
+**KI-Analyse einer Anforderung:** Funkel-Symbol bei einer Anforderung mit Text (bei einer Gruppe werden ihre Unterpunkte mitgeschickt). Anbieter wählen; bei einem Cloud-Anbieter bestätigen Sie vorher, dass der Text an ihn gesendet werden darf. Ist kein Anbieter für Sie freigegeben, steht dort ein Hinweis. Die Analyse läuft im Hintergrund über die Agenten-Kette (10.5); je Analyse läuft immer nur ein Lauf gleichzeitig. Die Laufseite zeigt den Fortschritt und aktualisiert sich selbst.
+
+Das Ergebnis erscheint in zwei Spalten:
+- **Links** der analysierte Text. Die Stellen, auf die sich die Vorschläge berufen, sind markiert. Ein Klick auf einen Vorschlag hebt seine Belegstelle hervor.
+- **Rechts** die vorgeschlagenen **Kategorien** und ihre **Werte** (gültig, ungültig, Grenzwert). Jeden Vorschlag einzeln **annehmen**, **ablehnen**, **bearbeiten** oder wieder auf offen setzen. Wer eine Kategorie ablehnt, lehnt ihre Werte mit ab; wer einen Wert annimmt, nimmt seine Kategorie mit an. Gleichnamige Kategorien der KI sind bereits zusammengeführt, doppelte Werte entfernt.
+
+**Beleg nicht im Text gefunden** (rot markiert) bedeutet: Das Zitat, mit dem die KI den Vorschlag begründet, steht so nicht in der Anforderung. Solche Vorschläge besonders kritisch prüfen; oft hat die KI hier etwas ergänzt, das nicht gefordert ist. **Offene Fragen** listen, was die KI im Text nicht eindeutig fand. Den vollständigen **Agenten-Dialog** (Antwort jedes Schritts mit Tokens) klappen Sie unten auf.
+
+Jeder Lauf speichert den Text so, wie er analysiert wurde. Wird die Anforderung später geändert oder gelöscht, bleibt der Lauf nachvollziehbar. Unter **KI-Läufe** auf der Seite der Analyse stehen alle Läufe mit Status; Editoren können abgeschlossene Läufe löschen. Bricht ein Lauf ab (z. B. Token-Grenze oder Fehler beim Anbieter), nennt die Laufseite den Schritt und den Grund. Läufe, die bei einem Neustart des Servers noch arbeiteten, gelten als unterbrochen.
+
 Die Analysen sind nicht Teil der Datensicherung; **Datenbank zurücksetzen** löscht sie.
 
 ---
@@ -1672,6 +1682,9 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `PUT` / `DELETE` | `/ai/analyses/{analysis_id}/requirements/{req_id}` | Anforderung aendern / mit Unterpunkten loeschen | Editor |
 | `POST` | `/ai/analyses/{analysis_id}/requirements/merge` | Anforderungen zu einer Story zusammenfassen | Editor |
 | `POST` | `/ai/analyses/{analysis_id}/requirements/{req_id}/split` / `ungroup` / `move` | Zerlegen, Gruppe aufloesen, verschieben | Editor |
+| `GET` / `POST` | `/ai/analyses/{analysis_id}/runs` | KI-Laeufe auflisten / KI-Analyse einer Anforderung starten (202, laeuft im Hintergrund) | Alle / Editor |
+| `GET` / `DELETE` | `/ai/analyses/{analysis_id}/runs/{run_id}` | Lauf mit Text, Dialog, Fragen und Vorschlaegen lesen / loeschen | Alle / Editor |
+| `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Vorschlag annehmen, ablehnen, bearbeiten | Editor |
 | `GET` | `/ai/available` | Nutzbare KI-Anbieter des angemeldeten Benutzers | Alle |
 
 #### Sonstiges

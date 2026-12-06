@@ -23,6 +23,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - API: `/api/ai/analyses/*` (nur in der Oberfläche).
 - Neue Abhängigkeit **pypdf** (BSD-Lizenz) für den PDF-Import; `Start.bat` installiert sie beim nächsten Start automatisch.
 
+### 🔍 Anforderungs-Analyse: Kategorien und Werte mit der KI
+- **KI-Analyse je Anforderung** (Admin, Editor): Anbieter wählen, bei Cloud-Anbietern Datenschutz-Hinweis bestätigen; der Lauf arbeitet im Hintergrund über die Agenten-Kette und zeigt seinen Fortschritt.
+- **Zwei-Spalten-Ansicht:** links der analysierte Text mit markierten Belegstellen, rechts Kategorien und Werte (gültig, ungültig, Grenzwert) zum einzelnen **Annehmen, Ablehnen, Bearbeiten**. Vorschläge, deren Zitat nicht im Text steht, sind als **„Beleg nicht gefunden“** gekennzeichnet.
+- **Offene Fragen** der KI und der vollständige **Agenten-Dialog** je Lauf; Läufe bleiben mit dem analysierten Text gespeichert, auch wenn die Anforderung später geändert wird.
+- API: `/api/ai/analyses/{id}/runs`, `/api/ai/analyses/{id}/suggestions/{id}` (nur in der Oberfläche).
+
 ## [1.15.1] – 2026-12-06 – Einheitliches Zeitlimit, Abdeckung im Projekt
 
 ### ⏱️ Zeitlimit

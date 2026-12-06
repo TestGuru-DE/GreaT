@@ -10,7 +10,12 @@ export function analysisErrorText(e: unknown, t: TFunction): string {
       const [reason, value = ""] = detail.split(":");
       return t(`analysis.importErrors.${reason}`, { value, defaultValue: detail });
     }
-    return t(`analysis.errors.${code}`, { defaultValue: code });
+    return runErrorText(code, t);
   }
   return e instanceof Error ? e.message : String(e);
+}
+
+/** Fehlercode eines KI-Laufs (oder beim Start): erst die Texte der Analyse, dann die der KI-Anbindung. */
+export function runErrorText(code: string, t: TFunction): string {
+  return t(`analysis.errors.${code}`, { defaultValue: t(`ai.errors.${code}`, { defaultValue: code }) });
 }

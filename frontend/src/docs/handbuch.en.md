@@ -1352,6 +1352,16 @@ Every requirement keeps its **origin** (file name and location, e.g. "Zeile 5", 
 
 **Ungroup** moves the sub-items up one level; a group without own text disappears. Use the arrows to change the order and **Edit** to change title, key and text.
 
+**AI analysis of a requirement:** Sparkle icon on a requirement with text (for a group, its sub-items are sent along). Choose a provider; for a cloud provider you first confirm that the text may be sent to it. If no provider is enabled for you, a note says so. The analysis runs in the background through the agent chain (10.5); only one run at a time per analysis. The run page shows the progress and refreshes itself.
+
+The result is shown in two columns:
+- **Left** the analysed text. The passages the suggestions refer to are highlighted. Clicking a suggestion emphasises its source.
+- **Right** the suggested **categories** and their **values** (valid, invalid, boundary). **Accept**, **reject**, **edit** or reopen each suggestion individually. Rejecting a category rejects its values; accepting a value accepts its category. Categories with the same name are already merged and duplicate values removed.
+
+**Source not found in the text** (marked red) means: the quote the AI gives as justification does not appear in the requirement like that. Review such suggestions particularly critically; often the AI has added something that is not required. **Open questions** list what the AI could not find clearly in the text. Expand the full **agent dialogue** (answer of every step with tokens) at the bottom.
+
+Every run stores the text as it was analysed. If the requirement is changed or deleted later, the run stays traceable. **AI runs** on the analysis page lists all runs with their status; editors can delete finished runs. If a run stops (e.g. token limit or provider error), the run page names the step and the reason. Runs that were still working when the server restarted count as interrupted.
+
 Analyses are not part of the backup; **Reset database** deletes them.
 
 ---
@@ -1675,6 +1685,9 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `PUT` / `DELETE` | `/ai/analyses/{analysis_id}/requirements/{req_id}` | Update requirement / delete with sub-items | Editor |
 | `POST` | `/ai/analyses/{analysis_id}/requirements/merge` | Combine requirements into a story | Editor |
 | `POST` | `/ai/analyses/{analysis_id}/requirements/{req_id}/split` / `ungroup` / `move` | Split, ungroup, move | Editor |
+| `GET` / `POST` | `/ai/analyses/{analysis_id}/runs` | List AI runs / start AI analysis of a requirement (202, runs in the background) | All / Editor |
+| `GET` / `DELETE` | `/ai/analyses/{analysis_id}/runs/{run_id}` | Read run with text, dialogue, questions and suggestions / delete it | All / Editor |
+| `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Accept, reject, edit a suggestion | Editor |
 | `GET` | `/ai/available` | AI providers usable by the signed-in user | All |
 
 #### Miscellaneous

@@ -5,6 +5,7 @@ AiProviderUser: welche Benutzer einen nicht global freigegebenen Anbieter nutzen
 AiCallLog: Protokoll jedes KI-Aufrufs (wer, wann, Anbieter, Modell, Tokens) - ohne Inhalte.
 AiAgentStep: Schritte der Agenten-Kette mit Prompts DE/EN.
 AiAnalysis, AiRequirement: Anforderungs-Analysen mit Baum der importierten Anforderungen.
+AiRun, AiSuggestion: KI-Analyselaeufe mit Dialog und einzeln pruefbaren Vorschlaegen.
 """
 from __future__ import annotations
 
@@ -116,3 +117,52 @@ class AiRequirement(Base):
     source_kind = Column(String(20), nullable=False, default="text")  # text, txt, md, feature, docx, pdf, csv, xlsx, group
     source_ref = Column(String(200), nullable=True)     # z. B. "Zeile 5", "Seite 2", "Szenario: …"
     created_at = Column(DateTime, default=_now, nullable=False)
+
+
+class AiRun(Base):
+    """Ein KI-Analyselauf fuer eine Anforderung (Agenten-Kette) mit gespeichertem Dialog.
+
+    Der analysierte Text wird als Momentaufnahme gespeichert, damit Belegstellen auch nach
+    spaeteren Aenderungen an der Anforderung nachvollziehbar bleiben.
+    """
+    __tablename__ = "ai_runs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    analysis_id = Column(Integer, ForeignKey("ai_analyses.id", ondelete="CASCADE"), nullable=False, index=True)
+    requirement_id = Column(Integer, ForeignKey("ai_requirements.id", ondelete="SET NULL"), nullable=True)
+    requirement_title = Column(String(300), nullable=False, default="")
+    input_text = Column(Text, nullable=False, default="")
+    provider_id = Column(Integer, ForeignKey("ai_providers.id", ondelete="SET NULL"), nullable=True)
+    provider_name = Column(String(100), nullable=False, default="")
+    model = Column(String(200), nullable=False, default="")
+    language = Column(String(5), nullable=False, default="de")
+    status = Column(String(20), nullable=False, default="running")   # running, done, failed
+    error_code = Column(String(50), nullable=True)
+    failed_step = Column(Integer, nullable=True)
+    step_count = Column(Integer, nullable=False, default=0)          # Schritte der Kette
+    steps_json = Column(Text, nullable=False, default="[]")          # Dialog: Antwort je Schritt
+    questions_json = Column(Text, nullable=False, default="[]")      # offene Fragen der KI
+    total_tokens = Column(Integer, nullable=False, default=0)
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_by_name = Column(String(50), nullable=True)
+    created_at = Column(DateTime, default=_now, nullable=False)
+    finished_at = Column(DateTime, nullable=True)
+
+
+class AiSuggestion(Base):
+    """Einzeln pruefbarer KI-Vorschlag (Kategorie oder Wert) mit Belegstelle im analysierten Text."""
+    __tablename__ = "ai_suggestions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    run_id = Column(Integer, ForeignKey("ai_runs.id", ondelete="CASCADE"), nullable=False, index=True)
+    parent_id = Column(Integer, ForeignKey("ai_suggestions.id", ondelete="CASCADE"), nullable=True)  # Wert -> Kategorie
+    kind = Column(String(20), nullable=False)                        # category, value
+    position = Column(Integer, nullable=False, default=0)
+    name = Column(String(300), nullable=False)
+    value_kind = Column(String(20), nullable=True)                   # valid, invalid, boundary (nur Werte)
+    source_quote = Column(Text, nullable=True)                       # Zitat laut KI
+    quote_start = Column(Integer, nullable=True)                     # Fundstelle im analysierten Text
+    quote_end = Column(Integer, nullable=True)
+    status = Column(String(20), nullable=False, default="open")      # open, accepted, rejected
+    edited = Column(Boolean, nullable=False, default=False)
+    updated_at = Column(DateTime, default=_now, onupdate=_now, nullable=False)
