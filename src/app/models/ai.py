@@ -4,6 +4,7 @@ AiProvider: ein angebundenes KI-Modell (Anbieter, Modell, verschluesselter API-K
 AiProviderUser: welche Benutzer einen nicht global freigegebenen Anbieter nutzen duerfen.
 AiCallLog: Protokoll jedes KI-Aufrufs (wer, wann, Anbieter, Modell, Tokens) - ohne Inhalte.
 AiAgentStep: Schritte der Agenten-Kette mit Prompts DE/EN.
+AiAnalysis, AiRequirement: Anforderungs-Analysen mit Baum der importierten Anforderungen.
 """
 from __future__ import annotations
 
@@ -79,3 +80,39 @@ class AiAgentStep(Base):
     max_tokens = Column(Integer, nullable=False, default=4096)
     prompt_de = Column(Text, nullable=False)
     prompt_en = Column(Text, nullable=False)
+
+
+class AiAnalysis(Base):
+    """Eine Anforderungs-Analyse: Sammlung importierter Anforderungen (spaeter mit KI-Vorschlaegen)."""
+    __tablename__ = "ai_analyses"
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(200), nullable=False)
+    description = Column(Text, nullable=True)
+    language = Column(String(5), nullable=False, default="de")      # Sprache der Analyse (de/en)
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_by_name = Column(String(50), nullable=True)
+    created_at = Column(DateTime, default=_now, nullable=False)
+    updated_at = Column(DateTime, default=_now, onupdate=_now, nullable=False)
+
+
+class AiRequirement(Base):
+    """Anforderung (Story, Abschnitt, Szenario, Tabellenzeile) im Baum einer Analyse.
+
+    Text eines Knotens mit Kindern = eigener Text + Texte der Kinder (Zusammenfassen/Zerlegen
+    veraendert nur die Struktur, nie den Text). Herkunft (Datei, Stelle) bleibt fuer die
+    Rueckverfolgbarkeit erhalten.
+    """
+    __tablename__ = "ai_requirements"
+
+    id = Column(Integer, primary_key=True, index=True)
+    analysis_id = Column(Integer, ForeignKey("ai_analyses.id", ondelete="CASCADE"), nullable=False, index=True)
+    parent_id = Column(Integer, ForeignKey("ai_requirements.id", ondelete="CASCADE"), nullable=True, index=True)
+    position = Column(Integer, nullable=False, default=0)
+    key = Column(String(100), nullable=True)            # externe Kennung, z. B. "SHOP-12"
+    title = Column(String(300), nullable=False, default="")
+    text = Column(Text, nullable=False, default="")
+    source_name = Column(String(255), nullable=True)    # Dateiname oder "Text"
+    source_kind = Column(String(20), nullable=False, default="text")  # text, txt, md, feature, docx, pdf, csv, xlsx, group
+    source_ref = Column(String(200), nullable=True)     # z. B. "Zeile 5", "Seite 2", "Szenario: …"
+    created_at = Column(DateTime, default=_now, nullable=False)

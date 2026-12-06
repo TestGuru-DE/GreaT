@@ -91,6 +91,7 @@
    - 10.3 Datensicherung
    - 10.4 Updates
    - 10.5 KI-Anbindung
+   - 10.6 Anforderungs-Analyse: Anforderungen sammeln
 11. [Benutzer & Rollen](#11-benutzer-rollen)
    - 11.1 Rollen: Admin, Editor, Viewer
    - 11.2 Projekt-Freigabe
@@ -1321,6 +1322,35 @@ Unbekannte Platzhalter werden beim Speichern gemeldet. Andere geschweifte Klamme
 
 **Probelauf:** Führt die Kette im angezeigten Stand (auch ungespeichert) mit einem kurzen Beispieltext und einem freigegebenen Anbieter aus und zeigt die Antwort jedes Schritts, den Token-Verbrauch und das Ergebnis. Bei Cloud-Anbietern fragt G.R.E.A.T. vorher nach. Die Token-Grenze je Analyse gilt für die ganze Kette.
 
+### 10.6 Anforderungs-Analyse: Anforderungen sammeln
+
+Unter **Anforderungs-Analyse** in der Seitenleiste sammeln Sie die Anforderungen, aus denen die KI später Testvorschläge ableitet. Admins und Editoren legen Analysen an und bearbeiten sie, Viewer sehen sie. Löschen darf eine Analyse nur, wer sie angelegt hat, oder ein Admin.
+
+**Neue Analyse:** Titel und Sprache der Analyse (Deutsch oder Englisch) festlegen. Die Sprache bestimmt später, in welcher Sprache die KI antwortet.
+
+**Anforderungen übernehmen:**
+- **Text einfügen:** als eine Anforderung, je Absatz eine Anforderung oder nach Markdown-Überschriften (`#`, `##`).
+- **Datei importieren** (höchstens 10 MB) mit der Aufteilung **Automatisch**, **Als eine Anforderung** oder **Je Absatz**:
+
+| Format | Automatisch |
+|---|---|
+| `.txt` | ganzer Text |
+| `.md` | nach Überschriften, Unterkapitel als Unterpunkte |
+| `.feature` | Feature → Regel → Szenarien (Gherkin, deutsch und englisch) |
+| `.docx` | nach Überschriften (Formatvorlagen „Überschrift 1, 2, …“); Tabellenzeilen als „Zelle \| Zelle“ |
+| `.pdf` | ganzer Text mit Seitenangabe; nur PDFs mit Text, keine eingescannten Dokumente |
+| `.csv`, `.xlsx` | je Zeile eine Anforderung; Spalten wie *ID/Schlüssel*, *Titel/Zusammenfassung*, *Beschreibung* und *Epic/Parent* werden erkannt, weitere Spalten als „Spalte: Wert“ angehängt; Zeilen mit gleichem Epic werden gruppiert |
+
+Jede Anforderung behält ihre **Herkunft** (Dateiname und Stelle, z. B. „Zeile 5“, „Seite 2“ oder „Szenario: …“).
+
+**Zusammenfassen:** Mehrere Anforderungen derselben Ebene ankreuzen, einen Titel eingeben, **Zusammenfassen**. Es entsteht eine Story mit den gewählten Anforderungen als Unterpunkten.
+
+**Zerlegen:** Schere-Symbol bei einer Anforderung ohne Unterpunkte. An jeder Trennstelle eine eigene Zeile mit `---` einsetzen oder **Nach Absätzen trennen** wählen. Die Teile werden Unterpunkte; der Text selbst bleibt unverändert (Änderungen vorher über **Bearbeiten**).
+
+**Gruppe auflösen** holt die Unterpunkte eine Ebene nach oben; eine Gruppe ohne eigenen Text entfällt dabei. Mit den Pfeilen ändern Sie die Reihenfolge, mit **Bearbeiten** Titel, Kennung und Text.
+
+Die Analysen sind nicht Teil der Datensicherung; **Datenbank zurücksetzen** löscht sie.
+
 ---
 
 ## 11. Benutzer & Rollen
@@ -1635,6 +1665,13 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` / `PUT` / `DELETE` | `/ai/chain` | Agenten-Kette lesen, speichern, auf Standard zuruecksetzen | Admin |
 | `GET` | `/ai/chain/defaults` | Standard-Prompts je Rolle | Admin |
 | `POST` | `/ai/chain/trial` | Probelauf der Kette mit Beispieltext | Admin |
+| `GET` / `POST` | `/ai/analyses` | Anforderungs-Analysen auflisten / anlegen | Alle / Editor |
+| `GET` / `PUT` / `DELETE` | `/ai/analyses/{analysis_id}` | Analyse mit Anforderungsbaum lesen, aendern, loeschen | Alle / Editor / Ersteller oder Admin |
+| `POST` | `/ai/analyses/{analysis_id}/import/text` | Eingefuegten Text uebernehmen | Editor |
+| `POST` | `/ai/analyses/{analysis_id}/import/file` | Datei importieren (txt, md, feature, docx, pdf, csv, xlsx) | Editor |
+| `PUT` / `DELETE` | `/ai/analyses/{analysis_id}/requirements/{req_id}` | Anforderung aendern / mit Unterpunkten loeschen | Editor |
+| `POST` | `/ai/analyses/{analysis_id}/requirements/merge` | Anforderungen zu einer Story zusammenfassen | Editor |
+| `POST` | `/ai/analyses/{analysis_id}/requirements/{req_id}/split` / `ungroup` / `move` | Zerlegen, Gruppe aufloesen, verschieben | Editor |
 | `GET` | `/ai/available` | Nutzbare KI-Anbieter des angemeldeten Benutzers | Alle |
 
 #### Sonstiges

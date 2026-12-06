@@ -91,6 +91,7 @@
    - 10.3 Data backup
    - 10.4 Updates
    - 10.5 AI integration
+   - 10.6 Requirements analysis: collecting requirements
 11. [Users & Roles](#11-users-roles)
    - 11.1 Roles: Admin, Editor, Viewer
    - 11.2 Project sharing
@@ -1324,6 +1325,35 @@ Unknown placeholders are reported when saving. Other curly braces, such as a JSO
 
 **Trial run:** Runs the chain as shown (even unsaved) with a short sample text and an approved provider and shows the answer of each step, the token usage and the result. For cloud providers G.R.E.A.T. asks first. The token limit per analysis applies to the whole chain.
 
+### 10.6 Requirements analysis: collecting requirements
+
+Under **Requirements analysis** in the sidebar you collect the requirements from which the AI will later derive test suggestions. Admins and editors create and edit analyses, viewers can read them. An analysis can only be deleted by its creator or an admin.
+
+**New analysis:** Set the title and the language of the analysis (German or English). The language later determines the language of the AI's answers.
+
+**Adding requirements:**
+- **Paste text:** as one requirement, one requirement per paragraph or by Markdown headings (`#`, `##`).
+- **Import file** (at most 10 MB) with the split **Automatic**, **As one requirement** or **Per paragraph**:
+
+| Format | Automatic |
+|---|---|
+| `.txt` | whole text |
+| `.md` | by headings, sub-chapters as sub-items |
+| `.feature` | Feature → Rule → Scenarios (Gherkin, English and German) |
+| `.docx` | by headings (styles "Heading 1, 2, …"); table rows as "cell \| cell" |
+| `.pdf` | whole text with page reference; only PDFs containing text, no scanned documents |
+| `.csv`, `.xlsx` | one requirement per row; columns such as *ID/Key*, *Title/Summary*, *Description* and *Epic/Parent* are recognised, other columns are appended as "Column: value"; rows with the same epic are grouped |
+
+Every requirement keeps its **origin** (file name and location, e.g. "Zeile 5", "Seite 2" or "Scenario: …").
+
+**Combine:** Tick several requirements on the same level, enter a title, **Combine**. A story is created with the selected requirements as sub-items.
+
+**Split:** Scissors icon on a requirement without sub-items. Put a separate line with `---` at every split point or choose **Split by paragraphs**. The parts become sub-items; the text itself stays unchanged (change it beforehand via **Edit**).
+
+**Ungroup** moves the sub-items up one level; a group without own text disappears. Use the arrows to change the order and **Edit** to change title, key and text.
+
+Analyses are not part of the backup; **Reset database** deletes them.
+
 ---
 
 ## 11. Users & Roles
@@ -1638,6 +1668,13 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` / `PUT` / `DELETE` | `/ai/chain` | Read, save, reset agent chain | Admin |
 | `GET` | `/ai/chain/defaults` | Default prompts per role | Admin |
 | `POST` | `/ai/chain/trial` | Trial run of the chain with a sample text | Admin |
+| `GET` / `POST` | `/ai/analyses` | List / create requirements analyses | All / Editor |
+| `GET` / `PUT` / `DELETE` | `/ai/analyses/{analysis_id}` | Read, update, delete analysis with requirement tree | All / Editor / Creator or admin |
+| `POST` | `/ai/analyses/{analysis_id}/import/text` | Add pasted text | Editor |
+| `POST` | `/ai/analyses/{analysis_id}/import/file` | Import file (txt, md, feature, docx, pdf, csv, xlsx) | Editor |
+| `PUT` / `DELETE` | `/ai/analyses/{analysis_id}/requirements/{req_id}` | Update requirement / delete with sub-items | Editor |
+| `POST` | `/ai/analyses/{analysis_id}/requirements/merge` | Combine requirements into a story | Editor |
+| `POST` | `/ai/analyses/{analysis_id}/requirements/{req_id}/split` / `ungroup` / `move` | Split, ungroup, move | Editor |
 | `GET` | `/ai/available` | AI providers usable by the signed-in user | All |
 
 #### Miscellaneous

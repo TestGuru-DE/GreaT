@@ -16,7 +16,8 @@
     "sectionAccount": "Konto und Hilfe",
     "toggleSidebar": "Seitenleiste ein- oder ausklappen",
     "homeTitle": "Startseite",
-    "tour": "Lernpfad"
+    "tour": "Lernpfad",
+    "analysis": "Anforderungs-Analyse"
   },
   "login": {
     "title": "G.R.E.A.T. – Anmelden",
@@ -1660,6 +1661,116 @@
         "langEn": "Englisch"
       },
       "trialConfirmCloud": "Der Beispieltext wird an „{{name}}“ gesendet und verlässt diese Installation. Fortfahren?"
+    }
+  },
+  "analysis": {
+    "title": "Anforderungs-Analyse",
+    "intro": "Anforderungen sammeln (Text, Dateien, Excel/CSV), zu Storys zusammenfassen oder in kleinere Teile zerlegen. Die Herkunft jeder Anforderung bleibt erhalten.",
+    "new": "Neue Analyse",
+    "create": "Anlegen",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "edit": "Bearbeiten",
+    "back": "Alle Analysen",
+    "loading": "Wird geladen …",
+    "delete": "Analyse löschen",
+    "deleteConfirm": "Analyse „{{title}}“ mit allen Anforderungen löschen?",
+    "emptyWriter": "Noch keine Analyse. Legen Sie eine an und übernehmen Sie Anforderungen aus Text oder Dateien.",
+    "emptyReader": "Noch keine Analyse vorhanden.",
+    "meta_one": "{{count}} Anforderung · {{user}} · {{date}}",
+    "meta_other": "{{count}} Anforderungen · {{user}} · {{date}}",
+    "createdBy": "angelegt von {{user}} am {{date}}",
+    "fields": {
+      "title": "Titel",
+      "language": "Sprache der Analyse",
+      "description": "Beschreibung"
+    },
+    "languages": {
+      "de": "Deutsch",
+      "en": "Englisch"
+    },
+    "import": {
+      "title": "Anforderungen übernehmen",
+      "tabText": "Text einfügen",
+      "tabFile": "Datei importieren",
+      "textTitle": "Titel (optional)",
+      "textTitleHint": "z. B. Story-Nummer oder Kapitel",
+      "text": "Text",
+      "textHint": "Anforderung, User Story oder Spezifikation hier einfügen …",
+      "split": "Aufteilen",
+      "modes": {
+        "auto": "Automatisch (nach Aufbau der Datei)",
+        "whole": "Als eine Anforderung",
+        "paragraphs": "Je Absatz eine Anforderung",
+        "headings": "Nach Überschriften (#, ##)"
+      },
+      "add": "Übernehmen",
+      "file": "Datei",
+      "upload": "Importieren",
+      "formats": "Erlaubt: .txt, .md, .feature, .docx, .pdf, .csv, .xlsx (höchstens 10 MB).",
+      "autoHint": "Automatisch: Markdown und Word nach Überschriften, Feature-Dateien nach Szenarien, PDF als ein Text, Excel/CSV je Zeile (Spalten wie ID, Titel, Beschreibung, Epic werden erkannt).",
+      "noPdf": "PDF-Import ist in dieser Installation nicht verfügbar (Paket pypdf fehlt).",
+      "done_one": "{{count}} Anforderung übernommen.",
+      "done_other": "{{count}} Anforderungen übernommen."
+    },
+    "importErrors": {
+      "empty": "Kein Text gefunden.",
+      "unsupported_format": "Dateiformat „{{value}}“ wird nicht unterstützt.",
+      "file_too_large": "Die Datei ist zu groß (höchstens {{value}} MB).",
+      "too_many_items": "Zu viele Anforderungen (höchstens {{value}}).",
+      "too_much_text": "Zu viel Text (höchstens {{value}} Zeichen).",
+      "too_many_pages": "Zu viele Seiten (höchstens {{value}}).",
+      "unreadable_file": "Die Datei ist beschädigt oder kein gültiges {{value}}-Dokument.",
+      "pdf_unavailable": "PDF-Import ist in dieser Installation nicht verfügbar (Paket pypdf fehlt).",
+      "pdf_encrypted": "Das PDF ist verschlüsselt.",
+      "pdf_no_text": "Das PDF enthält keinen Text (z. B. eingescannt). Texterkennung (OCR) wird nicht unterstützt.",
+      "unknown_mode": "Unbekannte Aufteilung."
+    },
+    "errors": {
+      "analysis_not_found": "Analyse nicht gefunden.",
+      "requirement_not_found": "Anforderung nicht gefunden.",
+      "analysis_delete_forbidden": "Nur der Ersteller oder ein Admin darf die Analyse löschen.",
+      "merge_needs_two": "Zum Zusammenfassen mindestens zwei Anforderungen wählen.",
+      "merge_not_siblings": "Zusammenfassen geht nur mit Anforderungen derselben Ebene.",
+      "split_has_children": "Diese Anforderung ist bereits unterteilt.",
+      "split_text_changed": "Die Teile müssen zusammen genau den bisherigen Text ergeben. Nur Trennlinien einfügen, den Text vorher über „Bearbeiten“ ändern.",
+      "ungroup_no_children": "Diese Anforderung hat keine Unterpunkte."
+    },
+    "tree": {
+      "title": "Anforderungen ({{count}})",
+      "emptyWriter": "Noch keine Anforderungen. Übernehmen Sie Text oder importieren Sie eine Datei.",
+      "emptyReader": "Noch keine Anforderungen.",
+      "select": "„{{title}}“ auswählen",
+      "expand": "Aufklappen",
+      "collapse": "Zuklappen",
+      "expandAll": "Alle aufklappen",
+      "collapseAll": "Alle zuklappen",
+      "children_one": "({{count}} Unterpunkt)",
+      "children_other": "({{count}} Unterpunkte)",
+      "up": "Nach oben",
+      "down": "Nach unten",
+      "edit": "Bearbeiten",
+      "split": "Zerlegen",
+      "ungroup": "Gruppe auflösen",
+      "delete": "Löschen",
+      "deleteConfirm": "Anforderung „{{title}}“ löschen?",
+      "fields": {
+        "title": "Titel",
+        "key": "Kennung",
+        "text": "Text"
+      },
+      "splitHint": "Setzen Sie an jeder Trennstelle eine eigene Zeile mit {{mark}}. Der Text selbst bleibt unverändert; die Teile werden zu Unterpunkten.",
+      "splitParagraphs": "Nach Absätzen trennen",
+      "splitCount_one": "{{count}} Teil",
+      "splitCount_other": "{{count}} Teile",
+      "splitSave": "Zerlegen",
+      "mergeTitle_one": "{{count}} ausgewählt – Titel der neuen Story",
+      "mergeTitle_other": "{{count}} ausgewählt – Titel der neuen Story",
+      "mergeHint": "z. B. Epic Versand",
+      "merge": "Zusammenfassen",
+      "clearSelection": "Auswahl aufheben",
+      "deleteConfirmChildren_one": "Anforderung „{{title}}“ mit {{count}} Unterpunkt löschen?",
+      "deleteConfirmChildren_other": "Anforderung „{{title}}“ mit {{count}} Unterpunkten löschen?"
     }
   }
 }

@@ -16,6 +16,13 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Prompts DE/EN** je Schritt editierbar, Standard-Prompt einsetzen, ganze Kette zuruecksetzen. Platzhalter `{anforderung}`, `{datenklassen}`, `{entwurf}`, `{kritik}`, `{verlauf}`, `{sprache}`; unbekannte Platzhalter werden beim Speichern gemeldet.
 - **Probelauf** mit Beispieltext: Antwort jedes Schritts, Token-Verbrauch und JSON-Ergebnis; Token-Grenze je Analyse gilt fuer die ganze Kette.
 
+### 📄 Anforderungs-Analyse: Anforderungen sammeln
+- **Neuer Bereich „Anforderungs-Analyse“**: Analysen anlegen (Admin, Editor), Viewer lesen mit; Analysen werden dauerhaft gespeichert.
+- **Import**: Text einfügen (ganz, je Absatz, nach Überschriften) und Dateien `.txt`, `.md` (nach Überschriften), `.feature` (Feature → Regel → Szenarien), `.docx` (nach Überschriften, mit Tabellen), `.pdf` (Text-PDFs), `.csv`/`.xlsx` (je Zeile; Spalten ID, Titel, Beschreibung, Epic werden erkannt). Herkunft (Datei und Stelle) bleibt erhalten.
+- **Zusammenfassen** mehrerer Anforderungen zu einer Story, **Zerlegen** großer Storys an Trennlinien oder Absätzen, **Gruppe auflösen**, Reihenfolge und Texte bearbeiten – ohne dass Text verloren geht.
+- API: `/api/ai/analyses/*` (nur in der Oberfläche).
+- Neue Abhängigkeit **pypdf** (BSD-Lizenz) für den PDF-Import; `Start.bat` installiert sie beim nächsten Start automatisch.
+
 ## [1.15.1] – 2026-12-06 – Einheitliches Zeitlimit, Abdeckung im Projekt
 
 ### ⏱️ Zeitlimit

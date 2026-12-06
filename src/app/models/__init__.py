@@ -8,7 +8,7 @@ from sqlalchemy import Boolean, String
 from .auth import User  # noqa: F401
 from .project_membership import ProjectMembership  # noqa: F401
 from .seed import SeedSet, SeedCase  # noqa: F401  # REQ-6009
-from .ai import AiProvider, AiProviderUser, AiCallLog, AiAgentStep  # noqa: F401  # KI-Anbindung
+from .ai import AiProvider, AiProviderUser, AiCallLog, AiAgentStep, AiAnalysis, AiRequirement  # noqa: F401  # KI-Anbindung
 
 
 class Project(Base):

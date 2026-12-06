@@ -816,6 +816,74 @@ export const aiApi = {
     api.post<AiTrialResult>("/ai/chain/trial", data).then((r) => r.data),
 };
 
+// Anforderungs-Analyse (lesen: alle; aendern: Admin/Editor)
+export type ImportMode = "auto" | "whole" | "paragraphs";
+
+export interface AiRequirement {
+  id: number;
+  parent_id: number | null;
+  position: number;
+  key: string | null;
+  title: string;
+  text: string;
+  source_name: string | null;
+  source_kind: string;
+  source_ref: string | null;
+}
+
+export interface AiAnalysisSummary {
+  id: number;
+  title: string;
+  description: string | null;
+  language: "de" | "en";
+  created_by: number | null;
+  created_by_name: string | null;
+  created_at: string;
+  updated_at: string;
+  requirement_count: number;
+}
+
+export interface AiAnalysis extends AiAnalysisSummary {
+  requirements: AiRequirement[];
+}
+
+export interface AiAnalysisInput {
+  title: string;
+  description?: string | null;
+  language: "de" | "en";
+}
+
+export const analysisApi = {
+  list: () => api.get<AiAnalysisSummary[]>("/ai/analyses").then((r) => r.data),
+  create: (data: AiAnalysisInput) => api.post<AiAnalysis>("/ai/analyses", data).then((r) => r.data),
+  get: (id: number) => api.get<AiAnalysis>(`/ai/analyses/${id}`).then((r) => r.data),
+  update: (id: number, data: AiAnalysisInput) => api.put<AiAnalysis>(`/ai/analyses/${id}`, data).then((r) => r.data),
+  remove: (id: number) => api.delete(`/ai/analyses/${id}`).then(() => undefined),
+  formats: () => api.get<{ pdf: boolean }>("/ai/analyses/import/formats").then((r) => r.data),
+  importText: (id: number, data: { title: string; text: string; mode: ImportMode }) =>
+    api.post<{ added: number; analysis: AiAnalysis }>(`/ai/analyses/${id}/import/text`, data).then((r) => r.data),
+  importFile: (id: number, file: File, mode: ImportMode) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("mode", mode);
+    return api.post<{ added: number; analysis: AiAnalysis }>(`/ai/analyses/${id}/import/file`, fd, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }).then((r) => r.data);
+  },
+  updateRequirement: (id: number, reqId: number, data: { title: string; key: string | null; text: string }) =>
+    api.put<AiAnalysis>(`/ai/analyses/${id}/requirements/${reqId}`, data).then((r) => r.data),
+  deleteRequirement: (id: number, reqId: number) =>
+    api.delete<AiAnalysis>(`/ai/analyses/${id}/requirements/${reqId}`).then((r) => r.data),
+  merge: (id: number, ids: number[], title: string) =>
+    api.post<{ id: number; analysis: AiAnalysis }>(`/ai/analyses/${id}/requirements/merge`, { ids, title }).then((r) => r.data),
+  split: (id: number, reqId: number, parts: { title: string; text: string }[]) =>
+    api.post<AiAnalysis>(`/ai/analyses/${id}/requirements/${reqId}/split`, { parts }).then((r) => r.data),
+  ungroup: (id: number, reqId: number) =>
+    api.post<AiAnalysis>(`/ai/analyses/${id}/requirements/${reqId}/ungroup`).then((r) => r.data),
+  move: (id: number, reqId: number, direction: "up" | "down") =>
+    api.post<AiAnalysis>(`/ai/analyses/${id}/requirements/${reqId}/move`, { direction }).then((r) => r.data),
+};
+
 // Projektinformationen und Dateianhaenge
 export const projectInfoApi = {
   get: (projectId: number) =>

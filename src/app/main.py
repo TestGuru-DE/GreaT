@@ -397,10 +397,13 @@ def _v1_alias(router):
 from .routers import api_updates  # noqa: E402
 app.include_router(api_updates.router)  # Updater (nur Admins)
 from .routers import api_ai  # noqa: E402
+from .routers import api_ai_analysis  # noqa: E402
 app.include_router(api_ai.router)  # KI-Anbindung (Einstellungen; nur in der Oberflaeche)
+app.include_router(api_ai_analysis.router)  # Anforderungs-Analyse (nur in der Oberflaeche)
 
 for _router in (api_backup.router, api_decision_table.router, api_sharing.router,
-                api_users.router, api_users.password_router, api_updates.router, api_ai.router):
+                api_users.router, api_users.password_router, api_updates.router, api_ai.router,
+                api_ai_analysis.router):
     app.include_router(_v1_alias(_router), prefix="/api/v1")
 
 # ---------------------------------------------------------------------------
@@ -444,6 +447,8 @@ if FRONTEND_DIST.exists():
     @app.get("/projects/{path:path}", include_in_schema=False)
     @app.get("/generations", include_in_schema=False)
     @app.get("/settings", include_in_schema=False)
+    @app.get("/analysis", include_in_schema=False)
+    @app.get("/analysis/{path:path}", include_in_schema=False)
     @app.get("/help", include_in_schema=False)  # B-28: /help fuer SPA
     def serve_react(path: str = ""):
         response = FileResponse(str(FRONTEND_DIST / "index.html"))

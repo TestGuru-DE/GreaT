@@ -50,6 +50,7 @@ Erstellt von: Chief Architect Agent
 | Testframework | pytest + httpx | 7.4+ |
 | Datenverarbeitung | pandas | 2.1+ |
 | Excel | openpyxl | 3.1+ |
+| PDF-Text (Anforderungs-Import) | pypdf | 6.0+ |
 
 ---
 

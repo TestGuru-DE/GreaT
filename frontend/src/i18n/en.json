@@ -16,7 +16,8 @@
     "sectionAccount": "Account and help",
     "toggleSidebar": "Collapse or expand sidebar",
     "homeTitle": "Home",
-    "tour": "Learning path"
+    "tour": "Learning path",
+    "analysis": "Requirements analysis"
   },
   "login": {
     "title": "G.R.E.A.T. – Login",
@@ -1660,6 +1661,116 @@
         "langEn": "English"
       },
       "trialConfirmCloud": "The sample text is sent to “{{name}}” and leaves this installation. Continue?"
+    }
+  },
+  "analysis": {
+    "title": "Requirements analysis",
+    "intro": "Collect requirements (text, files, Excel/CSV), combine them into stories or split them into smaller parts. The origin of every requirement is kept.",
+    "new": "New analysis",
+    "create": "Create",
+    "cancel": "Cancel",
+    "save": "Save",
+    "edit": "Edit",
+    "back": "All analyses",
+    "loading": "Loading …",
+    "delete": "Delete analysis",
+    "deleteConfirm": "Delete analysis “{{title}}” with all requirements?",
+    "emptyWriter": "No analysis yet. Create one and add requirements from text or files.",
+    "emptyReader": "No analysis yet.",
+    "meta_one": "{{count}} requirement · {{user}} · {{date}}",
+    "meta_other": "{{count}} requirements · {{user}} · {{date}}",
+    "createdBy": "created by {{user}} on {{date}}",
+    "fields": {
+      "title": "Title",
+      "language": "Language of the analysis",
+      "description": "Description"
+    },
+    "languages": {
+      "de": "German",
+      "en": "English"
+    },
+    "import": {
+      "title": "Add requirements",
+      "tabText": "Paste text",
+      "tabFile": "Import file",
+      "textTitle": "Title (optional)",
+      "textTitleHint": "e.g. story number or chapter",
+      "text": "Text",
+      "textHint": "Paste requirement, user story or specification here …",
+      "split": "Split",
+      "modes": {
+        "auto": "Automatic (by file structure)",
+        "whole": "As one requirement",
+        "paragraphs": "One requirement per paragraph",
+        "headings": "By headings (#, ##)"
+      },
+      "add": "Add",
+      "file": "File",
+      "upload": "Import",
+      "formats": "Allowed: .txt, .md, .feature, .docx, .pdf, .csv, .xlsx (at most 10 MB).",
+      "autoHint": "Automatic: Markdown and Word by headings, feature files by scenarios, PDF as one text, Excel/CSV per row (columns like ID, title, description, epic are recognised).",
+      "noPdf": "PDF import is not available in this installation (package pypdf missing).",
+      "done_one": "{{count}} requirement added.",
+      "done_other": "{{count}} requirements added."
+    },
+    "importErrors": {
+      "empty": "No text found.",
+      "unsupported_format": "File format “{{value}}” is not supported.",
+      "file_too_large": "The file is too large (at most {{value}} MB).",
+      "too_many_items": "Too many requirements (at most {{value}}).",
+      "too_much_text": "Too much text (at most {{value}} characters).",
+      "too_many_pages": "Too many pages (at most {{value}}).",
+      "unreadable_file": "The file is damaged or not a valid {{value}} document.",
+      "pdf_unavailable": "PDF import is not available in this installation (package pypdf missing).",
+      "pdf_encrypted": "The PDF is encrypted.",
+      "pdf_no_text": "The PDF contains no text (e.g. scanned). Text recognition (OCR) is not supported.",
+      "unknown_mode": "Unknown split mode."
+    },
+    "errors": {
+      "analysis_not_found": "Analysis not found.",
+      "requirement_not_found": "Requirement not found.",
+      "analysis_delete_forbidden": "Only the creator or an admin may delete the analysis.",
+      "merge_needs_two": "Select at least two requirements to combine.",
+      "merge_not_siblings": "Only requirements on the same level can be combined.",
+      "split_has_children": "This requirement is already split.",
+      "split_text_changed": "Together the parts must give exactly the previous text. Only insert separator lines; change the text beforehand via “Edit”.",
+      "ungroup_no_children": "This requirement has no sub-items."
+    },
+    "tree": {
+      "title": "Requirements ({{count}})",
+      "emptyWriter": "No requirements yet. Add text or import a file.",
+      "emptyReader": "No requirements yet.",
+      "select": "Select “{{title}}”",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "children_one": "({{count}} sub-item)",
+      "children_other": "({{count}} sub-items)",
+      "up": "Move up",
+      "down": "Move down",
+      "edit": "Edit",
+      "split": "Split",
+      "ungroup": "Ungroup",
+      "delete": "Delete",
+      "deleteConfirm": "Delete requirement “{{title}}”?",
+      "fields": {
+        "title": "Title",
+        "key": "Key",
+        "text": "Text"
+      },
+      "splitHint": "Put a separate line containing {{mark}} at every split point. The text itself stays unchanged; the parts become sub-items.",
+      "splitParagraphs": "Split by paragraphs",
+      "splitCount_one": "{{count}} part",
+      "splitCount_other": "{{count}} parts",
+      "splitSave": "Split",
+      "mergeTitle_one": "{{count}} selected – title of the new story",
+      "mergeTitle_other": "{{count}} selected – title of the new story",
+      "mergeHint": "e.g. Epic shipping",
+      "merge": "Combine",
+      "clearSelection": "Clear selection",
+      "deleteConfirmChildren_one": "Delete requirement “{{title}}” with {{count}} sub-item?",
+      "deleteConfirmChildren_other": "Delete requirement “{{title}}” with {{count}} sub-items?"
     }
   }
 }
