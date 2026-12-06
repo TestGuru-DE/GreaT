@@ -396,9 +396,11 @@ def _v1_alias(router):
 
 from .routers import api_updates  # noqa: E402
 app.include_router(api_updates.router)  # Updater (nur Admins)
+from .routers import api_ai  # noqa: E402
+app.include_router(api_ai.router)  # KI-Anbindung (Einstellungen; nur in der Oberflaeche)
 
 for _router in (api_backup.router, api_decision_table.router, api_sharing.router,
-                api_users.router, api_users.password_router, api_updates.router):
+                api_users.router, api_users.password_router, api_updates.router, api_ai.router):
     app.include_router(_v1_alias(_router), prefix="/api/v1")
 
 # ---------------------------------------------------------------------------

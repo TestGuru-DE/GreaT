@@ -154,6 +154,9 @@ MESSAGES: dict[str, Tuple[str, str]] = {
                          "Bitte Modell verkleinern oder eine geringere Staerke waehlen",
                          "The coverage calculation exceeded the time limit. "
                          "Please reduce the model or choose a lower strength"),
+    "ai_provider_not_found": ("KI-Anbieter nicht gefunden", "AI provider not found"),
+    "ai_provider_name_exists": ("Ein KI-Anbieter mit diesem Namen existiert bereits",
+                                "An AI provider with this name already exists"),
     "internal_error": ("Interner Serverfehler", "Internal server error"),
     "not_authenticated": ("Nicht authentifiziert", "Not authenticated"),
     "token_expired": ("Token abgelaufen", "Token expired"),

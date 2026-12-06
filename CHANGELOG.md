@@ -4,6 +4,13 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🤖 KI-Anbindung (Einstellungen)
+- **KI-Anbieter anbinden** (nur Admin): OpenAI, Azure OpenAI, Anthropic (Claude), Google Gemini, Mistral und lokale bzw. OpenAI-kompatible Server (Ollama, LM Studio, vLLM). Modell, URL und API-Key je Anbieter, **"Verbindung testen"** mit verstaendlichen Fehlermeldungen.
+- **API-Keys verschluesselt gespeichert** und nie wieder angezeigt (nur `…abcd`); Schluessel in `great_secret.key` neben der Datenbank oder in `GREAT_SECRET_KEY`. Der Updater laesst die Datei unangetastet.
+- **Datenschutz:** Ein Anbieter wird erst nach ausdruecklicher Freigabe genutzt; Hinweis, wenn Texte die Installation verlassen. **Nutzung je Benutzer** einschraenkbar.
+- **Kostenbremse** (Tokens je Analyse und je Monat) mit Monatsverbrauch und **Aufrufprotokoll** ohne Inhalte.
+- API: `/api/ai/*` (nur in der Oberflaeche, nicht per API-Token).
+
 ## [1.15.1] – 2026-12-06 – Einheitliches Zeitlimit, Abdeckung im Projekt
 
 ### ⏱️ Zeitlimit

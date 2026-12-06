@@ -90,6 +90,7 @@
    - 10.2 Maximum number of test cases
    - 10.3 Data backup
    - 10.4 Updates
+   - 10.5 AI integration
 11. [Users & Roles](#11-users-roles)
    - 11.1 Roles: Admin, Editor, Viewer
    - 11.2 Project sharing
@@ -1282,11 +1283,29 @@ Under **Settings → Updates** (admins only) you decide whether and how G.R.E.A.
 3. The update is downloaded and its **signature** verified. Only packages signed with the project's key are installed.
 4. **"Restart now"**: G.R.E.A.T. stops, `Start.bat` or `start.sh` installs the update, updates the packages and restarts. The page then reloads by itself.
 
-**Your data is kept:** databases (`*.db`), session keys (`jwt_secrets.json`), `.env` and the folders `backups/` and `updates/` are never overwritten. The previous program files are kept in `updates/previous/`; if installing fails, the old version is restored automatically.
+**Your data is kept:** databases (`*.db`), session keys (`jwt_secrets.json`), the key for stored API keys (`great_secret.key`), `.env` and the folders `backups/` and `updates/` are never overwritten. The previous program files are kept in `updates/previous/`; if installing fails, the old version is restored automatically.
 
 **Git clone:** If G.R.E.A.T. was installed with `git clone`, the updater only shows new versions. Update with `git pull` and restart G.R.E.A.T.
 
 > **For release managers:** A release can only be installed if it contains the files `great-<version>.zip` and `great-<version>.zip.sig`. Run `python tools/make_release.py keygen` once (the private key is then stored in `~/.great/` and must not be committed), then for each release `python tools/make_release.py build <version>` and attach both files with `gh release upload`.
+
+### 10.5 AI integration
+
+For requirements analysis an **admin** connects one or more AI models under **Settings → AI integration**. Other roles do not see this area.
+
+**Providers:** OpenAI, Azure OpenAI, Anthropic (Claude), Google Gemini, Mistral and **Local / OpenAI-compatible** (e.g. Ollama, LM Studio, vLLM in your own network). For each provider enter a display name, the model (for Azure the deployment name), a URL if needed and the API key. For Azure and local servers the URL is required; for local servers the key is optional.
+
+**API keys:** The key is stored encrypted and never shown again, only a hint with its last four characters (e.g. `Key …WXYZ`). When editing, an empty key field keeps the key; "Remove stored key" deletes it. The encryption key is in the file `great_secret.key` next to the database (or in the environment variable `GREAT_SECRET_KEY`). If this file is lost, the API keys have to be entered again. Backups do not contain the AI integration; "Reset database" removes it.
+
+**Data protection approval:** A provider is only used for analyses once you tick **"Approve for analyses"**. For cloud providers the dialog points out that requirement texts leave the installation. "Test connection" also works without approval; it only sends a short test text.
+
+**Who may use what:** "All users" makes the provider available to all editors and viewers. Without this tick you select the users individually. Admins may use every approved provider. Users do not store their own keys.
+
+**Test connection:** Sends a short request and shows the result with token usage or an understandable error (e.g. "check the API key", "model or URL not found", "provider not reachable").
+
+**Cost limit:** Maximum number of tokens per analysis and per month (all users together); `0` means no limit. Below it the usage of the current month is shown.
+
+**Call log:** Every AI call with time, user, provider, model, purpose, tokens and result. Contents (requirement texts, answers) are not logged.
 
 ---
 
@@ -1587,6 +1606,19 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `DELETE` | `/users/{user_id}` | Delete a user | Admin |
 | `GET` | `/project/{project_id}/members` | Project members | All |
 | `POST` | `/project/{project_id}/members` | Add a member | Admin/Owner |
+
+#### AI integration (`/ai/*`, user interface only, not via API token)
+
+| Method | Endpoint | Description | Role |
+|---------|----------|-------------|-------|
+| `GET` | `/ai/providers` | AI providers with permissions (without keys) | Admin |
+| `POST` | `/ai/providers` | Create AI provider | Admin |
+| `PUT` | `/ai/providers/{provider_id}` | Update AI provider (empty key = unchanged) | Admin |
+| `DELETE` | `/ai/providers/{provider_id}` | Delete AI provider | Admin |
+| `POST` | `/ai/providers/{provider_id}/test` | Test connection | Admin |
+| `GET` / `PUT` | `/ai/settings` | Cost limit and monthly usage | Admin |
+| `GET` | `/ai/log` | Call log (without contents) | Admin |
+| `GET` | `/ai/available` | AI providers usable by the signed-in user | All |
 
 #### Miscellaneous
 

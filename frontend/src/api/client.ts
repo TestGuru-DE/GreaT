@@ -697,6 +697,79 @@ export const updatesApi = {
   restart: () => api.post<{ restarting: boolean }>("/updates/restart").then((r) => r.data),
 };
 
+// KI-Anbindung (Einstellungen; Verwaltung nur Admin)
+export type AiKind = "openai" | "azure_openai" | "anthropic" | "gemini" | "mistral" | "openai_compatible";
+
+export interface AiProvider {
+  id: number;
+  name: string;
+  kind: AiKind;
+  model: string;
+  base_url: string | null;
+  api_version: string | null;
+  has_key: boolean;
+  key_hint: string | null;
+  approved: boolean;
+  available_to_all: boolean;
+  user_ids: number[];
+  cloud: boolean;
+  updated_at: string | null;
+}
+
+export interface AiProviderInput {
+  name: string;
+  kind: AiKind;
+  model: string;
+  base_url?: string | null;
+  api_version?: string | null;
+  api_key?: string | null;
+  clear_key?: boolean;
+  approved: boolean;
+  available_to_all: boolean;
+  user_ids: number[];
+}
+
+export interface AiTestResult {
+  ok: boolean;
+  code?: string;
+  reply?: string;
+  input_tokens?: number;
+  output_tokens?: number;
+}
+
+export interface AiLimits { per_analysis: number; per_month: number; }
+
+export interface AiSettings {
+  limits: AiLimits;
+  month_usage: { input_tokens: number; output_tokens: number; total_tokens: number; calls: number };
+}
+
+export interface AiLogEntry {
+  id: number;
+  created_at: string;
+  username: string | null;
+  provider_name: string;
+  model: string;
+  purpose: string;
+  input_tokens: number;
+  output_tokens: number;
+  success: boolean;
+  error_code: string | null;
+  duration_ms: number;
+}
+
+export const aiApi = {
+  listProviders: () => api.get<AiProvider[]>("/ai/providers").then((r) => r.data),
+  createProvider: (data: AiProviderInput) => api.post<AiProvider>("/ai/providers", data).then((r) => r.data),
+  updateProvider: (id: number, data: AiProviderInput) =>
+    api.put<AiProvider>(`/ai/providers/${id}`, data).then((r) => r.data),
+  deleteProvider: (id: number) => api.delete(`/ai/providers/${id}`).then(() => undefined),
+  testProvider: (id: number) => api.post<AiTestResult>(`/ai/providers/${id}/test`).then((r) => r.data),
+  getSettings: () => api.get<AiSettings>("/ai/settings").then((r) => r.data),
+  saveLimits: (limits: AiLimits) => api.put<AiSettings>("/ai/settings", limits).then((r) => r.data),
+  log: (limit = 50) => api.get<AiLogEntry[]>("/ai/log", { params: { limit } }).then((r) => r.data),
+};
+
 // Projektinformationen und Dateianhaenge
 export const projectInfoApi = {
   get: (projectId: number) =>

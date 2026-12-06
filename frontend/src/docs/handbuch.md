@@ -90,6 +90,7 @@
    - 10.2 Maximale Anzahl Testfaelle
    - 10.3 Datensicherung
    - 10.4 Updates
+   - 10.5 KI-Anbindung
 11. [Benutzer & Rollen](#11-benutzer-rollen)
    - 11.1 Rollen: Admin, Editor, Viewer
    - 11.2 Projekt-Freigabe
@@ -1279,11 +1280,29 @@ Unter **Einstellungen → Updates** (nur Admins) legst du fest, ob und wie G.R.E
 3. Das Update wird geladen und seine **Signatur** geprueft. Nur Pakete, die mit dem Schluessel des Projekts signiert sind, werden installiert.
 4. **"Jetzt neu starten"**: G.R.E.A.T. beendet sich, `Start.bat` bzw. `start.sh` spielt das Update ein, aktualisiert die Pakete und startet neu. Die Seite laedt danach von selbst neu.
 
-**Deine Daten bleiben erhalten:** Datenbanken (`*.db`), Sitzungsschluessel (`jwt_secrets.json`), `.env`, die Ordner `backups/` und `updates/` werden nie ueberschrieben. Die vorherigen Programmdateien liegen unter `updates/previous/`; schlaegt das Einspielen fehl, wird automatisch die alte Version wiederhergestellt.
+**Deine Daten bleiben erhalten:** Datenbanken (`*.db`), Sitzungsschluessel (`jwt_secrets.json`), der Schluessel fuer gespeicherte API-Keys (`great_secret.key`), `.env`, die Ordner `backups/` und `updates/` werden nie ueberschrieben. Die vorherigen Programmdateien liegen unter `updates/previous/`; schlaegt das Einspielen fehl, wird automatisch die alte Version wiederhergestellt.
 
 **Git-Klon:** Ist G.R.E.A.T. per `git clone` installiert, zeigt der Updater neue Versionen nur an. Aktualisieren mit `git pull` und G.R.E.A.T. neu starten.
 
 > **Fuer Release-Verantwortliche:** Ein Release ist nur installierbar, wenn es die Dateien `great-<version>.zip` und `great-<version>.zip.sig` enthaelt. Einmalig `python tools/make_release.py keygen` ausfuehren (der private Schluessel liegt danach unter `~/.great/` und gehoert nicht ins Repository), dann je Release `python tools/make_release.py build <version>` und die beiden Dateien mit `gh release upload` an das Release haengen.
+
+### 10.5 KI-Anbindung
+
+Fuer die Anforderungs-Analyse bindet ein **Admin** unter **Einstellungen → KI-Anbindung** ein oder mehrere KI-Modelle an. Andere Rollen sehen diesen Bereich nicht.
+
+**Anbieter:** OpenAI, Azure OpenAI, Anthropic (Claude), Google Gemini, Mistral sowie **Lokal / OpenAI-kompatibel** (z. B. Ollama, LM Studio, vLLM im eigenen Netz). Je Anbieter tragen Sie einen Anzeigenamen, das Modell (bei Azure den Deployment-Namen), bei Bedarf eine URL und den API-Key ein. Bei Azure und lokalen Servern ist die URL Pflicht, bei lokalen Servern ist der Key optional.
+
+**API-Keys:** Der Key wird verschluesselt gespeichert und danach nie wieder angezeigt, nur ein Hinweis auf die letzten vier Zeichen (z. B. `Key …WXYZ`). Beim Bearbeiten bleibt ein leeres Key-Feld unveraendert; "Gespeicherten Key entfernen" loescht ihn. Der Schluessel liegt in der Datei `great_secret.key` neben der Datenbank (oder in der Umgebungsvariable `GREAT_SECRET_KEY`). Geht diese Datei verloren, muessen die Keys neu eingegeben werden. Die Datensicherung enthaelt die KI-Anbindung nicht; "Datenbank zuruecksetzen" entfernt sie.
+
+**Datenschutz-Freigabe:** Ein Anbieter wird erst fuer Analysen genutzt, wenn Sie **"Fuer Analysen freigeben"** ankreuzen. Bei Cloud-Anbietern weist der Dialog darauf hin, dass Anforderungstexte die Installation verlassen. "Verbindung testen" funktioniert auch ohne Freigabe; dabei wird nur ein kurzer Testtext gesendet.
+
+**Wer darf was nutzen:** "Alle Benutzer" macht den Anbieter fuer alle Editoren und Viewer verfuegbar. Ohne diesen Haken waehlen Sie die Benutzer einzeln aus. Admins duerfen jeden freigegebenen Anbieter nutzen. Benutzer hinterlegen keine eigenen Keys.
+
+**Verbindung testen:** Schickt eine kurze Anfrage und zeigt das Ergebnis mit Token-Verbrauch oder eine verstaendliche Fehlermeldung (z. B. "API-Key pruefen", "Modell oder URL nicht gefunden", "Anbieter nicht erreichbar").
+
+**Kostenbremse:** Hoechstzahl an Tokens je Analyse und je Monat (alle Benutzer zusammen); `0` bedeutet keine Grenze. Darunter steht der Verbrauch im laufenden Monat.
+
+**Aufrufprotokoll:** Jeder KI-Aufruf mit Zeitpunkt, Benutzer, Anbieter, Modell, Zweck, Tokens und Ergebnis. Inhalte (Anforderungstexte, Antworten) werden nicht protokolliert.
 
 ---
 
@@ -1584,6 +1603,19 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `DELETE` | `/users/{user_id}` | Benutzer loeschen | Admin |
 | `GET` | `/project/{project_id}/members` | Projektmitglieder | Alle |
 | `POST` | `/project/{project_id}/members` | Mitglied hinzufuegen | Admin/Owner |
+
+#### KI-Anbindung (`/ai/*`, nur in der Oberflaeche, nicht per API-Token)
+
+| Methode | Endpoint | Beschreibung | Rolle |
+|---------|----------|-------------|-------|
+| `GET` | `/ai/providers` | KI-Anbieter mit Freigaben (ohne Keys) | Admin |
+| `POST` | `/ai/providers` | KI-Anbieter anlegen | Admin |
+| `PUT` | `/ai/providers/{provider_id}` | KI-Anbieter aendern (leerer Key = unveraendert) | Admin |
+| `DELETE` | `/ai/providers/{provider_id}` | KI-Anbieter loeschen | Admin |
+| `POST` | `/ai/providers/{provider_id}/test` | Verbindung testen | Admin |
+| `GET` / `PUT` | `/ai/settings` | Kostenbremse und Monatsverbrauch | Admin |
+| `GET` | `/ai/log` | Aufrufprotokoll (ohne Inhalte) | Admin |
+| `GET` | `/ai/available` | Nutzbare KI-Anbieter des angemeldeten Benutzers | Alle |
 
 #### Sonstiges
 

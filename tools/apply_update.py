@@ -34,7 +34,7 @@ PROTECTED_DIRS = (
 )
 PROTECTED_FILES = (
     "*.db", "*.db-wal", "*.db-shm", "*.db-journal", "*.sqlite", "*.sqlite3",
-    "jwt_secrets.json", ".env", ".env.*",
+    "jwt_secrets.json", "great_secret.key", ".env", ".env.*",
 )
 
 

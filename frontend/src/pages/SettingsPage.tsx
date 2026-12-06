@@ -12,6 +12,7 @@ import { MaxTestCasesSettingsCard } from '../components/MaxTestCasesSettingsCard
 import UserManagement from '../components/UserManagement' // REQ-4025
 import ApiTokensCard from '../components/ApiTokensCard' // REQ-6012
 import UpdatesCard from '../components/UpdatesCard'
+import AiSettingsCard from '../components/AiSettingsCard'
 import { backupApi, datanodesApi } from '../api/client'
 import { useAuthStore } from '../store/authStore'
 import { useTourStore } from '../store/tourStore'
@@ -145,6 +146,7 @@ export default function SettingsPage() {
       </section>
       <MaxTestCasesSettingsCard />
       <UpdatesCard />
+      <AiSettingsCard />
 
       <section className="card bg-theme-surface p-6 mb-6">
         <h2 className="text-xl font-bold text-theme-text mb-3">{t('settings.appearance.title')}</h2>

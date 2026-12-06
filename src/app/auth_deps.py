@@ -41,6 +41,7 @@ BLOCKED_API_TOKEN_PATHS = (
     "/api/v1/admin/api-tokens",
     "/api/backup",
     "/api/updates",  # Updater: nur in der Oberflaeche (Admin)
+    "/api/ai",  # KI-Anbindung: Keys und Freigaben nur in der Oberflaeche
 )
 
 
