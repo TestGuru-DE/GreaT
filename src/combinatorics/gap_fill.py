@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 from typing import Dict, List, Optional, Tuple
 
+from combinatorics.budget import time_budget
 from combinatorics.coverage import calculate_coverage
 from combinatorics.supplement import strength_for, supplement_coverage
 
@@ -33,7 +34,8 @@ def gap_fill(
         strategy: Strategie fuer Ergaenzung (default "pairwise")
         t_strength: Strength fuer t_wise (default 2)
         rule_engine: Optional RuleEngine-Instanz
-        deadline: Optional Unix-Timestamp fuer Timeout
+        deadline: Optional Unix-Zeit; bei Ueberschreitung BudgetExceeded
+            (ohne Angabe gilt ein vom Aufrufer gesetztes time_budget)
         result_category_names: Liste von Ergebnis-Kategorienamen
 
     Returns:
@@ -41,6 +43,11 @@ def gap_fill(
         - new_testcases: Alle TCs mit origin="seed" (alt) oder "supplemented" (neu)
         - warnings: Liste von Warnungen (z.B. unmögliche Tupel)
     """
+    if deadline is not None:
+        with time_budget(deadline):
+            return gap_fill(existing_testcases, categories, strategy, t_strength, rule_engine,
+                            None, result_category_names)
+
     warnings: List[str] = []
 
     # Aktive Kategorien (ohne Ergebnis-Kategorien)

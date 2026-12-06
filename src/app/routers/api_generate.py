@@ -186,7 +186,17 @@ def check_testcase(pid: DbId, payload: TestcaseCheckRequest, db: Session = Depen
             violations.append(f"Constraint: {c.name}")
 
     engine, _ = build_rule_engine_with_report(db, pid)
-    completable = not violations and FeasibilityChecker(catmap, engine).is_feasible(assignment)
+    completable = False
+    if not violations:
+        # Zeitlimit wie bei der Generierung; bei Ueberschreitung konservativ "vervollstaendigbar"
+        # (wie beim erschoepften Suchbudget: nichts wird faelschlich als unmoeglich gemeldet)
+        import time as _time
+        from combinatorics.budget import BudgetExceeded, time_budget
+        try:
+            with time_budget(_time.time() + get_generation_timeout()):
+                completable = FeasibilityChecker(catmap, engine).is_feasible(assignment)
+        except BudgetExceeded:
+            completable = True
     return {"valid": not violations, "completable": completable, "violations": violations}
 
 

@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 from itertools import combinations, product
 from typing import Dict, List, Optional, Tuple
 
+from combinatorics.budget import checkpoint
+
 
 # Obergrenze fuer die Abdeckungsberechnung (t >= 3)
 MAX_COVERAGE_TUPLES = 5_000_000
@@ -294,6 +296,8 @@ def _generate_all_tuples(
             for vals in product(*value_lists):
                 tup = frozenset(zip(cat_combo, vals))
                 result.add(tup)
+                if len(result) % 4096 == 0:
+                    checkpoint()  # Zeitbudget des Aufrufers (ohne Budget wirkungslos)
 
     return result
 

@@ -57,6 +57,7 @@ class FeasibilityChecker:
         self.node_budget = node_budget
         self.exhausted = False  # True, wenn eine Suche am Budget abgebrochen wurde
         self._cache: Dict[frozenset, bool] = {}
+        self._ticks = 0  # Suchschritte ueber alle Aufrufe (fuer das Zeitbudget)
         if rule_engine is None:
             self.relevant: List[str] = []
         else:
@@ -106,7 +107,10 @@ class FeasibilityChecker:
         if self._nodes > self.node_budget:
             self.exhausted = True
             return True  # konservativ
-        if self._nodes % 256 == 0:
+        # Zeitbudget ueber alle Aufrufe zaehlen: viele kleine Suchen (z. B. je Tupel der
+        # Abdeckung) sollen die Frist ebenso pruefen wie eine grosse.
+        self._ticks += 1
+        if self._ticks % 256 == 0:
             checkpoint()
         cat = remaining[idx]
         try:

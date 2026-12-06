@@ -150,6 +150,10 @@ MESSAGES: dict[str, Tuple[str, str]] = {
     "values_order_incomplete": ("order muss genau alle Werte der Kategorie enthalten",
                                 "order must contain exactly all values of the category"),
     "value_ids_not_list": ("value_ids must be a list", "value_ids must be a list"),
+    "coverage_timeout": ("Die Abdeckungsberechnung hat das Zeitlimit ueberschritten. "
+                         "Bitte Modell verkleinern oder eine geringere Staerke waehlen",
+                         "The coverage calculation exceeded the time limit. "
+                         "Please reduce the model or choose a lower strength"),
     "internal_error": ("Interner Serverfehler", "Internal server error"),
     "not_authenticated": ("Nicht authentifiziert", "Not authenticated"),
     "token_expired": ("Token abgelaufen", "Token expired"),

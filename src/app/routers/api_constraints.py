@@ -129,9 +129,14 @@ def _run_unsatisfiable_check(
     """
     if db is None:
         return []
+    incomplete = ("Widerspruchspruefung unvollstaendig (Modell zu gross); "
+                  "einzelne unerreichbare Werte werden evtl. nicht gemeldet.")
     try:
+        import time
+        from combinatorics.budget import BudgetExceeded, time_budget
         from combinatorics.feasibility import FeasibilityChecker
         from .api_generate import build_rule_engine_with_report
+        from ..config import get_generation_timeout
         from ..services import load_categories_values
 
         catmap = load_categories_values(db, project_id)
@@ -139,14 +144,19 @@ def _run_unsatisfiable_check(
             return []
         engine, _ = build_rule_engine_with_report(db, project_id)
         checker = FeasibilityChecker(catmap, engine)
-        if not checker.is_satisfiable():
-            return ["Dieses Constraint macht das Modell unerfuellbar: "
-                    "Keine Wertekombination erfuellt alle Regeln."]
+        # Zeitlimit wie bei der Generierung; bei Ueberschreitung nur ein Hinweis
+        try:
+            with time_budget(time.time() + get_generation_timeout()):
+                if not checker.is_satisfiable():
+                    return ["Dieses Constraint macht das Modell unerfuellbar: "
+                            "Keine Wertekombination erfuellt alle Regeln."]
+                unreachable = checker.unreachable_values()
+        except BudgetExceeded:
+            return [incomplete]
         warnings = [f"Wert '{val}' ({cat}) ist durch die Regeln in keinem Testfall erreichbar."
-                    for cat, val in checker.unreachable_values()]
+                    for cat, val in unreachable]
         if checker.exhausted:
-            warnings.append("Widerspruchspruefung unvollstaendig (Modell zu gross); "
-                            "einzelne unerreichbare Werte werden evtl. nicht gemeldet.")
+            warnings.append(incomplete)
         return warnings
     except Exception as e:  # noqa: BLE001 - Pruefung darf das Speichern nie verhindern
         log.warning("Unsatisfiable check failed: %s", e)

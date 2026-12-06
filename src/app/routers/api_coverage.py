@@ -9,8 +9,10 @@ Endpoints:
 from __future__ import annotations
 
 import csv
+import functools
 import io
 import json
+import time
 from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -22,9 +24,31 @@ from ..export_utils import escape_spreadsheet_value
 from ..project_access import project_access
 from ..auth_deps import require_api_capable
 from .. import models, schemas
+from ..config import get_generation_timeout
+from combinatorics.budget import BudgetExceeded, time_budget
 from combinatorics.coverage import calculate_coverage, compute_heatmap, coverage_curve
 
 router = APIRouter(tags=["API"], dependencies=[Depends(require_api_capable), Depends(project_access)])
+
+def _with_time_budget(endpoint):
+    """Zeitlimit wie bei der Generierung (GREAT_GENERATION_TIMEOUT_S) fuer eine Abdeckungsabfrage.
+
+    Die Machbarkeitspruefung und die Tupelerzeugung rufen checkpoint() auf; bei
+    Ueberschreitung bricht die Berechnung ab und die Antwort ist 422 coverage_timeout.
+    """
+    @functools.wraps(endpoint)
+    def wrapper(*args, **kwargs):
+        try:
+            with time_budget(time.time() + get_generation_timeout()):
+                return endpoint(*args, **kwargs)
+        except BudgetExceeded:
+            raise HTTPException(status_code=422, detail={
+                "code": "coverage_timeout",
+                "detail": "Die Abdeckungsberechnung hat das Zeitlimit ueberschritten. "
+                          "Bitte Modell verkleinern oder eine geringere Staerke waehlen.",
+            })
+    return wrapper
+
 
 # Version des Cache-Formats in Generation.coverage_meta (bei Aenderung der Berechnung erhoehen)
 _CACHE_VERSION = 2
@@ -186,6 +210,7 @@ def _tuples_out(tuples) -> list:
 
 
 @router.get("/generations/{gid}/coverage")
+@_with_time_budget
 def get_coverage(
     gid: int,
     t: int = Query(2, ge=1, le=3, description="t-wise Strength (1, 2 oder 3)"),
@@ -262,6 +287,7 @@ def get_coverage(
 # ---------------------------------------------------------------------------
 
 @router.get("/generations/{gid}/coverage/curve")
+@_with_time_budget
 def get_coverage_curve(
     gid: int,
     t: int = Query(2, ge=1, le=3, description="t-wise Staerke"),
@@ -295,6 +321,7 @@ def get_coverage_curve(
 # ---------------------------------------------------------------------------
 
 @router.get("/generations/{gid}/coverage/pair")
+@_with_time_budget
 def get_heatmap_pair(
     gid: int,
     a: str = Query(..., description="Zeilen-Kategorie (cat_a)"),
@@ -344,6 +371,7 @@ def get_heatmap_pair(
 # ---------------------------------------------------------------------------
 
 @router.get("/generations/{gid}/coverage/missing")
+@_with_time_budget
 def get_uncovered_tuples(
     gid: int,
     strength: int = Query(2, ge=1, le=3, alias="t"),

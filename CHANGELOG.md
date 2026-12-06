@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### ⏱️ Zeitlimit
+- **Einheitliches Zeitlimit** (`GREAT_GENERATION_TIMEOUT_S`, Standard 60 s) jetzt auch fuer Abdeckung, Heatmap, Abdeckungskurve und Lueckenliste. Bei Ueberschreitung antwortet die API mit 422 und dem Code `coverage_timeout` (Meldung auf Deutsch und Englisch).
+- **Luecken schliessen** folgt dem eingestellten Zeitlimit; die bisher fest eingebaute Grenze von 60 s entfaellt. Bei Ueberschreitung kommt wie bei der Generierung 422 `generation_timeout` statt 408.
+- **Widerspruchspruefung nach dem Speichern eines Constraints:** Bei Ueberschreitung erscheint der Hinweis "Widerspruchspruefung unvollstaendig"; das Speichern selbst ist nicht betroffen. Die Testfallpruefung meldet in diesem Fall vorsichtig "vervollstaendigbar".
+- Die Machbarkeitspruefung beachtet das Zeitlimit auch bei vielen kleinen Pruefungen (z. B. je Tupel der Abdeckung).
+
 ## [1.15.0] – 2026-12-02 – Projekte archivieren, Archivdatei und Import
 
 ### 🗄️ Projekte archivieren

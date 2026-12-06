@@ -9,7 +9,6 @@ import csv
 import io
 import json
 import logging
-import time
 from typing import Dict, List, Optional, Tuple
 
 from fastapi import HTTPException
@@ -522,24 +521,16 @@ def gap_fill_generation(
             assignment[cat_name] = v.value
         existing_assignments.append(assignment)
 
-    timeout = 60
-    deadline = time.time() + timeout
-
+    # Zeitlimit: Der Endpunkt setzt das konfigurierte Budget (GREAT_GENERATION_TIMEOUT_S);
+    # bei Ueberschreitung bricht checkpoint() mit BudgetExceeded ab (422 generation_timeout).
     new_tcs, gap_warnings = gap_fill(
         existing_assignments,
         catmap,
         strategy=strategy,
         t_strength=t_strength,
         rule_engine=rule_engine,
-        deadline=deadline,
         result_category_names=result_cat_names,
     )
-
-    if time.time() > deadline:
-        raise HTTPException(
-            status_code=408,
-            detail=f"Lueckenschluss hat Timeout von {timeout}s ueberschritten.",
-        )
 
     # Report
     report = create_gap_fill_report(
