@@ -415,10 +415,12 @@ from .routers import api_ai  # noqa: E402
 from .routers import api_ai_analysis  # noqa: E402
 app.include_router(api_ai.router)  # KI-Anbindung (Einstellungen; nur in der Oberflaeche)
 app.include_router(api_ai_analysis.router)  # Anforderungs-Analyse (nur in der Oberflaeche)
+from .routers import api_ai_trace  # noqa: E402
+app.include_router(api_ai_trace.router)  # Herkunft uebernommener Elemente (nur in der Oberflaeche)
 
 for _router in (api_backup.router, api_decision_table.router, api_sharing.router,
                 api_users.router, api_users.password_router, api_updates.router, api_ai.router,
-                api_ai_analysis.router):
+                api_ai_analysis.router, api_ai_trace.router):
     app.include_router(_v1_alias(_router), prefix="/api/v1")
 
 # ---------------------------------------------------------------------------

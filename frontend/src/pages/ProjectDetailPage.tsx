@@ -23,7 +23,9 @@ import { useConflictStore } from "../store/conflictStore";
 import { projectsApi } from "../api/client";
 import { ApiError } from "../api/ApiError";
 import { useToastStore } from "../components/Toast";
-import { Info, Pencil, Shapes, Upload, Users } from "lucide-react";
+import { Info, Pencil, ScrollText, Shapes, Upload, Users } from "lucide-react";
+import ProjectTracePanel from "../components/trace/ProjectTracePanel";
+import { useProjectTraces, useTraceStore } from "../store/traceStore";
 import { useTourStore } from "../store/tourStore";
 
 type RightTab = "generate" | "rules" | "constraints" | "generations" | "seeds" | "decision" | "classification";
@@ -35,7 +37,7 @@ export default function ProjectDetailPage() {
   const projectId = Number(id);
   const [rightTab, setRightTab] = useState<RightTab>("generate");
   // Ansicht: Testmodell (Kategorien, Regeln, Generierung) oder Projektinformationen
-  const [view, setView] = useState<"model" | "info">("model");
+  const [view, setView] = useState<"model" | "info" | "trace">("model");
   const [infoDirty, setInfoDirty] = useState(false);
 
   const { projects, fetchProjects } = useProjectStore();
@@ -44,6 +46,9 @@ export default function ProjectDetailPage() {
   // Bereits im Store vorhandene Daten werden dabei sofort angezeigt (kein Blockieren/Flackern),
   // die Aktualisierung laeuft im Hintergrund.
   useEffect(() => { fetchProjects(); }, [fetchProjects]);
+  // Herkunft aus der Anforderungs-Analyse (Symbol an Elementen, Uebersicht "Herkunft")
+  const traces = useProjectTraces(projectId);
+  useEffect(() => { if (!Number.isNaN(projectId)) void useTraceStore.getState().load(projectId); }, [projectId]);
   // Einsteiger-Tour: Projekt geoeffnet (Lernpunkt) und Ziel fuer "Zeig mir wo"
   useEffect(() => {
     if (!Number.isNaN(projectId)) {
@@ -184,12 +189,20 @@ export default function ProjectDetailPage() {
             {t('projectInfo.viewInfo')}
             {infoDirty && <span className="w-2 h-2 rounded-full bg-theme-warning" aria-hidden="true" />}
           </button>
+          {traces.length > 0 && (
+            <button type="button" role="tab" aria-selected={view === "trace"} onClick={() => setView("trace")}
+              className="inline-flex items-center gap-1.5" data-testid="view-trace">
+              <ScrollText className="w-4 h-4" aria-hidden="true" />
+              {t('trace.viewTrace')}
+            </button>
+          )}
         </div>
       </div>
 
       <div className={view === "info" ? "" : "hidden"}>
         <ProjectInfoPanel projectId={projectId} onDirtyChange={setInfoDirty} />
       </div>
+      {view === "trace" && <ProjectTracePanel projectId={projectId} />}
 
       {/* Zweispaltige Ansicht: Kategorien + Tabs (Regel-Verbindungen stehen im Reiter "Regeln") */}
       <div className={(view === "model" ? "" : "hidden ") + "flex-1 grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-4 px-6 md:px-8 py-4 min-h-0"}>

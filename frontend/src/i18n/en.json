@@ -1760,7 +1760,13 @@
       "chain_invalid": "The saved agent chain is invalid. An admin needs to check it in the settings.",
       "internal_error": "Unexpected error during the analysis.",
       "source_run_not_done": "Rules can only be derived from a finished values run.",
-      "no_accepted_values": "Please accept at least one category with a value first."
+      "no_accepted_values": "Please accept at least one category with a value first.",
+      "target_required": "Please choose an existing project or enter a name for a new project.",
+      "project_not_found": "The project does not exist or is not shared with you.",
+      "project_forbidden": "You only have read access to this project.",
+      "project_archived": "The project is archived. Restore it first.",
+      "project_exists": "A project with this name already exists.",
+      "rules_run_invalid": "The rules run does not belong to this run or is not finished."
     },
     "tree": {
       "title": "Requirements ({{count}})",
@@ -1908,6 +1914,84 @@
         "unknown_value": "Value not among the reviewed ones: {{detail}}",
         "unknown_category": "Category not among the reviewed ones: {{detail}}"
       }
+    },
+    "transfer": {
+      "title": "Transfer to project",
+      "intro": "Transfers the accepted categories, values and sub-classes – optionally with the constraints and decision table of a rules run – to an existing or new project. Categories and values with the same name are reused. Every element keeps its source (requirement and text passage).",
+      "open": "Transfer …",
+      "target": "Target project",
+      "existing": "Existing project",
+      "new": "New project",
+      "project": "Project",
+      "chooseProject": "Choose project …",
+      "newName": "Name of the new project",
+      "rules": "Rules and decision table",
+      "noRules": "Without rules run",
+      "withConstraints": "Constraints",
+      "withTable": "Decision table",
+      "preview": "Preview",
+      "nothing": "There is nothing new to transfer.",
+      "submit": "Transfer",
+      "close": "Close",
+      "done": "Transferred to “{{name}}”.",
+      "toProject": "Open project",
+      "listItem_one": "{{count}} element · {{date}}",
+      "listItem_other": "{{count}} elements · {{date}}",
+      "counts": {
+        "categories_created_one": "{{count}} new category",
+        "categories_created_other": "{{count}} new categories",
+        "categories_reused_one": "{{count}} category already exists (will be extended)",
+        "categories_reused_other": "{{count}} categories already exist (will be extended)",
+        "values_created_one": "{{count}} new value",
+        "values_created_other": "{{count}} new values",
+        "values_reused_one": "{{count}} value already exists",
+        "values_reused_other": "{{count}} values already exist",
+        "constraints_created_one": "{{count}} new constraint",
+        "constraints_created_other": "{{count}} new constraints",
+        "constraints_skipped_one": "{{count}} constraint skipped",
+        "constraints_skipped_other": "{{count}} constraints skipped",
+        "roles_set_one": "{{count}} category becomes cause or effect",
+        "roles_set_other": "{{count}} categories become cause or effect",
+        "dt_rows_added_one": "{{count}} rule row for the decision table",
+        "dt_rows_added_other": "{{count}} rule rows for the decision table",
+        "dt_rows_skipped_one": "{{count}} rule row skipped",
+        "dt_rows_skipped_other": "{{count}} rule rows skipped"
+      },
+      "warnings": {
+        "constraint_exists": "Constraint “{{name}}” already exists in the project.",
+        "constraint_unresolved": "Constraint “{{name}}” refers to a category or value that is not transferred.",
+        "role_unresolved": "Role for “{{name}}”: category is not transferred.",
+        "role_conflict": "“{{name}}” already has the other role (cause/effect) in the project and keeps it.",
+        "dt_row_unresolved": "Rule row {{name}} refers to a category or value that does not fit.",
+        "effects_binary": "The decision table of the project uses actions (X). Effects are entered as actions."
+      }
+    }
+  },
+  "trace": {
+    "viewTrace": "Source",
+    "title": "Source",
+    "badge": "Source of “{{name}}”",
+    "requirement": "{{title}} (analysis “{{analysis}}”)",
+    "noQuote": "No text passage",
+    "boundary": "Suggested by the AI as a boundary value",
+    "openRun": "Open analysis run",
+    "analysisDeleted": "Analysis deleted",
+    "panelTitle": "Source from the requirements analysis",
+    "panelHint": "Which elements of this project come from which requirement and text passage. Deleted elements stay visible, struck through.",
+    "empty": "Nothing transferred from a requirements analysis yet.",
+    "search": "Search sources",
+    "deleted": "Deleted in the project",
+    "cols": {
+      "element": "Element",
+      "requirement": "Requirement",
+      "quote": "Text passage",
+      "source": "Source"
+    },
+    "types": {
+      "category": "Category",
+      "value": "Value",
+      "constraint": "Constraint",
+      "dt_rule": "Rule row"
     }
   }
 }

@@ -1368,9 +1368,20 @@ Unter den Vorschlägen zeigt die **Klassifikationsbaum-Vorschau**, wie der Baum 
 
 Auch hier wird jeder Vorschlag einzeln geprüft und mit seiner Belegstelle im Text angezeigt. Eine angenommene Regelzeile nimmt die Ursachen und Wirkungen mit an, die sie verwendet; eine abgelehnte Ursache oder Wirkung lehnt die Regelzeilen ab, die sie verwenden. Verweist die KI auf eine Kategorie oder einen Wert, die nicht unter den geprüften sind, steht der Hinweis rot am Vorschlag. Der Regel-Lauf merkt sich die Grundlage (aufklappbar unter dem Text); ändern Sie danach die Prüfung der Werte, starten Sie einfach einen neuen Regel-Lauf. In der Laufliste tragen Regel-Läufe das Kennzeichen **Regeln**.
 
+**Ins Projekt übernehmen:** Auf der Seite eines Werte-Laufs übernimmt **Übernehmen …** die angenommenen Vorschläge in ein **bestehendes** oder **neues Projekt**. Wahlweise gehen die angenommenen **Constraints** und die **Entscheidungstabelle** eines Regel-Laufs dieses Laufs mit. Bevor etwas gespeichert wird, zeigt die **Vorschau**, was entsteht, was es schon gibt und was übersprungen wird. Dabei gilt:
+- Gleichnamige Kategorien und Werte (ohne Groß/Klein) werden weiterverwendet, nicht doppelt angelegt. Unterklassen werden Verfeinerungen ihres Werts.
+- Ungültige Werte werden nicht erlaubte Werte; **Grenzwerte werden gültige Werte** (die Herkunft vermerkt „Grenzwert“).
+- Constraints, deren Name es im Projekt schon gibt oder die auf nicht übernommene Werte verweisen, werden übersprungen.
+- Ursachen und Wirkungen setzen den Typ der Kategorie (nur bei Typ „Standard“). Die Regelzeilen werden an eine vorhandene Entscheidungstabelle **angehängt**, doppelte übersprungen; bisherige Zeilen erhalten für neue Ursachen „–“. In den Ursachen-Zellen steht der Wert der Kategorie (z. B. „bis 20 kg“); nutzt die Tabelle des Projekts Aktionen (X), werden Wirkungen als Aktion eingetragen.
+- Wiederholtes Übernehmen legt nichts doppelt an. Unter dem Abschnitt stehen die Projekte, in die der Lauf schon übernommen wurde.
+
+Nötig sind Schreibrechte im Zielprojekt; archivierte Projekte sind ausgeschlossen. Ein neues Projekt wird für Sie freigegeben.
+
+**Herkunft im Projekt (Rückverfolgbarkeit):** Übernommene Kategorien, Werte und Constraints tragen im Projekt ein **Herkunfts-Symbol**. Ein Klick zeigt Anforderung, Analyse, die Textstelle und führt zurück zum Analyselauf. Die Ansicht **Herkunft** (neben Testmodell und Projektinformationen, sobald etwas übernommen ist) listet alle Elemente mit Anforderung und Textstelle, durchsuchbar. Im Projekt gelöschte Elemente bleiben durchgestrichen sichtbar; wird die Analyse gelöscht, bleiben Anforderung und Zitat erhalten.
+
 Jeder Lauf speichert den Text so, wie er analysiert wurde. Wird die Anforderung später geändert oder gelöscht, bleibt der Lauf nachvollziehbar. Unter **KI-Läufe** auf der Seite der Analyse stehen alle Läufe mit Status; Editoren können abgeschlossene Läufe löschen. Bricht ein Lauf ab (z. B. Token-Grenze oder Fehler beim Anbieter), nennt die Laufseite den Schritt und den Grund. Läufe, die bei einem Neustart des Servers noch arbeiteten, gelten als unterbrochen.
 
-Die Analysen sind nicht Teil der Datensicherung; **Datenbank zurücksetzen** löscht sie.
+Die Analysen und die Herkunft der Projektelemente sind nicht Teil der Datensicherung und der Modelldatei; **Datenbank zurücksetzen** löscht sie.
 
 ---
 
@@ -1696,6 +1707,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` / `POST` | `/ai/analyses/{analysis_id}/runs` | KI-Laeufe auflisten / KI-Analyse einer Anforderung starten (202, laeuft im Hintergrund) | Alle / Editor |
 | `GET` / `DELETE` | `/ai/analyses/{analysis_id}/runs/{run_id}` | Lauf mit Text, Dialog, Fragen und Vorschlaegen lesen / loeschen | Alle / Editor |
 | `POST` | `/ai/analyses/{analysis_id}/runs/{run_id}/rules` | Regeln ableiten aus den angenommenen Werten eines Laufs (202, Hintergrund) | Editor |
+| `POST` | `/ai/analyses/{analysis_id}/runs/{run_id}/transfer` | Angenommene Vorschläge ins Projekt übernehmen (`dry_run`: nur Vorschau) | Editor |
+| `GET` | `/projects/{project_id}/ai-traces` | Herkunft der übernommenen Projektelemente | Projektfreigabe |
 | `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Vorschlag annehmen, ablehnen, bearbeiten (Name, Art, Rolle) | Editor |
 | `GET` | `/ai/available` | Nutzbare KI-Anbieter des angemeldeten Benutzers | Alle |
 

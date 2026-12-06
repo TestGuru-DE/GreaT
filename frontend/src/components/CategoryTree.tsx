@@ -16,6 +16,7 @@ import DataNodeApplyDialog from "./DataNodeApplyDialog";
 import UndoRedoToolbar from "./ui/UndoRedoToolbar";
 import { deleteWithConstraintCheck } from "../lib/constraintReference";
 import { useTourStore } from "../store/tourStore";
+import TraceBadge from "./trace/TraceBadge";
 
 interface Props { projectId: number; }
 
@@ -397,6 +398,7 @@ export default function CategoryTree({ projectId }: Props) {
                     <span onDoubleClick={(e) => { e.stopPropagation(); startEditCat(cat.id, cat.name); }}
                       className="truncate">{cat.name}</span>
                   )}
+                  <TraceBadge projectId={projectId} type="category" id={cat.id} name={cat.name} />
                   {/* REQ-5002/REQ-4016: Kategorie-Typ visuell anzeigen */}
                   {cat.category_type === "cause" && (
                     <span className="ml-1 flex-shrink-0 text-xs bg-theme-accent-soft text-theme-link rounded-full px-1.5 py-0.5" title={t('categoryTree.categoryType.ursache')}>U</span>
@@ -506,6 +508,7 @@ export default function CategoryTree({ projectId }: Props) {
                                   <span className="ml-1 text-xs bg-theme-danger-soft text-theme-danger rounded px-1 font-bold" title={t('categoryTree.keyboardHelp.delete')}>✕</span>
                                 )}
                               </span>
+                              <TraceBadge projectId={projectId} type="value" id={v.id} name={v.value} />
                               <div className="flex items-center gap-1 transition-opacity">
                                 {/* REQ-3007: Inline-Eigenschaften - BUG-2 Fix: immer sichtbar */}
                                 <input

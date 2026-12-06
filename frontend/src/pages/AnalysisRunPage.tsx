@@ -1,6 +1,6 @@
 // Ergebnis eines KI-Laufs: links der analysierte Text mit markierten Belegstellen, rechts die Vorschlaege zum
 // Annehmen, Ablehnen oder Bearbeiten. Werte-Lauf: Kategorien, Werte, Unterklassen, Baum-Vorschau und
-// "Regeln ableiten"; Regel-Lauf: Constraints und Entscheidungstabelle. Waehrend der Lauf arbeitet, wird neu geladen.
+// "Regeln ableiten" sowie Uebernahme ins Projekt; Regel-Lauf: Constraints und Entscheidungstabelle. Waehrend der Lauf arbeitet, wird neu geladen.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
@@ -14,6 +14,7 @@ import RunStartPanel from "../components/analysis/RunStartPanel";
 import ValueSuggestions, { type SuggestionUpdate } from "../components/analysis/ValueSuggestions";
 import RuleSuggestions from "../components/analysis/RuleSuggestions";
 import TreePreview from "../components/analysis/TreePreview";
+import TransferPanel from "../components/analysis/TransferPanel";
 
 export interface Segment { start: number; end: number; ids: number[] }
 
@@ -245,6 +246,10 @@ export default function AnalysisRunPage() {
                 </ul>
               )}
             </section>
+          )}
+
+          {!isRules && run.status === "done" && (
+            <TransferPanel analysisId={analysisId} run={run} canWrite={canWrite} onDone={() => void load()} />
           )}
 
           {!isRules && suggestions.length > 0 && <TreePreview title={run.requirement_title} suggestions={suggestions} />}

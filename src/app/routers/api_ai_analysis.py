@@ -36,12 +36,16 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..ai import analysis_run, importer
+from ..ai import transfer as ai_transfer
 from ..ai import chain as ai_chain
 from ..ai import providers as prov
 from ..ai import service as ai_service
 from ..auth_deps import get_current_user, require_writer
 from ..database import get_db
-from ..models.ai import AiAnalysis, AiProvider, AiRequirement, AiRun, AiSuggestion
+from .. import models
+from ..models.ai import AiAnalysis, AiProvider, AiRequirement, AiRun, AiSuggestion, AiTrace
+from ..name_validation import find_project_by_name
+from ..project_access import can_read, can_write, grant
 from ..models.auth import User
 from ..name_validation import reject_control_chars
 
@@ -509,7 +513,21 @@ def _suggestion_out(x: AiSuggestion) -> dict:
             "data": json.loads(x.data_json) if x.data_json else None, "problem": x.problem}
 
 
-def _run_full(db: Session, r: AiRun) -> dict:
+def _transfers(db: Session, r: AiRun, user: Optional[User]) -> list:
+    """Projekte, in die Vorschlaege dieses Laufs (oder seiner Regel-Laeufe) uebernommen wurden."""
+    runs = [r.id] + [x for (x,) in db.query(AiRun.id).filter(AiRun.source_run_id == r.id)]
+    rows = (db.query(AiTrace.project_id, func.count(AiTrace.id), func.max(AiTrace.created_at))
+            .filter(AiTrace.run_id.in_(runs)).group_by(AiTrace.project_id).all())
+    out = []
+    for pid, count, last in rows:
+        project = db.get(models.Project, pid)
+        if project is None or (user is not None and not can_read(db, pid, user)):
+            continue
+        out.append({"project_id": pid, "project_name": project.name, "elements": count, "last_at": _iso(last)})
+    return sorted(out, key=lambda x: x["last_at"] or "", reverse=True)
+
+
+def _run_full(db: Session, r: AiRun, user: Optional[User] = None) -> dict:
     out = _run_summary(db, r)
     sugg = (db.query(AiSuggestion).filter(AiSuggestion.run_id == r.id)
             .order_by(AiSuggestion.parent_id.is_(None).desc(), AiSuggestion.parent_id, AiSuggestion.position,
@@ -522,6 +540,7 @@ def _run_full(db: Session, r: AiRun) -> dict:
         rule_runs = (db.query(AiRun).filter(AiRun.source_run_id == r.id).order_by(AiRun.id.desc()).all())
         out["rule_runs"] = [_run_summary(db, x) for x in rule_runs]
         out["accepted_categories"] = len(analysis_run.accepted_catalog(db, r))
+        out["transfers"] = _transfers(db, r, user)
     return out
 
 
@@ -612,8 +631,8 @@ def list_runs(analysis_id: int, db: Session = Depends(get_db), _: User = Depends
 
 @router.get("/{analysis_id}/runs/{run_id}")
 def get_run(analysis_id: int, run_id: int, db: Session = Depends(get_db),
-            _: User = Depends(get_current_user)) -> dict:
-    return _run_full(db, _get_run(db, analysis_id, run_id))
+            user: User = Depends(get_current_user)) -> dict:
+    return _run_full(db, _get_run(db, analysis_id, run_id), user)
 
 
 @router.delete("/{analysis_id}/runs/{run_id}", status_code=204)
@@ -647,7 +666,7 @@ def _dt_categories(x: AiSuggestion) -> List[str]:
 
 @router.put("/{analysis_id}/suggestions/{suggestion_id}")
 def update_suggestion(analysis_id: int, suggestion_id: int, payload: SuggestionIn, db: Session = Depends(get_db),
-                      _: User = Depends(require_writer)) -> dict:
+                      user: User = Depends(require_writer)) -> dict:
     """Vorschlag pruefen.
 
     Kategorien/Werte: Ablehnen lehnt alle Werte und Unterklassen darunter mit ab; Annehmen nimmt die
@@ -687,4 +706,63 @@ def update_suggestion(analysis_id: int, suggestion_id: int, payload: SuggestionI
                 if x.name in _dt_categories(row):
                     row.status = "rejected"
     db.commit()
-    return _run_full(db, run)
+    return _run_full(db, run, user)
+
+
+# ---------------------------------------------------------------------------
+# Uebernahme ins Projekt (Rueckverfolgbarkeit ueber AiTrace)
+# ---------------------------------------------------------------------------
+
+class TransferIn(BaseModel):
+    project_id: Optional[int] = None                 # bestehendes Projekt ...
+    new_project_name: Optional[str] = Field(default=None, max_length=200)   # ... oder neues
+    rules_run_id: Optional[int] = None               # Regel-Lauf dieses Werte-Laufs (optional)
+    include_constraints: bool = True
+    include_decision_table: bool = True
+    dry_run: bool = False                            # nur Vorschau, nichts wird gespeichert
+
+    @field_validator("new_project_name")
+    @classmethod
+    def _new_name(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        v = reject_control_chars(v).strip()
+        return v or None
+
+
+@router.post("/{analysis_id}/runs/{run_id}/transfer")
+def transfer_run(analysis_id: int, run_id: int, payload: TransferIn, db: Session = Depends(get_db),
+                 user: User = Depends(require_writer)) -> dict:
+    """Angenommene Vorschlaege eines Werte-Laufs (wahlweise mit einem Regel-Lauf) in ein Projekt uebernehmen."""
+    a = _get_analysis(db, analysis_id)
+    run = _get_run(db, analysis_id, run_id)
+    analysis_run.mark_interrupted(db, run)
+    if run.kind != "values" or run.status != "done":
+        raise _err(409, "source_run_not_done")
+    if not analysis_run.accepted_catalog(db, run):
+        raise _err(422, "no_accepted_values")
+    rules_run = None
+    if payload.rules_run_id is not None:
+        rules_run = db.get(AiRun, payload.rules_run_id)
+        if (rules_run is None or rules_run.analysis_id != analysis_id or rules_run.kind != "rules"
+                or rules_run.source_run_id != run.id or rules_run.status != "done"):
+            raise _err(422, "rules_run_invalid")
+    if (payload.project_id is None) == (payload.new_project_name is None):
+        raise _err(422, "target_required")
+    if payload.project_id is not None:
+        project = db.get(models.Project, payload.project_id)
+        if project is None or not can_read(db, project.id, user):
+            raise _err(404, "project_not_found")       # fremde Projekte nicht preisgeben
+        if not can_write(db, project.id, user):
+            raise _err(403, "project_forbidden")
+        if project.archived_at is not None:
+            raise _err(409, "project_archived")
+    else:
+        if find_project_by_name(db, payload.new_project_name):
+            raise _err(409, "project_exists", payload.new_project_name)
+        project = models.Project(name=payload.new_project_name)
+        db.add(project)
+        db.flush()
+        grant(db, project.id, user.id, "editor")
+    return ai_transfer.transfer(db, user, a, run, project, rules_run, payload.include_constraints,
+                                payload.include_decision_table, payload.dry_run)

@@ -37,6 +37,13 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - Liefert der letzte Schritt gültiges JSON, das kein Objekt ist, gilt der Lauf jetzt als fehlgeschlagen statt als leer.
 - API: `/api/ai/analyses/{id}/runs/{id}/rules`, `/api/ai/chain?chain=rules`.
 
+### 📥 Anforderungs-Analyse: Übernahme ins Projekt und Herkunft
+- **Ins Projekt übernehmen:** angenommene Kategorien, Werte und Unterklassen eines Werte-Laufs, wahlweise mit Constraints und Entscheidungstabelle eines Regel-Laufs, in ein bestehendes oder neues Projekt; mit Vorschau. Gleichnamige Kategorien und Werte werden weiterverwendet, Grenzwerte werden gültige Werte, Regelzeilen an eine bestehende Entscheidungstabelle angehängt.
+- **Herkunft (Rückverfolgbarkeit):** Symbol an übernommenen Kategorien, Werten und Constraints mit Anforderung, Textstelle und Link zum Analyselauf; neue Ansicht **Herkunft** im Projekt.
+- Die Laufseite zeigt, in welche Projekte ein Lauf schon übernommen wurde.
+- Entscheidungstabelle: Ursachen-Zellen mit einem Wert der Kategorie (Extended Entry) werden jetzt mit diesem Wert angezeigt statt als „Y“.
+- API: `/api/ai/analyses/{id}/runs/{id}/transfer`, `/api/projects/{id}/ai-traces` (nur in der Oberfläche).
+
 ## [1.15.1] – 2026-12-06 – Einheitliches Zeitlimit, Abdeckung im Projekt
 
 ### ⏱️ Zeitlimit

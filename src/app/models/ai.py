@@ -6,6 +6,7 @@ AiCallLog: Protokoll jedes KI-Aufrufs (wer, wann, Anbieter, Modell, Tokens) - oh
 AiAgentStep: Schritte der Agenten-Kette mit Prompts DE/EN.
 AiAnalysis, AiRequirement: Anforderungs-Analysen mit Baum der importierten Anforderungen.
 AiRun, AiSuggestion: KI-Analyselaeufe mit Dialog und einzeln pruefbaren Vorschlaegen.
+AiTrace: Herkunft uebernommener Projektelemente (Rueckverfolgbarkeit).
 """
 from __future__ import annotations
 
@@ -176,3 +177,30 @@ class AiSuggestion(Base):
     status = Column(String(20), nullable=False, default="open")      # open, accepted, rejected
     edited = Column(Boolean, nullable=False, default=False)
     updated_at = Column(DateTime, default=_now, onupdate=_now, nullable=False)
+
+
+class AiTrace(Base):
+    """Rueckverfolgbarkeit: ein Projektelement stammt aus einer Textstelle einer Anforderungs-Analyse.
+
+    element_type: category, value, constraint, dt_rule. element_id zeigt auf Kategorie, Wert oder
+    Constraint (fuer dt_rule None, die Regelzeile steht in element_name). Namen, Anforderungstitel und
+    Zitat sind Momentaufnahmen, damit die Herkunft auch nach Loeschen der Analyse lesbar bleibt.
+    """
+    __tablename__ = "ai_traces"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    element_type = Column(String(20), nullable=False)
+    element_id = Column(Integer, nullable=True)
+    element_name = Column(String(500), nullable=False, default="")
+    analysis_id = Column(Integer, ForeignKey("ai_analyses.id", ondelete="SET NULL"), nullable=True, index=True)
+    analysis_title = Column(String(200), nullable=False, default="")
+    run_id = Column(Integer, ForeignKey("ai_runs.id", ondelete="SET NULL"), nullable=True, index=True)
+    requirement_id = Column(Integer, ForeignKey("ai_requirements.id", ondelete="SET NULL"), nullable=True)
+    requirement_title = Column(String(300), nullable=False, default="")
+    suggestion_id = Column(Integer, ForeignKey("ai_suggestions.id", ondelete="SET NULL"), nullable=True)
+    source_quote = Column(Text, nullable=True)
+    note = Column(String(50), nullable=True)                         # z. B. boundary (Grenzwert)
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_by_name = Column(String(50), nullable=True)
+    created_at = Column(DateTime, default=_now, nullable=False)

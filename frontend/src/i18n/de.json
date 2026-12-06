@@ -1760,7 +1760,13 @@
       "chain_invalid": "Die gespeicherte Agenten-Kette ist ungültig. Ein Admin muss sie in den Einstellungen prüfen.",
       "internal_error": "Unerwarteter Fehler bei der Analyse.",
       "source_run_not_done": "Regeln lassen sich nur aus einem abgeschlossenen Werte-Lauf ableiten.",
-      "no_accepted_values": "Bitte zuerst mindestens eine Kategorie mit einem Wert annehmen."
+      "no_accepted_values": "Bitte zuerst mindestens eine Kategorie mit einem Wert annehmen.",
+      "target_required": "Bitte ein bestehendes Projekt wählen oder einen Namen für ein neues Projekt eingeben.",
+      "project_not_found": "Das Projekt gibt es nicht oder es ist für Sie nicht freigegeben.",
+      "project_forbidden": "Für dieses Projekt haben Sie nur Leserechte.",
+      "project_archived": "Das Projekt ist archiviert. Stellen Sie es zuerst wieder her.",
+      "project_exists": "Ein Projekt mit diesem Namen gibt es bereits.",
+      "rules_run_invalid": "Der Regel-Lauf gehört nicht zu diesem Lauf oder ist nicht abgeschlossen."
     },
     "tree": {
       "title": "Anforderungen ({{count}})",
@@ -1908,6 +1914,84 @@
         "unknown_value": "Wert nicht unter den geprüften: {{detail}}",
         "unknown_category": "Kategorie nicht unter den geprüften: {{detail}}"
       }
+    },
+    "transfer": {
+      "title": "Ins Projekt übernehmen",
+      "intro": "Übernimmt die angenommenen Kategorien, Werte und Unterklassen – wahlweise mit Constraints und Entscheidungstabelle eines Regel-Laufs – in ein bestehendes oder neues Projekt. Gleichnamige Kategorien und Werte werden weiterverwendet. Jedes Element behält seine Herkunft (Anforderung und Textstelle).",
+      "open": "Übernehmen …",
+      "target": "Zielprojekt",
+      "existing": "Bestehendes Projekt",
+      "new": "Neues Projekt",
+      "project": "Projekt",
+      "chooseProject": "Projekt wählen …",
+      "newName": "Name des neuen Projekts",
+      "rules": "Regeln und Entscheidungstabelle",
+      "noRules": "Ohne Regel-Lauf",
+      "withConstraints": "Constraints",
+      "withTable": "Entscheidungstabelle",
+      "preview": "Vorschau",
+      "nothing": "Es gibt nichts Neues zu übernehmen.",
+      "submit": "Übernehmen",
+      "close": "Schließen",
+      "done": "In „{{name}}“ übernommen.",
+      "toProject": "Zum Projekt",
+      "listItem_one": "{{count}} Element · {{date}}",
+      "listItem_other": "{{count}} Elemente · {{date}}",
+      "counts": {
+        "categories_created_one": "{{count}} neue Kategorie",
+        "categories_created_other": "{{count}} neue Kategorien",
+        "categories_reused_one": "{{count}} Kategorie gibt es schon (wird ergänzt)",
+        "categories_reused_other": "{{count}} Kategorien gibt es schon (werden ergänzt)",
+        "values_created_one": "{{count}} neuer Wert",
+        "values_created_other": "{{count}} neue Werte",
+        "values_reused_one": "{{count}} Wert gibt es schon",
+        "values_reused_other": "{{count}} Werte gibt es schon",
+        "constraints_created_one": "{{count}} neuer Constraint",
+        "constraints_created_other": "{{count}} neue Constraints",
+        "constraints_skipped_one": "{{count}} Constraint übersprungen",
+        "constraints_skipped_other": "{{count}} Constraints übersprungen",
+        "roles_set_one": "{{count}} Kategorie wird Ursache oder Wirkung",
+        "roles_set_other": "{{count}} Kategorien werden Ursache oder Wirkung",
+        "dt_rows_added_one": "{{count}} Regelzeile für die Entscheidungstabelle",
+        "dt_rows_added_other": "{{count}} Regelzeilen für die Entscheidungstabelle",
+        "dt_rows_skipped_one": "{{count}} Regelzeile übersprungen",
+        "dt_rows_skipped_other": "{{count}} Regelzeilen übersprungen"
+      },
+      "warnings": {
+        "constraint_exists": "Constraint „{{name}}“ gibt es im Projekt schon.",
+        "constraint_unresolved": "Constraint „{{name}}“ verweist auf eine Kategorie oder einen Wert, die nicht übernommen werden.",
+        "role_unresolved": "Rolle für „{{name}}“: Kategorie wird nicht übernommen.",
+        "role_conflict": "„{{name}}“ hat im Projekt schon die andere Rolle (Ursache/Wirkung) und bleibt so.",
+        "dt_row_unresolved": "Regelzeile {{name}} verweist auf eine Kategorie oder einen Wert, die nicht passen.",
+        "effects_binary": "Die Entscheidungstabelle des Projekts nutzt Aktionen (X). Die Wirkungen werden als Aktion eingetragen."
+      }
+    }
+  },
+  "trace": {
+    "viewTrace": "Herkunft",
+    "title": "Herkunft",
+    "badge": "Herkunft von „{{name}}“",
+    "requirement": "{{title}} (Analyse „{{analysis}}“)",
+    "noQuote": "Ohne Textstelle",
+    "boundary": "Von der KI als Grenzwert vorgeschlagen",
+    "openRun": "Zum Analyselauf",
+    "analysisDeleted": "Analyse gelöscht",
+    "panelTitle": "Herkunft aus der Anforderungs-Analyse",
+    "panelHint": "Welche Elemente dieses Projekts aus welcher Anforderung und Textstelle stammen. Gelöschte Elemente bleiben durchgestrichen sichtbar.",
+    "empty": "Noch nichts aus einer Anforderungs-Analyse übernommen.",
+    "search": "Herkunft durchsuchen",
+    "deleted": "Im Projekt gelöscht",
+    "cols": {
+      "element": "Element",
+      "requirement": "Anforderung",
+      "quote": "Textstelle",
+      "source": "Quelle"
+    },
+    "types": {
+      "category": "Kategorie",
+      "value": "Wert",
+      "constraint": "Constraint",
+      "dt_rule": "Regelzeile"
     }
   }
 }

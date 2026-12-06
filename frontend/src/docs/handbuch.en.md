@@ -1371,9 +1371,20 @@ Below the suggestions the **classification tree preview** shows what the tree wo
 
 Again each suggestion is reviewed individually and shown with its source in the text. Accepting a rule row accepts the causes and effects it uses; rejecting a cause or effect rejects the rule rows that use it. If the AI refers to a category or value that is not among the reviewed ones, a red note appears on the suggestion. The rules run keeps its basis (expandable below the text); if you change the review of the values afterwards, simply start a new rules run. In the run list rules runs are marked **Rules**.
 
+**Transfer to project:** On the page of a values run, **Transfer …** transfers the accepted suggestions to an **existing** or **new project**. Optionally the accepted **constraints** and the **decision table** of a rules run of this run go along. Before anything is saved, the **preview** shows what will be created, what already exists and what is skipped. The rules:
+- Categories and values with the same name (ignoring case) are reused, not duplicated. Sub-classes become refinements of their value.
+- Invalid values become disallowed values; **boundary values become valid values** (the source notes "boundary value").
+- Constraints whose name already exists in the project or that refer to values not transferred are skipped.
+- Causes and effects set the type of the category (only for type "standard"). The rule rows are **appended** to an existing decision table, duplicates skipped; existing rows get "–" for new causes. The cause cells hold the value of the category (e.g. "up to 20 kg"); if the project's table uses actions (X), effects are entered as actions.
+- Transferring again creates no duplicates. Below the section you see the projects the run has already been transferred to.
+
+You need write access to the target project; archived projects are excluded. A new project is shared with you.
+
+**Source in the project (traceability):** Transferred categories, values and constraints carry a **source icon** in the project. A click shows requirement, analysis and the text passage and leads back to the analysis run. The **Source** view (next to Test model and Project information, once something has been transferred) lists all elements with requirement and text passage, searchable. Elements deleted in the project stay visible, struck through; if the analysis is deleted, requirement and quote are kept.
+
 Every run stores the text as it was analysed. If the requirement is changed or deleted later, the run stays traceable. **AI runs** on the analysis page lists all runs with their status; editors can delete finished runs. If a run stops (e.g. token limit or provider error), the run page names the step and the reason. Runs that were still working when the server restarted count as interrupted.
 
-Analyses are not part of the backup; **Reset database** deletes them.
+Analyses and the source of project elements are not part of the backup and the model file; **Reset database** deletes them.
 
 ---
 
@@ -1699,6 +1710,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` / `POST` | `/ai/analyses/{analysis_id}/runs` | List AI runs / start AI analysis of a requirement (202, runs in the background) | All / Editor |
 | `GET` / `DELETE` | `/ai/analyses/{analysis_id}/runs/{run_id}` | Read run with text, dialogue, questions and suggestions / delete it | All / Editor |
 | `POST` | `/ai/analyses/{analysis_id}/runs/{run_id}/rules` | Derive rules from the accepted values of a run (202, background) | Editor |
+| `POST` | `/ai/analyses/{analysis_id}/runs/{run_id}/transfer` | Transfer accepted suggestions to a project (`dry_run`: preview only) | Editor |
+| `GET` | `/projects/{project_id}/ai-traces` | Source of the transferred project elements | Project share |
 | `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Accept, reject, edit a suggestion (name, kind, role) | Editor |
 | `GET` | `/ai/available` | AI providers usable by the signed-in user | All |
 

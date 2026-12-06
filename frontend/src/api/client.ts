@@ -937,7 +937,64 @@ export interface AiRun extends AiRunSummary {
   rule_runs?: AiRunSummary[];
   /** Werte-Lauf: Zahl der angenommenen Kategorien mit mindestens einem angenommenen Wert */
   accepted_categories?: number;
+  /** Werte-Lauf: Projekte, in die Vorschlaege uebernommen wurden */
+  transfers?: AiTransferInfo[];
 }
+
+export interface AiTransferInfo {
+  project_id: number;
+  project_name: string;
+  elements: number;
+  last_at: string | null;
+}
+
+export interface AiTransferInput {
+  project_id?: number;
+  new_project_name?: string;
+  rules_run_id?: number;
+  include_constraints: boolean;
+  include_decision_table: boolean;
+  dry_run: boolean;
+}
+
+export interface AiTransferResult {
+  project_id: number;
+  project_name: string;
+  dry_run: boolean;
+  categories_created: number;
+  categories_reused: number;
+  values_created: number;
+  values_reused: number;
+  constraints_created: number;
+  constraints_skipped: number;
+  roles_set: number;
+  dt_rows_added: number;
+  dt_rows_skipped: number;
+  warnings: string[];
+}
+
+export type AiTraceElement = "category" | "value" | "constraint" | "dt_rule";
+
+/** Herkunft eines uebernommenen Projektelements (Rueckverfolgbarkeit) */
+export interface AiTrace {
+  id: number;
+  element_type: AiTraceElement;
+  element_id: number | null;
+  element_name: string;
+  exists: boolean;
+  analysis_id: number | null;
+  analysis_title: string;
+  run_id: number | null;
+  requirement_title: string;
+  source_quote: string | null;
+  note: string | null;
+  created_by_name: string | null;
+  created_at: string | null;
+}
+
+export const aiTraceApi = {
+  list: (projectId: number) => api.get<AiTrace[]>(`/projects/${projectId}/ai-traces`).then((r) => r.data),
+};
 
 export interface AiAnalysisInput {
   title: string;
@@ -981,6 +1038,8 @@ export const analysisApi = {
   startRulesRun: (id: number, runId: number, data: { provider_id: number; privacy_ack: boolean }) =>
     api.post<AiRunSummary>(`/ai/analyses/${id}/runs/${runId}/rules`, data).then((r) => r.data),
   deleteRun: (id: number, runId: number) => api.delete(`/ai/analyses/${id}/runs/${runId}`).then(() => undefined),
+  transfer: (id: number, runId: number, data: AiTransferInput) =>
+    api.post<AiTransferResult>(`/ai/analyses/${id}/runs/${runId}/transfer`, data).then((r) => r.data),
   updateSuggestion: (id: number, suggestionId: number,
     data: { status?: AiSuggestionStatus; name?: string; value_kind?: AiValueKind; role?: "cause" | "effect" }) =>
     api.put<AiRun>(`/ai/analyses/${id}/suggestions/${suggestionId}`, data).then((r) => r.data),
