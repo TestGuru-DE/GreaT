@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [1.15.1] – 2026-12-06 – Einheitliches Zeitlimit, Abdeckung im Projekt
+
 ### ⏱️ Zeitlimit
 - **Einheitliches Zeitlimit** (`GREAT_GENERATION_TIMEOUT_S`, Standard 60 s) jetzt auch fuer Abdeckung, Heatmap, Abdeckungskurve und Lueckenliste. Bei Ueberschreitung antwortet die API mit 422 und dem Code `coverage_timeout` (Meldung auf Deutsch und Englisch).
 - **Luecken schliessen** folgt dem eingestellten Zeitlimit; die bisher fest eingebaute Grenze von 60 s entfaellt. Bei Ueberschreitung kommt wie bei der Generierung 422 `generation_timeout` statt 408.
