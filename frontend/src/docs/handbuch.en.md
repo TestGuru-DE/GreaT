@@ -90,16 +90,26 @@
    - 10.2 Maximum number of test cases
    - 10.3 Data backup
    - 10.4 Updates
-   - 10.5 AI integration
-   - 10.6 Requirements analysis: collecting requirements
-11. [Users & Roles](#11-users-roles)
-   - 11.1 Roles: Admin, Editor, Viewer
-   - 11.2 Project sharing
-   - 11.3 Managing users
-12. [Keyboard Navigation & Shortcuts](#12-keyboard-navigation-shortcuts)
-13. [Glossary](#13-glossary)
-14. [Frequently Asked Questions (FAQ)](#14-frequently-asked-questions-faq)
-15. [API Integration](#15-api-integration-for-developers)
+   - 10.5 AI integration (see chapter 11)
+11. [AI Requirements Analysis](#11-ai-requirements-analysis)
+   - 11.1 Overview and workflow
+   - 11.2 Setting up the AI integration (admin)
+   - 11.3 Agent chain and prompts
+   - 11.4 Collecting requirements
+   - 11.5 Analysing categories and values
+   - 11.6 Deriving rules and a decision table
+   - 11.7 Transferring to a project
+   - 11.8 Source and traceability
+   - 11.9 Data protection, costs and limits
+   - 11.10 Tips for good results
+12. [Users & Roles](#12-users-roles)
+   - 12.1 Roles: Admin, Editor, Viewer
+   - 12.2 Project sharing
+   - 12.3 Managing users
+13. [Keyboard Navigation & Shortcuts](#13-keyboard-navigation-shortcuts)
+14. [Glossary](#14-glossary)
+15. [Frequently Asked Questions (FAQ)](#15-frequently-asked-questions-faq)
+16. [API Integration](#16-api-integration-for-developers)
 
 ---
 
@@ -1292,7 +1302,31 @@ Under **Settings → Updates** (admins only) you decide whether and how G.R.E.A.
 
 ### 10.5 AI integration
 
-For requirements analysis an **admin** connects one or more AI models under **Settings → AI integration**. Other roles do not see this area.
+An admin sets up the AI integration (providers, approvals, cost limit, agent chain and prompts) under **Settings**. It is described together with the requirements analysis in **chapter 11** (11.2 and 11.3).
+
+---
+
+## 11. AI Requirements Analysis
+
+With a connected AI model, G.R.E.A.T. derives suggestions for **categories, values and sub-classes**, **constraints** and a **decision table** from requirements (user stories, specifications, Gherkin scenarios, tables). The AI only suggests: you review each suggestion individually, and only what you accept reaches the project. Every suggestion names the text passage it is based on; this source is kept in the project as well.
+
+### 11.1 Overview and workflow
+
+| Step | Who | Where |
+|---|---|---|
+| 1. Connect and approve an AI model | Admin | Settings → AI integration (11.2) |
+| 2. Adjust agent chain and prompts (optional) | Admin | Settings → Agent chain (11.3) |
+| 3. Create an analysis, import, combine or split requirements | Editor | Requirements analysis (11.4) |
+| 4. Start the AI analysis and review categories, values, sub-classes | Editor | Sparkle icon on the requirement, run page (11.5) |
+| 5. Derive rules: review constraints and decision table | Editor | Run page → Derive rules (11.6) |
+| 6. Transfer to a project | Editor with write access to the project | Run page → Transfer … (11.7) |
+| 7. Trace the source | everyone with project access | Project → Source (11.8) |
+
+Viewers see analyses, runs and suggestions but cannot change anything. Users do not store their own API keys; the admin decides which providers they may use.
+
+### 11.2 Setting up the AI integration (admin)
+
+Under **Settings → AI integration** an **admin** connects one or more AI models. Other roles do not see this area.
 
 **Providers:** OpenAI, Azure OpenAI, Anthropic (Claude), Google Gemini, Mistral and **Local / OpenAI-compatible** (e.g. Ollama, LM Studio, vLLM in your own network). For each provider enter a display name, the model (for Azure the deployment name), a URL if needed and the API key. For Azure and local servers the URL is required; for local servers the key is optional.
 
@@ -1307,6 +1341,8 @@ For requirements analysis an **admin** connects one or more AI models under **Se
 **Cost limit:** Maximum number of tokens per analysis and per month (all users together); `0` means no limit. Below it the usage of the current month is shown.
 
 **Call log:** Every AI call with time, user, provider, model, purpose, tokens and result. Contents (requirement texts, answers) are not logged.
+
+### 11.3 Agent chain and prompts
 
 **Agent chain:** The analysis is a dialogue between several AI roles. Default: **Analyst** (creates the draft) → **Critic** (reviews it) → **Merger** (delivers the cleaned-up result as JSON). Under **Settings → Agent chain** admins can add steps (e.g. a second critic acting as domain expert), move and remove them, and set a label, an own provider and the maximum answer length per step. Rules: the chain starts with an analyst, contains at least one critic and ends with a merger; at most 10 steps.
 
@@ -1328,7 +1364,7 @@ Unknown placeholders are reported when saving. Other curly braces, such as a JSO
 
 **Trial run:** Runs the chain as shown (even unsaved) with a short sample text and an approved provider and shows the answer of each step, the token usage and the result. For cloud providers G.R.E.A.T. asks first. The token limit per analysis applies to the whole chain. For the rules chain you also enter the categories and values, one per line such as "- Destination: domestic | EU".
 
-### 10.6 Requirements analysis: collecting requirements
+### 11.4 Collecting requirements
 
 Under **Requirements analysis** in the sidebar you collect the requirements from which the AI will later derive test suggestions. Admins and editors create and edit analyses, viewers can read them. An analysis can only be deleted by its creator or an admin.
 
@@ -1355,7 +1391,9 @@ Every requirement keeps its **origin** (file name and location, e.g. "Zeile 5", 
 
 **Ungroup** moves the sub-items up one level; a group without own text disappears. Use the arrows to change the order and **Edit** to change title, key and text.
 
-**AI analysis of a requirement:** Sparkle icon on a requirement with text (for a group, its sub-items are sent along). Choose a provider; for a cloud provider you first confirm that the text may be sent to it. If no provider is enabled for you, a note says so. The analysis runs in the background through the agent chain (10.5); only one run at a time per analysis. The run page shows the progress and refreshes itself.
+### 11.5 Analysing categories and values
+
+**AI analysis of a requirement:** Sparkle icon on a requirement with text (for a group, its sub-items are sent along). Choose a provider; for a cloud provider you first confirm that the text may be sent to it. If no provider is enabled for you, a note says so. The analysis runs in the background through the agent chain (11.3); only one run at a time per analysis. The run page shows the progress and refreshes itself.
 
 The result is shown in two columns:
 - **Left** the analysed text. The passages the suggestions refer to are highlighted. Clicking a suggestion emphasises its source.
@@ -1365,11 +1403,17 @@ The result is shown in two columns:
 
 Below the suggestions the **classification tree preview** shows what the tree would look like: accepted suggestions with a solid border, open ones dashed, rejected ones left out; invalid classes red, boundary values yellow. "Accepted only" hides the open ones.
 
+Every run stores the text as it was analysed. If the requirement is changed or deleted later, the run stays traceable. **AI runs** on the analysis page lists all runs with their status; editors can delete finished runs. If a run stops (e.g. token limit or provider error), the run page names the step and the reason. Runs that were still working when the server restarted count as interrupted.
+
+### 11.6 Deriving rules and a decision table
+
 **Derive rules (second step):** Once categories and values are reviewed, **Derive rules** on the run page starts the rules chain. It receives the text and **only the accepted** categories, values and sub-classes; at least one category with an accepted value is required. The rules run suggests:
 - **Constraints:** prohibitions ("NOT (Weight = over 20 kg AND Destination = EU)") and if-then dependencies ("IF Shipping = Express THEN Destination = domestic").
 - **Decision table:** which categories are **causes** and which are **effects** (the role can be switched) and the **rule rows** with the value per cause and effect ("–" = don't care or no effect).
 
 Again each suggestion is reviewed individually and shown with its source in the text. Accepting a rule row accepts the causes and effects it uses; rejecting a cause or effect rejects the rule rows that use it. If the AI refers to a category or value that is not among the reviewed ones, a red note appears on the suggestion. The rules run keeps its basis (expandable below the text); if you change the review of the values afterwards, simply start a new rules run. In the run list rules runs are marked **Rules**.
+
+### 11.7 Transferring to a project
 
 **Transfer to project:** On the page of a values run, **Transfer …** transfers the accepted suggestions to an **existing** or **new project**. Optionally the accepted **constraints** and the **decision table** of a rules run of this run go along. Before anything is saved, the **preview** shows what will be created, what already exists and what is skipped. The rules:
 - Categories and values with the same name (ignoring case) are reused, not duplicated. Sub-classes become refinements of their value.
@@ -1380,17 +1424,34 @@ Again each suggestion is reviewed individually and shown with its source in the 
 
 You need write access to the target project; archived projects are excluded. A new project is shared with you.
 
+### 11.8 Source and traceability
+
 **Source in the project (traceability):** Transferred categories, values and constraints carry a **source icon** in the project. A click shows requirement, analysis and the text passage and leads back to the analysis run. The **Source** view (next to Test model and Project information, once something has been transferred) lists all elements with requirement and text passage, searchable. Elements deleted in the project stay visible, struck through; if the analysis is deleted, requirement and quote are kept.
 
-Every run stores the text as it was analysed. If the requirement is changed or deleted later, the run stays traceable. **AI runs** on the analysis page lists all runs with their status; editors can delete finished runs. If a run stops (e.g. token limit or provider error), the run page names the step and the reason. Runs that were still working when the server restarted count as interrupted.
+Traceability works in both directions: from the project element to the text passage (icon, **Source** view) and from the analysis run to the projects (list under **Transfer to project** on the run page). The requirement itself keeps its origin from the import (file and location, 11.4).
 
-Analyses and the source of project elements are not part of the backup and the model file; **Reset database** deletes them.
+### 11.9 Data protection, costs and limits
+
+- **Data protection:** With a cloud provider the requirement text and, when deriving rules, the reviewed categories and values leave the installation; G.R.E.A.T. asks before every run. A local model (e.g. Ollama in your own network) keeps all data in house. A provider is only used once the admin has approved it.
+- **Log:** Every AI call is logged with user, provider, model and tokens, without content. API keys are stored encrypted in the database.
+- **Costs:** Every run shows its token usage. The cost limit caps tokens per analysis and per month.
+- **Backup:** AI integration, analyses and the source of project elements are not part of the backup and the model file; **Reset database** deletes them. Transferred categories, values, constraints and the decision table are normal project content and are backed up.
+- **Limits:** A run analyses at most 100,000 characters; only one run per analysis works at a time. Scanned PDFs without text are not read (no OCR). There is no direct connection to Jira or other ALM tools; use their Excel/CSV export.
+
+### 11.10 Tips for good results
+
+- **Cut small:** Short, clearly delimited requirements give more precise suggestions than long documents. Split large stories before the analysis (11.4).
+- **State the limits:** If boundaries and exceptions are explicit in the text ("up to 20 kg", "from 18 years"), the AI also finds the matching boundary and error values.
+- **Review critically:** Suggestions with **source not found in the text** and the **open questions** show where the AI added something or the text is unclear. Clarify this with the business side instead of simply accepting it.
+- **Keep the order:** Review categories and values carefully first, then derive rules; the rules chain only knows what you accepted.
+- **Adjust the chain:** A second critic as domain expert (11.3) often improves the results. Test new prompts with the **trial run** first.
+- **Test design stays your job:** The suggestions do not replace test analysis. Add missing classes and rules in the project (chapters 3 to 5) and choose a suitable generation strategy (chapter 6).
 
 ---
 
-## 11. Users & Roles
+## 12. Users & Roles
 
-### 11.1 Roles
+### 12.1 Roles
 
 | Role | Permissions |
 |-------|---------------|
@@ -1398,7 +1459,7 @@ Analyses and the source of project elements are not part of the backup and the m
 | **Editor** | Edit projects, create categories/values/rules, generate, export |
 | **Viewer** | Read only: view projects, export test cases |
 
-### 11.2 Project sharing
+### 12.2 Project sharing
 
 ![Sharing](./screenshots/11-02-freigaben.png)
 
@@ -1412,13 +1473,13 @@ Everyone only sees the projects shared with them. **Administrators see all proje
 
 > **Switch-over:** on the first start with this version, all existing projects are shared once with all existing users (editors with "Edit", everyone else with "Read") so that nobody loses access. Afterwards you control sharing deliberately.
 
-### 11.3 Managing users
+### 12.3 Managing users
 
 In Settings (**User Management**), admins can create new users, assign roles, and edit or deactivate existing users.
 
 ---
 
-## 12. Keyboard Navigation & Shortcuts
+## 13. Keyboard Navigation & Shortcuts
 
 | Key combination | Action |
 |------------------|--------|
@@ -1433,7 +1494,7 @@ In Settings (**User Management**), admins can create new users, assign roles, an
 
 ---
 
-## 13. Glossary
+## 14. Glossary
 
 | Term | Definition |
 |---------|-----------|
@@ -1458,9 +1519,14 @@ In Settings (**User Management**), admins can create new users, assign roles, an
 | **T-Wise** | Generalization of pairwise to t-wise combinations |
 | **Value** | Possible input for a category |
 
+| **Agent chain** | Sequence of AI roles (analyst, critic, merger) that analyse a requirement in a dialogue (11.3) |
+| **Rules run** | AI run that derives constraints and a decision table from the accepted values of a values run (11.6) |
+| **Source (traceability)** | Link of a project element to the requirement and text passage it was transferred from (11.8) |
+| **Source passage** | Passage of the requirement that an AI suggestion is based on (11.5) |
+| **Values run** | AI run that suggests categories, values and sub-classes from a requirement (11.5) |
 ---
 
-## 14. Frequently Asked Questions (FAQ)
+## 15. Frequently Asked Questions (FAQ)
 
 **Why don't more than 1000 test cases appear with All Combinations?**
 By default, a limit of 1000 test cases per generation applies. Change it in Settings or pass an explicit `limit` parameter.
@@ -1483,13 +1549,22 @@ Result categories (`is_result=True`) are not part of automatic generation. They 
 **How do I change the default password?**
 After your first login, you are automatically redirected to the password change page. Later: sidebar → "Change Password".
 
+**Are my requirements sent to a cloud service?**
+Only if you choose a cloud provider; G.R.E.A.T. asks before every run. With a local model all data stays in your own network (11.9).
+
+**Why can I not start an AI analysis?**
+The sparkle icon only appears for editors and admins on requirements with text or sub-items. If the start dialog says that no AI provider is enabled for you, an admin has to approve a provider and assign it to you (11.2).
+
+**I transferred a suggestion by mistake. What now?**
+Delete the element in the project as usual. In the **Source** view it stays visible, struck through, so it remains traceable what was transferred.
+
 ---
 
-## 15. API Integration (for Developers)
+## 16. API Integration (for Developers)
 
 G.R.E.A.T. offers a **RESTful API** with OpenAPI documentation that lets you integrate the program into other tools and processes (e.g. CI/CD pipelines, test management systems, your own scripts).
 
-### 15.1 Basics
+### 16.1 Basics
 
 | Property | Value |
 |-------------|------|
@@ -1500,9 +1575,9 @@ G.R.E.A.T. offers a **RESTful API** with OpenAPI documentation that lets you int
 | **Content-Type** | `application/json` |
 | **Message language** | Header `Accept-Language: de` or `en` |
 
-The paths in 15.3 are relative to the base URL, e.g. `/projects` = `http://localhost:8000/api/v1/projects`.
+The paths in 16.3 are relative to the base URL, e.g. `/projects` = `http://localhost:8000/api/v1/projects`.
 
-### 15.2 Authentication
+### 16.2 Authentication
 
 **Recommended for scripts and CI: API tokens.** Under **Settings → API Tokens** you create a token (name, expiry date, scopes). The plain-text token is shown **only once**; store it as a secret in your CI (e.g. `GREAT_TOKEN`).
 
@@ -1532,7 +1607,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 
 > **Note:** Never put the password in the URL. Requests with `?password=` are rejected; in the access log such values only appear as `***`.
 
-### 15.3 API endpoints by category
+### 16.3 API endpoints by category
 
 #### Authentication (`/auth/*`)
 
@@ -1724,7 +1799,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/docs` | OpenAPI documentation (Swagger) | Admin/Editor or valid API token |
 | `GET` | `/redoc` | ReDoc documentation | Admin/Editor or valid API token |
 
-### 15.4 Roles and permissions
+### 16.4 Roles and permissions
 
 | Role | API access |
 |-------|------------|
@@ -1735,7 +1810,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 
 **Writer = Admin + Editor** (all endpoints that have `require_writer` as a dependency)
 
-### 15.5 Example: complete workflow via the API
+### 16.5 Example: complete workflow via the API
 
 Create a project, add categories and values, generate and export (token with `projects:read`, `projects:write`, `generate`, `export`):
 
@@ -1769,7 +1844,7 @@ curl -s "$API/generations/$GEN/export/xray-csv" -H "$AUTH" -o xray.csv
 
 To find a project by name: `GET /projects?name=Browser-Matrix` (exact match, case-insensitive).
 
-### 15.6 Error handling
+### 16.6 Error handling
 
 The API uses standard HTTP status codes:
 
@@ -1792,7 +1867,7 @@ Error responses contain a `detail` field with a description and, for fixed messa
 ```
 With `Accept-Language: en`, `detail` is in English (here: "Project not found"); the `code` stays the same.
 
-### 15.7 Rate limiting
+### 16.7 Rate limiting
 
 | Endpoint | Limit |
 |----------|-------|
@@ -1803,7 +1878,7 @@ With `Accept-Language: en`, `detail` is in English (here: "Project not found"); 
 
 When the limit is exceeded: HTTP 429 with a `Retry-After` header.
 
-### 15.8 OpenAPI specification
+### 16.8 OpenAPI specification
 
 The complete OpenAPI specification (Swagger) is available at `http://localhost:8000/docs` (authentication required). There you can:
 
@@ -1820,7 +1895,7 @@ With **Authorize** you enter an API token (`great_pat_...`); all `/api` calls fr
 
 *End of the user manual*
 
-### 15.9 Integration into CI/CD
+### 16.9 Integration into CI/CD
 
 The examples create fresh test cases from a project on every run and store them as an artifact. To do this, store `GREAT_URL` and `GREAT_TOKEN` (token with `projects:read`, `generate`, `export`) as secrets.
 

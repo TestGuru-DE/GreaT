@@ -31,11 +31,12 @@ const CHAPTER_KEYS = [
   { id: '8-export', key: 'help.chapters.export' },
   { id: '9-datenklassen', key: 'help.chapters.dataclasses' },
   { id: '10-einstellungen', key: 'help.chapters.settings' },
-  { id: '11-benutzer-rollen', key: 'help.chapters.usersRoles' },
-  { id: '12-tastaturnavigation-shortcuts', key: 'help.chapters.keyboardNav' },
-  { id: '13-glossar', key: 'help.chapters.glossary' },
-  { id: '14-haeufige-fragen-faq', key: 'help.chapters.faq' },
-  { id: '15-api-einbindung-fuer-entwickler', key: 'help.chapters.apiIntegration' },
+  { id: '11-ki-anforderungs-analyse', key: 'help.chapters.aiAnalysis' },
+  { id: '12-benutzer-rollen', key: 'help.chapters.usersRoles' },
+  { id: '13-tastaturnavigation-shortcuts', key: 'help.chapters.keyboardNav' },
+  { id: '14-glossar', key: 'help.chapters.glossary' },
+  { id: '15-haeufige-fragen-faq', key: 'help.chapters.faq' },
+  { id: '16-api-einbindung-fuer-entwickler', key: 'help.chapters.apiIntegration' },
 ];
 
 // INFO-Section als Markdown (A-14: deutsch und englisch)

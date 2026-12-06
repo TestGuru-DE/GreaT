@@ -44,6 +44,11 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - Entscheidungstabelle: Ursachen-Zellen mit einem Wert der Kategorie (Extended Entry) werden jetzt mit diesem Wert angezeigt statt als „Y“.
 - API: `/api/ai/analyses/{id}/runs/{id}/transfer`, `/api/projects/{id}/ai-traces` (nur in der Oberfläche).
 
+### 📖 Handbuch: eigenes Kapitel zur KI-Anforderungs-Analyse
+- Neues **Kapitel 11 „KI-Anforderungs-Analyse“** (DE/EN): Überblick und Ablauf, KI-Anbindung, Agenten-Kette und Prompts, Anforderungen sammeln, Kategorien und Werte, Regeln und Entscheidungstabelle, Übernahme ins Projekt, Herkunft, Datenschutz und Grenzen, Tipps für gute Ergebnisse.
+- Glossar und FAQ um die KI-Begriffe ergänzt; 10.5 verweist auf das neue Kapitel.
+- Die bisherigen Kapitel 11 bis 15 heißen jetzt 12 bis 16.
+
 ## [1.15.1] – 2026-12-06 – Einheitliches Zeitlimit, Abdeckung im Projekt
 
 ### ⏱️ Zeitlimit

@@ -429,11 +429,12 @@
       "export": "8. Export",
       "dataclasses": "9. Datenklassen",
       "settings": "10. Einstellungen",
-      "usersRoles": "11. Benutzer & Rollen",
-      "keyboardNav": "12. Tastaturnavigation",
-      "glossary": "13. Glossar",
-      "faq": "14. FAQ",
-      "apiIntegration": "15. API-Einbindung"
+      "aiAnalysis": "11. KI-Anforderungs-Analyse",
+      "usersRoles": "12. Benutzer & Rollen",
+      "keyboardNav": "13. Tastaturnavigation",
+      "glossary": "14. Glossar",
+      "faq": "15. FAQ",
+      "apiIntegration": "16. API-Einbindung"
     }
   },
   "staleDataWarning": {
