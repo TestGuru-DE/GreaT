@@ -758,6 +758,46 @@ export interface AiLogEntry {
   duration_ms: number;
 }
 
+export type AiRole = "analyst" | "critic" | "merger";
+
+export interface AiChainStep {
+  name: string;
+  role: AiRole;
+  provider_id: number | null;
+  max_tokens: number;
+  prompt_de: string;
+  prompt_en: string;
+}
+
+export interface AiChain {
+  steps: AiChainStep[];
+  is_default: boolean;
+  placeholders: string[];
+  max_steps: number;
+}
+
+export type AiChainDefaults = Record<AiRole, { prompt_de: string; prompt_en: string; max_tokens: number }>;
+
+export interface AiTrialStep {
+  index: number;
+  role: AiRole;
+  name: string;
+  provider_name: string;
+  model: string;
+  output: string;
+  input_tokens: number;
+  output_tokens: number;
+}
+
+export interface AiTrialResult {
+  ok: boolean;
+  code: string | null;
+  failed_step: number | null;
+  steps: AiTrialStep[];
+  result: unknown;
+  total_tokens: number;
+}
+
 export const aiApi = {
   listProviders: () => api.get<AiProvider[]>("/ai/providers").then((r) => r.data),
   createProvider: (data: AiProviderInput) => api.post<AiProvider>("/ai/providers", data).then((r) => r.data),
@@ -768,6 +808,12 @@ export const aiApi = {
   getSettings: () => api.get<AiSettings>("/ai/settings").then((r) => r.data),
   saveLimits: (limits: AiLimits) => api.put<AiSettings>("/ai/settings", limits).then((r) => r.data),
   log: (limit = 50) => api.get<AiLogEntry[]>("/ai/log", { params: { limit } }).then((r) => r.data),
+  getChain: () => api.get<AiChain>("/ai/chain").then((r) => r.data),
+  saveChain: (steps: AiChainStep[]) => api.put<AiChain>("/ai/chain", { steps }).then((r) => r.data),
+  resetChain: () => api.delete<AiChain>("/ai/chain").then((r) => r.data),
+  chainDefaults: () => api.get<AiChainDefaults>("/ai/chain/defaults").then((r) => r.data),
+  trialChain: (data: { provider_id: number; text: string; language: "de" | "en"; steps?: AiChainStep[] }) =>
+    api.post<AiTrialResult>("/ai/chain/trial", data).then((r) => r.data),
 };
 
 // Projektinformationen und Dateianhaenge

@@ -9,6 +9,11 @@ Admin (nur in der Oberflaeche, nicht per API-Token):
 - GET    /api/ai/settings                Kostenlimits und Verbrauch im laufenden Monat
 - PUT    /api/ai/settings                Kostenlimits setzen
 - GET    /api/ai/log                     Aufrufprotokoll (ohne Inhalte)
+- GET    /api/ai/chain                   Agenten-Kette mit Prompts DE/EN (gespeichert oder Standard)
+- PUT    /api/ai/chain                   Agenten-Kette speichern
+- DELETE /api/ai/chain                   Standard-Kette wiederherstellen
+- GET    /api/ai/chain/defaults          Standard-Prompts je Rolle
+- POST   /api/ai/chain/trial             Probelauf der Kette mit einem Beispieltext
 
 Alle angemeldeten Benutzer:
 - GET    /api/ai/available               Anbieter, die der Benutzer nutzen darf
@@ -16,7 +21,7 @@ Alle angemeldeten Benutzer:
 from __future__ import annotations
 
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
@@ -24,10 +29,12 @@ from sqlalchemy.orm import Session
 
 from .. import secret_store
 from ..ai import providers as prov
+from ..ai import chain as ai_chain
+from ..ai import prompts as ai_prompts
 from ..ai import service
 from ..auth_deps import get_current_user, require_admin
 from ..database import get_db
-from ..models.ai import AiCallLog, AiProvider, AiProviderUser
+from ..models.ai import AiAgentStep, AiCallLog, AiProvider, AiProviderUser
 from ..models.auth import User
 from ..name_validation import reject_control_chars
 
@@ -147,6 +154,8 @@ def update_provider(provider_id: int, payload: ProviderIn, db: Session = Depends
 def delete_provider(provider_id: int, db: Session = Depends(get_db), _: User = Depends(require_admin)) -> None:
     p = _get(db, provider_id)
     db.query(AiProviderUser).filter(AiProviderUser.provider_id == provider_id).delete()
+    # Schritte der Agenten-Kette mit diesem Anbieter nutzen danach den beim Start gewaehlten
+    db.query(AiAgentStep).filter(AiAgentStep.provider_id == provider_id).update({AiAgentStep.provider_id: None})
     db.delete(p)
     db.commit()
 
@@ -192,3 +201,104 @@ def available(db: Session = Depends(get_db), user: User = Depends(get_current_us
     """Anbieter, die der angemeldete Benutzer fuer Analysen nutzen darf (ohne Key-Angaben)."""
     return [{"id": p.id, "name": p.name, "kind": p.kind, "model": p.model, "cloud": p.kind in prov.CLOUD_KINDS}
             for p in service.usable_providers(db, user)]
+
+
+# ---------------------------------------------------------------------------
+# Agenten-Kette und Prompts (Admin)
+# ---------------------------------------------------------------------------
+
+class StepIn(BaseModel):
+    name: str = Field(default="", max_length=100)
+    role: str
+    provider_id: Optional[int] = None
+    max_tokens: int = Field(default=4096, ge=256, le=32000)
+    prompt_de: str = Field(max_length=ai_prompts.MAX_PROMPT_CHARS)
+    prompt_en: str = Field(max_length=ai_prompts.MAX_PROMPT_CHARS)
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, v: str) -> str:
+        v = v.strip()
+        if v:
+            reject_control_chars(v)
+        return v
+
+
+class ChainIn(BaseModel):
+    steps: List[StepIn] = Field(max_length=ai_prompts.MAX_STEPS)
+
+
+class TrialIn(BaseModel):
+    provider_id: int
+    text: str = Field(min_length=1, max_length=20000)
+    language: Literal["de", "en"] = "de"
+    steps: Optional[List[StepIn]] = Field(default=None, max_length=ai_prompts.MAX_STEPS)  # ungespeicherter Entwurf
+
+
+def _specs(db: Session, steps: List[StepIn]) -> List[ai_prompts.StepSpec]:
+    specs = [ai_prompts.StepSpec(role=s.role, prompt_de=s.prompt_de, prompt_en=s.prompt_en, name=s.name,
+                                 provider_id=s.provider_id, max_tokens=s.max_tokens) for s in steps]
+    try:
+        ai_prompts.validate_chain(specs)
+    except ai_prompts.ChainInvalid as exc:
+        raise HTTPException(status_code=422, detail={"code": "ai_chain_invalid", "reason": exc.reason,
+                                                     "detail": exc.detail, "step": exc.step})
+    for i, s in enumerate(specs):
+        if s.provider_id is not None and db.get(AiProvider, s.provider_id) is None:
+            raise HTTPException(status_code=422, detail={"code": "ai_chain_invalid", "reason": "unknown_provider",
+                                                         "detail": str(s.provider_id), "step": i})
+    return specs
+
+
+def _chain_out(db: Session) -> dict:
+    steps, is_default = ai_chain.load_chain(db)
+    return {
+        "steps": [{"name": s.name, "role": s.role, "provider_id": s.provider_id, "max_tokens": s.max_tokens,
+                   "prompt_de": s.prompt_de, "prompt_en": s.prompt_en} for s in steps],
+        "is_default": is_default,
+        "placeholders": list(ai_prompts.PLACEHOLDERS),
+        "max_steps": ai_prompts.MAX_STEPS,
+    }
+
+
+@router.get("/chain")
+def get_chain(db: Session = Depends(get_db), _: User = Depends(require_admin)) -> dict:
+    return _chain_out(db)
+
+
+@router.put("/chain")
+def put_chain(payload: ChainIn, db: Session = Depends(get_db), _: User = Depends(require_admin)) -> dict:
+    ai_chain.save_chain(db, _specs(db, payload.steps))
+    return _chain_out(db)
+
+
+@router.delete("/chain")
+def reset_chain(db: Session = Depends(get_db), _: User = Depends(require_admin)) -> dict:
+    ai_chain.reset_chain(db)
+    return _chain_out(db)
+
+
+@router.get("/chain/defaults")
+def chain_defaults(_: User = Depends(require_admin)) -> dict:
+    return {role: {"prompt_de": p["de"], "prompt_en": p["en"], "max_tokens": ai_prompts.DEFAULT_MAX_TOKENS[role]}
+            for role, p in ai_prompts.DEFAULT_PROMPTS.items()}
+
+
+@router.post("/chain/trial")
+def chain_trial(payload: TrialIn, db: Session = Depends(get_db), user: User = Depends(require_admin)) -> dict:
+    """Probelauf: fuehrt die (gespeicherte oder uebergebene) Kette mit einem Beispieltext aus.
+
+    Nichts wird gespeichert ausser dem Aufrufprotokoll (ohne Inhalte)."""
+    p = _get(db, payload.provider_id)
+    specs = _specs(db, payload.steps) if payload.steps is not None else None
+    run = ai_chain.run_chain(db, user, p, payload.text, payload.language, steps=specs, purpose="chain_trial")
+    return {
+        "ok": run.error is None,
+        "code": run.error,
+        "failed_step": run.failed_step,
+        "steps": [{"index": s.index, "role": s.role, "name": s.name, "provider_name": s.provider_name,
+                   "model": s.model, "output": s.output, "input_tokens": s.input_tokens,
+                   "output_tokens": s.output_tokens} for s in run.steps],
+        "result": run.result,
+        "total_tokens": run.total_tokens,
+    }

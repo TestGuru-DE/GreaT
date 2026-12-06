@@ -11,6 +11,11 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Kostenbremse** (Tokens je Analyse und je Monat) mit Monatsverbrauch und **Aufrufprotokoll** ohne Inhalte.
 - API: `/api/ai/*` (nur in der Oberflaeche, nicht per API-Token).
 
+### 🤖 Agenten-Kette und Prompts
+- **Agenten-Kette** (nur Admin): Analyst → Kritiker → Zusammenfuehrer als Standard; Schritte hinzufuegen, verschieben, entfernen, je Schritt eigener Anbieter und Antwortlaenge. Regeln: Start mit Analyst, mindestens ein Kritiker, Ende mit Zusammenfuehrer.
+- **Prompts DE/EN** je Schritt editierbar, Standard-Prompt einsetzen, ganze Kette zuruecksetzen. Platzhalter `{anforderung}`, `{datenklassen}`, `{entwurf}`, `{kritik}`, `{verlauf}`, `{sprache}`; unbekannte Platzhalter werden beim Speichern gemeldet.
+- **Probelauf** mit Beispieltext: Antwort jedes Schritts, Token-Verbrauch und JSON-Ergebnis; Token-Grenze je Analyse gilt fuer die ganze Kette.
+
 ## [1.15.1] – 2026-12-06 – Einheitliches Zeitlimit, Abdeckung im Projekt
 
 ### ⏱️ Zeitlimit

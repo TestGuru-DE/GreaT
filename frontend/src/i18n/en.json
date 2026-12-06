@@ -1568,7 +1568,8 @@
     },
     "purposes": {
       "connection_test": "Connection test",
-      "analysis": "Analysis"
+      "analysis": "Analysis",
+      "chain_trial": "Agent chain trial run"
     },
     "errors": {
       "auth_failed": "Authentication with the provider failed – check the API key.",
@@ -1584,7 +1585,81 @@
       "provider_not_approved": "Provider is not approved.",
       "provider_not_allowed": "You are not allowed to use this provider.",
       "monthly_limit_reached": "Monthly token limit reached.",
-      "analysis_limit_reached": "Token limit of the analysis reached."
+      "analysis_limit_reached": "Token limit of the analysis reached.",
+      "bad_json": "The last step did not return valid JSON – check the merger prompt."
+    },
+    "chain": {
+      "title": "Agent chain",
+      "intro": "How the AI analysis works: an analyst creates a draft, at least one critic reviews it, a merger delivers the cleaned-up result. Order, roles, providers and prompts (German and English) can be configured freely.",
+      "isDefault": "The default chain is in use.",
+      "isCustom": "A customised chain is in use.",
+      "unsaved": "Not saved",
+      "roles": {
+        "analyst": "Analyst",
+        "critic": "Critic",
+        "merger": "Merger"
+      },
+      "stepTitle": "Step {{n}}: {{name}}",
+      "up": "Move up",
+      "down": "Move down",
+      "remove": "Remove step",
+      "fields": {
+        "role": "Role",
+        "name": "Label (optional)",
+        "provider": "Provider",
+        "providerSelected": "Chosen at start",
+        "maxTokens": "Max. tokens of the answer",
+        "prompt": "Prompt ({{lang}})"
+      },
+      "promptLanguage": "Edit prompts in",
+      "useDefaultPrompt": "Insert default prompt",
+      "addCritic": "Add critic",
+      "reset": "Restore default",
+      "resetConfirm": "Reset the agent chain and all prompts to the default? Your changes will be lost.",
+      "resetDone": "Default chain restored.",
+      "save": "Save chain",
+      "saved": "Agent chain saved.",
+      "invalidStep": "Step {{step}}: {{text}}",
+      "invalid": {
+        "empty": "The chain needs at least one step.",
+        "too_many_steps": "At most {{detail}} steps.",
+        "unknown_role": "Unknown role.",
+        "empty_prompt": "The prompt is empty (German and English are required).",
+        "prompt_too_long": "The prompt is too long (at most {{detail}} characters).",
+        "unknown_placeholder": "Unknown placeholder {{detail}}.",
+        "first_not_analyst": "The chain must start with an analyst.",
+        "no_critic": "The chain needs at least one critic.",
+        "last_not_merger": "The chain must end with a merger.",
+        "no_requirement": "No prompt contains {anforderung} – the requirement would never be sent to the AI.",
+        "unknown_provider": "The selected provider no longer exists."
+      },
+      "placeholdersTitle": "Placeholders in prompts",
+      "placeholders": {
+        "anforderung": "The requirement text to analyse.",
+        "datenklassen": "Catalogue of data classes (path: values) as a source of error and boundary values; shortened.",
+        "entwurf": "Latest draft (result of the last analyst or merger).",
+        "kritik": "Critique since the latest draft.",
+        "verlauf": "Dialogue of all previous steps.",
+        "sprache": "Language of the answer (Deutsch or English)."
+      },
+      "trial": {
+        "title": "Trial run",
+        "hint": "Runs the chain as currently shown (even unsaved) with a short sample text. Only the call log entry is stored.",
+        "noProvider": "A trial run needs an approved AI provider.",
+        "provider": "Provider",
+        "language": "Language of the analysis",
+        "text": "Sample requirement",
+        "placeholder": "e.g. Parcels up to 20 kg are shipped within Germany for €6.99 …",
+        "cloudNote": "The sample text is sent to {{name}} and leaves this installation.",
+        "run": "Start trial run",
+        "running": "Running …",
+        "failed": "Stopped at step {{step}}: {{text}}",
+        "tokens": "Usage: {{tokens}} tokens",
+        "final": "Result (JSON)",
+        "langDe": "German",
+        "langEn": "English"
+      },
+      "trialConfirmCloud": "The sample text is sent to “{{name}}” and leaves this installation. Continue?"
     }
   }
 }

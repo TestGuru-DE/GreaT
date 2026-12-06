@@ -3,6 +3,7 @@
 AiProvider: ein angebundenes KI-Modell (Anbieter, Modell, verschluesselter API-Key).
 AiProviderUser: welche Benutzer einen nicht global freigegebenen Anbieter nutzen duerfen.
 AiCallLog: Protokoll jedes KI-Aufrufs (wer, wann, Anbieter, Modell, Tokens) - ohne Inhalte.
+AiAgentStep: Schritte der Agenten-Kette mit Prompts DE/EN.
 """
 from __future__ import annotations
 
@@ -60,3 +61,21 @@ class AiCallLog(Base):
     success = Column(Boolean, nullable=False, default=True)
     error_code = Column(String(50), nullable=True)
     duration_ms = Column(Integer, nullable=False, default=0)
+
+
+class AiAgentStep(Base):
+    """Ein Schritt der Agenten-Kette (Analyst, Kritiker, Zusammenfuehrer) mit eigenen Prompts DE/EN.
+
+    Ist die Tabelle leer, gilt die eingebaute Standard-Kette (app.ai.prompts.DEFAULT_CHAIN).
+    """
+    __tablename__ = "ai_agent_steps"
+
+    id = Column(Integer, primary_key=True, index=True)
+    position = Column(Integer, nullable=False, default=0)
+    name = Column(String(100), nullable=False, default="")       # leer = Bezeichnung der Rolle
+    role = Column(String(20), nullable=False)                     # analyst, critic, merger
+    # Eigener Anbieter fuer diesen Schritt; leer = der beim Start der Analyse gewaehlte
+    provider_id = Column(Integer, ForeignKey("ai_providers.id", ondelete="SET NULL"), nullable=True)
+    max_tokens = Column(Integer, nullable=False, default=4096)
+    prompt_de = Column(Text, nullable=False)
+    prompt_en = Column(Text, nullable=False)

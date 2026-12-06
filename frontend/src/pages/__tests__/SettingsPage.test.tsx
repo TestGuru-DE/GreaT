@@ -73,6 +73,7 @@ vi.mock('../../components/UpdatesCard', () => ({ default: () => null }));
 vi.mock('../../components/UserManagement', () => ({ default: () => null }));
 vi.mock('../../components/ApiTokensCard', () => ({ default: () => null }));
 vi.mock('../../components/AiSettingsCard', () => ({ default: () => null }));
+vi.mock('../../components/AiChainCard', () => ({ default: () => null }));
 
 vi.mock('../../api/client', () => ({
   backupApi: {

@@ -1304,6 +1304,23 @@ Fuer die Anforderungs-Analyse bindet ein **Admin** unter **Einstellungen → KI-
 
 **Aufrufprotokoll:** Jeder KI-Aufruf mit Zeitpunkt, Benutzer, Anbieter, Modell, Zweck, Tokens und Ergebnis. Inhalte (Anforderungstexte, Antworten) werden nicht protokolliert.
 
+**Agenten-Kette:** Die Analyse ist ein Dialog mehrerer KI-Rollen. Standard: **Analyst** (erstellt den Entwurf) → **Kritiker** (prüft ihn) → **Zusammenführer** (liefert das bereinigte Ergebnis als JSON). Unter **Einstellungen → Agenten-Kette** können Admins Schritte hinzufügen (z. B. einen zweiten Kritiker als Fachexperten), verschieben, entfernen und je Schritt eine Bezeichnung, einen eigenen Anbieter und die maximale Antwortlänge festlegen. Regeln: Die Kette beginnt mit einem Analysten, enthält mindestens einen Kritiker und endet mit einem Zusammenführer; höchstens 10 Schritte.
+
+**Prompts:** Jeder Schritt hat einen deutschen und einen englischen Prompt; verwendet wird der Prompt in der Sprache der Analyse. "Standard-Prompt einsetzen" holt den mitgelieferten Text zurück, "Standard wiederherstellen" setzt die ganze Kette zurück. Platzhalter werden beim Ausführen ersetzt:
+
+| Platzhalter | Inhalt |
+|---|---|
+| `{anforderung}` | der zu analysierende Anforderungstext (muss in mindestens einem Prompt vorkommen) |
+| `{datenklassen}` | Katalog der Datenklassen (Pfad: Werte) als Ideengeber für Fehler- und Grenzwerte, gekürzt |
+| `{entwurf}` | letzter Entwurf (Ergebnis des letzten Analysten oder Zusammenführers) |
+| `{kritik}` | Kritik seit dem letzten Entwurf |
+| `{verlauf}` | bisheriger Dialog aller Schritte |
+| `{sprache}` | Sprache der Antwort (Deutsch oder English) |
+
+Unbekannte Platzhalter werden beim Speichern gemeldet. Andere geschweifte Klammern, etwa ein JSON-Beispiel im Prompt, bleiben unverändert.
+
+**Probelauf:** Führt die Kette im angezeigten Stand (auch ungespeichert) mit einem kurzen Beispieltext und einem freigegebenen Anbieter aus und zeigt die Antwort jedes Schritts, den Token-Verbrauch und das Ergebnis. Bei Cloud-Anbietern fragt G.R.E.A.T. vorher nach. Die Token-Grenze je Analyse gilt für die ganze Kette.
+
 ---
 
 ## 11. Benutzer & Rollen
@@ -1615,6 +1632,9 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/ai/providers/{provider_id}/test` | Verbindung testen | Admin |
 | `GET` / `PUT` | `/ai/settings` | Kostenbremse und Monatsverbrauch | Admin |
 | `GET` | `/ai/log` | Aufrufprotokoll (ohne Inhalte) | Admin |
+| `GET` / `PUT` / `DELETE` | `/ai/chain` | Agenten-Kette lesen, speichern, auf Standard zuruecksetzen | Admin |
+| `GET` | `/ai/chain/defaults` | Standard-Prompts je Rolle | Admin |
+| `POST` | `/ai/chain/trial` | Probelauf der Kette mit Beispieltext | Admin |
 | `GET` | `/ai/available` | Nutzbare KI-Anbieter des angemeldeten Benutzers | Alle |
 
 #### Sonstiges

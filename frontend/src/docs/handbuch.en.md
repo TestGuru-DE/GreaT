@@ -1307,6 +1307,23 @@ For requirements analysis an **admin** connects one or more AI models under **Se
 
 **Call log:** Every AI call with time, user, provider, model, purpose, tokens and result. Contents (requirement texts, answers) are not logged.
 
+**Agent chain:** The analysis is a dialogue between several AI roles. Default: **Analyst** (creates the draft) → **Critic** (reviews it) → **Merger** (delivers the cleaned-up result as JSON). Under **Settings → Agent chain** admins can add steps (e.g. a second critic acting as domain expert), move and remove them, and set a label, an own provider and the maximum answer length per step. Rules: the chain starts with an analyst, contains at least one critic and ends with a merger; at most 10 steps.
+
+**Prompts:** Each step has a German and an English prompt; the prompt in the language of the analysis is used. "Insert default prompt" restores the supplied text, "Restore default" resets the whole chain. Placeholders are replaced when the chain runs:
+
+| Placeholder | Content |
+|---|---|
+| `{anforderung}` | the requirement text to analyse (must appear in at least one prompt) |
+| `{datenklassen}` | catalogue of data classes (path: values) as a source of error and boundary values, shortened |
+| `{entwurf}` | latest draft (result of the last analyst or merger) |
+| `{kritik}` | critique since the latest draft |
+| `{verlauf}` | dialogue of all previous steps |
+| `{sprache}` | language of the answer (Deutsch or English) |
+
+Unknown placeholders are reported when saving. Other curly braces, such as a JSON example in the prompt, stay unchanged.
+
+**Trial run:** Runs the chain as shown (even unsaved) with a short sample text and an approved provider and shows the answer of each step, the token usage and the result. For cloud providers G.R.E.A.T. asks first. The token limit per analysis applies to the whole chain.
+
 ---
 
 ## 11. Users & Roles
@@ -1618,6 +1635,9 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/ai/providers/{provider_id}/test` | Test connection | Admin |
 | `GET` / `PUT` | `/ai/settings` | Cost limit and monthly usage | Admin |
 | `GET` | `/ai/log` | Call log (without contents) | Admin |
+| `GET` / `PUT` / `DELETE` | `/ai/chain` | Read, save, reset agent chain | Admin |
+| `GET` | `/ai/chain/defaults` | Default prompts per role | Admin |
+| `POST` | `/ai/chain/trial` | Trial run of the chain with a sample text | Admin |
 | `GET` | `/ai/available` | AI providers usable by the signed-in user | All |
 
 #### Miscellaneous

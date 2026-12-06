@@ -1568,7 +1568,8 @@
     },
     "purposes": {
       "connection_test": "Verbindungstest",
-      "analysis": "Analyse"
+      "analysis": "Analyse",
+      "chain_trial": "Probelauf Agenten-Kette"
     },
     "errors": {
       "auth_failed": "Anmeldung beim Anbieter fehlgeschlagen – API-Key prüfen.",
@@ -1584,7 +1585,81 @@
       "provider_not_approved": "Anbieter ist nicht freigegeben.",
       "provider_not_allowed": "Sie dürfen diesen Anbieter nicht nutzen.",
       "monthly_limit_reached": "Monatliche Token-Grenze erreicht.",
-      "analysis_limit_reached": "Token-Grenze der Analyse erreicht."
+      "analysis_limit_reached": "Token-Grenze der Analyse erreicht.",
+      "bad_json": "Der letzte Schritt hat kein gültiges JSON geliefert – Prompt des Zusammenführers prüfen."
+    },
+    "chain": {
+      "title": "Agenten-Kette",
+      "intro": "So arbeitet die KI-Analyse: Ein Analyst erstellt einen Entwurf, mindestens ein Kritiker prüft ihn, ein Zusammenführer liefert das bereinigte Ergebnis. Reihenfolge, Rollen, Anbieter und Prompts (Deutsch und Englisch) sind frei einstellbar.",
+      "isDefault": "Es gilt die Standard-Kette.",
+      "isCustom": "Es gilt eine angepasste Kette.",
+      "unsaved": "Nicht gespeichert",
+      "roles": {
+        "analyst": "Analyst",
+        "critic": "Kritiker",
+        "merger": "Zusammenführer"
+      },
+      "stepTitle": "Schritt {{n}}: {{name}}",
+      "up": "Nach oben",
+      "down": "Nach unten",
+      "remove": "Schritt entfernen",
+      "fields": {
+        "role": "Rolle",
+        "name": "Bezeichnung (optional)",
+        "provider": "Anbieter",
+        "providerSelected": "Beim Start gewählt",
+        "maxTokens": "Max. Tokens der Antwort",
+        "prompt": "Prompt ({{lang}})"
+      },
+      "promptLanguage": "Prompts bearbeiten in",
+      "useDefaultPrompt": "Standard-Prompt einsetzen",
+      "addCritic": "Kritiker hinzufügen",
+      "reset": "Standard wiederherstellen",
+      "resetConfirm": "Agenten-Kette und alle Prompts auf den Standard zurücksetzen? Eigene Änderungen gehen verloren.",
+      "resetDone": "Standard-Kette wiederhergestellt.",
+      "save": "Kette speichern",
+      "saved": "Agenten-Kette gespeichert.",
+      "invalidStep": "Schritt {{step}}: {{text}}",
+      "invalid": {
+        "empty": "Die Kette braucht mindestens einen Schritt.",
+        "too_many_steps": "Höchstens {{detail}} Schritte.",
+        "unknown_role": "Unbekannte Rolle.",
+        "empty_prompt": "Der Prompt ist leer (Deutsch und Englisch sind Pflicht).",
+        "prompt_too_long": "Der Prompt ist zu lang (höchstens {{detail}} Zeichen).",
+        "unknown_placeholder": "Unbekannter Platzhalter {{detail}}.",
+        "first_not_analyst": "Die Kette muss mit einem Analysten beginnen.",
+        "no_critic": "Die Kette braucht mindestens einen Kritiker.",
+        "last_not_merger": "Die Kette muss mit einem Zusammenführer enden.",
+        "no_requirement": "Kein Prompt enthält {anforderung} – die Anforderung würde nie an die KI gehen.",
+        "unknown_provider": "Der gewählte Anbieter existiert nicht mehr."
+      },
+      "placeholdersTitle": "Platzhalter in Prompts",
+      "placeholders": {
+        "anforderung": "Der zu analysierende Anforderungstext.",
+        "datenklassen": "Katalog der Datenklassen (Pfad: Werte), Ideengeber für Fehler- und Grenzwerte; gekürzt.",
+        "entwurf": "Letzter Entwurf (Ergebnis des letzten Analysten oder Zusammenführers).",
+        "kritik": "Kritik seit dem letzten Entwurf.",
+        "verlauf": "Bisheriger Dialog aller Schritte.",
+        "sprache": "Sprache der Antwort (Deutsch oder English)."
+      },
+      "trial": {
+        "title": "Probelauf",
+        "hint": "Führt die Kette in ihrem aktuellen Stand (auch ungespeichert) mit einem kurzen Beispieltext aus. Gespeichert wird nur der Eintrag im Aufrufprotokoll.",
+        "noProvider": "Für den Probelauf wird ein freigegebener KI-Anbieter benötigt.",
+        "provider": "Anbieter",
+        "language": "Sprache der Analyse",
+        "text": "Beispiel-Anforderung",
+        "placeholder": "z. B. Pakete bis 20 kg werden innerhalb Deutschlands für 6,99 € versendet …",
+        "cloudNote": "Der Beispieltext wird an {{name}} gesendet und verlässt diese Installation.",
+        "run": "Probelauf starten",
+        "running": "Läuft …",
+        "failed": "Abbruch in Schritt {{step}}: {{text}}",
+        "tokens": "Verbrauch: {{tokens}} Tokens",
+        "final": "Ergebnis (JSON)",
+        "langDe": "Deutsch",
+        "langEn": "Englisch"
+      },
+      "trialConfirmCloud": "Der Beispieltext wird an „{{name}}“ gesendet und verlässt diese Installation. Fortfahren?"
     }
   }
 }
