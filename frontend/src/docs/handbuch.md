@@ -1001,7 +1001,7 @@ Bei der Generierung waehlen Sie einen Seed-Satz aus. G.R.E.A.T. uebernimmt alle 
 
 Die Generierungsuebersicht zeigt je Generierung die **2-wise-Abdeckung** in Prozent. Kombinationen, die durch Regeln oder Constraints unmoeglich sind, zaehlen nicht als "moeglich".
 
-**Abdeckungsmatrix oeffnen:** Klicken Sie in der Seitenleiste auf **"Generierungen"** und in der Zeile einer Generierung auf **"Abdeckung"**. Darunter klappt die Abdeckungsmatrix auf:
+**Abdeckungsmatrix oeffnen:** Klicken Sie in der Zeile einer Generierung auf **"Abdeckung"**, entweder im Projekt im Reiter **"Generierte Testfaelle"** oder in der Seitenleiste unter **"Generierungen"** (dort die Generierungen aller Projekte). Darunter klappt die Abdeckungsmatrix auf:
 
 - oben die **1-wise-** und **2-wise-Abdeckung** in Prozent (abgedeckt / moeglich),
 - darunter **eine Kachel je Kategorienpaar** mit Prozent und Anzahl der abgedeckten Wertepaare; die Farbe zeigt, wie gut das Paar abgedeckt ist,

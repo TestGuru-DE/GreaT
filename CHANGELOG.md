@@ -13,6 +13,9 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 ### 🐛 Fehlerbehebung
 - **Luecken schliessen und Generierung mit Seeds** brachen in Projekten mit Ergebnis-Kategorie (z. B. "Portopreis" im Beispiel Portoberechnung) mit "Interner Serverfehler" ab. Behoben.
 
+### 📊 Abdeckung im Projekt
+- Der Reiter **"Generierte Testfaelle"** im Projekt bietet jetzt wie die Seite "Generierungen" die Knoepfe **"Abdeckung"** (Kacheln, Heatmap, Abdeckungskurve) und **"Luecken schliessen"** und zeigt die gespeicherte 2-wise-Abdeckung je Generierung. Handbuch 6.11 nennt beide Wege.
+
 ## [1.15.0] – 2026-12-02 – Projekte archivieren, Archivdatei und Import
 
 ### 🗄️ Projekte archivieren

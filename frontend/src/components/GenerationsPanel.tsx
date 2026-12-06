@@ -1,13 +1,17 @@
 // REQ-3009: Generierungen-Tab im Projektdetail
 // REQ-6005: i18n
 // REQ-6011: Export-Menü-Dropdown
-import { useEffect, useState, useCallback } from "react";
+// REQ-6008/REQ-6009: Abdeckung (Kacheln, Heatmap, Kurve) und Lückenschluss wie auf der Seite "Generierungen"
+import { Fragment, useEffect, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { generateApi } from "../api/client";
+import { generateApi, seedApi } from "../api/client";
 import type { GenerationSummary } from "../api/client";
 import { useFormattedDate } from "../hooks/useFormattedDate";
 import ExportFormatDropdown from "./ExportFormatDropdown";
-import { ClipboardList, Pencil, Trash2 } from "lucide-react";
+import CoverageOverviewMatrix from "./CoverageOverviewMatrix";
+import CoverageCurve from "./CoverageCurve";
+import { BarChart3, ClipboardList, Pencil, Trash2, Wand2 } from "lucide-react";
+import { useTourStore } from "../store/tourStore";
 
 interface Props { projectId: number; }
 
@@ -18,6 +22,10 @@ export default function GenerationsPanel({ projectId }: Props) {
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
+  const [coverageId, setCoverageId] = useState<number | null>(null);
+  const [fillingId, setFillingId] = useState<number | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -35,6 +43,38 @@ export default function GenerationsPanel({ projectId }: Props) {
     if (!confirm(t("generationsPanel.deleteConfirm"))) return;
     await generateApi.deleteGeneration(gid);
     setItems((prev) => prev.filter((g) => g.id !== gid));
+  };
+
+  // Lücken schließen erzeugt eine neue Generierung (Strategie und Stärke übernimmt der Server)
+  const handleGapFill = async (g: GenerationSummary) => {
+    setFillingId(g.id);
+    setError(null);
+    setMsg(null);
+    try {
+      const report = await seedApi.gapFill(g.id);
+      const parts = [t("generations.gapFill.done", {
+        seeds: report.seed_count,
+        added: report.supplemented_count,
+        before: report.coverage_before,
+        after: report.coverage_after,
+      })];
+      if (report.impossible_tuples.length > 0) {
+        parts.push(t("generations.gapFill.impossible", { count: report.impossible_tuples.length }));
+      }
+      setMsg(parts.join(" "));
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setFillingId(null);
+    }
+  };
+
+  const toggleCoverage = (gid: number) => {
+    const closing = coverageId === gid;
+    setCoverageId(closing ? null : gid);
+    if (!closing) useTourStore.getState().complete("view_coverage");
+    if (closing) load();  // gespeicherte 2-wise-Abdeckung in der Zeile anzeigen
   };
 
   const startEdit = (g: GenerationSummary) => { setEditingId(g.id); setEditName(g.name); };
@@ -60,8 +100,15 @@ export default function GenerationsPanel({ projectId }: Props) {
 
   return (
     <div className="flex flex-col gap-2">
+      {msg && <div className="banner banner-success text-sm" data-testid="generations-panel-msg">{msg}</div>}
+      {error && (
+        <div role="alert" className="px-4 py-2 bg-theme-surface border border-theme-danger rounded-lg text-theme-danger text-sm">
+          {error}
+        </div>
+      )}
       {items.map((g) => (
-        <div key={g.id} className="flex items-center gap-3 px-4 py-3 border border-theme-border rounded-xl bg-theme-surface-2 hover:bg-theme-surface-hover transition-colors">
+        <Fragment key={g.id}>
+        <div className="flex items-center gap-3 px-4 py-3 border border-theme-border rounded-xl bg-theme-surface-2 hover:bg-theme-surface-hover transition-colors">
           <div className="flex-1 min-w-0">
             {editingId === g.id ? (
               <input
@@ -81,15 +128,41 @@ export default function GenerationsPanel({ projectId }: Props) {
               </span>
             )}
             <p className="text-xs text-theme-text-muted mt-0.5">
-              {g.strategy} · {g.testcase_count} {t('generations.columns.testcases')} · {formatDate(g.created_at)}
+              {g.strategy} · {g.testcase_count} {t('generations.columns.testcases')}
+              {g.coverage_2wise_pct != null && <> · {t('generations.columns.coverage2wise')} {g.coverage_2wise_pct} %</>}
+              {" "}· {formatDate(g.created_at)}
             </p>
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <button onClick={() => startEdit(g)} title={t('generationsPanel.editTitle')} aria-label={t('generationsPanel.editTitle')} className="btn-secondary btn-icon !p-1.5"><Pencil className="w-4 h-4" aria-hidden="true" /></button>
             <ExportFormatDropdown generationId={g.id} generationName={g.name} />
+            <button
+              onClick={() => toggleCoverage(g.id)}
+              aria-expanded={coverageId === g.id}
+              data-testid={`panel-coverage-${g.id}`}
+              className="btn-secondary text-xs !px-2 !py-1"
+            >
+              <BarChart3 className="w-4 h-4" aria-hidden="true" />{t('generations.actions.coverage')}
+            </button>
+            <button
+              onClick={() => handleGapFill(g)}
+              disabled={fillingId !== null}
+              data-testid={`panel-gapfill-${g.id}`}
+              className="btn-secondary text-xs !px-2 !py-1"
+            >
+              <Wand2 className="w-4 h-4" aria-hidden="true" />
+              {fillingId === g.id ? t('generations.gapFill.running') : t('generations.actions.gapFill')}
+            </button>
             <button onClick={() => handleDelete(g.id)} title={t('generationsPanel.deleteTitle')} aria-label={t('generationsPanel.deleteTitle')} className="btn-secondary btn-icon !p-1.5 !border-theme-danger-border !text-theme-danger"><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
           </div>
         </div>
+        {coverageId === g.id && (
+          <div className="px-2 pb-2" data-testid={`panel-coverage-detail-${g.id}`}>
+            <CoverageOverviewMatrix generationId={g.id} />
+            <CoverageCurve generationId={g.id} />
+          </div>
+        )}
+        </Fragment>
       ))}
     </div>
   );

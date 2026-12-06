@@ -1003,7 +1003,7 @@ When generating, you choose a seed set. G.R.E.A.T. takes over all seeds and only
 
 The generation overview shows the **2-wise coverage** in percent for each generation. Combinations that are impossible because of rules or constraints do not count as "possible".
 
-**Opening the coverage matrix:** click **"Generations"** in the sidebar and then **"Coverage"** in the row of a generation. The coverage matrix expands below it:
+**Opening the coverage matrix:** click **"Coverage"** in the row of a generation, either in the project on the **"Generated Test Cases"** tab or under **"Generations"** in the sidebar (which lists the generations of all projects). The coverage matrix expands below it:
 
 - at the top the **1-wise** and **2-wise coverage** in percent (covered / possible),
 - below it **one tile per pair of categories** with the percentage and number of covered value pairs; the colour shows how well the pair is covered,
