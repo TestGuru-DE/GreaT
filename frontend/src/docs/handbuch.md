@@ -1307,6 +1307,8 @@ Fuer die Anforderungs-Analyse bindet ein **Admin** unter **Einstellungen → KI-
 
 **Agenten-Kette:** Die Analyse ist ein Dialog mehrerer KI-Rollen. Standard: **Analyst** (erstellt den Entwurf) → **Kritiker** (prüft ihn) → **Zusammenführer** (liefert das bereinigte Ergebnis als JSON). Unter **Einstellungen → Agenten-Kette** können Admins Schritte hinzufügen (z. B. einen zweiten Kritiker als Fachexperten), verschieben, entfernen und je Schritt eine Bezeichnung, einen eigenen Anbieter und die maximale Antwortlänge festlegen. Regeln: Die Kette beginnt mit einem Analysten, enthält mindestens einen Kritiker und endet mit einem Zusammenführer; höchstens 10 Schritte.
 
+Es gibt **zwei Ketten**, oben in der Karte umschaltbar: **Kategorien und Werte** (erster Schritt der Analyse) und **Regeln und Entscheidungstabelle** (zweiter Schritt, „Regeln ableiten“). Beide haben eigene Schritte, Anbieter und Prompts und werden getrennt gespeichert oder zurückgesetzt.
+
 **Prompts:** Jeder Schritt hat einen deutschen und einen englischen Prompt; verwendet wird der Prompt in der Sprache der Analyse. "Standard-Prompt einsetzen" holt den mitgelieferten Text zurück, "Standard wiederherstellen" setzt die ganze Kette zurück. Platzhalter werden beim Ausführen ersetzt:
 
 | Platzhalter | Inhalt |
@@ -1317,10 +1319,11 @@ Fuer die Anforderungs-Analyse bindet ein **Admin** unter **Einstellungen → KI-
 | `{kritik}` | Kritik seit dem letzten Entwurf |
 | `{verlauf}` | bisheriger Dialog aller Schritte |
 | `{sprache}` | Sprache der Antwort (Deutsch oder English) |
+| `{kategorien}` | geprüfte Kategorien und Werte mit Unterklassen (nur Regel-Kette; muss dort in mindestens einem Prompt vorkommen) |
 
 Unbekannte Platzhalter werden beim Speichern gemeldet. Andere geschweifte Klammern, etwa ein JSON-Beispiel im Prompt, bleiben unverändert.
 
-**Probelauf:** Führt die Kette im angezeigten Stand (auch ungespeichert) mit einem kurzen Beispieltext und einem freigegebenen Anbieter aus und zeigt die Antwort jedes Schritts, den Token-Verbrauch und das Ergebnis. Bei Cloud-Anbietern fragt G.R.E.A.T. vorher nach. Die Token-Grenze je Analyse gilt für die ganze Kette.
+**Probelauf:** Führt die Kette im angezeigten Stand (auch ungespeichert) mit einem kurzen Beispieltext und einem freigegebenen Anbieter aus und zeigt die Antwort jedes Schritts, den Token-Verbrauch und das Ergebnis. Bei Cloud-Anbietern fragt G.R.E.A.T. vorher nach. Die Token-Grenze je Analyse gilt für die ganze Kette. Für die Regel-Kette geben Sie zusätzlich die Kategorien und Werte ein, je Zeile etwa „- Ziel: Inland | EU“.
 
 ### 10.6 Anforderungs-Analyse: Anforderungen sammeln
 
@@ -1353,9 +1356,17 @@ Jede Anforderung behält ihre **Herkunft** (Dateiname und Stelle, z. B. „Zeile
 
 Das Ergebnis erscheint in zwei Spalten:
 - **Links** der analysierte Text. Die Stellen, auf die sich die Vorschläge berufen, sind markiert. Ein Klick auf einen Vorschlag hebt seine Belegstelle hervor.
-- **Rechts** die vorgeschlagenen **Kategorien** und ihre **Werte** (gültig, ungültig, Grenzwert). Jeden Vorschlag einzeln **annehmen**, **ablehnen**, **bearbeiten** oder wieder auf offen setzen. Wer eine Kategorie ablehnt, lehnt ihre Werte mit ab; wer einen Wert annimmt, nimmt seine Kategorie mit an. Gleichnamige Kategorien der KI sind bereits zusammengeführt, doppelte Werte entfernt.
+- **Rechts** die vorgeschlagenen **Kategorien** und ihre **Werte** (gültig, ungültig, Grenzwert). Unterscheidet die Anforderung innerhalb eines Werts weiter, schlägt die KI **Unterklassen** vor (Verfeinerung, z. B. „bis 20 kg“ → „bis 5 kg“); sie stehen eingerückt unter ihrem Wert. Jeden Vorschlag einzeln **annehmen**, **ablehnen**, **bearbeiten** oder wieder auf offen setzen. Wer eine Kategorie oder einen Wert ablehnt, lehnt alles darunter mit ab; wer einen Wert oder eine Unterklasse annimmt, nimmt alles darüber mit an. Gleichnamige Kategorien der KI sind bereits zusammengeführt, doppelte Werte entfernt.
 
 **Beleg nicht im Text gefunden** (rot markiert) bedeutet: Das Zitat, mit dem die KI den Vorschlag begründet, steht so nicht in der Anforderung. Solche Vorschläge besonders kritisch prüfen; oft hat die KI hier etwas ergänzt, das nicht gefordert ist. **Offene Fragen** listen, was die KI im Text nicht eindeutig fand. Den vollständigen **Agenten-Dialog** (Antwort jedes Schritts mit Tokens) klappen Sie unten auf.
+
+Unter den Vorschlägen zeigt die **Klassifikationsbaum-Vorschau**, wie der Baum aussähe: angenommene Vorschläge durchgezogen umrandet, offene gestrichelt, abgelehnte nicht; ungültige Klassen rot, Grenzwerte gelb. „Nur angenommene“ blendet die offenen aus.
+
+**Regeln ableiten (zweiter Schritt):** Sind Kategorien und Werte geprüft, startet **Regeln ableiten** auf der Laufseite die Regel-Kette. Sie erhält den Text und **nur die angenommenen** Kategorien, Werte und Unterklassen; mindestens eine Kategorie mit einem angenommenen Wert ist nötig. Der Regel-Lauf schlägt vor:
+- **Constraints:** Verbote („NICHT (Gewicht = über 20 kg UND Ziel = EU)“) und Wenn-dann-Abhängigkeiten („WENN Versandart = Express DANN Ziel = Inland“).
+- **Entscheidungstabelle:** welche Kategorien **Ursachen** und welche **Wirkungen** sind (die Rolle lässt sich umstellen) und die **Regelzeilen** mit dem Wert je Ursache und Wirkung („–“ = egal bzw. keine Wirkung).
+
+Auch hier wird jeder Vorschlag einzeln geprüft und mit seiner Belegstelle im Text angezeigt. Eine angenommene Regelzeile nimmt die Ursachen und Wirkungen mit an, die sie verwendet; eine abgelehnte Ursache oder Wirkung lehnt die Regelzeilen ab, die sie verwenden. Verweist die KI auf eine Kategorie oder einen Wert, die nicht unter den geprüften sind, steht der Hinweis rot am Vorschlag. Der Regel-Lauf merkt sich die Grundlage (aufklappbar unter dem Text); ändern Sie danach die Prüfung der Werte, starten Sie einfach einen neuen Regel-Lauf. In der Laufliste tragen Regel-Läufe das Kennzeichen **Regeln**.
 
 Jeder Lauf speichert den Text so, wie er analysiert wurde. Wird die Anforderung später geändert oder gelöscht, bleibt der Lauf nachvollziehbar. Unter **KI-Läufe** auf der Seite der Analyse stehen alle Läufe mit Status; Editoren können abgeschlossene Läufe löschen. Bricht ein Lauf ab (z. B. Token-Grenze oder Fehler beim Anbieter), nennt die Laufseite den Schritt und den Grund. Läufe, die bei einem Neustart des Servers noch arbeiteten, gelten als unterbrochen.
 
@@ -1672,8 +1683,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/ai/providers/{provider_id}/test` | Verbindung testen | Admin |
 | `GET` / `PUT` | `/ai/settings` | Kostenbremse und Monatsverbrauch | Admin |
 | `GET` | `/ai/log` | Aufrufprotokoll (ohne Inhalte) | Admin |
-| `GET` / `PUT` / `DELETE` | `/ai/chain` | Agenten-Kette lesen, speichern, auf Standard zuruecksetzen | Admin |
-| `GET` | `/ai/chain/defaults` | Standard-Prompts je Rolle | Admin |
+| `GET` / `PUT` / `DELETE` | `/ai/chain?chain=values\|rules` | Agenten-Kette lesen, speichern, auf Standard zuruecksetzen | Admin |
+| `GET` | `/ai/chain/defaults?chain=values\|rules` | Standard-Prompts je Rolle | Admin |
 | `POST` | `/ai/chain/trial` | Probelauf der Kette mit Beispieltext | Admin |
 | `GET` / `POST` | `/ai/analyses` | Anforderungs-Analysen auflisten / anlegen | Alle / Editor |
 | `GET` / `PUT` / `DELETE` | `/ai/analyses/{analysis_id}` | Analyse mit Anforderungsbaum lesen, aendern, loeschen | Alle / Editor / Ersteller oder Admin |
@@ -1684,7 +1695,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/ai/analyses/{analysis_id}/requirements/{req_id}/split` / `ungroup` / `move` | Zerlegen, Gruppe aufloesen, verschieben | Editor |
 | `GET` / `POST` | `/ai/analyses/{analysis_id}/runs` | KI-Laeufe auflisten / KI-Analyse einer Anforderung starten (202, laeuft im Hintergrund) | Alle / Editor |
 | `GET` / `DELETE` | `/ai/analyses/{analysis_id}/runs/{run_id}` | Lauf mit Text, Dialog, Fragen und Vorschlaegen lesen / loeschen | Alle / Editor |
-| `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Vorschlag annehmen, ablehnen, bearbeiten | Editor |
+| `POST` | `/ai/analyses/{analysis_id}/runs/{run_id}/rules` | Regeln ableiten aus den angenommenen Werten eines Laufs (202, Hintergrund) | Editor |
+| `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Vorschlag annehmen, ablehnen, bearbeiten (Name, Art, Rolle) | Editor |
 | `GET` | `/ai/available` | Nutzbare KI-Anbieter des angemeldeten Benutzers | Alle |
 
 #### Sonstiges

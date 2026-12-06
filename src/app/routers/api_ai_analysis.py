@@ -20,6 +20,7 @@ Nur in der Oberflaeche (Pfad /api/ai ist fuer API-Tokens gesperrt).
 - GET    /api/ai/analyses/{analysis_id}/runs                Laeufe der Analyse
 - GET    /api/ai/analyses/{analysis_id}/runs/{run_id}       Lauf mit Text, Dialog, Fragen und Vorschlaegen
 - DELETE /api/ai/analyses/{analysis_id}/runs/{run_id}       Lauf loeschen
+- POST   /api/ai/analyses/{analysis_id}/runs/{run_id}/rules Regeln ableiten (zweiter Schritt, Hintergrund)
 - PUT    /api/ai/analyses/{analysis_id}/suggestions/{suggestion_id}  Vorschlag annehmen/ablehnen/bearbeiten
 """
 from __future__ import annotations
@@ -457,6 +458,7 @@ def move_requirement(analysis_id: int, req_id: int, payload: MoveIn, db: Session
     return _analysis_out(db, a, with_requirements=True)
 
 
+
 # ---------------------------------------------------------------------------
 # KI-Analyse (Laeufe und Vorschlaege)
 # ---------------------------------------------------------------------------
@@ -470,10 +472,16 @@ class RunIn(BaseModel):
     privacy_ack: bool = False     # Hinweis vor dem Senden an einen Cloud-Anbieter bestaetigt
 
 
+class RulesRunIn(BaseModel):
+    provider_id: int
+    privacy_ack: bool = False
+
+
 class SuggestionIn(BaseModel):
     status: Optional[Literal["open", "accepted", "rejected"]] = None
     name: Optional[str] = Field(default=None, min_length=1, max_length=300)
     value_kind: Optional[Literal["valid", "invalid", "boundary"]] = None
+    role: Optional[Literal["cause", "effect"]] = None          # nur Ursache/Wirkung der Entscheidungstabelle
 
     @field_validator("name")
     @classmethod
@@ -484,7 +492,8 @@ class SuggestionIn(BaseModel):
 def _run_summary(db: Session, r: AiRun) -> dict:
     analysis_run.mark_interrupted(db, r)
     return {
-        "id": r.id, "requirement_id": r.requirement_id, "requirement_title": r.requirement_title,
+        "id": r.id, "kind": r.kind, "source_run_id": r.source_run_id,
+        "requirement_id": r.requirement_id, "requirement_title": r.requirement_title,
         "provider_name": r.provider_name, "model": r.model, "language": r.language, "status": r.status,
         "error_code": r.error_code, "failed_step": r.failed_step, "step_count": r.step_count,
         "steps_done": len(json.loads(r.steps_json or "[]")), "total_tokens": r.total_tokens,
@@ -496,7 +505,8 @@ def _run_summary(db: Session, r: AiRun) -> dict:
 def _suggestion_out(x: AiSuggestion) -> dict:
     return {"id": x.id, "parent_id": x.parent_id, "kind": x.kind, "position": x.position, "name": x.name,
             "value_kind": x.value_kind, "source_quote": x.source_quote, "quote_start": x.quote_start,
-            "quote_end": x.quote_end, "status": x.status, "edited": x.edited}
+            "quote_end": x.quote_end, "status": x.status, "edited": x.edited,
+            "data": json.loads(x.data_json) if x.data_json else None, "problem": x.problem}
 
 
 def _run_full(db: Session, r: AiRun) -> dict:
@@ -506,7 +516,12 @@ def _run_full(db: Session, r: AiRun) -> dict:
                       AiSuggestion.id).all())
     out.update({"input_text": r.input_text, "steps": json.loads(r.steps_json or "[]"),
                 "questions": json.loads(r.questions_json or "[]"),
-                "suggestions": [_suggestion_out(x) for x in sugg]})
+                "suggestions": [_suggestion_out(x) for x in sugg],
+                "context": json.loads(r.context_json) if r.context_json else None})
+    if r.kind == "values":
+        rule_runs = (db.query(AiRun).filter(AiRun.source_run_id == r.id).order_by(AiRun.id.desc()).all())
+        out["rule_runs"] = [_run_summary(db, x) for x in rule_runs]
+        out["accepted_categories"] = len(analysis_run.accepted_catalog(db, r))
     return out
 
 
@@ -517,32 +532,28 @@ def _get_run(db: Session, analysis_id: int, run_id: int) -> AiRun:
     return r
 
 
-@router.post("/{analysis_id}/runs", status_code=202)
-def start_run(analysis_id: int, payload: RunIn, db: Session = Depends(get_db),
-              user: User = Depends(require_writer)) -> dict:
-    a = _get_analysis(db, analysis_id)
-    req = _get_req(db, analysis_id, payload.requirement_id)
-    provider = db.get(AiProvider, payload.provider_id)
+def _usable_provider(db: Session, user: User, provider_id: int, privacy_ack: bool) -> AiProvider:
+    provider = db.get(AiProvider, provider_id)
     if provider is None:
         raise _err(404, "provider_not_found")
     if not provider.approved:
         raise _err(422, "provider_not_approved")
     if not ai_service.may_use(db, user, provider):
         raise _err(403, "provider_not_allowed")
-    if provider.kind in prov.CLOUD_KINDS and not payload.privacy_ack:
+    if provider.kind in prov.CLOUD_KINDS and not privacy_ack:
         raise _err(422, "privacy_ack_required")
-    text = effective_text(db, req)
-    if not text.strip():
-        raise _err(422, "requirement_empty")
-    if len(text) > MAX_RUN_TEXT:
-        raise _err(422, "requirement_too_long", str(MAX_RUN_TEXT))
+    return provider
+
+
+def _ensure_idle(db: Session, analysis_id: int) -> None:
     running = db.query(AiRun).filter(AiRun.analysis_id == analysis_id, AiRun.status == "running").all()
     if any(analysis_run.is_active(r.id) for r in running):
         raise _err(409, "run_already_running")
-    steps, _ = ai_chain.load_chain(db)
-    run = AiRun(analysis_id=analysis_id, requirement_id=req.id, requirement_title=req.title, input_text=text,
-                provider_id=provider.id, provider_name=provider.name, model=provider.model, language=a.language,
-                status="running", step_count=len(steps), created_by=user.id, created_by_name=user.username)
+
+
+def _launch(db: Session, a: AiAnalysis, user: User, run: AiRun) -> dict:
+    steps, _ = ai_chain.load_chain(db, run.kind)
+    run.step_count = len(steps)
     db.add(run)
     _touch(a)
     db.commit()
@@ -550,6 +561,46 @@ def start_run(analysis_id: int, payload: RunIn, db: Session = Depends(get_db),
     analysis_run.start(run.id, user.id)
     db.refresh(run)
     return _run_summary(db, run)
+
+
+@router.post("/{analysis_id}/runs", status_code=202)
+def start_run(analysis_id: int, payload: RunIn, db: Session = Depends(get_db),
+              user: User = Depends(require_writer)) -> dict:
+    a = _get_analysis(db, analysis_id)
+    req = _get_req(db, analysis_id, payload.requirement_id)
+    provider = _usable_provider(db, user, payload.provider_id, payload.privacy_ack)
+    text = effective_text(db, req)
+    if not text.strip():
+        raise _err(422, "requirement_empty")
+    if len(text) > MAX_RUN_TEXT:
+        raise _err(422, "requirement_too_long", str(MAX_RUN_TEXT))
+    _ensure_idle(db, analysis_id)
+    run = AiRun(analysis_id=analysis_id, requirement_id=req.id, requirement_title=req.title, input_text=text,
+                provider_id=provider.id, provider_name=provider.name, model=provider.model, language=a.language,
+                kind="values", status="running", created_by=user.id, created_by_name=user.username)
+    return _launch(db, a, user, run)
+
+
+@router.post("/{analysis_id}/runs/{run_id}/rules", status_code=202)
+def start_rules_run(analysis_id: int, run_id: int, payload: RulesRunIn, db: Session = Depends(get_db),
+                    user: User = Depends(require_writer)) -> dict:
+    """Zweiter Schritt: Regeln, Constraints und Entscheidungstabelle auf Basis der angenommenen Werte."""
+    a = _get_analysis(db, analysis_id)
+    source = _get_run(db, analysis_id, run_id)
+    analysis_run.mark_interrupted(db, source)
+    if source.kind != "values" or source.status != "done":
+        raise _err(409, "source_run_not_done")
+    catalog = analysis_run.accepted_catalog(db, source)
+    if not catalog:
+        raise _err(422, "no_accepted_values")
+    provider = _usable_provider(db, user, payload.provider_id, payload.privacy_ack)
+    _ensure_idle(db, analysis_id)
+    run = AiRun(analysis_id=analysis_id, requirement_id=source.requirement_id,
+                requirement_title=source.requirement_title, input_text=source.input_text,
+                provider_id=provider.id, provider_name=provider.name, model=provider.model, language=a.language,
+                kind="rules", source_run_id=source.id, context_json=json.dumps(catalog, ensure_ascii=False),
+                status="running", created_by=user.id, created_by_name=user.username)
+    return _launch(db, a, user, run)
 
 
 @router.get("/{analysis_id}/runs")
@@ -572,31 +623,68 @@ def delete_run(analysis_id: int, run_id: int, db: Session = Depends(get_db),
     analysis_run.mark_interrupted(db, r)
     if r.status == "running":
         raise _err(409, "run_already_running")
+    # Regel-Laeufe bleiben erhalten (sie tragen ihre eigene Momentaufnahme der Werte)
+    db.query(AiRun).filter(AiRun.source_run_id == r.id).update({AiRun.source_run_id: None})
     db.query(AiSuggestion).filter(AiSuggestion.run_id == r.id).delete(synchronize_session=False)
     db.delete(r)
     db.commit()
 
 
+def _descendants(db: Session, x: AiSuggestion) -> List[AiSuggestion]:
+    out: List[AiSuggestion] = []
+    todo = [x.id]
+    while todo:
+        kids = db.query(AiSuggestion).filter(AiSuggestion.parent_id.in_(todo)).all()
+        out.extend(kids)
+        todo = [k.id for k in kids]
+    return out
+
+
+def _dt_categories(x: AiSuggestion) -> List[str]:
+    data = json.loads(x.data_json or "{}")
+    return [k for part in ("causes", "effects") for k, v in (data.get(part) or {}).items() if v != "-"]
+
+
 @router.put("/{analysis_id}/suggestions/{suggestion_id}")
 def update_suggestion(analysis_id: int, suggestion_id: int, payload: SuggestionIn, db: Session = Depends(get_db),
                       _: User = Depends(require_writer)) -> dict:
-    """Vorschlag pruefen. Eine abgelehnte Kategorie lehnt ihre Werte mit ab; ein angenommener Wert nimmt
-    seine Kategorie mit an."""
+    """Vorschlag pruefen.
+
+    Kategorien/Werte: Ablehnen lehnt alle Werte und Unterklassen darunter mit ab; Annehmen nimmt die
+    uebergeordneten Werte und die Kategorie mit an. Entscheidungstabelle: Eine angenommene Regelzeile nimmt
+    die Rollen ihrer Kategorien mit an; eine abgelehnte Rolle lehnt die Regelzeilen ab, die sie verwenden.
+    """
     x = db.get(AiSuggestion, suggestion_id)
     run = db.get(AiRun, x.run_id) if x else None
     if not x or not run or run.analysis_id != analysis_id:
         raise _err(404, "suggestion_not_found")
-    if payload.name is not None and payload.name != x.name:
+    if payload.name is not None and payload.name != x.name and x.kind in ("category", "value", "constraint"):
         x.name, x.edited = payload.name, True
     if payload.value_kind is not None and x.kind == "value" and payload.value_kind != x.value_kind:
         x.value_kind, x.edited = payload.value_kind, True
+    if payload.role is not None and x.kind == "dt_role":
+        data = json.loads(x.data_json or "{}")
+        if data.get("role") != payload.role:
+            data["role"] = payload.role
+            x.data_json, x.edited = json.dumps(data), True
     if payload.status is not None:
         x.status = payload.status
-        if x.kind == "category" and payload.status == "rejected":
-            db.query(AiSuggestion).filter(AiSuggestion.parent_id == x.id).update({AiSuggestion.status: "rejected"})
-        if x.kind == "value" and payload.status == "accepted" and x.parent_id:
-            parent = db.get(AiSuggestion, x.parent_id)
-            if parent and parent.status != "accepted":
+        if payload.status == "rejected":
+            for d in _descendants(db, x):
+                d.status = "rejected"
+        if payload.status == "accepted":
+            parent = db.get(AiSuggestion, x.parent_id) if x.parent_id else None
+            while parent is not None:
                 parent.status = "accepted"
+                parent = db.get(AiSuggestion, parent.parent_id) if parent.parent_id else None
+        if x.kind == "dt_rule" and payload.status == "accepted":
+            used = set(_dt_categories(x))
+            for role in db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id, AiSuggestion.kind == "dt_role"):
+                if role.name in used:
+                    role.status = "accepted"
+        if x.kind == "dt_role" and payload.status == "rejected":
+            for row in db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id, AiSuggestion.kind == "dt_rule"):
+                if x.name in _dt_categories(row):
+                    row.status = "rejected"
     db.commit()
     return _run_full(db, run)

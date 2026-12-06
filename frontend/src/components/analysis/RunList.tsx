@@ -71,6 +71,7 @@ export default function RunList({ analysisId, canWrite }: Props) {
                 <Link to={`/analysis/${analysisId}/runs/${r.id}`} className="text-sm font-medium text-theme-link hover:underline">
                   {r.requirement_title}
                 </Link>
+                {r.kind === "rules" && <span className="badge ml-1.5" data-testid={`run-kind-${r.id}`}>{t("analysis.rules.badge")}</span>}
                 <p className="text-xs text-theme-text-muted">
                   {[r.provider_name, r.model].filter(Boolean).join(" · ")}
                   {" · "}{t("analysis.createdBy", { user: r.created_by_name ?? "–", date: formatDate(r.created_at) })}

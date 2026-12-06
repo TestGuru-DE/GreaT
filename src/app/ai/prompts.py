@@ -5,6 +5,10 @@ Eine Kette besteht aus Schritten mit einer Rolle:
 - ``critic``   prueft den aktuellen Entwurf kritisch,
 - ``merger``   fuehrt Entwurf und Kritik zu einem bereinigten Ergebnis (JSON) zusammen.
 
+Es gibt zwei Ketten mit eigenen Prompts:
+- ``values`` leitet Kategorien, Werte und Unterklassen ab,
+- ``rules`` leitet auf Basis der angenommenen Kategorien/Werte Constraints und eine Entscheidungstabelle ab.
+
 Regeln: Die Kette beginnt mit einem Analysten, enthaelt mindestens einen Kritiker und endet mit
 einem Zusammenfuehrer. Platzhalter in geschweiften Klammern werden beim Ausfuehren ersetzt;
 andere geschweifte Klammern (z. B. ein JSON-Beispiel im Prompt) bleiben unveraendert.
@@ -16,11 +20,12 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional
 
 ROLES = ("analyst", "critic", "merger")
+CHAINS = ("values", "rules")
 MAX_STEPS = 10
 MAX_PROMPT_CHARS = 20000
 
 # Platzhalter -> Bedeutung (die Beschreibung zeigt die Oberflaeche uebersetzt an)
-PLACEHOLDERS = ("anforderung", "datenklassen", "entwurf", "kritik", "verlauf", "sprache")
+PLACEHOLDERS = ("anforderung", "datenklassen", "kategorien", "entwurf", "kritik", "verlauf", "sprache")
 
 _PLACEHOLDER_RE = re.compile(r"\{([a-zA-Z_äöüÄÖÜß]+)\}")
 
@@ -56,7 +61,8 @@ class StepSpec:
 
 _JSON_FORMAT = (
     '{"categories": [{"name": "…", "source": "…", "values": '
-    '[{"value": "…", "kind": "valid|invalid|boundary", "source": "…"}]}], "questions": ["…"]}'
+    '[{"value": "…", "kind": "valid|invalid|boundary", "source": "…", '
+    '"children": [{"value": "…", "kind": "valid|invalid|boundary", "source": "…"}]}]}], "questions": ["…"]}'
 )
 
 ANALYST_DE = """Du bist ein erfahrener Testanalyst und arbeitest mit der Klassifikationsbaum-Methode.
@@ -122,6 +128,7 @@ Answer in {sprache}."""
 MERGER_DE = """Du führst den Entwurf und die Kritik zu einem bereinigten Endergebnis zusammen.
 Übernimm berechtigte Kritik und verwirf unbegründete Einwände. Erfinde nichts, was nicht aus der Anforderung folgt; Annahmen gehören zu den offenen Fragen.
 Gib bei jeder Kategorie und jedem Wert die Textstelle der Anforderung als wörtliches Zitat an ("source").
+Unterscheidet die Anforderung innerhalb eines Werts weiter (z. B. gültig → Inland/EU), lege die feineren Klassen als "children" des Werts an; sonst lass "children" weg.
 
 Anforderung:
 {anforderung}
@@ -138,6 +145,7 @@ Antworte ausschließlich mit JSON in diesem Format, Texte auf {sprache}:
 MERGER_EN = """You merge the draft and the critique into a cleaned-up final result.
 Adopt justified criticism and discard unfounded objections. Do not invent anything that does not follow from the requirement; assumptions belong to the open questions.
 For every category and value give the passage of the requirement as a verbatim quote ("source").
+If the requirement distinguishes further within a value (e.g. valid → domestic/EU), add the finer classes as "children" of the value; otherwise omit "children".
 
 Requirement:
 {anforderung}
@@ -157,17 +165,150 @@ DEFAULT_PROMPTS: Dict[str, Dict[str, str]] = {
     "merger": {"de": MERGER_DE, "en": MERGER_EN},
 }
 
+# ---------------------------------------------------------------------------
+# Kette "rules": Constraints und Entscheidungstabelle
+# ---------------------------------------------------------------------------
+
+_RULES_JSON_FORMAT = (
+    '{"constraints": [{"name": "…", "kind": "forbid|implies", '
+    '"if": [{"category": "…", "op": "eq|ne|in|not_in", "values": ["…"]}], '
+    '"then": [{"category": "…", "op": "eq|ne|in|not_in", "values": ["…"]}], "source": "…"}], '
+    '"decision_table": {"causes": ["…"], "effects": ["…"], '
+    '"rules": [{"causes": {"<Kategorie>": "<Wert>|-"}, "effects": {"<Kategorie>": "<Wert>|-"}, "source": "…"}]}, '
+    '"questions": ["…"]}'
+)
+
+RULES_ANALYST_DE = """Du bist ein erfahrener Testanalyst. Die Kategorien und Werte der Anforderung sind bereits geprüft.
+Leite daraus die Abhängigkeiten ab:
+- Constraints: Kombinationen, die laut Anforderung unmöglich sind (Verbot), und Wenn-dann-Abhängigkeiten zwischen Werten.
+- Entscheidungstabelle: Welche Kategorien sind Ursachen (Bedingungen), welche sind Wirkungen (Ergebnisse, Aktionen)? Welche Kombinationen von Ursachen führen zu welcher Wirkung?
+
+Anforderung:
+{anforderung}
+
+Geprüfte Kategorien und Werte:
+{kategorien}
+
+Verwende ausschließlich diese Kategorien und Werte, mit genau diesen Namen. Nenne zu jeder Regel die Textstelle, auf die du dich stützt.
+Erfinde keine Abhängigkeiten, die nicht aus der Anforderung folgen. Nenne Unklarheiten als offene Fragen.
+Antworte auf {sprache}."""
+
+RULES_ANALYST_EN = """You are an experienced test analyst. The categories and values of the requirement have already been reviewed.
+Derive the dependencies from them:
+- Constraints: combinations that are impossible according to the requirement (forbidden) and if-then dependencies between values.
+- Decision table: Which categories are causes (conditions), which are effects (results, actions)? Which combinations of causes lead to which effect?
+
+Requirement:
+{anforderung}
+
+Reviewed categories and values:
+{kategorien}
+
+Use only these categories and values, with exactly these names. For every rule give the passage it is based on.
+Do not invent dependencies that do not follow from the requirement. List ambiguities as open questions.
+Answer in {sprache}."""
+
+RULES_CRITIC_DE = """Du bist ein kritischer Testexperte und prüfst die abgeleiteten Regeln eines Kollegen gegen die Anforderung.
+Prüfe insbesondere:
+- Fehlen Verbote, Abhängigkeiten oder Regelzeilen der Entscheidungstabelle?
+- Sind Regeln erfunden oder widersprechen sie sich? Schließt ein Verbot gültige Testfälle aus?
+- Werden nur die vorgegebenen Kategorien und Werte mit genau ihren Namen verwendet?
+- Sind Ursachen und Wirkungen richtig zugeordnet?
+
+Anforderung:
+{anforderung}
+
+Geprüfte Kategorien und Werte:
+{kategorien}
+
+Entwurf:
+{entwurf}
+
+Liste deine Einwände als nummerierte Punkte, jeweils mit einem konkreten Verbesserungsvorschlag. Ist der Entwurf in Ordnung, schreibe das ausdrücklich.
+Antworte auf {sprache}."""
+
+RULES_CRITIC_EN = """You are a critical test expert reviewing a colleague's derived rules against the requirement.
+Check in particular:
+- Are forbidden combinations, dependencies or decision table rows missing?
+- Are rules invented or contradictory? Does a prohibition exclude valid test cases?
+- Are only the given categories and values used, with exactly their names?
+- Are causes and effects assigned correctly?
+
+Requirement:
+{anforderung}
+
+Reviewed categories and values:
+{kategorien}
+
+Draft:
+{entwurf}
+
+List your objections as numbered points, each with a concrete suggestion for improvement. If the draft is fine, say so explicitly.
+Answer in {sprache}."""
+
+RULES_MERGER_DE = """Du führst den Entwurf und die Kritik zu bereinigten Regeln zusammen.
+Übernimm berechtigte Kritik und verwirf unbegründete Einwände. Verwende nur die vorgegebenen Kategorien und Werte mit genau ihren Namen.
+- "constraints": "forbid" = die Bedingungen in "if" dürfen nicht zusammen auftreten ("then" bleibt leer); "implies" = wenn alle Bedingungen in "if" gelten, gelten auch alle in "then". Bedingungen in einer Liste gelten zusammen (UND); für "eine von mehreren" nutze "op": "in".
+- "decision_table": Ursachen und Wirkungen als Kategorienamen; je Regelzeile ein Wert je Ursache und Wirkung, "-" für "egal" bzw. "keine Wirkung". Lass "decision_table" leer, wenn die Anforderung keine Entscheidungslogik enthält.
+Gib bei jeder Regel die Textstelle der Anforderung als wörtliches Zitat an ("source").
+
+Anforderung:
+{anforderung}
+
+Geprüfte Kategorien und Werte:
+{kategorien}
+
+Entwurf:
+{entwurf}
+
+Kritik:
+{kritik}
+
+Antworte ausschließlich mit JSON in diesem Format, Texte auf {sprache}:
+""" + _RULES_JSON_FORMAT
+
+RULES_MERGER_EN = """You merge the draft and the critique into cleaned-up rules.
+Adopt justified criticism and discard unfounded objections. Use only the given categories and values with exactly their names.
+- "constraints": "forbid" = the conditions in "if" must not occur together ("then" stays empty); "implies" = if all conditions in "if" hold, all in "then" hold too. Conditions in a list hold together (AND); for "one of several" use "op": "in".
+- "decision_table": causes and effects as category names; per rule row one value per cause and effect, "-" for "don't care" or "no effect". Leave "decision_table" empty if the requirement contains no decision logic.
+For every rule give the passage of the requirement as a verbatim quote ("source").
+
+Requirement:
+{anforderung}
+
+Reviewed categories and values:
+{kategorien}
+
+Draft:
+{entwurf}
+
+Critique:
+{kritik}
+
+Answer only with JSON in this format, texts in {sprache}:
+""" + _RULES_JSON_FORMAT
+
+RULES_PROMPTS: Dict[str, Dict[str, str]] = {
+    "analyst": {"de": RULES_ANALYST_DE, "en": RULES_ANALYST_EN},
+    "critic": {"de": RULES_CRITIC_DE, "en": RULES_CRITIC_EN},
+    "merger": {"de": RULES_MERGER_DE, "en": RULES_MERGER_EN},
+}
+
 DEFAULT_MAX_TOKENS = {"analyst": 4096, "critic": 2048, "merger": 4096}
 
 
-def default_step(role: str) -> StepSpec:
-    return StepSpec(role=role, prompt_de=DEFAULT_PROMPTS[role]["de"], prompt_en=DEFAULT_PROMPTS[role]["en"],
-                    max_tokens=DEFAULT_MAX_TOKENS[role])
+def prompts_for(chain: str = "values") -> Dict[str, Dict[str, str]]:
+    return RULES_PROMPTS if chain == "rules" else DEFAULT_PROMPTS
 
 
-def default_chain() -> List[StepSpec]:
+def default_step(role: str, chain: str = "values") -> StepSpec:
+    p = prompts_for(chain)[role]
+    return StepSpec(role=role, prompt_de=p["de"], prompt_en=p["en"], max_tokens=DEFAULT_MAX_TOKENS[role])
+
+
+def default_chain(chain: str = "values") -> List[StepSpec]:
     """Vorlage: Analyst -> Kritiker -> Zusammenfuehrer."""
-    return [default_step(r) for r in ROLES]
+    return [default_step(r, chain) for r in ROLES]
 
 
 # ---------------------------------------------------------------------------
@@ -186,7 +327,7 @@ def render(template: str, values: Dict[str, str]) -> str:
     return _PLACEHOLDER_RE.sub(sub, template)
 
 
-def validate_chain(steps: List[StepSpec]) -> None:
+def validate_chain(steps: List[StepSpec], chain: str = "values") -> None:
     if not steps:
         raise ChainInvalid("empty")
     if len(steps) > MAX_STEPS:
@@ -212,3 +353,6 @@ def validate_chain(steps: List[StepSpec]) -> None:
     for lang in ("de", "en"):
         if not any("anforderung" in placeholders_in(s.prompt(lang)) for s in steps):
             raise ChainInvalid("no_requirement", lang)
+        # Die Regel-Kette braucht die gepruefte Liste der Kategorien und Werte
+        if chain == "rules" and not any("kategorien" in placeholders_in(s.prompt(lang)) for s in steps):
+            raise ChainInvalid("no_categories", lang)

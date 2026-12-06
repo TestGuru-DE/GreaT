@@ -2,8 +2,12 @@
 
 - Der Lauf startet sofort mit Status ``running``; die Kette laeuft in einem eigenen Thread mit eigener
   Datenbank-Sitzung. Nach jedem Schritt wird der Dialog gespeichert (Fortschritt in der Oberflaeche).
-- Ergebnis: je Kategorie und je Wert ein Vorschlag (``AiSuggestion``) mit Belegstelle. Die Fundstelle des
-  Zitats im analysierten Text wird gesucht; fehlt sie, ist das ein Hinweis auf eine erfundene Angabe.
+- Lauf ``values``: je Kategorie, Wert und Unterklasse ein Vorschlag (``AiSuggestion``) mit Belegstelle.
+  Die Fundstelle des Zitats im analysierten Text wird gesucht; fehlt sie, ist das ein Hinweis auf eine
+  erfundene Angabe.
+- Lauf ``rules``: baut auf den angenommenen Kategorien/Werten eines ``values``-Laufs auf und liefert
+  Constraints sowie Ursachen, Wirkungen und Regelzeilen einer Entscheidungstabelle. Namen, die nicht zu
+  den geprueften Kategorien/Werten passen, werden als Problem am Vorschlag vermerkt.
 - Laeuft ein Lauf nach einem Neustart nicht mehr (Thread weg), gilt er als abgebrochen (``interrupted``).
 """
 from __future__ import annotations
@@ -23,9 +27,20 @@ from . import chain as ai_chain
 from .prompts import ChainInvalid
 
 VALUE_KINDS = ("valid", "invalid", "boundary")
+CONSTRAINT_KINDS = ("forbid", "implies")
+ATOM_OPS = ("eq", "ne", "in", "not_in")
+DT_ROLES = ("cause", "effect")
 NAME_MAX = 300
 MAX_CATEGORIES = 100
 MAX_VALUES = 100
+MAX_CHILDREN = 30
+MAX_CONSTRAINTS = 100
+MAX_ATOMS = 20
+MAX_DT_RULES = 200
+DONT_CARE = "-"
+
+KIND_LABELS = {"de": {"valid": "gültig", "invalid": "ungültig", "boundary": "Grenzwert"},
+               "en": {"valid": "valid", "invalid": "invalid", "boundary": "boundary"}}
 
 _active: Set[int] = set()
 _lock = threading.Lock()
@@ -60,7 +75,7 @@ def locate(text: str, quote: Optional[str]) -> Optional[Tuple[int, int]]:
 
 
 # ---------------------------------------------------------------------------
-# Ergebnis -> Vorschlaege
+# Ergebnis (values) -> Vorschlaege
 # ---------------------------------------------------------------------------
 
 def _s(v: Any, limit: int = NAME_MAX) -> str:
@@ -80,15 +95,38 @@ def _kind(v: Any) -> str:
     return k if k in VALUE_KINDS else "valid"
 
 
-def store_result(db: Session, run: AiRun, result: Any) -> int:
-    """Kategorien/Werte aus dem JSON der KI als Vorschlaege anlegen; liefert die Zahl der Vorschlaege."""
-    cats = result.get("categories") if isinstance(result, dict) else None
+def _questions(run: AiRun, result: Any) -> None:
     questions = result.get("questions") if isinstance(result, dict) else None
-    run.questions_json = json.dumps([_s(q, 1000) for q in (questions or []) if _s(q)][:50], ensure_ascii=False)
+    if not isinstance(questions, list):
+        questions = []
+    run.questions_json = json.dumps([_s(q, 1000) for q in questions if _s(q)][:50], ensure_ascii=False)
+
+
+def _add(db: Session, run: AiRun, **fields: Any) -> AiSuggestion:
+    quote = fields.pop("quote", None)
+    loc = locate(run.input_text, quote)
+    x = AiSuggestion(run_id=run.id, source_quote=quote, quote_start=loc and loc[0], quote_end=loc and loc[1],
+                     **fields)
+    db.add(x)
+    db.flush()
+    return x
+
+
+def _value_entry(v: Any) -> Tuple[str, str, Optional[str], list]:
+    if isinstance(v, dict):
+        children = v.get("children") if isinstance(v.get("children"), list) else []
+        return _s(v.get("value")), _kind(v.get("kind")), _s(v.get("source"), 2000) or None, children
+    return _s(v), "valid", None, []
+
+
+def store_result(db: Session, run: AiRun, result: Any) -> int:
+    """Kategorien, Werte und Unterklassen aus dem JSON der KI als Vorschlaege anlegen; liefert deren Zahl."""
+    cats = result.get("categories") if isinstance(result, dict) else None
+    _questions(run, result)
     count = 0
     seen_cats: Dict[str, AiSuggestion] = {}
     seen_values: Dict[int, List[str]] = {}   # je Kategorie, in Reihenfolge
-    for c in (cats or [])[:MAX_CATEGORIES]:
+    for c in (cats if isinstance(cats, list) else [])[:MAX_CATEGORIES]:
         if not isinstance(c, dict):
             continue
         name = _s(c.get("name"))
@@ -97,29 +135,215 @@ def store_result(db: Session, run: AiRun, result: Any) -> int:
         key = name.lower()
         cat = seen_cats.get(key)
         if cat is None:   # gleichnamige Kategorien der KI zusammenfuehren
-            quote = _s(c.get("source"), 2000) or None
-            loc = locate(run.input_text, quote)
-            cat = AiSuggestion(run_id=run.id, kind="category", position=len(seen_cats), name=name,
-                               source_quote=quote, quote_start=loc and loc[0], quote_end=loc and loc[1])
-            db.add(cat)
-            db.flush()
+            cat = _add(db, run, kind="category", position=len(seen_cats), name=name,
+                       quote=_s(c.get("source"), 2000) or None)
             seen_cats[key] = cat
             seen_values[cat.id] = []
             count += 1
         existing = seen_values[cat.id]
-        for v in (c.get("values") or [])[:MAX_VALUES]:
-            if isinstance(v, dict):
-                val, kind, quote = _s(v.get("value")), _kind(v.get("kind")), _s(v.get("source"), 2000) or None
-            else:
-                val, kind, quote = _s(v), "valid", None
+        values = c.get("values") if isinstance(c.get("values"), list) else []
+        for v in values[:MAX_VALUES]:
+            val, kind, quote, children = _value_entry(v)
             if not val or val.lower() in existing:
                 continue
             existing.append(val.lower())
-            loc = locate(run.input_text, quote)
-            db.add(AiSuggestion(run_id=run.id, parent_id=cat.id, kind="value", position=len(existing) - 1,
-                                name=val, value_kind=kind, source_quote=quote,
-                                quote_start=loc and loc[0], quote_end=loc and loc[1]))
+            value = _add(db, run, parent_id=cat.id, kind="value", position=len(existing) - 1, name=val,
+                         value_kind=kind, quote=quote)
             count += 1
+            seen_children: List[str] = []
+            for ch in children[:MAX_CHILDREN]:   # Unterklassen (Verfeinerung des Werts)
+                cval, ckind, cquote, _ = _value_entry(ch)
+                if not cval or cval.lower() in seen_children or cval.lower() == val.lower():
+                    continue
+                seen_children.append(cval.lower())
+                _add(db, run, parent_id=value.id, kind="value", position=len(seen_children) - 1, name=cval,
+                     value_kind=ckind, quote=cquote)
+                count += 1
+    return count
+
+
+# ---------------------------------------------------------------------------
+# Gepruefte Kategorien/Werte als Grundlage der Regel-Kette
+# ---------------------------------------------------------------------------
+
+def accepted_catalog(db: Session, run: AiRun) -> List[dict]:
+    """Angenommene Kategorien mit ihren angenommenen Werten (und Unterklassen) eines values-Laufs.
+
+    Ergebnis: [{"name": str, "values": [{"name": str, "kind": str, "children": [{"name", "kind"}]}]}];
+    Kategorien ohne angenommenen Wert fehlen.
+    """
+    rows = (db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id, AiSuggestion.status == "accepted")
+            .order_by(AiSuggestion.position, AiSuggestion.id).all())
+    by_parent: Dict[Optional[int], List[AiSuggestion]] = {}
+    for x in rows:
+        by_parent.setdefault(x.parent_id, []).append(x)
+    out = []
+    for cat in (x for x in by_parent.get(None, []) if x.kind == "category"):
+        values = [{"name": v.name, "kind": v.value_kind or "valid",
+                   "children": [{"name": c.name, "kind": c.value_kind or "valid"} for c in by_parent.get(v.id, [])]}
+                  for v in by_parent.get(cat.id, [])]
+        if values:
+            out.append({"name": cat.name, "values": values})
+    return out
+
+
+def catalog_text(catalog: List[dict], language: str = "de") -> str:
+    """Katalog fuer den Platzhalter {kategorien}: eine Zeile je Kategorie."""
+    labels = KIND_LABELS.get(language, KIND_LABELS["de"])
+    sub = "sub-classes" if language == "en" else "Unterklassen"
+    lines = []
+    for c in catalog:
+        parts = []
+        for v in c["values"]:
+            text = f"{v['name']} ({labels.get(v['kind'], v['kind'])})"
+            if v["children"]:
+                text += f" [{sub}: " + ", ".join(ch["name"] for ch in v["children"]) + "]"
+            parts.append(text)
+        lines.append(f"- {c['name']}: " + " | ".join(parts))
+    return "\n".join(lines) or "-"
+
+
+Lookup = Dict[str, Tuple[str, Dict[str, str]]]
+
+
+def _lookup(catalog: List[dict]) -> Lookup:
+    """Kategorie (klein) -> (Name, {Wert klein -> Name}); Unterklassen zaehlen als Werte."""
+    out: Lookup = {}
+    for c in catalog:
+        vals: Dict[str, str] = {}
+        for v in c["values"]:
+            vals[v["name"].lower()] = v["name"]
+            for ch in v["children"]:
+                vals.setdefault(ch["name"].lower(), ch["name"])
+        out[c["name"].lower()] = (c["name"], vals)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Ergebnis (rules) -> Vorschlaege
+# ---------------------------------------------------------------------------
+
+def _atom(raw: Any, lookup: Lookup, problems: List[str]) -> Optional[dict]:
+    if not isinstance(raw, dict):
+        return None
+    cat_raw = _s(raw.get("category"))
+    if not cat_raw:
+        return None
+    vals_raw = raw.get("values", raw.get("value"))
+    if not isinstance(vals_raw, list):
+        vals_raw = [vals_raw]
+    values = [_s(v) for v in vals_raw if _s(v)]
+    if not values:
+        return None
+    op = _s(raw.get("op"), 10).lower() or ("eq" if len(values) == 1 else "in")
+    if op not in ATOM_OPS:
+        op = "eq"
+    if op in ("eq", "ne") and len(values) > 1:
+        op = "in" if op == "eq" else "not_in"
+    entry = lookup.get(cat_raw.lower())
+    if entry is None:
+        problems.append(f"unknown_category:{cat_raw}")
+        return {"category": cat_raw, "op": op, "values": values}
+    cat_name, vals = entry
+    resolved = []
+    for v in values:
+        name = vals.get(v.lower())
+        if name is None:
+            problems.append(f"unknown_value:{cat_name}={v}")
+            name = v
+        resolved.append(name)
+    return {"category": cat_name, "op": op, "values": resolved}
+
+
+def _atoms(raw: Any, lookup: Lookup, problems: List[str]) -> List[dict]:
+    items = raw if isinstance(raw, list) else ([raw] if isinstance(raw, dict) else [])
+    return [a for a in (_atom(r, lookup, problems) for r in items[:MAX_ATOMS]) if a]
+
+
+def _atom_text(a: dict) -> str:
+    sym = {"eq": "=", "ne": "≠", "in": "∈", "not_in": "∉"}[a["op"]]
+    vals = a["values"][0] if a["op"] in ("eq", "ne") else "{" + ", ".join(a["values"]) + "}"
+    return f"{a['category']} {sym} {vals}"
+
+
+def _dt_map(raw: Any, lookup: Lookup, allowed: List[str], problems: List[str]) -> Dict[str, str]:
+    """Eintraege einer Regelzeile: Kategorie -> Wert oder "-" (nur Kategorien der jeweiligen Rolle)."""
+    out: Dict[str, str] = {}
+    if not isinstance(raw, dict):
+        return out
+    for k, v in raw.items():
+        entry = lookup.get(_s(k).lower())
+        if entry is None or entry[0] not in allowed:
+            problems.append(f"unknown_category:{_s(k)}")
+            continue
+        cat_name, vals = entry
+        val = _s(v)
+        if not val or val == DONT_CARE:
+            out[cat_name] = DONT_CARE
+            continue
+        name = vals.get(val.lower())
+        if name is None:
+            problems.append(f"unknown_value:{cat_name}={val}")
+            name = val
+        out[cat_name] = name
+    return out
+
+
+def store_rules(db: Session, run: AiRun, result: Any, catalog: List[dict]) -> int:
+    """Constraints und Entscheidungstabelle aus dem JSON der KI als Vorschlaege anlegen."""
+    _questions(run, result)
+    if not isinstance(result, dict):
+        return 0
+    lookup = _lookup(catalog)
+    count = 0
+    constraints = result.get("constraints") if isinstance(result.get("constraints"), list) else []
+    for c in constraints[:MAX_CONSTRAINTS]:
+        if not isinstance(c, dict):
+            continue
+        problems: List[str] = []
+        kind = _s(c.get("kind"), 20).lower()
+        kind = {"verbot": "forbid", "forbidden": "forbid", "exclude": "forbid", "dependency": "implies",
+                "wenn-dann": "implies"}.get(kind, kind)
+        if kind not in CONSTRAINT_KINDS:
+            kind = "implies" if c.get("then") else "forbid"
+        cond = _atoms(c.get("if"), lookup, problems)
+        then = _atoms(c.get("then"), lookup, problems) if kind == "implies" else []
+        if not cond or (kind == "implies" and not then):
+            continue
+        name = _s(c.get("name")) or " ∧ ".join(_atom_text(a) for a in cond)
+        _add(db, run, kind="constraint", position=count, name=name[:NAME_MAX],
+             data_json=json.dumps({"kind": kind, "if": cond, "then": then}, ensure_ascii=False),
+             problem=problems[0][:300] if problems else None, quote=_s(c.get("source"), 2000) or None)
+        count += 1
+
+    dt = result.get("decision_table") if isinstance(result.get("decision_table"), dict) else {}
+    roles: Dict[str, str] = {}
+    for role, key in (("cause", "causes"), ("effect", "effects")):
+        for raw in (dt.get(key) if isinstance(dt.get(key), list) else []):
+            entry = lookup.get(_s(raw).lower())
+            if entry is None or entry[0] in roles:
+                continue
+            roles[entry[0]] = role
+    for pos, (cat_name, role) in enumerate(roles.items()):
+        _add(db, run, kind="dt_role", position=pos, name=cat_name, data_json=json.dumps({"role": role}))
+        count += 1
+    causes = [n for n, r in roles.items() if r == "cause"]
+    effects = [n for n, r in roles.items() if r == "effect"]
+    rows = dt.get("rules") if isinstance(dt.get("rules"), list) else []
+    n = 0
+    for r in rows[:MAX_DT_RULES]:
+        if not isinstance(r, dict) or not causes:
+            continue
+        problems = []
+        c_map = _dt_map(r.get("causes"), lookup, causes, problems)
+        e_map = _dt_map(r.get("effects"), lookup, effects, problems)
+        if not any(v != DONT_CARE for v in c_map.values()):
+            continue
+        n += 1
+        _add(db, run, kind="dt_rule", position=n - 1, name=f"R{n}",
+             data_json=json.dumps({"causes": c_map, "effects": e_map}, ensure_ascii=False),
+             problem=problems[0][:300] if problems else None, quote=_s(r.get("source"), 2000) or None)
+        count += 1
     return count
 
 
@@ -149,9 +373,11 @@ def _execute(run_id: int, user_id: int) -> None:
             run.total_tokens = sum(s["input_tokens"] + s["output_tokens"] for s in steps)
             db.commit()
 
+        catalog: List[dict] = json.loads(run.context_json or "[]") if run.kind == "rules" else []
         try:
             result = ai_chain.run_chain(db, user, provider, run.input_text, run.language, purpose="analysis",
-                                        on_step=on_step)
+                                        on_step=on_step, chain=run.kind,
+                                        categories=catalog_text(catalog, run.language) if catalog else "")
         except ChainInvalid:   # gespeicherte Kette verletzt eine Regel
             run.status, run.error_code, run.finished_at = "failed", "chain_invalid", _now()
             db.commit()
@@ -160,7 +386,10 @@ def _execute(run_id: int, user_id: int) -> None:
         if result.error:
             run.status, run.error_code, run.failed_step = "failed", result.error, result.failed_step
         else:
-            store_result(db, run, result.result)
+            if run.kind == "rules":
+                store_rules(db, run, result.result, catalog)
+            else:
+                store_result(db, run, result.result)
             run.status = "done"
         run.finished_at = _now()
         db.commit()

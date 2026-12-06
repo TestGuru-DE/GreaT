@@ -107,7 +107,8 @@ export default function AnalysisDetailPage() {
             <ImportPanel analysisId={analysisId} onImported={setAnalysis} />
           )}
           {canWrite && analyzing && (
-            <RunStartPanel key={analyzing.id} analysisId={analysisId} requirement={analyzing} onClose={() => setAnalyzing(null)} />
+            <RunStartPanel key={analyzing.id} analysisId={analysisId} target={{ kind: "values", requirement: analyzing }}
+              onClose={() => setAnalyzing(null)} />
           )}
           <RequirementTree analysis={analysis} canWrite={canWrite} onChange={setAnalysis}
             onAnalyze={canWrite ? setAnalyzing : undefined} />

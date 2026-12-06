@@ -21,6 +21,7 @@ const step = (role: AiChainStep["role"], de: string, en: string): AiChainStep =>
 });
 
 const CHAIN: AiChain = {
+  chain: "values",
   steps: [
     step("analyst", "Analysiere {anforderung} mit {datenklassen}", "Analyse {anforderung}"),
     step("critic", "Kritisiere {entwurf}", "Criticise {entwurf}"),
@@ -180,5 +181,42 @@ describe("AiChainCard", () => {
     render(<AiChainCard />);
     expect(await screen.findByTestId("ai-trial-none")).toBeInTheDocument();
     expect(screen.queryByTestId("ai-trial-run")).not.toBeInTheDocument();
+  });
+
+  it("schaltet auf die Regel-Kette um und schickt Kategorien beim Probelauf mit", async () => {
+    const RULES: AiChain = { ...structuredClone(CHAIN), chain: "rules",
+      steps: CHAIN.steps.map((x, i) => (i === 0 ? { ...x, prompt_de: "Regeln aus {kategorien} und {anforderung}" } : x)) };
+    vi.mocked(aiApi.getChain).mockImplementation(async (chain) => (chain === "rules" ? structuredClone(RULES) : structuredClone(CHAIN)));
+    vi.mocked(aiApi.listProviders).mockResolvedValue([{ ...PROVIDERS[1], approved: true }]);
+    vi.mocked(aiApi.trialChain).mockResolvedValue({ ok: true, code: null, failed_step: null, steps: [], result: {}, total_tokens: 0 });
+    vi.mocked(aiApi.saveChain).mockImplementation(async (steps) => ({ ...RULES, steps, is_default: false }));
+    render(<AiChainCard />);
+    await screen.findByTestId("ai-step-0");
+    expect(screen.queryByTestId("ai-trial-categories")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("ai-chain-rules"));
+    await waitFor(() => expect(screen.getByTestId("ai-step-prompt-0")).toHaveValue("Regeln aus {kategorien} und {anforderung}"));
+    expect(aiApi.getChain).toHaveBeenLastCalledWith("rules");
+    expect(aiApi.chainDefaults).toHaveBeenLastCalledWith("rules");
+    expect(screen.getByTestId("ai-chain-rules")).toHaveAttribute("aria-selected", "true");
+    fireEvent.change(screen.getByTestId("ai-trial-text"), { target: { value: "Text" } });
+    fireEvent.change(screen.getByTestId("ai-trial-categories"), { target: { value: "- Ziel: EU" } });
+    fireEvent.click(screen.getByTestId("ai-trial-run"));
+    await waitFor(() => expect(aiApi.trialChain).toHaveBeenCalled());
+    expect(vi.mocked(aiApi.trialChain).mock.calls[0][0]).toMatchObject({ chain: "rules", categories: "- Ziel: EU", text: "Text" });
+    fireEvent.change(screen.getByTestId("ai-step-prompt-1"), { target: { value: "Kritik {entwurf}" } });
+    fireEvent.click(screen.getByTestId("ai-chain-save"));
+    await waitFor(() => expect(aiApi.saveChain).toHaveBeenCalled());
+    expect(vi.mocked(aiApi.saveChain).mock.calls[0][1]).toBe("rules");
+  });
+
+  it("fragt vor dem Umschalten mit ungespeicherten Aenderungen nach", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<AiChainCard />);
+    fireEvent.change(await screen.findByTestId("ai-step-prompt-1"), { target: { value: "geaendert {entwurf}" } });
+    fireEvent.click(screen.getByTestId("ai-chain-rules"));
+    expect(confirm).toHaveBeenCalled();
+    expect(screen.getByTestId("ai-chain-values")).toHaveAttribute("aria-selected", "true");
+    expect(aiApi.getChain).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
   });
 });

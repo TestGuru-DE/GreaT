@@ -5,12 +5,13 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { ArrowDown, ArrowUp, FlaskConical, Plus, RotateCcw, Trash2, TriangleAlert, Workflow } from "lucide-react";
 import {
-  aiApi, type AiChainDefaults, type AiChainStep, type AiProvider, type AiRole, type AiTrialResult,
+  aiApi, type AiChainDefaults, type AiChainName, type AiChainStep, type AiProvider, type AiRole, type AiTrialResult,
 } from "../api/client";
 import { ApiError } from "../api/ApiError";
 import { useAuthStore } from "../store/authStore";
 
 const ROLES: AiRole[] = ["analyst", "critic", "merger"];
+const CHAINS: AiChainName[] = ["values", "rules"];
 type Lang = "de" | "en";
 
 function chainError(e: unknown, t: TFunction): string {
@@ -36,7 +37,8 @@ export default function AiChainCard() {
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [trial, setTrial] = useState({ provider_id: 0, text: "", language: lang as Lang });
+  const [chain, setChain] = useState<AiChainName>("values");
+  const [trial, setTrial] = useState({ provider_id: 0, text: "", language: lang as Lang, categories: "" });
   const [trialRun, setTrialRun] = useState<AiTrialResult | "running" | null>(null);
 
   const apply = (c: { steps: AiChainStep[]; is_default: boolean; placeholders: string[]; max_steps: number }) => {
@@ -49,10 +51,21 @@ export default function AiChainCard() {
 
   useEffect(() => {
     if (!isAdmin) return;
-    aiApi.getChain().then(apply).catch((e) => setError(chainError(e, t)));
-    aiApi.chainDefaults().then(setDefaults).catch(() => setDefaults(null));
     aiApi.listProviders().then(setProviders).catch(() => setProviders([]));
-  }, [isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    setError(null); setMsg(null); setTrialRun(null);
+    aiApi.getChain(chain).then(apply).catch((e) => setError(chainError(e, t)));
+    aiApi.chainDefaults(chain).then(setDefaults).catch(() => setDefaults(null));
+  }, [isAdmin, chain]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const switchChain = (next: AiChainName) => {
+    if (next === chain) return;
+    if (steps && JSON.stringify(steps) !== saved && !window.confirm(t("ai.chain.discardConfirm"))) return;
+    setChain(next);
+  };
 
   const approved = useMemo(() => providers.filter((p) => p.approved), [providers]);
   useEffect(() => {
@@ -92,7 +105,7 @@ export default function AiChainCard() {
   const save = async () => {
     setError(null); setMsg(null); setBusy(true);
     try {
-      apply(await aiApi.saveChain(steps));
+      apply(await aiApi.saveChain(steps, chain));
       setMsg(t("ai.chain.saved"));
     } catch (e) {
       setError(chainError(e, t));
@@ -105,7 +118,7 @@ export default function AiChainCard() {
     if (!window.confirm(t("ai.chain.resetConfirm"))) return;
     setError(null); setMsg(null);
     try {
-      apply(await aiApi.resetChain());
+      apply(await aiApi.resetChain(chain));
       setMsg(t("ai.chain.resetDone"));
     } catch (e) {
       setError(chainError(e, t));
@@ -118,7 +131,7 @@ export default function AiChainCard() {
     if (trialProvider.cloud && !window.confirm(t("ai.chain.trialConfirmCloud", { name: trialProvider.name }))) return;
     setError(null); setTrialRun("running");
     try {
-      setTrialRun(await aiApi.trialChain({ ...trial, steps }));
+      setTrialRun(await aiApi.trialChain({ ...trial, steps, chain, categories: chain === "rules" ? trial.categories : "" }));
     } catch (e) {
       setTrialRun(null);
       setError(chainError(e, t));
@@ -130,7 +143,14 @@ export default function AiChainCard() {
       <h2 id="ai-chain-title" className="text-xl font-bold text-theme-text mb-1 flex items-center gap-2">
         <Workflow className="w-5 h-5" aria-hidden="true" />{t("ai.chain.title")}
       </h2>
-      <p className="text-sm text-theme-text-secondary mb-2">{t("ai.chain.intro")}</p>
+      <p className="text-sm text-theme-text-secondary mb-3">{t("ai.chain.intro")}</p>
+      <div className="segmented mb-2" role="tablist" aria-label={t("ai.chain.chainLabel")} data-testid="ai-chain-switch">
+        {CHAINS.map((c) => (
+          <button key={c} type="button" role="tab" aria-selected={chain === c} data-testid={`ai-chain-${c}`}
+            onClick={() => switchChain(c)}>{t(`ai.chain.chains.${c}`)}</button>
+        ))}
+      </div>
+      <p className="text-xs text-theme-text-secondary mb-2">{t(`ai.chain.chainHint.${chain}`)}</p>
       <p className="text-xs text-theme-text-muted mb-4">
         {isDefault ? t("ai.chain.isDefault") : t("ai.chain.isCustom")}
         {dirty && <span className="badge ml-2" data-testid="ai-chain-dirty">{t("ai.chain.unsaved")}</span>}
@@ -269,6 +289,14 @@ export default function AiChainCard() {
               placeholder={t("ai.chain.trial.placeholder")} data-testid="ai-trial-text"
               onChange={(e) => setTrial({ ...trial, text: e.target.value })} />
           </label>
+          {chain === "rules" && (
+            <label className="flex flex-col gap-1">
+              <span className="field-label">{t("ai.chain.trial.categories")}</span>
+              <textarea className="input text-sm font-mono" rows={4} maxLength={20000} value={trial.categories}
+                placeholder={t("ai.chain.trial.categoriesPlaceholder")} data-testid="ai-trial-categories"
+                onChange={(e) => setTrial({ ...trial, categories: e.target.value })} />
+            </label>
+          )}
           {trialProvider?.cloud && (
             <p className="text-xs text-theme-text-muted">{t("ai.chain.trial.cloudNote", { name: trialProvider.name })}</p>
           )}

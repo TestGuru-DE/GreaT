@@ -334,6 +334,21 @@ def _migrate_db() -> None:
             conn.exec_driver_sql("ALTER TABLE testcases ADD COLUMN last_modified_by INTEGER")
         if "last_modified_at" not in tc_have:
             conn.exec_driver_sql("ALTER TABLE testcases ADD COLUMN last_modified_at DATETIME")
+        # KI-Analyse: zweite Kette (Regeln) und Regel-Laeufe
+        _add_columns(conn, "ai_agent_steps", {"chain": "VARCHAR(20) NOT NULL DEFAULT 'values'"})
+        _add_columns(conn, "ai_runs", {"kind": "VARCHAR(20) NOT NULL DEFAULT 'values'",
+                                       "source_run_id": "INTEGER", "context_json": "TEXT"})
+        _add_columns(conn, "ai_suggestions", {"data_json": "TEXT", "problem": "VARCHAR(300)"})
+
+
+def _add_columns(conn, table: str, columns: dict) -> None:
+    """Fehlende Spalten einer vorhandenen Tabelle ergaenzen (idempotent)."""
+    have = {c[1] for c in conn.exec_driver_sql(f"PRAGMA table_info('{table}')").fetchall()}
+    if not have:
+        return
+    for name, ddl in columns.items():
+        if name not in have:
+            conn.exec_driver_sql(f"ALTER TABLE '{table}' ADD COLUMN {name} {ddl}")
 
 
 # ---------------------------------------------------------------------------

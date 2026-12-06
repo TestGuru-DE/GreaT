@@ -759,6 +759,7 @@ export interface AiLogEntry {
 }
 
 export type AiRole = "analyst" | "critic" | "merger";
+export type AiChainName = "values" | "rules";
 
 export interface AiChainStep {
   name: string;
@@ -770,6 +771,7 @@ export interface AiChainStep {
 }
 
 export interface AiChain {
+  chain: AiChainName;
   steps: AiChainStep[];
   is_default: boolean;
   placeholders: string[];
@@ -808,12 +810,17 @@ export const aiApi = {
   getSettings: () => api.get<AiSettings>("/ai/settings").then((r) => r.data),
   saveLimits: (limits: AiLimits) => api.put<AiSettings>("/ai/settings", limits).then((r) => r.data),
   log: (limit = 50) => api.get<AiLogEntry[]>("/ai/log", { params: { limit } }).then((r) => r.data),
-  getChain: () => api.get<AiChain>("/ai/chain").then((r) => r.data),
-  saveChain: (steps: AiChainStep[]) => api.put<AiChain>("/ai/chain", { steps }).then((r) => r.data),
-  resetChain: () => api.delete<AiChain>("/ai/chain").then((r) => r.data),
-  chainDefaults: () => api.get<AiChainDefaults>("/ai/chain/defaults").then((r) => r.data),
-  trialChain: (data: { provider_id: number; text: string; language: "de" | "en"; steps?: AiChainStep[] }) =>
-    api.post<AiTrialResult>("/ai/chain/trial", data).then((r) => r.data),
+  getChain: (chain: AiChainName = "values") => api.get<AiChain>("/ai/chain", { params: { chain } }).then((r) => r.data),
+  saveChain: (steps: AiChainStep[], chain: AiChainName = "values") =>
+    api.put<AiChain>("/ai/chain", { steps }, { params: { chain } }).then((r) => r.data),
+  resetChain: (chain: AiChainName = "values") =>
+    api.delete<AiChain>("/ai/chain", { params: { chain } }).then((r) => r.data),
+  chainDefaults: (chain: AiChainName = "values") =>
+    api.get<AiChainDefaults>("/ai/chain/defaults", { params: { chain } }).then((r) => r.data),
+  trialChain: (data: {
+    provider_id: number; text: string; language: "de" | "en"; steps?: AiChainStep[]; chain?: AiChainName;
+    categories?: string;
+  }) => api.post<AiTrialResult>("/ai/chain/trial", data).then((r) => r.data),
   available: () => api.get<AiAvailableProvider[]>("/ai/available").then((r) => r.data),
 };
 
@@ -860,8 +867,12 @@ export type AiRunStatus = "running" | "done" | "failed";
 export type AiValueKind = "valid" | "invalid" | "boundary";
 export type AiSuggestionStatus = "open" | "accepted" | "rejected";
 
+export type AiRunKind = "values" | "rules";
+
 export interface AiRunSummary {
   id: number;
+  kind: AiRunKind;
+  source_run_id: number | null;
   requirement_id: number | null;
   requirement_title: string;
   provider_name: string | null;
@@ -879,10 +890,32 @@ export interface AiRunSummary {
   suggestion_count: number;
 }
 
+export type AiSuggestionKind = "category" | "value" | "constraint" | "dt_role" | "dt_rule";
+export type AiAtomOp = "eq" | "ne" | "in" | "not_in";
+
+export interface AiAtom {
+  category: string;
+  op: AiAtomOp;
+  values: string[];
+}
+
+/** Inhalt strukturierter Vorschlaege (Regel-Lauf); Kategorien und Werte stehen als Namen darin. */
+export type AiSuggestionData =
+  | { kind: "forbid" | "implies"; if: AiAtom[]; then: AiAtom[] }
+  | { role: "cause" | "effect" }
+  | { causes: Record<string, string>; effects: Record<string, string> };
+
+export interface AiCatalogCategory {
+  name: string;
+  values: { name: string; kind: AiValueKind; children: { name: string; kind: AiValueKind }[] }[];
+}
+
 export interface AiSuggestion {
   id: number;
   parent_id: number | null;
-  kind: "category" | "value";
+  kind: AiSuggestionKind;
+  data: AiSuggestionData | null;
+  problem: string | null;
   position: number;
   name: string;
   value_kind: AiValueKind | null;
@@ -898,6 +931,12 @@ export interface AiRun extends AiRunSummary {
   steps: AiTrialStep[];
   questions: string[];
   suggestions: AiSuggestion[];
+  /** Regel-Lauf: gepruefte Kategorien/Werte, auf denen er beruht */
+  context: AiCatalogCategory[] | null;
+  /** Werte-Lauf: daraus abgeleitete Regel-Laeufe */
+  rule_runs?: AiRunSummary[];
+  /** Werte-Lauf: Zahl der angenommenen Kategorien mit mindestens einem angenommenen Wert */
+  accepted_categories?: number;
 }
 
 export interface AiAnalysisInput {
@@ -939,9 +978,11 @@ export const analysisApi = {
   startRun: (id: number, data: { requirement_id: number; provider_id: number; privacy_ack: boolean }) =>
     api.post<AiRunSummary>(`/ai/analyses/${id}/runs`, data).then((r) => r.data),
   getRun: (id: number, runId: number) => api.get<AiRun>(`/ai/analyses/${id}/runs/${runId}`).then((r) => r.data),
+  startRulesRun: (id: number, runId: number, data: { provider_id: number; privacy_ack: boolean }) =>
+    api.post<AiRunSummary>(`/ai/analyses/${id}/runs/${runId}/rules`, data).then((r) => r.data),
   deleteRun: (id: number, runId: number) => api.delete(`/ai/analyses/${id}/runs/${runId}`).then(() => undefined),
   updateSuggestion: (id: number, suggestionId: number,
-    data: { status?: AiSuggestionStatus; name?: string; value_kind?: AiValueKind }) =>
+    data: { status?: AiSuggestionStatus; name?: string; value_kind?: AiValueKind; role?: "cause" | "effect" }) =>
     api.put<AiRun>(`/ai/analyses/${id}/suggestions/${suggestionId}`, data).then((r) => r.data),
 };
 

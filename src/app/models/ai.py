@@ -68,11 +68,13 @@ class AiCallLog(Base):
 class AiAgentStep(Base):
     """Ein Schritt der Agenten-Kette (Analyst, Kritiker, Zusammenfuehrer) mit eigenen Prompts DE/EN.
 
-    Ist die Tabelle leer, gilt die eingebaute Standard-Kette (app.ai.prompts.DEFAULT_CHAIN).
+    Es gibt zwei Ketten: ``values`` (Kategorien und Werte) und ``rules`` (Regeln, Constraints,
+    Entscheidungstabelle). Hat eine Kette keine Zeilen, gilt ihre eingebaute Standard-Kette.
     """
     __tablename__ = "ai_agent_steps"
 
     id = Column(Integer, primary_key=True, index=True)
+    chain = Column(String(20), nullable=False, default="values", server_default="values", index=True)
     position = Column(Integer, nullable=False, default=0)
     name = Column(String(100), nullable=False, default="")       # leer = Bezeichnung der Rolle
     role = Column(String(20), nullable=False)                     # analyst, critic, merger
@@ -137,6 +139,10 @@ class AiRun(Base):
     model = Column(String(200), nullable=False, default="")
     language = Column(String(5), nullable=False, default="de")
     status = Column(String(20), nullable=False, default="running")   # running, done, failed
+    # values: Kategorien/Werte; rules: Regeln, Constraints, Entscheidungstabelle auf Basis eines values-Laufs
+    kind = Column(String(20), nullable=False, default="values", server_default="values")
+    source_run_id = Column(Integer, ForeignKey("ai_runs.id", ondelete="SET NULL"), nullable=True)
+    context_json = Column(Text, nullable=True)                       # angenommene Kategorien/Werte (rules)
     error_code = Column(String(50), nullable=True)
     failed_step = Column(Integer, nullable=True)
     step_count = Column(Integer, nullable=False, default=0)          # Schritte der Kette
@@ -155,8 +161,12 @@ class AiSuggestion(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     run_id = Column(Integer, ForeignKey("ai_runs.id", ondelete="CASCADE"), nullable=False, index=True)
-    parent_id = Column(Integer, ForeignKey("ai_suggestions.id", ondelete="CASCADE"), nullable=True)  # Wert -> Kategorie
-    kind = Column(String(20), nullable=False)                        # category, value
+    # Wert -> Kategorie, Unterklasse -> Wert
+    parent_id = Column(Integer, ForeignKey("ai_suggestions.id", ondelete="CASCADE"), nullable=True)
+    # category, value (values-Lauf); constraint, dt_role, dt_rule (rules-Lauf)
+    kind = Column(String(20), nullable=False)
+    data_json = Column(Text, nullable=True)                          # Inhalt von Regeln/ET (Namen statt IDs)
+    problem = Column(String(300), nullable=True)                     # z. B. unbekannter Wert in einer Regel
     position = Column(Integer, nullable=False, default=0)
     name = Column(String(300), nullable=False)
     value_kind = Column(String(20), nullable=True)                   # valid, invalid, boundary (nur Werte)

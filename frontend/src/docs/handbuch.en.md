@@ -1310,6 +1310,8 @@ For requirements analysis an **admin** connects one or more AI models under **Se
 
 **Agent chain:** The analysis is a dialogue between several AI roles. Default: **Analyst** (creates the draft) → **Critic** (reviews it) → **Merger** (delivers the cleaned-up result as JSON). Under **Settings → Agent chain** admins can add steps (e.g. a second critic acting as domain expert), move and remove them, and set a label, an own provider and the maximum answer length per step. Rules: the chain starts with an analyst, contains at least one critic and ends with a merger; at most 10 steps.
 
+There are **two chains**, switchable at the top of the card: **Categories and values** (first step of the analysis) and **Rules and decision table** (second step, "Derive rules"). Each has its own steps, providers and prompts and is saved or reset separately.
+
 **Prompts:** Each step has a German and an English prompt; the prompt in the language of the analysis is used. "Insert default prompt" restores the supplied text, "Restore default" resets the whole chain. Placeholders are replaced when the chain runs:
 
 | Placeholder | Content |
@@ -1320,10 +1322,11 @@ For requirements analysis an **admin** connects one or more AI models under **Se
 | `{kritik}` | critique since the latest draft |
 | `{verlauf}` | dialogue of all previous steps |
 | `{sprache}` | language of the answer (Deutsch or English) |
+| `{kategorien}` | reviewed categories and values with sub-classes (rules chain only; must appear there in at least one prompt) |
 
 Unknown placeholders are reported when saving. Other curly braces, such as a JSON example in the prompt, stay unchanged.
 
-**Trial run:** Runs the chain as shown (even unsaved) with a short sample text and an approved provider and shows the answer of each step, the token usage and the result. For cloud providers G.R.E.A.T. asks first. The token limit per analysis applies to the whole chain.
+**Trial run:** Runs the chain as shown (even unsaved) with a short sample text and an approved provider and shows the answer of each step, the token usage and the result. For cloud providers G.R.E.A.T. asks first. The token limit per analysis applies to the whole chain. For the rules chain you also enter the categories and values, one per line such as "- Destination: domestic | EU".
 
 ### 10.6 Requirements analysis: collecting requirements
 
@@ -1356,9 +1359,17 @@ Every requirement keeps its **origin** (file name and location, e.g. "Zeile 5", 
 
 The result is shown in two columns:
 - **Left** the analysed text. The passages the suggestions refer to are highlighted. Clicking a suggestion emphasises its source.
-- **Right** the suggested **categories** and their **values** (valid, invalid, boundary). **Accept**, **reject**, **edit** or reopen each suggestion individually. Rejecting a category rejects its values; accepting a value accepts its category. Categories with the same name are already merged and duplicate values removed.
+- **Right** the suggested **categories** and their **values** (valid, invalid, boundary). If the requirement distinguishes further within a value, the AI suggests **sub-classes** (refinement, e.g. "up to 20 kg" → "up to 5 kg"); they are indented below their value. **Accept**, **reject**, **edit** or reopen each suggestion individually. Rejecting a category or value rejects everything below it; accepting a value or sub-class accepts everything above it. Categories with the same name are already merged and duplicate values removed.
 
 **Source not found in the text** (marked red) means: the quote the AI gives as justification does not appear in the requirement like that. Review such suggestions particularly critically; often the AI has added something that is not required. **Open questions** list what the AI could not find clearly in the text. Expand the full **agent dialogue** (answer of every step with tokens) at the bottom.
+
+Below the suggestions the **classification tree preview** shows what the tree would look like: accepted suggestions with a solid border, open ones dashed, rejected ones left out; invalid classes red, boundary values yellow. "Accepted only" hides the open ones.
+
+**Derive rules (second step):** Once categories and values are reviewed, **Derive rules** on the run page starts the rules chain. It receives the text and **only the accepted** categories, values and sub-classes; at least one category with an accepted value is required. The rules run suggests:
+- **Constraints:** prohibitions ("NOT (Weight = over 20 kg AND Destination = EU)") and if-then dependencies ("IF Shipping = Express THEN Destination = domestic").
+- **Decision table:** which categories are **causes** and which are **effects** (the role can be switched) and the **rule rows** with the value per cause and effect ("–" = don't care or no effect).
+
+Again each suggestion is reviewed individually and shown with its source in the text. Accepting a rule row accepts the causes and effects it uses; rejecting a cause or effect rejects the rule rows that use it. If the AI refers to a category or value that is not among the reviewed ones, a red note appears on the suggestion. The rules run keeps its basis (expandable below the text); if you change the review of the values afterwards, simply start a new rules run. In the run list rules runs are marked **Rules**.
 
 Every run stores the text as it was analysed. If the requirement is changed or deleted later, the run stays traceable. **AI runs** on the analysis page lists all runs with their status; editors can delete finished runs. If a run stops (e.g. token limit or provider error), the run page names the step and the reason. Runs that were still working when the server restarted count as interrupted.
 
@@ -1675,8 +1686,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/ai/providers/{provider_id}/test` | Test connection | Admin |
 | `GET` / `PUT` | `/ai/settings` | Cost limit and monthly usage | Admin |
 | `GET` | `/ai/log` | Call log (without contents) | Admin |
-| `GET` / `PUT` / `DELETE` | `/ai/chain` | Read, save, reset agent chain | Admin |
-| `GET` | `/ai/chain/defaults` | Default prompts per role | Admin |
+| `GET` / `PUT` / `DELETE` | `/ai/chain?chain=values\|rules` | Read, save, reset agent chain | Admin |
+| `GET` | `/ai/chain/defaults?chain=values\|rules` | Default prompts per role | Admin |
 | `POST` | `/ai/chain/trial` | Trial run of the chain with a sample text | Admin |
 | `GET` / `POST` | `/ai/analyses` | List / create requirements analyses | All / Editor |
 | `GET` / `PUT` / `DELETE` | `/ai/analyses/{analysis_id}` | Read, update, delete analysis with requirement tree | All / Editor / Creator or admin |
@@ -1687,7 +1698,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/ai/analyses/{analysis_id}/requirements/{req_id}/split` / `ungroup` / `move` | Split, ungroup, move | Editor |
 | `GET` / `POST` | `/ai/analyses/{analysis_id}/runs` | List AI runs / start AI analysis of a requirement (202, runs in the background) | All / Editor |
 | `GET` / `DELETE` | `/ai/analyses/{analysis_id}/runs/{run_id}` | Read run with text, dialogue, questions and suggestions / delete it | All / Editor |
-| `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Accept, reject, edit a suggestion | Editor |
+| `POST` | `/ai/analyses/{analysis_id}/runs/{run_id}/rules` | Derive rules from the accepted values of a run (202, background) | Editor |
+| `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Accept, reject, edit a suggestion (name, kind, role) | Editor |
 | `GET` | `/ai/available` | AI providers usable by the signed-in user | All |
 
 #### Miscellaneous

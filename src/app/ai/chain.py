@@ -3,6 +3,7 @@
 Ablauf: Jeder Schritt bekommt seinen Prompt (in der Sprache der Analyse) mit ersetzten Platzhaltern.
 - ``{anforderung}``  Anforderungstext
 - ``{datenklassen}`` Katalog der Datenklassen (Pfad: Werte), gekuerzt
+- ``{kategorien}``   gepruefte Kategorien und Werte (nur Kette "rules")
 - ``{entwurf}``      letzter Entwurf (Ergebnis des letzten Analysten oder Zusammenfuehrers)
 - ``{kritik}``       Kritik seit dem letzten Entwurf (alle Kritiker dazwischen)
 - ``{verlauf}``      bisheriger Dialog aller Schritte
@@ -36,26 +37,27 @@ VALUE_MAX_CHARS = 60
 # Kette laden / speichern
 # ---------------------------------------------------------------------------
 
-def load_chain(db: Session) -> tuple[List[StepSpec], bool]:
+def load_chain(db: Session, chain: str = "values") -> tuple[List[StepSpec], bool]:
     """Gespeicherte Kette oder die Standard-Kette; zweiter Wert: ist es die Standard-Kette?"""
-    rows = db.query(AiAgentStep).order_by(AiAgentStep.position, AiAgentStep.id).all()
+    rows = (db.query(AiAgentStep).filter(AiAgentStep.chain == chain)
+            .order_by(AiAgentStep.position, AiAgentStep.id).all())
     if not rows:
-        return default_chain(), True
+        return default_chain(chain), True
     return [StepSpec(role=r.role, prompt_de=r.prompt_de, prompt_en=r.prompt_en, name=r.name or "",
                      provider_id=r.provider_id, max_tokens=r.max_tokens) for r in rows], False
 
 
-def save_chain(db: Session, steps: List[StepSpec]) -> None:
-    validate_chain(steps)
-    db.query(AiAgentStep).delete()
+def save_chain(db: Session, steps: List[StepSpec], chain: str = "values") -> None:
+    validate_chain(steps, chain)
+    db.query(AiAgentStep).filter(AiAgentStep.chain == chain).delete()
     for i, s in enumerate(steps):
-        db.add(AiAgentStep(position=i, name=s.name, role=s.role, provider_id=s.provider_id,
+        db.add(AiAgentStep(chain=chain, position=i, name=s.name, role=s.role, provider_id=s.provider_id,
                            max_tokens=s.max_tokens, prompt_de=s.prompt_de, prompt_en=s.prompt_en))
     db.commit()
 
 
-def reset_chain(db: Session) -> None:
-    db.query(AiAgentStep).delete()
+def reset_chain(db: Session, chain: str = "values") -> None:
+    db.query(AiAgentStep).filter(AiAgentStep.chain == chain).delete()
     db.commit()
 
 
@@ -153,11 +155,14 @@ def parse_json(text: str) -> Optional[Any]:
 
 def run_chain(db: Session, user: User, provider: AiProvider, requirement: str, language: str = "de",
               steps: Optional[List[StepSpec]] = None, purpose: str = "analysis",
-              on_step: Optional[Callable[[StepResult], None]] = None) -> ChainRun:
-    """Fuehrt die Kette aus. Fehler brechen ab; bisherige Schritte bleiben im Ergebnis erhalten."""
+              on_step: Optional[Callable[[StepResult], None]] = None, chain: str = "values",
+              categories: str = "") -> ChainRun:
+    """Fuehrt die Kette aus. Fehler brechen ab; bisherige Schritte bleiben im Ergebnis erhalten.
+
+    ``categories`` fuellt ``{kategorien}`` (gepruefte Kategorien und Werte fuer die Regel-Kette)."""
     if steps is None:
-        steps, _ = load_chain(db)
-    validate_chain(steps)
+        steps, _ = load_chain(db, chain)
+    validate_chain(steps, chain)
     language = language if language in LANGUAGE_NAMES else "de"
 
     run = ChainRun()
@@ -173,6 +178,7 @@ def run_chain(db: Session, user: User, provider: AiProvider, requirement: str, l
         values = {
             "anforderung": requirement,
             "datenklassen": catalogue or "",
+            "kategorien": categories or "-",
             "entwurf": draft or "-",
             "kritik": "\n\n".join(critiques) or "-",
             "verlauf": "\n\n".join(history) or "-",
@@ -209,6 +215,8 @@ def run_chain(db: Session, user: User, provider: AiProvider, requirement: str, l
 
     run.raw_result = draft
     run.result = parse_json(draft)
+    if not isinstance(run.result, dict):   # das Ergebnis muss ein JSON-Objekt sein
+        run.result = None
     if run.result is None:
         run.error, run.failed_step = "bad_json", len(steps) - 1
     return run

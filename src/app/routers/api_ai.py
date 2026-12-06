@@ -228,18 +228,23 @@ class ChainIn(BaseModel):
     steps: List[StepIn] = Field(max_length=ai_prompts.MAX_STEPS)
 
 
+ChainName = Literal["values", "rules"]
+
+
 class TrialIn(BaseModel):
     provider_id: int
     text: str = Field(min_length=1, max_length=20000)
     language: Literal["de", "en"] = "de"
+    chain: ChainName = "values"
+    categories: str = Field(default="", max_length=20000)   # fuer {kategorien} (Regel-Kette)
     steps: Optional[List[StepIn]] = Field(default=None, max_length=ai_prompts.MAX_STEPS)  # ungespeicherter Entwurf
 
 
-def _specs(db: Session, steps: List[StepIn]) -> List[ai_prompts.StepSpec]:
+def _specs(db: Session, steps: List[StepIn], chain: str = "values") -> List[ai_prompts.StepSpec]:
     specs = [ai_prompts.StepSpec(role=s.role, prompt_de=s.prompt_de, prompt_en=s.prompt_en, name=s.name,
                                  provider_id=s.provider_id, max_tokens=s.max_tokens) for s in steps]
     try:
-        ai_prompts.validate_chain(specs)
+        ai_prompts.validate_chain(specs, chain)
     except ai_prompts.ChainInvalid as exc:
         raise HTTPException(status_code=422, detail={"code": "ai_chain_invalid", "reason": exc.reason,
                                                      "detail": exc.detail, "step": exc.step})
@@ -250,9 +255,10 @@ def _specs(db: Session, steps: List[StepIn]) -> List[ai_prompts.StepSpec]:
     return specs
 
 
-def _chain_out(db: Session) -> dict:
-    steps, is_default = ai_chain.load_chain(db)
+def _chain_out(db: Session, chain: str) -> dict:
+    steps, is_default = ai_chain.load_chain(db, chain)
     return {
+        "chain": chain,
         "steps": [{"name": s.name, "role": s.role, "provider_id": s.provider_id, "max_tokens": s.max_tokens,
                    "prompt_de": s.prompt_de, "prompt_en": s.prompt_en} for s in steps],
         "is_default": is_default,
@@ -262,26 +268,29 @@ def _chain_out(db: Session) -> dict:
 
 
 @router.get("/chain")
-def get_chain(db: Session = Depends(get_db), _: User = Depends(require_admin)) -> dict:
-    return _chain_out(db)
+def get_chain(chain: ChainName = Query("values"), db: Session = Depends(get_db),
+              _: User = Depends(require_admin)) -> dict:
+    return _chain_out(db, chain)
 
 
 @router.put("/chain")
-def put_chain(payload: ChainIn, db: Session = Depends(get_db), _: User = Depends(require_admin)) -> dict:
-    ai_chain.save_chain(db, _specs(db, payload.steps))
-    return _chain_out(db)
+def put_chain(payload: ChainIn, chain: ChainName = Query("values"), db: Session = Depends(get_db),
+              _: User = Depends(require_admin)) -> dict:
+    ai_chain.save_chain(db, _specs(db, payload.steps, chain), chain)
+    return _chain_out(db, chain)
 
 
 @router.delete("/chain")
-def reset_chain(db: Session = Depends(get_db), _: User = Depends(require_admin)) -> dict:
-    ai_chain.reset_chain(db)
-    return _chain_out(db)
+def reset_chain(chain: ChainName = Query("values"), db: Session = Depends(get_db),
+                _: User = Depends(require_admin)) -> dict:
+    ai_chain.reset_chain(db, chain)
+    return _chain_out(db, chain)
 
 
 @router.get("/chain/defaults")
-def chain_defaults(_: User = Depends(require_admin)) -> dict:
+def chain_defaults(chain: ChainName = Query("values"), _: User = Depends(require_admin)) -> dict:
     return {role: {"prompt_de": p["de"], "prompt_en": p["en"], "max_tokens": ai_prompts.DEFAULT_MAX_TOKENS[role]}
-            for role, p in ai_prompts.DEFAULT_PROMPTS.items()}
+            for role, p in ai_prompts.prompts_for(chain).items()}
 
 
 @router.post("/chain/trial")
@@ -290,8 +299,9 @@ def chain_trial(payload: TrialIn, db: Session = Depends(get_db), user: User = De
 
     Nichts wird gespeichert ausser dem Aufrufprotokoll (ohne Inhalte)."""
     p = _get(db, payload.provider_id)
-    specs = _specs(db, payload.steps) if payload.steps is not None else None
-    run = ai_chain.run_chain(db, user, p, payload.text, payload.language, steps=specs, purpose="chain_trial")
+    specs = _specs(db, payload.steps, payload.chain) if payload.steps is not None else None
+    run = ai_chain.run_chain(db, user, p, payload.text, payload.language, steps=specs, purpose="chain_trial",
+                             chain=payload.chain, categories=payload.categories)
     return {
         "ok": run.error is None,
         "code": run.error,

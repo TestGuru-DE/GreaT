@@ -1632,7 +1632,8 @@
         "no_critic": "Die Kette braucht mindestens einen Kritiker.",
         "last_not_merger": "Die Kette muss mit einem Zusammenführer enden.",
         "no_requirement": "Kein Prompt enthält {anforderung} – die Anforderung würde nie an die KI gehen.",
-        "unknown_provider": "Der gewählte Anbieter existiert nicht mehr."
+        "unknown_provider": "Der gewählte Anbieter existiert nicht mehr.",
+        "no_categories": "Kein Prompt enthält {kategorien} – die geprüften Kategorien und Werte würden nie an die KI gehen."
       },
       "placeholdersTitle": "Platzhalter in Prompts",
       "placeholders": {
@@ -1641,7 +1642,8 @@
         "entwurf": "Letzter Entwurf (Ergebnis des letzten Analysten oder Zusammenführers).",
         "kritik": "Kritik seit dem letzten Entwurf.",
         "verlauf": "Bisheriger Dialog aller Schritte.",
-        "sprache": "Sprache der Antwort (Deutsch oder English)."
+        "sprache": "Sprache der Antwort (Deutsch oder English).",
+        "kategorien": "Geprüfte Kategorien und Werte (nur Kette „Regeln“)"
       },
       "trial": {
         "title": "Probelauf",
@@ -1658,9 +1660,21 @@
         "tokens": "Verbrauch: {{tokens}} Tokens",
         "final": "Ergebnis (JSON)",
         "langDe": "Deutsch",
-        "langEn": "Englisch"
+        "langEn": "Englisch",
+        "categories": "Geprüfte Kategorien und Werte",
+        "categoriesPlaceholder": "- Ziel: Inland | EU\n- Gewicht: bis 20 kg | über 20 kg"
       },
-      "trialConfirmCloud": "Der Beispieltext wird an „{{name}}“ gesendet und verlässt diese Installation. Fortfahren?"
+      "trialConfirmCloud": "Der Beispieltext wird an „{{name}}“ gesendet und verlässt diese Installation. Fortfahren?",
+      "chainLabel": "Kette",
+      "chains": {
+        "values": "Kategorien und Werte",
+        "rules": "Regeln und Entscheidungstabelle"
+      },
+      "chainHint": {
+        "values": "Erster Schritt: leitet aus der Anforderung Kategorien, Werte und Unterklassen ab.",
+        "rules": "Zweiter Schritt: leitet aus den geprüften Kategorien und Werten Constraints und eine Entscheidungstabelle ab. Der Platzhalter {kategorien} muss vorkommen."
+      },
+      "discardConfirm": "Ungespeicherte Änderungen an dieser Kette verwerfen?"
     }
   },
   "analysis": {
@@ -1744,7 +1758,9 @@
       "suggestion_not_found": "Vorschlag nicht gefunden.",
       "interrupted": "Der Lauf wurde unterbrochen, z. B. durch einen Neustart des Servers.",
       "chain_invalid": "Die gespeicherte Agenten-Kette ist ungültig. Ein Admin muss sie in den Einstellungen prüfen.",
-      "internal_error": "Unerwarteter Fehler bei der Analyse."
+      "internal_error": "Unerwarteter Fehler bei der Analyse.",
+      "source_run_not_done": "Regeln lassen sich nur aus einem abgeschlossenen Werte-Lauf ableiten.",
+      "no_accepted_values": "Bitte zuerst mindestens eine Kategorie mit einem Wert annehmen."
     },
     "tree": {
       "title": "Anforderungen ({{count}})",
@@ -1838,7 +1854,60 @@
       "edit": "Bearbeiten",
       "editName": "„{{name}}“ bearbeiten",
       "dialog_one": "Agenten-Dialog ({{count}} Schritt)",
-      "dialog_other": "Agenten-Dialog ({{count}} Schritte)"
+      "dialog_other": "Agenten-Dialog ({{count}} Schritte)",
+      "refinements": "Unterklassen von „{{name}}“"
+    },
+    "preview": {
+      "title": "Klassifikationsbaum (Vorschau)",
+      "hint": "So sähe der Baum aus. Angenommene Vorschläge sind durchgezogen umrandet, offene gestrichelt; abgelehnte fehlen. Ungültige Klassen sind rot, Grenzwerte gelb hinterlegt.",
+      "onlyAccepted": "Nur angenommene",
+      "empty": "Noch keine Vorschläge für den Baum.",
+      "categories": "Kategorien"
+    },
+    "rules": {
+      "title": "Regeln ableiten",
+      "intro": "Im zweiten Schritt leitet die KI aus den angenommenen Kategorien und Werten Constraints und eine Entscheidungstabelle ab. Abgelehnte und offene Vorschläge gehen nicht mit.",
+      "derive": "Regeln ableiten",
+      "basis_one": "Grundlage: {{count}} geprüfte Kategorie",
+      "basis_other": "Grundlage: {{count}} geprüfte Kategorien",
+      "needAccepted": "Zuerst Kategorien und Werte annehmen.",
+      "startTitle": "Regeln ableiten: {{title}}",
+      "startHint": "Die Regel-Kette erhält den Text und die angenommenen Kategorien und Werte. Das Ergebnis sind Vorschläge, die Sie einzeln prüfen.",
+      "privacyNote": "„{{name}}“ ist ein Cloud-Dienst. Der Text der Anforderung und die geprüften Kategorien und Werte werden an den Anbieter gesendet.",
+      "start": "Regeln ableiten",
+      "runLabel": "Regel-Lauf vom {{date}}",
+      "badge": "Regeln",
+      "pageTitle": "Regeln: {{title}}",
+      "backToValues": "Zu den Kategorien und Werten",
+      "suggestions": "Regeln und Entscheidungstabelle",
+      "reviewHint": "Prüfen Sie jeden Vorschlag. Eine angenommene Regelzeile nimmt Ursachen und Wirkungen mit an, die sie verwendet; eine abgelehnte Ursache oder Wirkung lehnt die Regelzeilen ab, die sie verwenden.",
+      "context_one": "Grundlage: {{count}} geprüfte Kategorie",
+      "context_other": "Grundlage: {{count}} geprüfte Kategorien",
+      "constraints_one": "Constraints ({{count}})",
+      "constraints_other": "Constraints ({{count}})",
+      "noConstraints": "Keine Constraints vorgeschlagen.",
+      "kinds": {
+        "forbid": "Verbot",
+        "implies": "Wenn-dann"
+      },
+      "if": "WENN",
+      "then": "DANN",
+      "and": "UND",
+      "not": "NICHT",
+      "decisionTable": "Entscheidungstabelle",
+      "noDecisionTable": "Keine Entscheidungstabelle vorgeschlagen.",
+      "rolesHint": "Ursachen sind die Bedingungen, Wirkungen die Ergebnisse. Die Rolle lässt sich hier ändern.",
+      "roles": {
+        "cause": "Ursache",
+        "effect": "Wirkung"
+      },
+      "roleOf": "Rolle von „{{name}}“",
+      "rule": "Regel",
+      "review": "Prüfen",
+      "problems": {
+        "unknown_value": "Wert nicht unter den geprüften: {{detail}}",
+        "unknown_category": "Kategorie nicht unter den geprüften: {{detail}}"
+      }
     }
   }
 }

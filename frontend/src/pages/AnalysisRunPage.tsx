@@ -1,18 +1,19 @@
-// Ergebnis eines KI-Laufs: links der analysierte Text mit markierten Belegstellen, rechts die Vorschlaege
-// (Kategorien und Werte) zum Annehmen, Ablehnen oder Bearbeiten. Waehrend der Lauf arbeitet, wird neu geladen.
+// Ergebnis eines KI-Laufs: links der analysierte Text mit markierten Belegstellen, rechts die Vorschlaege zum
+// Annehmen, Ablehnen oder Bearbeiten. Werte-Lauf: Kategorien, Werte, Unterklassen, Baum-Vorschau und
+// "Regeln ableiten"; Regel-Lauf: Constraints und Entscheidungstabelle. Waehrend der Lauf arbeitet, wird neu geladen.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Check, CircleHelp, MessagesSquare, Pencil, RotateCcw, TriangleAlert, X } from "lucide-react";
-import {
-  analysisApi, type AiRun, type AiSuggestion, type AiSuggestionStatus, type AiValueKind,
-} from "../api/client";
+import { ArrowLeft, CircleHelp, GitBranch, MessagesSquare } from "lucide-react";
+import { analysisApi, type AiRun, type AiSuggestion } from "../api/client";
 import { useAuthStore } from "../store/authStore";
 import { useFormattedDate } from "../hooks/useFormattedDate";
 import { analysisErrorText, runErrorText } from "../components/analysis/analysisErrors";
 import { POLL_MS, RunStatusBadge } from "../components/analysis/RunList";
-
-const VALUE_KINDS: AiValueKind[] = ["valid", "invalid", "boundary"];
+import RunStartPanel from "../components/analysis/RunStartPanel";
+import ValueSuggestions, { type SuggestionUpdate } from "../components/analysis/ValueSuggestions";
+import RuleSuggestions from "../components/analysis/RuleSuggestions";
+import TreePreview from "../components/analysis/TreePreview";
 
 export interface Segment { start: number; end: number; ids: number[] }
 
@@ -34,12 +35,6 @@ export function segments(text: string, ranges: { id: number; start: number; end:
   return out;
 }
 
-function kindClass(kind: AiValueKind | null): string {
-  if (kind === "invalid") return "badge !bg-theme-danger-soft !text-theme-text";
-  if (kind === "boundary") return "badge !bg-theme-warning-soft !text-theme-text";
-  return "badge !bg-theme-success-soft !text-theme-text";
-}
-
 export default function AnalysisRunPage() {
   const { t } = useTranslation();
   const { id, runId } = useParams();
@@ -50,11 +45,11 @@ export default function AnalysisRunPage() {
   const [run, setRun] = useState<AiRun | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState<number | null>(null);
-  const [editing, setEditing] = useState<{ id: number; name: string; kind: AiValueKind | null } | null>(null);
+  const [deriving, setDeriving] = useState(false);
   const textRef = useRef<HTMLDivElement>(null);
 
   const load = () => analysisApi.getRun(analysisId, Number(runId)).then(setRun).catch((e) => setError(analysisErrorText(e, t)));
-  useEffect(() => { void load(); }, [analysisId, runId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setRun(null); setDeriving(false); setActive(null); void load(); }, [analysisId, runId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const running = run?.status === "running";
   useEffect(() => {
@@ -64,8 +59,7 @@ export default function AnalysisRunPage() {
   }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const suggestions = run?.suggestions ?? [];
-  const categories = suggestions.filter((s) => s.kind === "category");
-  const valuesOf = (catId: number) => suggestions.filter((s) => s.parent_id === catId);
+  const isRules = run?.kind === "rules";
   const counts = useMemo(() => {
     const c = { open: 0, accepted: 0, rejected: 0 };
     for (const s of suggestions) c[s.status] += 1;
@@ -82,7 +76,7 @@ export default function AnalysisRunPage() {
     textRef.current?.querySelector(`[data-ids~="${s.id}"]`)?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
   };
 
-  const update = async (s: AiSuggestion, data: { status?: AiSuggestionStatus; name?: string; value_kind?: AiValueKind }) => {
+  const update = async (s: AiSuggestion, data: SuggestionUpdate) => {
     setError(null);
     try {
       setRun(await analysisApi.updateSuggestion(analysisId, s.id, data));
@@ -92,96 +86,19 @@ export default function AnalysisRunPage() {
       return false;
     }
   };
-  const saveEdit = async (s: AiSuggestion) => {
-    if (!editing) return;
-    const data: { name?: string; value_kind?: AiValueKind } = { name: editing.name.trim() };
-    if (s.kind === "value" && editing.kind) data.value_kind = editing.kind;
-    if (await update(s, data)) setEditing(null);
-  };
-
-  const sourceInfo = (s: AiSuggestion) => {
-    if (!s.source_quote) return <span className="text-xs text-theme-text-muted">{t("analysis.run.noSource")}</span>;
-    if (s.quote_start == null) {
-      return (
-        <span className="text-xs text-theme-danger inline-flex items-center gap-1" data-testid={`sugg-missing-${s.id}`}
-          title={s.source_quote}>
-          <TriangleAlert className="w-3.5 h-3.5" aria-hidden="true" />{t("analysis.run.sourceMissing", { quote: s.source_quote })}
-        </span>
-      );
-    }
-    return <span className="text-xs text-theme-text-muted italic">„{s.source_quote}“</span>;
-  };
-
-  const renderSuggestion = (s: AiSuggestion) => {
-    const isEditing = editing?.id === s.id;
-    const isCat = s.kind === "category";
-    const statusCls = s.status === "accepted" ? "border-theme-success-border bg-theme-success-soft"
-      : s.status === "rejected" ? "border-theme-border opacity-60" : "border-theme-border";
-    return (
-      <div key={s.id} data-testid={`sugg-${s.id}`} data-status={s.status}
-        className={`rounded-lg border px-2.5 py-1.5 ${statusCls} ${active === s.id ? "ring-2 ring-theme-accent" : ""}`}
-        onMouseEnter={() => setActive(s.id)} onFocus={() => setActive(s.id)}>
-        {isEditing ? (
-          <div className="flex gap-2 flex-wrap items-center">
-            <input className="input text-sm flex-1 min-w-[10rem]" value={editing.name} maxLength={300} autoFocus
-              aria-label={t("analysis.run.name")} data-testid="sugg-edit-name"
-              onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-              onKeyDown={(e) => { if (e.key === "Enter") void saveEdit(s); if (e.key === "Escape") setEditing(null); }} />
-            {!isCat && (
-              <select className="input text-sm w-auto" value={editing.kind ?? "valid"} aria-label={t("analysis.run.kind")}
-                data-testid="sugg-edit-kind" onChange={(e) => setEditing({ ...editing, kind: e.target.value as AiValueKind })}>
-                {VALUE_KINDS.map((k) => <option key={k} value={k}>{t(`analysis.run.kinds.${k}`)}</option>)}
-              </select>
-            )}
-            <button type="button" className="btn-primary text-xs" disabled={!editing.name.trim()} onClick={() => void saveEdit(s)}
-              data-testid="sugg-edit-save">{t("analysis.save")}</button>
-            <button type="button" className="btn-secondary text-xs" onClick={() => setEditing(null)}>{t("analysis.cancel")}</button>
-          </div>
-        ) : (
-          <div className="flex items-start gap-2">
-            <button type="button" className="flex-1 min-w-0 text-left" onClick={() => focus(s)}>
-              <span className={`text-sm text-theme-text ${isCat ? "font-semibold" : ""} ${s.status === "rejected" ? "line-through" : ""}`}>
-                {s.name}
-              </span>
-              {!isCat && <span className={`${kindClass(s.value_kind)} ml-1.5`}>{t(`analysis.run.kinds.${s.value_kind ?? "valid"}`)}</span>}
-              {s.edited && <span className="badge ml-1.5">{t("analysis.run.edited")}</span>}
-              <span className="block">{sourceInfo(s)}</span>
-            </button>
-            {canWrite && (
-              <div className="flex items-center gap-0.5 shrink-0">
-                {s.status !== "accepted" && (
-                  <button type="button" className="btn-ghost btn-icon !p-1 !text-theme-success" onClick={() => void update(s, { status: "accepted" })}
-                    title={t("analysis.run.accept")} aria-label={t("analysis.run.acceptName", { name: s.name })}
-                    data-testid={`sugg-accept-${s.id}`}><Check className="w-4 h-4" aria-hidden="true" /></button>
-                )}
-                {s.status !== "rejected" && (
-                  <button type="button" className="btn-ghost btn-icon !p-1 !text-theme-danger" onClick={() => void update(s, { status: "rejected" })}
-                    title={t("analysis.run.reject")} aria-label={t("analysis.run.rejectName", { name: s.name })}
-                    data-testid={`sugg-reject-${s.id}`}><X className="w-4 h-4" aria-hidden="true" /></button>
-                )}
-                {s.status !== "open" && (
-                  <button type="button" className="btn-ghost btn-icon !p-1" onClick={() => void update(s, { status: "open" })}
-                    title={t("analysis.run.reopen")} aria-label={t("analysis.run.reopenName", { name: s.name })}
-                    data-testid={`sugg-reopen-${s.id}`}><RotateCcw className="w-4 h-4" aria-hidden="true" /></button>
-                )}
-                <button type="button" className="btn-ghost btn-icon !p-1"
-                  onClick={() => setEditing({ id: s.id, name: s.name, kind: s.value_kind })}
-                  title={t("analysis.run.edit")} aria-label={t("analysis.run.editName", { name: s.name })}
-                  data-testid={`sugg-edit-${s.id}`}><Pencil className="w-4 h-4" aria-hidden="true" /></button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    );
-  };
 
   return (
     <main className="page !max-w-[96rem]">
-      <p className="mb-2">
+      <p className="mb-2 flex gap-4 flex-wrap">
         <Link to={`/analysis/${analysisId}`} className="text-sm text-theme-text-secondary hover:underline inline-flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />{t("analysis.run.back")}
         </Link>
+        {run?.source_run_id != null && (
+          <Link to={`/analysis/${analysisId}/runs/${run.source_run_id}`} data-testid="rules-source-link"
+            className="text-sm text-theme-text-secondary hover:underline inline-flex items-center gap-1">
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />{t("analysis.rules.backToValues")}
+          </Link>
+        )}
       </p>
       {error && <div role="alert" className="banner banner-warning text-sm mb-4">{error}</div>}
       {!run ? (
@@ -190,7 +107,9 @@ export default function AnalysisRunPage() {
         <>
           <header className="page-header !items-start">
             <div className="min-w-0">
-              <h1 className="page-title text-theme-text">{run.requirement_title}</h1>
+              <h1 className="page-title text-theme-text">
+                {isRules ? t("analysis.rules.pageTitle", { title: run.requirement_title }) : run.requirement_title}
+              </h1>
               <p className="text-xs text-theme-text-muted mt-1 flex items-center gap-2 flex-wrap">
                 <RunStatusBadge run={run} />
                 <span>{[run.provider_name, run.model].filter(Boolean).join(" · ")}</span>
@@ -242,36 +161,93 @@ export default function AnalysisRunPage() {
                   );
                 })}
               </div>
+              {isRules && run.context && (
+                <details className="mt-3 text-sm" data-testid="rules-context">
+                  <summary className="cursor-pointer text-theme-text-secondary">
+                    {t("analysis.rules.context", { count: run.context.length })}
+                  </summary>
+                  <ul className="mt-2 flex flex-col gap-1 text-xs text-theme-text-secondary">
+                    {run.context.map((c) => (
+                      <li key={c.name}><span className="font-semibold text-theme-text">{c.name}:</span>{" "}
+                        {c.values.map((v) => v.children.length ? `${v.name} (${v.children.map((k) => k.name).join(", ")})` : v.name).join(" · ")}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </section>
 
             <section className="card bg-theme-surface p-4" aria-labelledby="run-sugg-title" data-testid="run-suggestions">
               <div className="flex items-baseline gap-2 flex-wrap mb-2">
-                <h2 id="run-sugg-title" className="text-base font-semibold text-theme-text">{t("analysis.run.suggestions")}</h2>
-                <span className="text-xs text-theme-text-muted" data-testid="run-counts">
-                  {t("analysis.run.counts", counts)}
-                </span>
+                <h2 id="run-sugg-title" className="text-base font-semibold text-theme-text">
+                  {isRules ? t("analysis.rules.suggestions") : t("analysis.run.suggestions")}
+                </h2>
+                <span className="text-xs text-theme-text-muted" data-testid="run-counts">{t("analysis.run.counts", counts)}</span>
               </div>
-              {categories.length === 0 ? (
+              {suggestions.length === 0 ? (
                 <p className="text-sm text-theme-text-muted">
                   {running ? t("analysis.run.waiting") : t("analysis.run.noSuggestions")}
                 </p>
               ) : (
                 <>
-                  {canWrite && <p className="text-xs text-theme-text-muted mb-3">{t("analysis.run.reviewHint")}</p>}
-                  <ul className="flex flex-col gap-3">
-                    {categories.map((c) => (
-                      <li key={c.id} className="flex flex-col gap-1.5">
-                        {renderSuggestion(c)}
-                        <ul className="flex flex-col gap-1.5 pl-5">
-                          {valuesOf(c.id).map((v) => <li key={v.id}>{renderSuggestion(v)}</li>)}
-                        </ul>
-                      </li>
-                    ))}
-                  </ul>
+                  {canWrite && (
+                    <p className="text-xs text-theme-text-muted mb-3">
+                      {isRules ? t("analysis.rules.reviewHint") : t("analysis.run.reviewHint")}
+                    </p>
+                  )}
+                  {isRules ? (
+                    <RuleSuggestions suggestions={suggestions} canWrite={canWrite} active={active} onActive={focus} onUpdate={update} />
+                  ) : (
+                    <ValueSuggestions suggestions={suggestions} canWrite={canWrite} active={active} onActive={focus} onUpdate={update} />
+                  )}
                 </>
               )}
             </section>
           </div>
+
+          {!isRules && run.status === "done" && (
+            <section className="card bg-theme-surface p-4 mt-4" aria-labelledby="rules-derive-title" data-testid="rules-derive">
+              <h2 id="rules-derive-title" className="text-base font-semibold text-theme-text flex items-center gap-2 mb-1">
+                <GitBranch className="w-4 h-4" aria-hidden="true" />{t("analysis.rules.title")}
+              </h2>
+              <p className="text-xs text-theme-text-muted mb-3">{t("analysis.rules.intro")}</p>
+              {canWrite && (deriving ? (
+                <RunStartPanel analysisId={analysisId} target={{ kind: "rules", sourceRun: run }} onClose={() => setDeriving(false)} />
+              ) : (
+                <div className="flex items-center gap-3 flex-wrap mb-3">
+                  <button type="button" className="btn-primary text-sm" disabled={!run.accepted_categories}
+                    onClick={() => setDeriving(true)} data-testid="rules-derive-start">
+                    <GitBranch className="w-4 h-4" aria-hidden="true" />{t("analysis.rules.derive")}
+                  </button>
+                  <span className="text-xs text-theme-text-muted" data-testid="rules-derive-basis">
+                    {run.accepted_categories
+                      ? t("analysis.rules.basis", { count: run.accepted_categories })
+                      : t("analysis.rules.needAccepted")}
+                  </span>
+                </div>
+              ))}
+              {(run.rule_runs ?? []).length > 0 && (
+                <ul className="flex flex-col gap-1" data-testid="rules-runs">
+                  {(run.rule_runs ?? []).map((r) => (
+                    <li key={r.id} className="flex items-center gap-2 text-sm flex-wrap">
+                      <Link to={`/analysis/${analysisId}/runs/${r.id}`} className="text-theme-link hover:underline">
+                        {t("analysis.rules.runLabel", { date: formatDate(r.created_at) })}
+                      </Link>
+                      <RunStatusBadge run={r} />
+                      {r.status === "done" && (
+                        <span className="text-xs text-theme-text-muted">{t("analysis.run.suggestionCount", { count: r.suggestion_count })}</span>
+                      )}
+                      {r.status === "failed" && r.error_code && (
+                        <span className="text-xs text-theme-danger">{runErrorText(r.error_code, t)}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {!isRules && suggestions.length > 0 && <TreePreview title={run.requirement_title} suggestions={suggestions} />}
 
           {run.steps.length > 0 && (
             <details className="card bg-theme-surface p-4 mt-4" data-testid="run-dialog">

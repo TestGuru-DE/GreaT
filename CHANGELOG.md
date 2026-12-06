@@ -29,6 +29,14 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Offene Fragen** der KI und der vollständige **Agenten-Dialog** je Lauf; Läufe bleiben mit dem analysierten Text gespeichert, auch wenn die Anforderung später geändert wird.
 - API: `/api/ai/analyses/{id}/runs`, `/api/ai/analyses/{id}/suggestions/{id}` (nur in der Oberfläche).
 
+### 🌳 Anforderungs-Analyse: Unterklassen, Baum, Regeln und Entscheidungstabelle
+- **Unterklassen:** Die KI schlägt Verfeinerungen eines Werts vor (z. B. „bis 20 kg“ → „bis 5 kg“); Annehmen und Ablehnen wirken über alle Ebenen.
+- **Klassifikationsbaum-Vorschau** der Vorschläge im Lauf (angenommen durchgezogen, offen gestrichelt).
+- **Regeln ableiten** als zweiter Schritt: Die KI erhält nur die angenommenen Kategorien und Werte und schlägt **Constraints** (Verbot, Wenn-dann) und eine **Entscheidungstabelle** (Ursachen, Wirkungen, Regelzeilen) vor, jeweils mit Belegstelle und einzeln prüfbar. Verweise auf nicht geprüfte Werte werden markiert.
+- **Zweite Agenten-Kette** „Regeln und Entscheidungstabelle“ mit eigenen Prompts DE/EN in den Einstellungen; neuer Platzhalter `{kategorien}`.
+- Liefert der letzte Schritt gültiges JSON, das kein Objekt ist, gilt der Lauf jetzt als fehlgeschlagen statt als leer.
+- API: `/api/ai/analyses/{id}/runs/{id}/rules`, `/api/ai/chain?chain=rules`.
+
 ## [1.15.1] – 2026-12-06 – Einheitliches Zeitlimit, Abdeckung im Projekt
 
 ### ⏱️ Zeitlimit

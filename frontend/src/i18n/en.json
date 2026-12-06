@@ -1632,7 +1632,8 @@
         "no_critic": "The chain needs at least one critic.",
         "last_not_merger": "The chain must end with a merger.",
         "no_requirement": "No prompt contains {anforderung} – the requirement would never be sent to the AI.",
-        "unknown_provider": "The selected provider no longer exists."
+        "unknown_provider": "The selected provider no longer exists.",
+        "no_categories": "No prompt contains {kategorien} – the reviewed categories and values would never reach the AI."
       },
       "placeholdersTitle": "Placeholders in prompts",
       "placeholders": {
@@ -1641,7 +1642,8 @@
         "entwurf": "Latest draft (result of the last analyst or merger).",
         "kritik": "Critique since the latest draft.",
         "verlauf": "Dialogue of all previous steps.",
-        "sprache": "Language of the answer (Deutsch or English)."
+        "sprache": "Language of the answer (Deutsch or English).",
+        "kategorien": "Reviewed categories and values (rules chain only)"
       },
       "trial": {
         "title": "Trial run",
@@ -1658,9 +1660,21 @@
         "tokens": "Usage: {{tokens}} tokens",
         "final": "Result (JSON)",
         "langDe": "German",
-        "langEn": "English"
+        "langEn": "English",
+        "categories": "Reviewed categories and values",
+        "categoriesPlaceholder": "- Destination: domestic | EU\n- Weight: up to 20 kg | over 20 kg"
       },
-      "trialConfirmCloud": "The sample text is sent to “{{name}}” and leaves this installation. Continue?"
+      "trialConfirmCloud": "The sample text is sent to “{{name}}” and leaves this installation. Continue?",
+      "chainLabel": "Chain",
+      "chains": {
+        "values": "Categories and values",
+        "rules": "Rules and decision table"
+      },
+      "chainHint": {
+        "values": "First step: derives categories, values and sub-classes from the requirement.",
+        "rules": "Second step: derives constraints and a decision table from the reviewed categories and values. The placeholder {kategorien} must be used."
+      },
+      "discardConfirm": "Discard unsaved changes to this chain?"
     }
   },
   "analysis": {
@@ -1744,7 +1758,9 @@
       "suggestion_not_found": "Suggestion not found.",
       "interrupted": "The run was interrupted, e.g. by a server restart.",
       "chain_invalid": "The saved agent chain is invalid. An admin needs to check it in the settings.",
-      "internal_error": "Unexpected error during the analysis."
+      "internal_error": "Unexpected error during the analysis.",
+      "source_run_not_done": "Rules can only be derived from a finished values run.",
+      "no_accepted_values": "Please accept at least one category with a value first."
     },
     "tree": {
       "title": "Requirements ({{count}})",
@@ -1838,7 +1854,60 @@
       "edit": "Edit",
       "editName": "Edit “{{name}}”",
       "dialog_one": "Agent dialogue ({{count}} step)",
-      "dialog_other": "Agent dialogue ({{count}} steps)"
+      "dialog_other": "Agent dialogue ({{count}} steps)",
+      "refinements": "Sub-classes of “{{name}}”"
+    },
+    "preview": {
+      "title": "Classification tree (preview)",
+      "hint": "This is what the tree would look like. Accepted suggestions have a solid border, open ones a dashed border; rejected ones are left out. Invalid classes are red, boundary values yellow.",
+      "onlyAccepted": "Accepted only",
+      "empty": "No suggestions for the tree yet.",
+      "categories": "Categories"
+    },
+    "rules": {
+      "title": "Derive rules",
+      "intro": "In the second step the AI derives constraints and a decision table from the accepted categories and values. Rejected and open suggestions are not included.",
+      "derive": "Derive rules",
+      "basis_one": "Basis: {{count}} reviewed category",
+      "basis_other": "Basis: {{count}} reviewed categories",
+      "needAccepted": "Accept categories and values first.",
+      "startTitle": "Derive rules: {{title}}",
+      "startHint": "The rules chain receives the text and the accepted categories and values. The result is a set of suggestions you review one by one.",
+      "privacyNote": "“{{name}}” is a cloud service. The requirement text and the reviewed categories and values are sent to the provider.",
+      "start": "Derive rules",
+      "runLabel": "Rules run of {{date}}",
+      "badge": "Rules",
+      "pageTitle": "Rules: {{title}}",
+      "backToValues": "To the categories and values",
+      "suggestions": "Rules and decision table",
+      "reviewHint": "Review each suggestion. Accepting a rule row accepts the causes and effects it uses; rejecting a cause or effect rejects the rule rows that use it.",
+      "context_one": "Basis: {{count}} reviewed category",
+      "context_other": "Basis: {{count}} reviewed categories",
+      "constraints_one": "Constraints ({{count}})",
+      "constraints_other": "Constraints ({{count}})",
+      "noConstraints": "No constraints suggested.",
+      "kinds": {
+        "forbid": "Forbidden",
+        "implies": "If-then"
+      },
+      "if": "IF",
+      "then": "THEN",
+      "and": "AND",
+      "not": "NOT",
+      "decisionTable": "Decision table",
+      "noDecisionTable": "No decision table suggested.",
+      "rolesHint": "Causes are the conditions, effects the results. You can change the role here.",
+      "roles": {
+        "cause": "Cause",
+        "effect": "Effect"
+      },
+      "roleOf": "Role of “{{name}}”",
+      "rule": "Rule",
+      "review": "Review",
+      "problems": {
+        "unknown_value": "Value not among the reviewed ones: {{detail}}",
+        "unknown_category": "Category not among the reviewed ones: {{detail}}"
+      }
     }
   }
 }
