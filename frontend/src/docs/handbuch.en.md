@@ -22,6 +22,7 @@
    - 2.4 Exporting and importing a model as a file
    - 2.5 Project information
    - 2.6 Archiving projects
+   - 2.7 Project groups
 3. [Categories & Values](#3-categories-values)
    - 3.1 Creating categories
    - 3.2 Renaming & deleting categories
@@ -273,6 +274,16 @@ Archived projects are listed below the project list in the expandable **"Archive
 **Permissions:** like deleting, archiving, restoring and the archive file are reserved for users with write permission and an editor share for the project.
 
 > **Tip:** for readable, versionable models without generations, the model export (2.4) is still the right choice; for a complete backup of a single project, use the archive file.
+
+### 2.7 Project groups
+
+A **project group** brings related projects together, e.g. all projects created from one user story: the project for the business combinations, one boundary value project per value range and the project with the decision table (11.7).
+
+- **Assign:** Tick projects in the list, choose a group or **"New group …"** under **"Move to group"** in the selection bar and click **"Assign"**. **"Remove from group"** removes the assignment.
+- **View:** The project list first shows the groups (alphabetically) with their projects, then **"Without group"**. The arrow collapses a group. The search also finds projects by their group name.
+- **Rename** and **Dissolve** are in the group's row. Dissolving only removes the group; its projects are kept unchanged.
+
+**Rights:** A group has no permissions of its own; every project keeps its own. You see a group if you can see at least one of its projects (admins and its creator always), and within it only your projects. Assigning requires write access to the project; renaming and dissolving are for the creator, an admin or anyone who may edit all projects of the group. Archive files and backups keep the group name; on import the group is created if needed.
 
 ## 3. Categories & Values
 

@@ -23,6 +23,7 @@ class ProjectRead(BaseModel):
     name: str
     version: int = 0  # REQ-4021: Versionsnummer fuer Konflikterkennung
     archived_at: Optional[datetime] = None  # Archiviert seit (None = aktiv)
+    group_id: Optional[int] = None  # Projektgruppe
     model_config = ConfigDict(from_attributes=True)
 
 class CategoryCreate(BaseModel):
@@ -610,6 +611,7 @@ class BackupSeedSetSchema(BaseModel):
 
 class BackupProjectSchema(BaseModel):
     name: str
+    group: Optional[str] = None  # Name der Projektgruppe
     categories: list[BackupCategorySchema] = []
     rules: list[BackupRuleSchema] = []
     generations: list[dict] = []

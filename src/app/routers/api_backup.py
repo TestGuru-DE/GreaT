@@ -110,6 +110,7 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
         proj_data: dict = {
             "name": p.name,
             "archived_at": p.archived_at.isoformat() if p.archived_at else None,
+            "group": p.group.name if p.group else None,
             "categories": [],
             "rules": [],
             "generations": [],
@@ -352,6 +353,9 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                 project.archived_at = datetime.fromisoformat(proj_data.archived_at)
             except ValueError:
                 project.archived_at = datetime.now(timezone.utc)
+        if proj_data.group:
+            from .api_project_groups import get_or_create_group
+            project.group_id = get_or_create_group(db, proj_data.group).id
         db.add(project)
         db.flush()
         if created is not None:

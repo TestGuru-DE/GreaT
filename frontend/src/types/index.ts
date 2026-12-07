@@ -5,6 +5,7 @@ export interface Project {
   name: string;
   version?: number; // REQ-4021
   archived_at?: string | null; // archiviert seit (null = aktiv)
+  group_id?: number | null; // Projektgruppe
 }
 
 export interface ProjectCreate {

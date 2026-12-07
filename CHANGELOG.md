@@ -66,6 +66,9 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 ### 🧩 Anforderungs-Analyse: mehrere Anforderungen in einem Lauf
 - **KI-Analyse der Auswahl:** Angekreuzte Anforderungen (z. B. Story, Akzeptanzkriterien, Tariftabelle) gehen gemeinsam mit ihren Überschriften in einen Lauf. So erkennt die KI auch Bereiche und Grenzwerte, die nur in einem Teil stehen.
 
+### 🗂️ Projektgruppen
+- **Neue Ebene über Projekten:** Projekte lassen sich in der Projektliste über „In Gruppe verschieben“ einer Gruppe zuordnen (z. B. alle Projekte einer User Story). Gruppen sind aufklappbar, umbenennbar und auflösbar; Projekte und ihre Freigaben bleiben unverändert. Archivdatei und Datensicherung merken sich die Gruppe (Handbuch 2.7).
+
 ## [1.15.1] – 2026-12-06 – Einheitliches Zeitlimit, Abdeckung im Projekt
 
 ### ⏱️ Zeitlimit

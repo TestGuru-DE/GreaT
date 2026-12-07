@@ -163,6 +163,24 @@ export const projectsApi = {
   },
 };
 
+// --- Projektgruppen ---
+export interface ProjectGroup {
+  id: number;
+  name: string;
+  project_ids: number[];
+  created_by: number | null;
+}
+
+export const groupsApi = {
+  list: () => api.get<ProjectGroup[]>("/project-groups").then((r) => r.data),
+  create: (name: string) => api.post<ProjectGroup>("/project-groups", { name }).then((r) => r.data),
+  rename: (id: number, name: string) => api.put<ProjectGroup>(`/project-groups/${id}`, { name }).then((r) => r.data),
+  remove: (id: number) => api.delete(`/project-groups/${id}`).then(() => undefined),
+  /** Projekte einer Gruppe zuordnen; groupId null nimmt sie aus ihrer Gruppe. */
+  assign: (projectIds: number[], groupId: number | null) =>
+    api.post("/project-groups/assign", { project_ids: projectIds, group_id: groupId }).then((r) => r.data),
+};
+
 // --- Kategorien ---
 export const categoriesApi = {
   list: (projectId: number) =>

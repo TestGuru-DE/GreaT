@@ -22,6 +22,7 @@
    - 2.4 Modell als Datei exportieren und importieren
    - 2.5 Projektinformationen
    - 2.6 Projekte archivieren
+   - 2.7 Projektgruppen
 3. [Kategorien & Werte](#3-kategorien-werte)
    - 3.1 Kategorien anlegen
    - 3.2 Kategorien umbenennen & loeschen
@@ -273,6 +274,16 @@ Archivierte Projekte stehen unter der Projektliste im aufklappbaren Bereich **"A
 **Rechte:** Archivieren, Wiederherstellen und die Archivdatei sind wie das Loeschen Nutzern mit Schreibrecht und Bearbeiter-Freigabe fuer das Projekt vorbehalten.
 
 > **Tipp:** Fuer lesbare, versionierbare Modelle ohne Generierungen eignet sich weiterhin der Modell-Export (2.4); fuer eine vollstaendige Sicherung eines einzelnen Projekts die Archivdatei.
+
+### 2.7 Projektgruppen
+
+Eine **Projektgruppe** fasst zusammengehoerige Projekte zusammen, z. B. alle Projekte, die aus einer User Story entstehen: das Projekt fuer die fachlichen Kombinationen, je ein Grenzwert-Projekt pro Wertebereich und das Projekt mit der Entscheidungstabelle (11.7).
+
+- **Zuordnen:** Projekte in der Liste ankreuzen, in der Auswahlleiste unter **"In Gruppe verschieben"** eine Gruppe oder **"Neue Gruppe …"** waehlen und **"Zuordnen"**. **"Aus der Gruppe nehmen"** loest die Zuordnung.
+- **Ansicht:** Die Projektliste zeigt zuerst die Gruppen (alphabetisch) mit ihren Projekten, darunter **"Ohne Gruppe"**. Der Pfeil klappt eine Gruppe zu. Die Suche findet Projekte auch ueber den Gruppennamen.
+- **Umbenennen** und **Aufloesen** stehen in der Zeile der Gruppe. Beim Aufloesen entfaellt nur die Gruppe; ihre Projekte bleiben unveraendert erhalten.
+
+**Rechte:** Eine Gruppe hat keine eigenen Freigaben; jedes Projekt behaelt seine. Sie sehen eine Gruppe, wenn Sie mindestens eines ihrer Projekte sehen (Admins und der Ersteller immer), und darin nur Ihre Projekte. Zuordnen darf, wer Schreibrecht auf das Projekt hat; Umbenennen und Aufloesen der Ersteller, ein Admin oder wer alle Projekte der Gruppe bearbeiten darf. Archivdatei und Datensicherung merken sich den Gruppennamen; beim Import wird die Gruppe bei Bedarf angelegt.
 
 ## 3. Kategorien & Werte
 

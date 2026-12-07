@@ -341,6 +341,8 @@ def _migrate_db() -> None:
                                        "step_started_at": "DATETIME"})
         _add_columns(conn, "ai_suggestions", {"data_json": "TEXT", "problem": "VARCHAR(300)",
                                               "value_group": "VARCHAR(20)"})
+        # Projektgruppen
+        _add_columns(conn, "projects", {"group_id": "INTEGER REFERENCES project_groups(id) ON DELETE SET NULL"})
 
 
 def _add_columns(conn, table: str, columns: dict) -> None:
@@ -419,6 +421,9 @@ app.include_router(api_ai.router)  # KI-Anbindung (Einstellungen; nur in der Obe
 app.include_router(api_ai_analysis.router)  # Anforderungs-Analyse (nur in der Oberflaeche)
 from .routers import api_ai_trace  # noqa: E402
 app.include_router(api_ai_trace.router)  # Herkunft uebernommener Elemente (nur in der Oberflaeche)
+from .routers import api_project_groups  # noqa: E402
+app.include_router(api_project_groups.router, prefix="/api")  # Projektgruppen
+app.include_router(api_project_groups.router, prefix="/api/v1")
 
 for _router in (api_backup.router, api_decision_table.router, api_sharing.router,
                 api_users.router, api_users.password_router, api_updates.router, api_ai.router,
