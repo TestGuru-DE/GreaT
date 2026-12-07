@@ -20,7 +20,7 @@ vi.mock("../../api/client", () => ({
   },
   aiApi: { available: vi.fn() },
 }));
-import { analysisApi } from "../../api/client";
+import { aiApi, analysisApi } from "../../api/client";
 
 const req = (id: number, title: string, parent: number | null, position: number, text = ""): AiRequirement => ({
   id, parent_id: parent, position, key: null, title, text, source_name: "storys.md", source_kind: "md", source_ref: title,
@@ -134,6 +134,20 @@ describe("Anforderungs-Analyse", () => {
     fireEvent.click(screen.getByTestId("merge-run"));
     await waitFor(() => expect(analysisApi.merge).toHaveBeenCalledWith(5, [3, 4], "Epic AB"));
     await waitFor(() => expect(screen.queryByTestId("merge-bar")).not.toBeInTheDocument());
+  });
+
+  it("Baum: Auswahl gemeinsam mit der KI analysieren", async () => {
+    vi.mocked(aiApi.available).mockResolvedValue([{ id: 4, name: "Lokal", kind: "openai_compatible", model: "llama", cloud: false }]);
+    vi.mocked(analysisApi.startRun).mockResolvedValue({ id: 9 } as never);
+    renderDetail();
+    fireEvent.click(await screen.findByLabelText("„Story A“ auswählen"));
+    fireEvent.click(screen.getByLabelText("„Story B“ auswählen"));
+    fireEvent.click(screen.getByTestId("analyze-selection"));
+    expect(await screen.findByTestId("run-start")).toHaveTextContent("KI-Analyse: Story A + Story B");
+    expect(screen.getByTestId("run-start")).toHaveTextContent("zusammen in einen Lauf");
+    await waitFor(() => expect(screen.getByTestId("run-start-go")).not.toBeDisabled());
+    fireEvent.click(screen.getByTestId("run-start-go"));
+    await waitFor(() => expect(analysisApi.startRun).toHaveBeenCalledWith(5, { requirement_ids: [3, 4], provider_id: 4, privacy_ack: false }));
   });
 
   it("Baum: Fehler beim Zusammenfassen wird uebersetzt angezeigt", async () => {

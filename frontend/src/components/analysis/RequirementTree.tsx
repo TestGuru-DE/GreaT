@@ -24,11 +24,13 @@ interface Props {
   canWrite: boolean;
   onChange: (a: AiAnalysis) => void;
   onAnalyze?: (r: AiRequirement) => void;
+  /** Mehrere ausgewaehlte Anforderungen gemeinsam analysieren (z. B. Story mit Akzeptanzkriterien und Tarifen). */
+  onAnalyzeMany?: (rs: AiRequirement[]) => void;
 }
 
 type Mode = { kind: "edit" | "split"; id: number } | null;
 
-export default function RequirementTree({ analysis, canWrite, onChange, onAnalyze }: Props) {
+export default function RequirementTree({ analysis, canWrite, onChange, onAnalyze, onAnalyzeMany }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -250,6 +252,12 @@ export default function RequirementTree({ analysis, canWrite, onChange, onAnalyz
           </label>
           <button type="button" className="btn-primary text-sm" disabled={!mergeTitle.trim()} onClick={() => void merge()}
             data-testid="merge-run"><Combine className="w-4 h-4" aria-hidden="true" />{t("analysis.tree.merge")}</button>
+          {onAnalyzeMany && (
+            <button type="button" className="btn-secondary text-sm !text-theme-accent" data-testid="analyze-selection"
+              onClick={() => onAnalyzeMany(analysis.requirements.filter((r) => selected.has(r.id)))}>
+              <Sparkles className="w-4 h-4" aria-hidden="true" />{t("analysis.tree.analyzeSelection", { count: selected.size })}
+            </button>
+          )}
           <button type="button" className="btn-secondary text-sm" onClick={() => setSelected(new Set())}>{t("analysis.tree.clearSelection")}</button>
         </div>
       )}

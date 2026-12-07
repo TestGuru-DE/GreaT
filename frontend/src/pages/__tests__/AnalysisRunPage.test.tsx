@@ -111,7 +111,7 @@ describe("KI-Analyse einer Anforderung", () => {
     fireEvent.click(within(panel).getByTestId("run-privacy-ack"));
     expect(go).toBeEnabled();
     fireEvent.click(go);
-    await waitFor(() => expect(analysisApi.startRun).toHaveBeenCalledWith(5, { requirement_id: 1, provider_id: 3, privacy_ack: true }));
+    await waitFor(() => expect(analysisApi.startRun).toHaveBeenCalledWith(5, { requirement_ids: [1], provider_id: 3, privacy_ack: true }));
     expect(await screen.findByTestId("run-page")).toBeInTheDocument();
   });
 

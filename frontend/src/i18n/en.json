@@ -1753,6 +1753,7 @@
       "provider_not_found": "Provider not found.",
       "privacy_ack_required": "Please confirm first that the text may be sent to the cloud provider.",
       "requirement_empty": "The requirement has no text.",
+      "requirement_missing": "Please choose at least one requirement.",
       "requirement_too_long": "The text is too long for one analysis. Please split it first.",
       "run_already_running": "An AI analysis is already running in this analysis. Please wait until it has finished.",
       "run_not_found": "Run not found.",
@@ -1804,6 +1805,7 @@
       "mergeTitle_other": "{{count}} selected – title of the new story",
       "mergeHint": "e.g. Epic shipping",
       "merge": "Combine",
+      "analyzeSelection": "AI analysis of selection ({{count}})",
       "clearSelection": "Clear selection",
       "deleteConfirmChildren_one": "Delete requirement “{{title}}” with {{count}} sub-item?",
       "deleteConfirmChildren_other": "Delete requirement “{{title}}” with {{count}} sub-items?",
@@ -1813,6 +1815,7 @@
     "run": {
       "startTitle": "AI analysis: {{title}}",
       "startHint": "The agent chain derives categories and values from the text. The result is a set of suggestions you review one by one.",
+      "startHintMany": "All selected requirements go into one run together, each with its heading. The AI then sees e.g. the story together with its acceptance criteria and tariff table and can detect boundary values.",
       "noProvider": "No AI provider is enabled for you. An admin sets up providers in the settings.",
       "provider": "Provider",
       "cloud": "cloud",

@@ -1753,6 +1753,7 @@
       "provider_not_found": "Anbieter nicht gefunden.",
       "privacy_ack_required": "Bitte zuerst bestätigen, dass der Text an den Cloud-Anbieter gesendet werden darf.",
       "requirement_empty": "Die Anforderung enthält keinen Text.",
+      "requirement_missing": "Bitte mindestens eine Anforderung wählen.",
       "requirement_too_long": "Der Text ist für eine Analyse zu lang. Bitte vorher zerlegen.",
       "run_already_running": "In dieser Analyse läuft bereits eine KI-Analyse. Bitte warten, bis sie fertig ist.",
       "run_not_found": "Lauf nicht gefunden.",
@@ -1804,6 +1805,7 @@
       "mergeTitle_other": "{{count}} ausgewählt – Titel der neuen Story",
       "mergeHint": "z. B. Epic Versand",
       "merge": "Zusammenfassen",
+      "analyzeSelection": "KI-Analyse der Auswahl ({{count}})",
       "clearSelection": "Auswahl aufheben",
       "deleteConfirmChildren_one": "Anforderung „{{title}}“ mit {{count}} Unterpunkt löschen?",
       "deleteConfirmChildren_other": "Anforderung „{{title}}“ mit {{count}} Unterpunkten löschen?",
@@ -1813,6 +1815,7 @@
     "run": {
       "startTitle": "KI-Analyse: {{title}}",
       "startHint": "Die Agenten-Kette leitet aus dem Text Kategorien und Werte ab. Das Ergebnis sind Vorschläge, die Sie einzeln prüfen.",
+      "startHintMany": "Alle gewählten Anforderungen gehen zusammen in einen Lauf, jede mit ihrer Überschrift. So sieht die KI z. B. die Story samt Akzeptanzkriterien und Tariftabelle und kann Grenzwerte erkennen.",
       "noProvider": "Es ist kein KI-Anbieter für Sie freigegeben. Ein Admin richtet Anbieter in den Einstellungen ein.",
       "provider": "Anbieter",
       "cloud": "Cloud",

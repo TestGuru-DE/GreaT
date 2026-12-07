@@ -187,6 +187,25 @@ def test_run_analyses_group_with_children(admin_client, editor_client, inline):
     assert run["input_text"] == "Einleitung\n\nS1\nTeil eins\n\nS2\nTeil zwei"
 
 
+def test_run_over_several_selected_requirements(admin_client, editor_client, inline):
+    pid = _provider(admin_client)
+    aid = editor_client.post("/api/ai/analyses", json={"title": "A"}).json()["id"]
+    editor_client.post(f"/api/ai/analyses/{aid}/import/text", json={
+        "text": "# Story\nPorto anzeigen\n# Kriterien\n## AK1\nbis 2 kg\n# Tarife\nbis 5 kg 7 EUR", "mode": "auto"})
+    reqs = {r["title"]: r for r in editor_client.get(f"/api/ai/analyses/{aid}").json()["requirements"]}
+    ScriptedAi(["D", "C", json.dumps({"categories": []})])
+    # AK1 liegt in der ausgewaehlten Gruppe "Kriterien" und geht nur einmal mit; Reihenfolge wie in der Gliederung
+    ids = [reqs["Tarife"]["id"], reqs["AK1"]["id"], reqs["Story"]["id"], reqs["Kriterien"]["id"]]
+    r = editor_client.post(f"/api/ai/analyses/{aid}/runs", json={"requirement_ids": ids, "provider_id": pid})
+    assert r.status_code == 202, r.text
+    run = editor_client.get(f"/api/ai/analyses/{aid}/runs/{r.json()['id']}").json()
+    assert run["input_text"] == "## Story\nPorto anzeigen\n\n## Kriterien\nAK1\nbis 2 kg\n\n## Tarife\nbis 5 kg 7 EUR"
+    assert run["requirement_title"] == "Story + Kriterien + Tarife"
+    assert run["requirement_id"] == reqs["Story"]["id"]
+    none = editor_client.post(f"/api/ai/analyses/{aid}/runs", json={"requirement_ids": [], "provider_id": pid})
+    assert none.status_code == 422 and none.json()["detail"]["code"] == "requirement_missing"
+
+
 def test_failed_run_keeps_dialog_and_error(admin_client, editor_client, inline):
     pid = _provider(admin_client)
     aid, rid = _analysis(editor_client)

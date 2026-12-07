@@ -22,7 +22,7 @@ export default function AnalysisDetailPage() {
   const [analysis, setAnalysis] = useState<AiAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [analyzing, setAnalyzing] = useState<AiRequirement | null>(null);
+  const [analyzing, setAnalyzing] = useState<AiRequirement[] | null>(null);
   const [form, setForm] = useState({ title: "", description: "", language: "de" as "de" | "en" });
 
   useEffect(() => {
@@ -107,11 +107,12 @@ export default function AnalysisDetailPage() {
             <ImportPanel analysisId={analysisId} onImported={setAnalysis} />
           )}
           {canWrite && analyzing && (
-            <RunStartPanel key={analyzing.id} analysisId={analysisId} target={{ kind: "values", requirement: analyzing }}
+            <RunStartPanel key={analyzing.map((r) => r.id).join("-")} analysisId={analysisId} target={{ kind: "values", requirements: analyzing }}
               onClose={() => setAnalyzing(null)} />
           )}
           <RequirementTree analysis={analysis} canWrite={canWrite} onChange={setAnalysis}
-            onAnalyze={canWrite ? setAnalyzing : undefined} />
+            onAnalyze={canWrite ? (r) => setAnalyzing([r]) : undefined}
+            onAnalyzeMany={canWrite ? setAnalyzing : undefined} />
           <RunList analysisId={analysisId} canWrite={canWrite} />
         </>
       )}

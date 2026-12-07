@@ -1042,7 +1042,8 @@ export const analysisApi = {
   move: (id: number, reqId: number, direction: "up" | "down") =>
     api.post<AiAnalysis>(`/ai/analyses/${id}/requirements/${reqId}/move`, { direction }).then((r) => r.data),
   runs: (id: number) => api.get<AiRunSummary[]>(`/ai/analyses/${id}/runs`).then((r) => r.data),
-  startRun: (id: number, data: { requirement_id: number; provider_id: number; privacy_ack: boolean }) =>
+  /** Werte-Lauf ueber eine oder mehrere Anforderungen (requirement_ids gehen gemeinsam in einen Lauf). */
+  startRun: (id: number, data: { requirement_id?: number; requirement_ids?: number[]; provider_id: number; privacy_ack: boolean }) =>
     api.post<AiRunSummary>(`/ai/analyses/${id}/runs`, data).then((r) => r.data),
   getRun: (id: number, runId: number) => api.get<AiRun>(`/ai/analyses/${id}/runs/${runId}`).then((r) => r.data),
   startRulesRun: (id: number, runId: number, data: { provider_id: number; privacy_ack: boolean }) =>

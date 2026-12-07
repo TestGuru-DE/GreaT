@@ -16,7 +16,7 @@ Nur in der Oberflaeche (Pfad /api/ai ist fuer API-Tokens gesperrt).
 - POST   /api/ai/analyses/{analysis_id}/requirements/{req_id}/split    Anforderung in Teile zerlegen
 - POST   /api/ai/analyses/{analysis_id}/requirements/{req_id}/ungroup  Gruppe aufloesen
 - POST   /api/ai/analyses/{analysis_id}/requirements/{req_id}/move     nach oben/unten
-- POST   /api/ai/analyses/{analysis_id}/runs                KI-Analyse einer Anforderung starten (Hintergrund)
+- POST   /api/ai/analyses/{analysis_id}/runs                KI-Analyse einer oder mehrerer Anforderungen starten (Hintergrund)
 - GET    /api/ai/analyses/{analysis_id}/runs                Laeufe der Analyse
 - GET    /api/ai/analyses/{analysis_id}/runs/{run_id}       Lauf mit Text, Dialog, Fragen und Vorschlaegen
 - DELETE /api/ai/analyses/{analysis_id}/runs/{run_id}       Lauf loeschen
@@ -198,6 +198,30 @@ def effective_text(db: Session, req: AiRequirement) -> str:
         if sub:
             parts.append(f"{c.title}\n{sub}" if c.title else sub)
     return "\n\n".join(parts)
+
+
+def _selection_roots(db: Session, reqs: List[AiRequirement]) -> List[AiRequirement]:
+    """Ausgewaehlte Anforderungen ohne solche, deren Gruppe schon ausgewaehlt ist (die gehen mit),
+    in der Reihenfolge der Gliederung."""
+    chosen = {r.id for r in reqs}
+    by_id = {r.id: r for r in db.query(AiRequirement).filter(AiRequirement.analysis_id == reqs[0].analysis_id)}
+
+    def path(r: AiRequirement) -> list:
+        out = []
+        while r is not None:
+            out.append(r.position or 0)
+            r = by_id.get(r.parent_id) if r.parent_id else None
+        return out[::-1]
+
+    def covered(r: AiRequirement) -> bool:
+        p = by_id.get(r.parent_id) if r.parent_id else None
+        while p is not None:
+            if p.id in chosen:
+                return True
+            p = by_id.get(p.parent_id) if p.parent_id else None
+        return False
+
+    return sorted((r for r in reqs if not covered(r)), key=path)
 
 
 def _touch(a: AiAnalysis) -> None:
@@ -472,7 +496,9 @@ MAX_RUN_TEXT = 100_000
 
 
 class RunIn(BaseModel):
-    requirement_id: int
+    requirement_id: Optional[int] = None
+    # Mehrere Anforderungen in einem Lauf (z. B. Story, Akzeptanzkriterien und Tariftabelle)
+    requirement_ids: List[int] = Field(default_factory=list, max_length=200)
     provider_id: int
     privacy_ack: bool = False     # Hinweis vor dem Senden an einen Cloud-Anbieter bestaetigt
 
@@ -591,15 +617,27 @@ def _launch(db: Session, a: AiAnalysis, user: User, run: AiRun) -> dict:
 def start_run(analysis_id: int, payload: RunIn, db: Session = Depends(get_db),
               user: User = Depends(require_writer)) -> dict:
     a = _get_analysis(db, analysis_id)
-    req = _get_req(db, analysis_id, payload.requirement_id)
+    ids = list(dict.fromkeys(payload.requirement_ids or ([payload.requirement_id] if payload.requirement_id else [])))
+    if not ids:
+        raise _err(422, "requirement_missing")
+    reqs = [_get_req(db, analysis_id, i) for i in ids]
+    reqs = _selection_roots(db, reqs)
     provider = _usable_provider(db, user, payload.provider_id, payload.privacy_ack)
-    text = effective_text(db, req)
+    req = reqs[0]
+    if len(reqs) == 1:
+        text, title = effective_text(db, req), req.title
+    else:
+        # Jede Anforderung mit Ueberschrift, damit die KI die Teile auseinanderhaelt
+        text = "\n\n".join(f"## {r.title}\n{effective_text(db, r)}".strip() for r in reqs if effective_text(db, r).strip())
+        title = " + ".join(r.title for r in reqs)
+        if len(title) > 300:
+            title = title[:299] + "…"
     if not text.strip():
         raise _err(422, "requirement_empty")
     if len(text) > MAX_RUN_TEXT:
         raise _err(422, "requirement_too_long", str(MAX_RUN_TEXT))
     _ensure_idle(db, analysis_id)
-    run = AiRun(analysis_id=analysis_id, requirement_id=req.id, requirement_title=req.title, input_text=text,
+    run = AiRun(analysis_id=analysis_id, requirement_id=req.id, requirement_title=title, input_text=text,
                 provider_id=provider.id, provider_name=provider.name, model=provider.model, language=a.language,
                 kind="values", status="running", created_by=user.id, created_by_name=user.username)
     return _launch(db, a, user, run)

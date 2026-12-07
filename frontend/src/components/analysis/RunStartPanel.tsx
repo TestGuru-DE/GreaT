@@ -8,7 +8,7 @@ import { aiApi, analysisApi, type AiAvailableProvider, type AiRequirement, type 
 import { analysisErrorText } from "./analysisErrors";
 
 export type RunTarget =
-  | { kind: "values"; requirement: AiRequirement }
+  | { kind: "values"; requirements: AiRequirement[] }
   | { kind: "rules"; sourceRun: Pick<AiRunSummary, "id" | "requirement_title"> };
 
 interface Props {
@@ -18,7 +18,7 @@ interface Props {
 }
 
 export default function RunStartPanel({ analysisId, target, onClose }: Props) {
-  const title = target.kind === "values" ? target.requirement.title : target.sourceRun.requirement_title;
+  const title = target.kind === "values" ? target.requirements.map((r) => r.title).join(" + ") : target.sourceRun.requirement_title;
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [providers, setProviders] = useState<AiAvailableProvider[] | null>(null);
@@ -46,7 +46,7 @@ export default function RunStartPanel({ analysisId, target, onClose }: Props) {
     try {
       const run = target.kind === "values"
         ? await analysisApi.startRun(analysisId, {
-          requirement_id: target.requirement.id, provider_id: provider.id, privacy_ack: ack,
+          requirement_ids: target.requirements.map((r) => r.id), provider_id: provider.id, privacy_ack: ack,
         })
         : await analysisApi.startRulesRun(analysisId, target.sourceRun.id, { provider_id: provider.id, privacy_ack: ack });
       navigate(`/analysis/${analysisId}/runs/${run.id}`);
@@ -62,7 +62,9 @@ export default function RunStartPanel({ analysisId, target, onClose }: Props) {
       <h2 id="run-start-title" className="text-base font-semibold text-theme-text flex items-center gap-2">
         <Sparkles className="w-4 h-4" aria-hidden="true" />{t(target.kind === "values" ? "analysis.run.startTitle" : "analysis.rules.startTitle", { title })}
       </h2>
-      <p className="text-xs text-theme-text-muted">{t(target.kind === "values" ? "analysis.run.startHint" : "analysis.rules.startHint")}</p>
+      <p className="text-xs text-theme-text-muted">
+        {t(target.kind === "values" ? (target.requirements.length > 1 ? "analysis.run.startHintMany" : "analysis.run.startHint") : "analysis.rules.startHint")}
+      </p>
       {error && <div role="alert" className="banner banner-warning text-sm">{error}</div>}
       {providers === null ? (
         <p className="text-sm text-theme-text-muted">{t("analysis.loading")}</p>
