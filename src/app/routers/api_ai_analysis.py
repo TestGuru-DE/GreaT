@@ -502,6 +502,7 @@ def _run_summary(db: Session, r: AiRun) -> dict:
         "error_code": r.error_code, "failed_step": r.failed_step, "step_count": r.step_count,
         "steps_done": len(json.loads(r.steps_json or "[]")), "total_tokens": r.total_tokens,
         "created_by_name": r.created_by_name, "created_at": _iso(r.created_at), "finished_at": _iso(r.finished_at),
+        "step_started_at": _iso(r.step_started_at),
         "suggestion_count": db.query(func.count(AiSuggestion.id)).filter(AiSuggestion.run_id == r.id).scalar() or 0,
     }
 

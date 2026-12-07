@@ -49,6 +49,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - Glossar und FAQ um die KI-Begriffe ergänzt; 10.5 verweist auf das neue Kapitel.
 - Die bisherigen Kapitel 11 bis 15 heißen jetzt 12 bis 16.
 
+### 🔧 Anforderungs-Analyse: Verbesserungen aus dem Praxistest
+- **Belegstellen robuster:** Zitate werden auch gefunden, wenn die KI Markdown-Zeichen weglässt, einen Verweis wie „AK2:“ voranstellt oder mit „…“ kürzt; sonst wird der Wert selbst markiert. Hinweis jetzt „Textstelle nicht wörtlich gefunden“.
+- **Fortschrittsbalken** je Schritt mit Laufzeit und Tokens; Laufzeit je Schritt im Agenten-Dialog.
+- **Abgeschnittene Antworten** (Token-Grenze) werden erkannt und mit eigenem Hinweis gemeldet statt als „kein gültiges JSON“; der Zusammenführer darf standardmäßig 8192 Tokens antworten.
+- **Schneller:** Die Standard-Prompts verlangen knappe Antworten und kompaktes JSON.
+
 ## [1.15.1] – 2026-12-06 – Einheitliches Zeitlimit, Abdeckung im Projekt
 
 ### ⏱️ Zeitlimit

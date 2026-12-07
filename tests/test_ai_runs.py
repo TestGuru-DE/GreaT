@@ -109,6 +109,24 @@ def test_locate_exact_case_whitespace_and_missing():
     assert analysis_run.locate(TEXT, None) is None and analysis_run.locate(TEXT, "x") is None
 
 
+MD_TEXT = ("- **Gewicht:** Gesamtgewicht einschließlich Verpackung, angegeben in Kilogramm.\n"
+           "maximale Außenmaße von **60 × 40 × 30 cm** für Länge × Breite × Höhe.\n"
+           "| Gewichts- und Maßgrenzen exakt erreicht | 2 kg | 60 × 40 × 30 |\n"
+           "| Höchstgewicht überschritten | 5,01 kg |\n")
+
+
+def test_locate_tolerates_markdown_reference_prefix_and_ellipsis():
+    loc = analysis_run.locate(MD_TEXT, "Konkretisierung: Gewicht: Gesamtgewicht einschließlich Verpackung")
+    assert loc and MD_TEXT[loc[0]:loc[1]].startswith("Gewicht")
+    loc = analysis_run.locate(MD_TEXT, "Tarifgrundlage: maximale Außenmaße von 60 x 40 x 30 cm... Länge")
+    assert loc and "60 × 40 × 30 cm" in MD_TEXT[loc[0]:loc[1]]
+    loc = analysis_run.locate(MD_TEXT, "Beispiel: Gewichts- und Maßgrenzen exakt erreicht: 2 kg.")
+    assert loc and MD_TEXT[loc[0]:loc[1]].endswith("2 kg")
+    loc = analysis_run.locate(MD_TEXT, "AK7, Beispiel 'Höchstgewicht überschritten'")
+    assert loc and MD_TEXT[loc[0]:loc[1]] == "Höchstgewicht überschritten"
+    assert analysis_run.locate(MD_TEXT, "AK3: Bitte gib eine gültige Zahl ein") is None
+
+
 def test_full_run_creates_reviewable_suggestions_with_sources(admin_client, editor_client, inline):
     pid = _provider(admin_client)
     aid, rid = _analysis(editor_client)

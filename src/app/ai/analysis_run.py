@@ -54,11 +54,67 @@ def _now() -> datetime:
 # Belegstellen
 # ---------------------------------------------------------------------------
 
+_QUOTE_CHARS = "\"'„“”«»‚‘’"
+_SKIP_CHARS = set("*_`#|>") | set(_QUOTE_CHARS)          # Markdown-Zeichen und Anfuehrungszeichen
+_FOLD = {"×": "x", "–": "-", "—": "-", "\u00a0": " "}
+_PREFIX_RE = re.compile(r"^\s*[^:\n]{1,40}:\s+")          # Verweis wie "AK2:" oder "Beispiel:" vor dem Zitat
+_ELLIPSIS_RE = re.compile(r"\s*(?:\.{3,}|…|[:;]\s)\s*")   # Auslassungen und Trenner (Tabellenzellen "Fall: Wert")
+_INNER_QUOTE_RE = re.compile(r"['„“\"‚‘]([^'„“”\"‚‘’]{3,})['“”\"‘’]")   # zitierte Stellen in einem Verweis
+_FRAGMENT_MIN = 3
+_COVERAGE = 0.6
+
+
+def _normalize(text: str) -> Tuple[str, List[int]]:
+    """Text fuer den Vergleich: ohne Markdown-Zeichen und Anfuehrungszeichen, klein, Leerraum einfach.
+
+    Liefert zusaetzlich je Zeichen die Position im Original."""
+    out: List[str] = []
+    pos: List[int] = []
+    space = True
+    for i, ch in enumerate(text):
+        if ch in _SKIP_CHARS:
+            continue
+        ch = _FOLD.get(ch, ch)
+        if ch.isspace():
+            if space:
+                continue
+            out.append(" ")
+            pos.append(i)
+            space = True
+            continue
+        out.append(ch.lower())
+        pos.append(i)
+        space = False
+    return "".join(out), pos
+
+
+def _fragments(norm: str, pos: List[int], quote: str) -> Optional[Tuple[int, int]]:
+    """Zitat in Teilen (getrennt an Auslassungen) suchen; genug Teile muessen in Reihenfolge vorkommen."""
+    parts = [f for f in (_normalize(x)[0].strip(" .,;:!?") for x in _ELLIPSIS_RE.split(quote)) if len(f) >= _FRAGMENT_MIN]
+    if not parts:
+        return None
+    hits: List[Tuple[int, int]] = []
+    at = 0
+    for f in parts:
+        i = norm.find(f, at)
+        if i < 0:
+            continue
+        hits.append((i, i + len(f)))
+        at = i + len(f)
+    if not hits or sum(e - s for s, e in hits) < _COVERAGE * sum(len(f) for f in parts):
+        return None
+    return pos[hits[0][0]], pos[hits[-1][1] - 1] + 1
+
+
 def locate(text: str, quote: Optional[str]) -> Optional[Tuple[int, int]]:
-    """Fundstelle eines Zitats im Text: genau, ohne Gross/Klein, dann mit beliebigem Leerraum."""
+    """Fundstelle eines Zitats im Text.
+
+    Reihenfolge: genau, ohne Gross/Klein, mit beliebigem Leerraum; dann tolerant gegen Markdown-Zeichen
+    (``**``, ``|``, ``#``), Anfuehrungszeichen, einen vorangestellten Verweis ("AK2: …") und Auslassungen
+    ("…", "..."), solange der groesste Teil des Zitats woertlich im Text steht."""
     if not quote or not text:
         return None
-    q = quote.strip().strip('"„“”\'').strip()
+    q = quote.strip().strip(_QUOTE_CHARS).strip()
     if len(q) < 2:
         return None
     i = text.find(q)
@@ -71,7 +127,19 @@ def locate(text: str, quote: Optional[str]) -> Optional[Tuple[int, int]]:
     if not words:
         return None
     m = re.search(r"\s+".join(re.escape(w) for w in words), text, re.IGNORECASE)
-    return (m.start(), m.end()) if m else None
+    if m:
+        return m.start(), m.end()
+    norm, pos = _normalize(text)
+    candidates = [q]
+    prefix = _PREFIX_RE.match(q)
+    if prefix and q[prefix.end():].strip():
+        candidates.append(q[prefix.end():])
+    candidates += _INNER_QUOTE_RE.findall(quote)   # z. B. "AK7, Beispiel 'Hoechstgewicht ueberschritten'"
+    for cand in candidates:
+        hit = _fragments(norm, pos, cand)
+        if hit:
+            return hit
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -105,6 +173,8 @@ def _questions(run: AiRun, result: Any) -> None:
 def _add(db: Session, run: AiRun, **fields: Any) -> AiSuggestion:
     quote = fields.pop("quote", None)
     loc = locate(run.input_text, quote)
+    if loc is None and quote and fields.get("kind") == "value":
+        loc = locate(run.input_text, fields.get("name"))   # Zitat ungenau, aber der Wert steht im Text
     x = AiSuggestion(run_id=run.id, source_quote=quote, quote_start=loc and loc[0], quote_end=loc and loc[1],
                      **fields)
     db.add(x)
@@ -368,15 +438,20 @@ def _execute(run_id: int, user_id: int) -> None:
         def on_step(sr: ai_chain.StepResult) -> None:
             steps.append({"index": sr.index, "role": sr.role, "name": sr.name, "provider_name": sr.provider_name,
                           "model": sr.model, "output": sr.output, "input_tokens": sr.input_tokens,
-                          "output_tokens": sr.output_tokens})
+                          "output_tokens": sr.output_tokens, "truncated": sr.truncated, "seconds": sr.seconds})
             run.steps_json = json.dumps(steps, ensure_ascii=False)
+            run.step_started_at = None
             run.total_tokens = sum(s["input_tokens"] + s["output_tokens"] for s in steps)
+            db.commit()
+
+        def on_start(index: int, name: str) -> None:
+            run.step_started_at = _now()
             db.commit()
 
         catalog: List[dict] = json.loads(run.context_json or "[]") if run.kind == "rules" else []
         try:
             result = ai_chain.run_chain(db, user, provider, run.input_text, run.language, purpose="analysis",
-                                        on_step=on_step, chain=run.kind,
+                                        on_step=on_step, on_start=on_start, chain=run.kind,
                                         categories=catalog_text(catalog, run.language) if catalog else "")
         except ChainInvalid:   # gespeicherte Kette verletzt eine Regel
             run.status, run.error_code, run.finished_at = "failed", "chain_invalid", _now()

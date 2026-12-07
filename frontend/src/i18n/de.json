@@ -1588,7 +1588,7 @@
       "provider_not_allowed": "Sie dürfen diesen Anbieter nicht nutzen.",
       "monthly_limit_reached": "Monatliche Token-Grenze erreicht.",
       "analysis_limit_reached": "Token-Grenze der Analyse erreicht.",
-      "bad_json": "Der letzte Schritt hat kein gültiges JSON geliefert – Prompt des Zusammenführers prüfen."
+      "bad_json": "Der letzte Schritt hat kein gültiges JSON geliefert. Lauf neu starten oder Prompt des Zusammenführers prüfen."
     },
     "chain": {
       "title": "Agenten-Kette",
@@ -1767,7 +1767,8 @@
       "project_forbidden": "Für dieses Projekt haben Sie nur Leserechte.",
       "project_archived": "Das Projekt ist archiviert. Stellen Sie es zuerst wieder her.",
       "project_exists": "Ein Projekt mit diesem Namen gibt es bereits.",
-      "rules_run_invalid": "Der Regel-Lauf gehört nicht zu diesem Lauf oder ist nicht abgeschlossen."
+      "rules_run_invalid": "Der Regel-Lauf gehört nicht zu diesem Lauf oder ist nicht abgeschlossen.",
+      "truncated": "Die Antwort wurde an der Token-Grenze abgeschnitten. Lauf neu starten oder in der Agenten-Kette „Max. Tokens der Antwort“ des Schritts erhöhen."
     },
     "tree": {
       "title": "Anforderungen ({{count}})",
@@ -1843,7 +1844,7 @@
       "noSuggestions": "Keine Vorschläge.",
       "reviewHint": "Prüfen Sie jeden Vorschlag. Ein Klick zeigt die Belegstelle im Text. Eine abgelehnte Kategorie lehnt ihre Werte mit ab, ein angenommener Wert nimmt seine Kategorie mit an.",
       "noSource": "ohne Beleg",
-      "sourceMissing": "Beleg nicht im Text gefunden: „{{quote}}“",
+      "sourceMissing": "Textstelle nicht wörtlich gefunden: „{{quote}}“",
       "name": "Name",
       "kind": "Art",
       "kinds": {
@@ -1862,7 +1863,13 @@
       "editName": "„{{name}}“ bearbeiten",
       "dialog_one": "Agenten-Dialog ({{count}} Schritt)",
       "dialog_other": "Agenten-Dialog ({{count}} Schritte)",
-      "refinements": "Unterklassen von „{{name}}“"
+      "refinements": "Unterklassen von „{{name}}“",
+      "progressStep": "Die KI arbeitet: Schritt {{current}} von {{total}}",
+      "progressHint": "Die Seite aktualisiert sich selbst. Sie können sie verlassen; der Lauf geht weiter.",
+      "progressHintStep": "Aktueller Schritt läuft seit {{time}}. Die Seite aktualisiert sich selbst; Sie können sie verlassen.",
+      "elapsed": "Laufzeit {{time}}",
+      "truncated": "abgeschnitten",
+      "sourceMissingHint": "Die KI hat die Stelle umschrieben oder erfunden. Bitte im Text prüfen."
     },
     "preview": {
       "title": "Klassifikationsbaum (Vorschau)",

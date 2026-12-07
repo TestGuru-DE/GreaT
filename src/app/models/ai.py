@@ -154,6 +154,7 @@ class AiRun(Base):
     created_by_name = Column(String(50), nullable=True)
     created_at = Column(DateTime, default=_now, nullable=False)
     finished_at = Column(DateTime, nullable=True)
+    step_started_at = Column(DateTime, nullable=True)                # Beginn des laufenden Schritts (Fortschritt)
 
 
 class AiSuggestion(Base):

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
@@ -116,6 +117,8 @@ class StepResult:
     output: str
     input_tokens: int
     output_tokens: int
+    truncated: bool = False
+    seconds: float = 0.0
 
 
 @dataclass
@@ -156,7 +159,7 @@ def parse_json(text: str) -> Optional[Any]:
 def run_chain(db: Session, user: User, provider: AiProvider, requirement: str, language: str = "de",
               steps: Optional[List[StepSpec]] = None, purpose: str = "analysis",
               on_step: Optional[Callable[[StepResult], None]] = None, chain: str = "values",
-              categories: str = "") -> ChainRun:
+              categories: str = "", on_start: Optional[Callable[[int, str], None]] = None) -> ChainRun:
     """Fuehrt die Kette aus. Fehler brechen ab; bisherige Schritte bleiben im Ergebnis erhalten.
 
     ``categories`` fuellt ``{kategorien}`` (gepruefte Kategorien und Werte fuer die Regel-Kette)."""
@@ -185,9 +188,12 @@ def run_chain(db: Session, user: User, provider: AiProvider, requirement: str, l
             "sprache": LANGUAGE_NAMES[language],
         }
         prompt = render(template, values)
+        if on_start:
+            on_start(i, step.name or step.role)
         step_provider = provider
         if step.provider_id and step.provider_id != provider.id:
             step_provider = db.get(AiProvider, step.provider_id) or provider
+        started = time.monotonic()
         try:
             res = service.call(db, user, step_provider, [Message("user", prompt)], purpose=purpose,
                                max_tokens=step.max_tokens, json_mode=step.role == "merger",
@@ -201,7 +207,8 @@ def run_chain(db: Session, user: User, provider: AiProvider, requirement: str, l
 
         sr = StepResult(index=i, role=step.role, name=step.name, provider_name=step_provider.name,
                         model=step_provider.model, output=res.text, input_tokens=res.input_tokens,
-                        output_tokens=res.output_tokens)
+                        output_tokens=res.output_tokens, truncated=bool(getattr(res, "truncated", False)),
+                        seconds=round(time.monotonic() - started, 1))
         run.steps.append(sr)
         if on_step:
             on_step(sr)
@@ -218,5 +225,7 @@ def run_chain(db: Session, user: User, provider: AiProvider, requirement: str, l
     if not isinstance(run.result, dict):   # das Ergebnis muss ein JSON-Objekt sein
         run.result = None
     if run.result is None:
-        run.error, run.failed_step = "bad_json", len(steps) - 1
+        # Abgeschnittene Antwort (Token-Grenze) ist die haeufigste Ursache: eigener Hinweis
+        run.error = "truncated" if run.steps and run.steps[-1].truncated else "bad_json"
+        run.failed_step = len(steps) - 1
     return run

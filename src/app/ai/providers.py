@@ -65,6 +65,7 @@ class AiResult:
     text: str
     input_tokens: int
     output_tokens: int
+    truncated: bool = False   # Antwort an der Token-Grenze abgeschnitten
 
 
 class AiError(Exception):
@@ -149,16 +150,20 @@ def _parse(cfg: ProviderConfig, data: dict) -> AiResult:
         if cfg.kind == "anthropic":
             text = "".join(part.get("text", "") for part in data["content"] if part.get("type") == "text")
             usage = data.get("usage", {})
-            return AiResult(text, int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0)))
+            return AiResult(text, int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0)),
+                            data.get("stop_reason") == "max_tokens")
         if cfg.kind == "gemini":
-            parts = data["candidates"][0]["content"]["parts"]
+            cand = data["candidates"][0]
+            parts = cand["content"]["parts"]
             text = "".join(p.get("text", "") for p in parts)
             usage = data.get("usageMetadata", {})
             return AiResult(text, int(usage.get("promptTokenCount", 0)),
-                            int(usage.get("candidatesTokenCount", 0)))
-        text = data["choices"][0]["message"]["content"] or ""
+                            int(usage.get("candidatesTokenCount", 0)), cand.get("finishReason") == "MAX_TOKENS")
+        choice = data["choices"][0]
+        text = choice["message"]["content"] or ""
         usage = data.get("usage") or {}
-        return AiResult(text, int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0)))
+        return AiResult(text, int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0)),
+                        choice.get("finish_reason") == "length")
     except (KeyError, IndexError, TypeError, ValueError) as exc:
         raise AiError("bad_response", "Unerwartete Antwort des Anbieters") from exc
 

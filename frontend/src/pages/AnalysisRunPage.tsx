@@ -15,6 +15,7 @@ import ValueSuggestions, { type SuggestionUpdate } from "../components/analysis/
 import RuleSuggestions from "../components/analysis/RuleSuggestions";
 import TreePreview from "../components/analysis/TreePreview";
 import TransferPanel from "../components/analysis/TransferPanel";
+import RunProgress, { formatDuration } from "../components/analysis/RunProgress";
 
 export interface Segment { start: number; end: number; ids: number[] }
 
@@ -120,11 +121,7 @@ export default function AnalysisRunPage() {
             </div>
           </header>
 
-          {running && (
-            <div className="banner banner-info text-sm mb-4" role="status" data-testid="run-progress">
-              {t("analysis.run.progress", { done: run.steps_done, total: run.step_count })}
-            </div>
-          )}
+          {running && <RunProgress run={run} />}
           {run.status === "failed" && (
             <div className="banner banner-danger text-sm mb-4" role="alert" data-testid="run-failed">
               {run.failed_step != null
@@ -265,6 +262,8 @@ export default function AnalysisRunPage() {
                     <p className="text-xs text-theme-text-muted mb-1">
                       {s.index + 1}. {s.name || t(`ai.chain.roles.${s.role}`)} · {s.provider_name} · {s.model}
                       {" · "}{t("analysis.run.tokens", { tokens: s.input_tokens + s.output_tokens })}
+                      {s.seconds != null && <>{" · "}{formatDuration(s.seconds)}</>}
+                      {s.truncated && <span className="badge !bg-theme-warning-soft !text-theme-text ml-1.5" data-testid={`step-truncated-${s.index}`}>{t("analysis.run.truncated")}</span>}
                     </p>
                     <pre className="text-xs text-theme-text whitespace-pre-wrap font-mono max-h-80 overflow-auto">{s.output}</pre>
                   </li>

@@ -77,6 +77,7 @@ Vorhandene Datenklassen:
 
 Gib für jede Kategorie an: Name, Werte (jeweils gültig, ungültig oder Grenzwert) und die Textstelle der Anforderung, auf die du dich stützt.
 Erfinde nichts, was nicht aus der Anforderung folgt. Nenne Unklarheiten als offene Fragen.
+Fasse dich kurz: Stichpunkte, je Wert eine Zeile, keine Tabellen, keine Einleitung, die Anforderung nicht wiederholen.
 Antworte auf {sprache}."""
 
 ANALYST_EN = """You are an experienced test analyst working with the classification tree method.
@@ -91,6 +92,7 @@ Existing data classes:
 
 For each category state: name, values (each valid, invalid or boundary) and the passage of the requirement it is based on.
 Do not invent anything that does not follow from the requirement. List ambiguities as open questions.
+Be brief: bullet points, one line per value, no tables, no introduction, do not repeat the requirement.
 Answer in {sprache}."""
 
 CRITIC_DE = """Du bist ein kritischer Testexperte und prüfst den Analyse-Entwurf eines Kollegen gegen die Anforderung.
@@ -106,7 +108,7 @@ Anforderung:
 Entwurf:
 {entwurf}
 
-Liste deine Einwände als nummerierte Punkte, jeweils mit einem konkreten Verbesserungsvorschlag. Ist der Entwurf in Ordnung, schreibe das ausdrücklich.
+Liste höchstens 10 Einwände als nummerierte Punkte, je ein bis zwei Sätze mit einem konkreten Verbesserungsvorschlag. Wiederhole den Entwurf nicht. Ist der Entwurf in Ordnung, schreibe das ausdrücklich.
 Antworte auf {sprache}."""
 
 CRITIC_EN = """You are a critical test expert reviewing a colleague's analysis draft against the requirement.
@@ -122,12 +124,12 @@ Requirement:
 Draft:
 {entwurf}
 
-List your objections as numbered points, each with a concrete suggestion for improvement. If the draft is fine, say so explicitly.
+List at most 10 objections as numbered points, one or two sentences each with a concrete suggestion for improvement. Do not repeat the draft. If the draft is fine, say so explicitly.
 Answer in {sprache}."""
 
 MERGER_DE = """Du führst den Entwurf und die Kritik zu einem bereinigten Endergebnis zusammen.
 Übernimm berechtigte Kritik und verwirf unbegründete Einwände. Erfinde nichts, was nicht aus der Anforderung folgt; Annahmen gehören zu den offenen Fragen.
-Gib bei jeder Kategorie und jedem Wert die Textstelle der Anforderung als wörtliches Zitat an ("source").
+Gib bei jeder Kategorie und jedem Wert die Textstelle der Anforderung als wörtliches Zitat an ("source"): ein kurzer Satzteil, Zeichen für Zeichen wie im Text, ohne vorangestellten Verweis wie „AK2:“ und ohne Auslassungspunkte.
 Unterscheidet die Anforderung innerhalb eines Werts weiter (z. B. gültig → Inland/EU), lege die feineren Klassen als "children" des Werts an; sonst lass "children" weg.
 
 Anforderung:
@@ -139,12 +141,12 @@ Entwurf:
 Kritik:
 {kritik}
 
-Antworte ausschließlich mit JSON in diesem Format, Texte auf {sprache}:
+Antworte ausschließlich mit kompaktem JSON (ohne Einrückung und Zeilenumbrüche) in diesem Format, Texte auf {sprache}:
 """ + _JSON_FORMAT
 
 MERGER_EN = """You merge the draft and the critique into a cleaned-up final result.
 Adopt justified criticism and discard unfounded objections. Do not invent anything that does not follow from the requirement; assumptions belong to the open questions.
-For every category and value give the passage of the requirement as a verbatim quote ("source").
+For every category and value give the passage of the requirement as a verbatim quote ("source"): a short phrase, character for character as in the text, without a leading reference such as "AC2:" and without ellipses.
 If the requirement distinguishes further within a value (e.g. valid → domestic/EU), add the finer classes as "children" of the value; otherwise omit "children".
 
 Requirement:
@@ -156,7 +158,7 @@ Draft:
 Critique:
 {kritik}
 
-Answer only with JSON in this format, texts in {sprache}:
+Answer only with compact JSON (no indentation or line breaks) in this format, texts in {sprache}:
 """ + _JSON_FORMAT
 
 DEFAULT_PROMPTS: Dict[str, Dict[str, str]] = {
@@ -191,6 +193,7 @@ Geprüfte Kategorien und Werte:
 
 Verwende ausschließlich diese Kategorien und Werte, mit genau diesen Namen. Nenne zu jeder Regel die Textstelle, auf die du dich stützt.
 Erfinde keine Abhängigkeiten, die nicht aus der Anforderung folgen. Nenne Unklarheiten als offene Fragen.
+Fasse dich kurz: Stichpunkte, keine Einleitung, die Anforderung nicht wiederholen.
 Antworte auf {sprache}."""
 
 RULES_ANALYST_EN = """You are an experienced test analyst. The categories and values of the requirement have already been reviewed.
@@ -206,6 +209,7 @@ Reviewed categories and values:
 
 Use only these categories and values, with exactly these names. For every rule give the passage it is based on.
 Do not invent dependencies that do not follow from the requirement. List ambiguities as open questions.
+Be brief: bullet points, no introduction, do not repeat the requirement.
 Answer in {sprache}."""
 
 RULES_CRITIC_DE = """Du bist ein kritischer Testexperte und prüfst die abgeleiteten Regeln eines Kollegen gegen die Anforderung.
@@ -224,7 +228,7 @@ Geprüfte Kategorien und Werte:
 Entwurf:
 {entwurf}
 
-Liste deine Einwände als nummerierte Punkte, jeweils mit einem konkreten Verbesserungsvorschlag. Ist der Entwurf in Ordnung, schreibe das ausdrücklich.
+Liste höchstens 10 Einwände als nummerierte Punkte, je ein bis zwei Sätze mit einem konkreten Verbesserungsvorschlag. Wiederhole den Entwurf nicht. Ist der Entwurf in Ordnung, schreibe das ausdrücklich.
 Antworte auf {sprache}."""
 
 RULES_CRITIC_EN = """You are a critical test expert reviewing a colleague's derived rules against the requirement.
@@ -243,14 +247,14 @@ Reviewed categories and values:
 Draft:
 {entwurf}
 
-List your objections as numbered points, each with a concrete suggestion for improvement. If the draft is fine, say so explicitly.
+List at most 10 objections as numbered points, one or two sentences each with a concrete suggestion for improvement. Do not repeat the draft. If the draft is fine, say so explicitly.
 Answer in {sprache}."""
 
 RULES_MERGER_DE = """Du führst den Entwurf und die Kritik zu bereinigten Regeln zusammen.
 Übernimm berechtigte Kritik und verwirf unbegründete Einwände. Verwende nur die vorgegebenen Kategorien und Werte mit genau ihren Namen.
 - "constraints": "forbid" = die Bedingungen in "if" dürfen nicht zusammen auftreten ("then" bleibt leer); "implies" = wenn alle Bedingungen in "if" gelten, gelten auch alle in "then". Bedingungen in einer Liste gelten zusammen (UND); für "eine von mehreren" nutze "op": "in".
 - "decision_table": Ursachen und Wirkungen als Kategorienamen; je Regelzeile ein Wert je Ursache und Wirkung, "-" für "egal" bzw. "keine Wirkung". Lass "decision_table" leer, wenn die Anforderung keine Entscheidungslogik enthält.
-Gib bei jeder Regel die Textstelle der Anforderung als wörtliches Zitat an ("source").
+Gib bei jeder Regel die Textstelle der Anforderung als wörtliches Zitat an ("source"): ein kurzer Satzteil, Zeichen für Zeichen wie im Text, ohne Verweis wie „AK2:“ und ohne Auslassungspunkte.
 
 Anforderung:
 {anforderung}
@@ -264,14 +268,14 @@ Entwurf:
 Kritik:
 {kritik}
 
-Antworte ausschließlich mit JSON in diesem Format, Texte auf {sprache}:
+Antworte ausschließlich mit kompaktem JSON (ohne Einrückung und Zeilenumbrüche) in diesem Format, Texte auf {sprache}:
 """ + _RULES_JSON_FORMAT
 
 RULES_MERGER_EN = """You merge the draft and the critique into cleaned-up rules.
 Adopt justified criticism and discard unfounded objections. Use only the given categories and values with exactly their names.
 - "constraints": "forbid" = the conditions in "if" must not occur together ("then" stays empty); "implies" = if all conditions in "if" hold, all in "then" hold too. Conditions in a list hold together (AND); for "one of several" use "op": "in".
 - "decision_table": causes and effects as category names; per rule row one value per cause and effect, "-" for "don't care" or "no effect". Leave "decision_table" empty if the requirement contains no decision logic.
-For every rule give the passage of the requirement as a verbatim quote ("source").
+For every rule give the passage of the requirement as a verbatim quote ("source"): a short phrase, character for character as in the text, without a reference such as "AC2:" and without ellipses.
 
 Requirement:
 {anforderung}
@@ -285,7 +289,7 @@ Draft:
 Critique:
 {kritik}
 
-Answer only with JSON in this format, texts in {sprache}:
+Answer only with compact JSON (no indentation or line breaks) in this format, texts in {sprache}:
 """ + _RULES_JSON_FORMAT
 
 RULES_PROMPTS: Dict[str, Dict[str, str]] = {
@@ -294,7 +298,7 @@ RULES_PROMPTS: Dict[str, Dict[str, str]] = {
     "merger": {"de": RULES_MERGER_DE, "en": RULES_MERGER_EN},
 }
 
-DEFAULT_MAX_TOKENS = {"analyst": 4096, "critic": 2048, "merger": 4096}
+DEFAULT_MAX_TOKENS = {"analyst": 4096, "critic": 2048, "merger": 8192}
 
 
 def prompts_for(chain: str = "values") -> Dict[str, Dict[str, str]]:

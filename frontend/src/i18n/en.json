@@ -1588,7 +1588,7 @@
       "provider_not_allowed": "You are not allowed to use this provider.",
       "monthly_limit_reached": "Monthly token limit reached.",
       "analysis_limit_reached": "Token limit of the analysis reached.",
-      "bad_json": "The last step did not return valid JSON – check the merger prompt."
+      "bad_json": "The last step did not return valid JSON. Start the run again or check the merger prompt."
     },
     "chain": {
       "title": "Agent chain",
@@ -1767,7 +1767,8 @@
       "project_forbidden": "You only have read access to this project.",
       "project_archived": "The project is archived. Restore it first.",
       "project_exists": "A project with this name already exists.",
-      "rules_run_invalid": "The rules run does not belong to this run or is not finished."
+      "rules_run_invalid": "The rules run does not belong to this run or is not finished.",
+      "truncated": "The answer was cut off at the token limit. Start the run again or raise \"Max. tokens of the answer\" of the step in the agent chain."
     },
     "tree": {
       "title": "Requirements ({{count}})",
@@ -1843,7 +1844,7 @@
       "noSuggestions": "No suggestions.",
       "reviewHint": "Review each suggestion. A click shows its source in the text. Rejecting a category rejects its values; accepting a value accepts its category.",
       "noSource": "no source",
-      "sourceMissing": "Source not found in the text: “{{quote}}”",
+      "sourceMissing": "Passage not found verbatim: “{{quote}}”",
       "name": "Name",
       "kind": "Kind",
       "kinds": {
@@ -1862,7 +1863,13 @@
       "editName": "Edit “{{name}}”",
       "dialog_one": "Agent dialogue ({{count}} step)",
       "dialog_other": "Agent dialogue ({{count}} steps)",
-      "refinements": "Sub-classes of “{{name}}”"
+      "refinements": "Sub-classes of “{{name}}”",
+      "progressStep": "The AI is working: step {{current}} of {{total}}",
+      "progressHint": "The page refreshes itself. You can leave it; the run continues.",
+      "progressHintStep": "Current step running for {{time}}. The page refreshes itself; you can leave it.",
+      "elapsed": "Running for {{time}}",
+      "truncated": "cut off",
+      "sourceMissingHint": "The AI paraphrased or invented the passage. Please check the text."
     },
     "preview": {
       "title": "Classification tree (preview)",

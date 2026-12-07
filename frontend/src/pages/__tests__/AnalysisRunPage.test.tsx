@@ -156,7 +156,7 @@ describe("KI-Analyse einer Anforderung", () => {
     const marks = text.querySelectorAll("mark");
     expect([...marks].map((m) => m.textContent)).toEqual(["Pakete ", "bis 20 kg"]);
     expect(marks[1].getAttribute("data-ids")).toBe("10 11");
-    expect(screen.getByTestId("sugg-missing-12")).toHaveTextContent("Beleg nicht im Text gefunden: „Expresszuschlag“");
+    expect(screen.getByTestId("sugg-missing-12")).toHaveTextContent("Textstelle nicht wörtlich gefunden: „Expresszuschlag“");
     expect(screen.getByTestId("run-questions")).toHaveTextContent("Gilt das auch für Express?");
     expect(screen.getByTestId("run-counts")).toHaveTextContent("3 offen · 0 angenommen · 0 abgelehnt");
     expect(screen.getByTestId("sugg-11")).toHaveTextContent("Grenzwert");
@@ -200,7 +200,7 @@ describe("KI-Analyse einer Anforderung", () => {
       .mockResolvedValueOnce({ ...structuredClone(RUN), status: "running", steps_done: 1, suggestions: [], questions: [] })
       .mockResolvedValue(structuredClone(RUN));
     renderRun();
-    expect(await screen.findByTestId("run-progress")).toHaveTextContent("Schritt 1 von 3");
+    expect(await screen.findByTestId("run-progress")).toHaveTextContent("Die KI arbeitet: Schritt 2 von 3");
     await act(async () => { await vi.advanceTimersByTimeAsync(2100); });
     await waitFor(() => expect(screen.queryByTestId("run-progress")).not.toBeInTheDocument());
     expect(screen.getByTestId("sugg-11")).toBeInTheDocument();

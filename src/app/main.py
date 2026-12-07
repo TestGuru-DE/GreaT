@@ -337,7 +337,8 @@ def _migrate_db() -> None:
         # KI-Analyse: zweite Kette (Regeln) und Regel-Laeufe
         _add_columns(conn, "ai_agent_steps", {"chain": "VARCHAR(20) NOT NULL DEFAULT 'values'"})
         _add_columns(conn, "ai_runs", {"kind": "VARCHAR(20) NOT NULL DEFAULT 'values'",
-                                       "source_run_id": "INTEGER", "context_json": "TEXT"})
+                                       "source_run_id": "INTEGER", "context_json": "TEXT",
+                                       "step_started_at": "DATETIME"})
         _add_columns(conn, "ai_suggestions", {"data_json": "TEXT", "problem": "VARCHAR(300)"})
 
 

@@ -789,6 +789,8 @@ export interface AiTrialStep {
   output: string;
   input_tokens: number;
   output_tokens: number;
+  truncated?: boolean;
+  seconds?: number;
 }
 
 export interface AiTrialResult {
@@ -887,6 +889,7 @@ export interface AiRunSummary {
   created_by_name: string | null;
   created_at: string;
   finished_at: string | null;
+  step_started_at?: string | null;
   suggestion_count: number;
 }
 

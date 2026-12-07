@@ -339,3 +339,37 @@ def test_trial_analysis_limit_applies_to_whole_chain(admin_client):
 def test_trial_unknown_provider_is_404(admin_client):
     r = admin_client.post("/api/ai/chain/trial", json={"provider_id": 424242, "text": "T"})
     assert r.status_code == 404
+
+
+def test_truncated_last_step_reports_truncated_instead_of_bad_json(admin_client):
+    pid = _make_provider(admin_client)
+    calls = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        last = len(calls) == 3
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"categories": [' if last else "E"},
+                                                      "finish_reason": "length" if last else "stop"}],
+                                         "usage": {"prompt_tokens": 10, "completion_tokens": 5}})
+
+    prov.set_transport(httpx.MockTransport(handle))
+    data = admin_client.post("/api/ai/chain/trial", json={"provider_id": pid, "text": "T"}).json()
+    assert data["ok"] is False and data["code"] == "truncated" and data["failed_step"] == 2
+
+
+def test_truncation_flag_per_provider_format():
+    cfg = prov.ProviderConfig(kind="anthropic", model="m", api_key="k")
+    assert prov._parse(cfg, {"content": [{"type": "text", "text": "x"}], "stop_reason": "max_tokens"}).truncated
+    cfg = prov.ProviderConfig(kind="gemini", model="m", api_key="k")
+    assert prov._parse(cfg, {"candidates": [{"content": {"parts": [{"text": "x"}]}, "finishReason": "MAX_TOKENS"}]}).truncated
+    cfg = prov.ProviderConfig(kind="openai", model="m", api_key="k")
+    assert not prov._parse(cfg, {"choices": [{"message": {"content": "x"}, "finish_reason": "stop"}]}).truncated
+
+
+def test_default_prompts_ask_for_compact_answers_and_verbatim_quotes():
+    for chain in ("values", "rules"):
+        p = prompts.prompts_for(chain)
+        assert "kompaktem JSON" in p["merger"]["de"] and "compact JSON" in p["merger"]["en"]
+        assert "ohne Auslassungspunkte" in p["merger"]["de"]
+        assert "höchstens 10" in p["critic"]["de"]
+    assert prompts.DEFAULT_MAX_TOKENS["merger"] == 8192
