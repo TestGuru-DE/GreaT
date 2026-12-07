@@ -1794,7 +1794,8 @@
       "rules_run_invalid": "Der Regel-Lauf gehört nicht zu diesem Lauf oder ist nicht abgeschlossen.",
       "truncated": "Die Antwort wurde an der Token-Grenze abgeschnitten. Lauf neu starten oder in der Agenten-Kette „Max. Tokens der Antwort“ des Schritts erhöhen.",
       "no_accepted_boundaries": "Es gibt keine angenommenen Grenzwerte.",
-      "group_not_allowed": "Unterklassen gehören immer zur Gruppe ihres Werts."
+      "group_not_allowed": "Unterklassen gehören immer zur Gruppe ihres Werts.",
+      "no_accepted_decision_table": "Im Regel-Lauf ist noch keine Bedingung (Ursache) der Entscheidungstabelle angenommen."
     },
     "tree": {
       "title": "Anforderungen ({{count}})",
@@ -1969,7 +1970,7 @@
       "not": "NICHT",
       "decisionTable": "Entscheidungstabelle",
       "noDecisionTable": "Keine Entscheidungstabelle vorgeschlagen.",
-      "rolesHint": "Ursachen sind die Bedingungen, Wirkungen die Ergebnisse. Die Rolle lässt sich hier ändern.",
+      "rolesHint": "Ursachen sind Ja/Nein-Bedingungen, Wirkungen die Ergebnisse – mit eigenen Namen, unabhängig von den Kategorien. Die Rolle lässt sich hier ändern. Die Entscheidungstabelle wird ein eigenes Projekt.",
       "roles": {
         "cause": "Ursache",
         "effect": "Wirkung"
@@ -1979,20 +1980,33 @@
       "review": "Prüfen",
       "problems": {
         "unknown_value": "Wert nicht unter den geprüften: {{detail}}",
-        "unknown_category": "Kategorie nicht unter den geprüften: {{detail}}"
+        "unknown_category": "Kategorie nicht unter den geprüften: {{detail}}",
+        "unknown_condition": "Bedingung oder Wirkung nicht unter den vorgeschlagenen: {{detail}}"
       },
       "constraintsShort": "Constraints",
       "nextTitle": "Regeln geprüft?",
-      "nextHint": "Die angenommenen Constraints und Regelzeilen werden zusammen mit den Äquivalenzklassen übernommen. Dieser Regel-Lauf ist dort schon ausgewählt.",
+      "nextHint": "Die angenommenen Constraints gehen mit den Äquivalenzklassen ins Projekt; die Entscheidungstabelle wird im Schritt 4 ein eigenes Projekt. Dieser Regel-Lauf ist dort schon ausgewählt.",
       "toTransfer": "Weiter zur Übernahme",
       "needDone": "Erst wenn der Werte-Lauf fertig ist.",
       "runsTitle": "Regel-Läufe",
       "reviewRun": "Prüfen",
-      "flowHint": "Ablauf: Regel-Lauf öffnen, Constraints und Regelzeilen prüfen, dann „Weiter zur Übernahme“. Übernommen werden sie im Schritt 4 zusammen mit den Äquivalenzklassen."
+      "flowHint": "Ablauf: Regel-Lauf öffnen, Constraints und Entscheidungstabelle prüfen, dann „Weiter zur Übernahme“. Im Schritt 4 gehen die Constraints mit den Äquivalenzklassen ins Projekt, die Entscheidungstabelle in ein eigenes Projekt.",
+      "cellYes": "Ja",
+      "cellNo": "Nein",
+      "dtConstraints_one": "Constraint der Entscheidungstabelle ({{count}})",
+      "dtConstraints_other": "Constraints der Entscheidungstabelle ({{count}})",
+      "dtConstraintsHint": "E: höchstens eine Bedingung ist wahr · O: genau eine · I: mindestens eine · R: die erste verlangt die zweite · M: die erste Wirkung schließt die zweite aus.",
+      "dtTypes": {
+        "E": "Exklusiv",
+        "O": "Genau eine",
+        "I": "Inklusiv",
+        "R": "Verlangt",
+        "M": "Maskiert"
+      }
     },
     "transfer": {
       "title": "Äquivalenzklassen ins Projekt übernehmen",
-      "intro": "Übernimmt die angenommenen Kategorien, Werte und Unterklassen – wahlweise mit Constraints und Entscheidungstabelle eines Regel-Laufs – in ein bestehendes oder neues Projekt. Gleichnamige Kategorien und Werte werden weiterverwendet. Jedes Element behält seine Herkunft (Anforderung und Textstelle).",
+      "intro": "Übernimmt die angenommenen Kategorien, Werte und Unterklassen – wahlweise mit den Constraints eines Regel-Laufs – in ein bestehendes oder neues Projekt für fachliche Kombinationen. Gleichnamige Kategorien und Werte werden weiterverwendet. Jedes Element behält seine Herkunft (Anforderung und Textstelle).",
       "open": "Übernehmen …",
       "target": "Zielprojekt",
       "existing": "Bestehendes Projekt",
@@ -2000,7 +2014,7 @@
       "project": "Projekt",
       "chooseProject": "Projekt wählen …",
       "newName": "Name des neuen Projekts",
-      "rules": "Regeln und Entscheidungstabelle",
+      "rules": "Constraints aus dem Regel-Lauf",
       "noRules": "Ohne Regel-Lauf",
       "withConstraints": "Constraints",
       "withTable": "Entscheidungstabelle",
@@ -2030,15 +2044,21 @@
         "dt_rows_added_one": "{{count}} Regelzeile für die Entscheidungstabelle",
         "dt_rows_added_other": "{{count}} Regelzeilen für die Entscheidungstabelle",
         "dt_rows_skipped_one": "{{count}} Regelzeile übersprungen",
-        "dt_rows_skipped_other": "{{count}} Regelzeilen übersprungen"
+        "dt_rows_skipped_other": "{{count}} Regelzeilen übersprungen",
+        "dt_constraints_created_one": "{{count}} neuer Constraint der Entscheidungstabelle",
+        "dt_constraints_created_other": "{{count}} neue Constraints der Entscheidungstabelle",
+        "dt_constraints_skipped_one": "{{count}} Constraint der Entscheidungstabelle übersprungen",
+        "dt_constraints_skipped_other": "{{count}} Constraints der Entscheidungstabelle übersprungen"
       },
       "warnings": {
         "constraint_exists": "Constraint „{{name}}“ gibt es im Projekt schon.",
         "constraint_unresolved": "Constraint „{{name}}“ verweist auf eine Kategorie oder einen Wert, die nicht übernommen werden.",
         "role_unresolved": "Rolle für „{{name}}“: Kategorie wird nicht übernommen.",
         "role_conflict": "„{{name}}“ hat im Projekt schon die andere Rolle (Ursache/Wirkung) und bleibt so.",
-        "dt_row_unresolved": "Regelzeile {{name}} verweist auf eine Kategorie oder einen Wert, die nicht passen.",
-        "effects_binary": "Die Entscheidungstabelle des Projekts nutzt Aktionen (X). Die Wirkungen werden als Aktion eingetragen."
+        "dt_row_unresolved": "Regelzeile {{name}} verweist auf eine Bedingung oder Wirkung, die nicht angenommen ist.",
+        "effects_binary": "Die Entscheidungstabelle des Projekts nutzt Aktionen (X). Die Wirkungen werden als Aktion eingetragen.",
+        "dt_constraint_unresolved": "Constraint „{{name}}“ verweist auf eine Bedingung oder Wirkung, die nicht angenommen ist.",
+        "effects_text": "Die Entscheidungstabelle des Projekts nutzt Text-Wirkungen. Die neuen Zeilen werden als Aktionen (X) eingetragen."
       },
       "titleBoundary": "Grenzwerte ins Projekt übernehmen",
       "introBoundary": "Grenzwerte gehören in eigene Projekte, je Wertebereich (Kategorie) eines: Sie prüfen, ob die Bereiche im Testobjekt richtig gesetzt sind, und werden nicht fachlich kombiniert. Werte außerhalb des Bereichs werden nicht erlaubte Werte.",
@@ -2050,8 +2070,13 @@
       "groupName": "Name der Projektgruppe",
       "groupHint": "Alle Projekte dieser Anforderung (Kombinationen, Grenzwerte, Entscheidungstabelle) landen zusammen in dieser Gruppe der Projektliste. Gibt es die Gruppe noch nicht, wird sie angelegt.",
       "doneGroup": "Projektgruppe: {{group}}.",
-      "rulesHint_one": "Es gibt einen fertigen Regel-Lauf. Wählen Sie ihn unten aus, damit Constraints und Entscheidungstabelle mit ins Projekt gehen.",
-      "rulesHint_other": "Es gibt {{count}} fertige Regel-Läufe. Wählen Sie unten den gewünschten aus, damit Constraints und Entscheidungstabelle mit ins Projekt gehen."
+      "rulesHint_one": "Es gibt einen fertigen Regel-Lauf. Seine Constraints gehen mit den Äquivalenzklassen ins Projekt, seine Entscheidungstabelle unten in ein eigenes Projekt.",
+      "rulesHint_other": "Es gibt {{count}} fertige Regel-Läufe. Wählen Sie jeweils den gewünschten aus: Constraints gehen mit den Äquivalenzklassen ins Projekt, die Entscheidungstabelle unten in ein eigenes Projekt.",
+      "titleDt": "Entscheidungstabelle ins Projekt übernehmen",
+      "introDt": "Die Entscheidungstabelle wird ein eigenes Projekt: Jede angenommene Ursache wird eine Ja/Nein-Bedingung, jede Wirkung eine Aktion (X). Dazu kommen die angenommenen Regelzeilen und die Constraints E, O, I, R und M.",
+      "rulesRunDt": "Regel-Lauf",
+      "dtProjectName": "{{title}} – Entscheidungstabelle",
+      "needRulesRun": "Erst einen Regel-Lauf durchführen."
     },
     "steps": {
       "label": "Schritte der Analyse",
@@ -2094,7 +2119,8 @@
       "category": "Kategorie",
       "value": "Wert",
       "constraint": "Constraint",
-      "dt_rule": "Regelzeile"
+      "dt_rule": "Regelzeile",
+      "dt_constraint": "Constraint der Entscheidungstabelle"
     }
   }
 }

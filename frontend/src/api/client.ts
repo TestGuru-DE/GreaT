@@ -911,7 +911,7 @@ export interface AiRunSummary {
   suggestion_count: number;
 }
 
-export type AiSuggestionKind = "category" | "value" | "constraint" | "dt_role" | "dt_rule";
+export type AiSuggestionKind = "category" | "value" | "constraint" | "dt_role" | "dt_rule" | "dt_constraint";
 export type AiAtomOp = "eq" | "ne" | "in" | "not_in";
 
 export interface AiAtom {
@@ -924,7 +924,11 @@ export interface AiAtom {
 export type AiSuggestionData =
   | { kind: "forbid" | "implies"; if: AiAtom[]; then: AiAtom[] }
   | { role: "cause" | "effect" }
-  | { causes: Record<string, string>; effects: Record<string, string> };
+  | { causes: Record<string, string>; effects: Record<string, string> }
+  /** Constraint der Entscheidungstabelle: E/O/I ueber Ursachen, R zwischen Ursachen, M zwischen Wirkungen */
+  | { type: AiDtConstraintType; targets?: string[]; from?: string; to?: string };
+
+export type AiDtConstraintType = "E" | "O" | "I" | "R" | "M";
 
 export interface AiCatalogCategory {
   name: string;
@@ -932,6 +936,8 @@ export interface AiCatalogCategory {
 }
 
 export type AiValueGroup = "ec" | "boundary";
+/** Ziel einer Uebernahme: Aequivalenzklassen, Grenzwerte oder Entscheidungstabelle (eigenes Projekt). */
+export type AiTransferGroup = AiValueGroup | "dt";
 
 export interface AiSuggestion {
   id: number;
@@ -980,7 +986,7 @@ export interface AiTransferInput {
   rules_run_id?: number;
   include_constraints: boolean;
   include_decision_table: boolean;
-  group?: AiValueGroup;
+  group?: AiTransferGroup;
   /** Grenzwerte: Kategorie (je Wertebereich ein eigenes Projekt). */
   category_id?: number;
   /** Projekt dieser Projektgruppe zuordnen (wird bei Bedarf angelegt). */
@@ -992,7 +998,7 @@ export interface AiTransferResult {
   project_id: number;
   project_name: string;
   dry_run: boolean;
-  group?: AiValueGroup;
+  group?: AiTransferGroup;
   project_group?: string | null;
   categories_created: number;
   categories_reused: number;
@@ -1003,10 +1009,12 @@ export interface AiTransferResult {
   roles_set: number;
   dt_rows_added: number;
   dt_rows_skipped: number;
+  dt_constraints_created?: number;
+  dt_constraints_skipped?: number;
   warnings: string[];
 }
 
-export type AiTraceElement = "category" | "value" | "constraint" | "dt_rule";
+export type AiTraceElement = "category" | "value" | "constraint" | "dt_rule" | "dt_constraint";
 
 /** Herkunft eines uebernommenen Projektelements (Rueckverfolgbarkeit) */
 export interface AiTrace {

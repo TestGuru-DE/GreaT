@@ -1,10 +1,10 @@
 // Vorschlaege eines Regel-Laufs: Constraints (Verbot, Wenn-dann) und Entscheidungstabelle
-// (Ursachen, Wirkungen, Regelzeilen) - jeder Eintrag einzeln pruefbar.
+// (Bedingungen, Wirkungen, Regelzeilen, Constraints E/O/I/R/M) - jeder Eintrag einzeln pruefbar.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Ban, TriangleAlert, ArrowRightLeft } from "lucide-react";
-import type { AiAtom, AiSuggestion, AiSuggestionKind, AiSuggestionStatus } from "../../api/client";
+import type { AiAtom, AiDtConstraintType, AiSuggestion, AiSuggestionKind, AiSuggestionStatus } from "../../api/client";
 import ReviewToolbar from "./ReviewToolbar";
 import ReviewButtons, { statusFrame } from "./ReviewButtons";
 import SourceInfo from "./SourceInfo";
@@ -23,6 +23,11 @@ export function constraintText(data: { kind: "forbid" | "implies"; if: AiAtom[];
   const cond = data.if.map(atomText).join(and);
   if (data.kind === "forbid") return `${t("analysis.rules.not")} (${cond})`;
   return `${t("analysis.rules.if")} ${cond} ${t("analysis.rules.then")} ${data.then.map(atomText).join(and)}`;
+}
+
+/** Constraint der Entscheidungstabelle als Text: "E: A | B" bzw. "R: A → B". */
+export function dtConstraintText(data: { type: AiDtConstraintType; targets?: string[]; from?: string; to?: string }): string {
+  return data.targets ? `${data.type}: ${data.targets.join(" | ")}` : `${data.type}: ${data.from ?? ""} → ${data.to ?? ""}`;
 }
 
 export function problemText(problem: string, t: TFunction): string {
@@ -47,6 +52,7 @@ export default function RuleSuggestions({ suggestions, canWrite, active, onActiv
   const constraints = suggestions.filter((s) => s.kind === "constraint");
   const roles = suggestions.filter((s) => s.kind === "dt_role");
   const rows = suggestions.filter((s) => s.kind === "dt_rule");
+  const dtCons = suggestions.filter((s) => s.kind === "dt_constraint");
   const roleOf = (s: AiSuggestion) => (s.data && "role" in s.data ? s.data.role : "cause");
   const causes = roles.filter((r) => r.status !== "rejected" && roleOf(r) === "cause").map((r) => r.name);
   const effects = roles.filter((r) => r.status !== "rejected" && roleOf(r) === "effect").map((r) => r.name);
@@ -129,7 +135,7 @@ export default function RuleSuggestions({ suggestions, canWrite, active, onActiv
           <span className="flex-1" />
           {canWrite && onBulk && roles.length > 0 && (
             <ReviewToolbar testid="review-dt" scope={t("analysis.rules.decisionTable")}
-              onReview={(status) => onBulk(status, ["dt_role", "dt_rule"])} />
+              onReview={(status) => onBulk(status, ["dt_role", "dt_rule", "dt_constraint"])} />
           )}
         </div>
         {roles.length === 0 ? (
@@ -173,7 +179,8 @@ export default function RuleSuggestions({ suggestions, canWrite, active, onActiv
                   <tbody>
                     {rows.map((s) => {
                       const data = s.data && "causes" in s.data ? s.data : { causes: {}, effects: {} };
-                      const cell = (v: string | undefined) => (!v || v === "-" ? "–" : v);
+                      const cell = (v: string | undefined) => (!v || v === "-" ? "–"
+                        : v === "ja" ? t("analysis.rules.cellYes") : v === "nein" ? t("analysis.rules.cellNo") : v);
                       return (
                         <tr key={s.id} data-testid={`sugg-${s.id}`} data-status={s.status}
                           className={`border-t border-theme-border ${s.status === "accepted" ? "bg-theme-success-soft" : ""} ${s.status === "rejected" ? "opacity-60 line-through" : ""} ${hot(s)}`}
@@ -195,6 +202,33 @@ export default function RuleSuggestions({ suggestions, canWrite, active, onActiv
                     })}
                   </tbody>
                 </table>
+              </div>
+            )}
+            {dtCons.length > 0 && (
+              <div className="mt-3" data-testid="dt-constraints">
+                <h4 className="text-xs font-semibold text-theme-text-secondary mb-1">
+                  {t("analysis.rules.dtConstraints", { count: dtCons.length })}
+                </h4>
+                <p className="text-xs text-theme-text-muted mb-1.5">{t("analysis.rules.dtConstraintsHint")}</p>
+                <ul className="flex flex-col gap-1.5">
+                  {dtCons.map((s) => {
+                    const data = s.data && "type" in s.data ? s.data : null;
+                    return (
+                      <li key={s.id} data-testid={`sugg-${s.id}`} data-status={s.status}
+                        className={`rounded-lg border px-2.5 py-1.5 flex items-start gap-2 ${statusFrame(s.status)} ${hot(s)}`}
+                        onMouseEnter={() => onActive(s)} onFocus={() => onActive(s)}>
+                        <button type="button" className="flex-1 min-w-0 text-left" onClick={() => onActive(s)}>
+                          <span className={`text-sm text-theme-text font-mono ${s.status === "rejected" ? "line-through" : ""}`}>
+                            {data ? dtConstraintText(data) : s.name}
+                          </span>
+                          {data && <span className="badge ml-1.5">{t(`analysis.rules.dtTypes.${data.type}`)}</span>}
+                          <span className="block"><SourceInfo s={s} /></span>
+                        </button>
+                        {canWrite && <ReviewButtons s={s} label={s.name} onStatus={(status) => void onUpdate(s, { status })} />}
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             )}
           </>

@@ -141,6 +141,31 @@ describe("Uebernahme ins Projekt", () => {
     expect(analysisApi.getRun).toHaveBeenCalledTimes(2);                 // Lauf neu geladen
   });
 
+  it("Entscheidungstabelle als eigenes Projekt mit Constraints E/O/I/R/M", async () => {
+    vi.mocked(analysisApi.transfer).mockImplementation(async (_a, _r, data) => ({
+      ...RESULT, dry_run: data.dry_run, project_name: "Versand – Entscheidungstabelle", group: "dt", dt_rows_added: 3,
+      dt_constraints_created: 2, constraints_skipped: 0, warnings: ["dt_constraint_unresolved:O: A | B"] }));
+    renderRun();
+    const panel = await screen.findByTestId("transfer-dt");
+    expect(panel).toHaveTextContent("Entscheidungstabelle ins Projekt übernehmen");
+    fireEvent.click(within(panel).getByTestId("transfer-dt-open"));
+    fireEvent.click(await within(panel).findByTestId("transfer-dt-target-new"));
+    expect((within(panel).getByTestId("transfer-dt-new-name") as HTMLInputElement).value)
+      .toBe("Versand – Entscheidungstabelle");
+    const rules = within(panel).getByTestId("transfer-dt-rules-run");
+    expect(within(rules).getAllByRole("option")).toHaveLength(1);       // ohne "Ohne Regel-Lauf"
+    expect(within(panel).queryByTestId("transfer-with-constraints")).toBeNull();
+    await waitFor(() => expect(within(panel).getByTestId("transfer-count-dt_constraints_created").textContent)
+      .toBe("2 neue Constraints der Entscheidungstabelle"), { timeout: 2000 });
+    expect(within(panel).getByTestId("transfer-warnings").textContent).toContain("Constraint „O: A | B“ verweist");
+    expect(analysisApi.transfer).toHaveBeenLastCalledWith(5, 7, expect.objectContaining({
+      group: "dt", rules_run_id: 9, new_project_name: "Versand – Entscheidungstabelle", project_group: "Versand",
+      dry_run: true }));
+    expect(vi.mocked(analysisApi.transfer).mock.calls.at(-1)?.[2].category_id).toBeUndefined();
+    fireEvent.click(within(panel).getByTestId("transfer-dt-submit"));
+    expect(await within(panel).findByTestId("transfer-dt-done")).toHaveTextContent("In „Versand – Entscheidungstabelle“ übernommen.");
+  });
+
   it("Fehler der Vorschau wird angezeigt, Uebernehmen bleibt gesperrt", async () => {
     vi.mocked(analysisApi.transfer).mockRejectedValue(new ApiError(403, { code: "project_forbidden" }));
     renderRun();

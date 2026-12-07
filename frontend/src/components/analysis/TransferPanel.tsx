@@ -1,12 +1,13 @@
 // Uebernahme der angenommenen Vorschlaege eines Werte-Laufs in ein bestehendes oder neues Projekt, je Gruppe:
-// Aequivalenzklassen (fachliche Kombinationen, wahlweise mit einem Regel-Lauf) oder Grenzwerte (Wertebereiche,
-// eigenes Projekt). Vor dem Uebernehmen zeigt eine Vorschau (dry_run), was passiert.
+// Aequivalenzklassen (fachliche Kombinationen, wahlweise mit den Constraints eines Regel-Laufs), Grenzwerte
+// (je Wertebereich ein eigenes Projekt) oder Entscheidungstabelle eines Regel-Laufs (eigenes Projekt mit
+// Bedingungen, Regelzeilen und Constraints E/O/I/R/M). Vor dem Uebernehmen zeigt eine Vorschau (dry_run), was passiert.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Link } from "react-router-dom";
-import { FolderInput } from "lucide-react";
-import { analysisApi, projectsApi, type AiRun, type AiSuggestion, type AiTransferInput, type AiTransferResult, type AiValueGroup } from "../../api/client";
+import { FolderInput, Table2 } from "lucide-react";
+import { analysisApi, projectsApi, type AiRun, type AiSuggestion, type AiTransferInput, type AiTransferResult, type AiTransferGroup } from "../../api/client";
 import type { Project } from "../../types";
 import { useFormattedDate } from "../../hooks/useFormattedDate";
 import { analysisErrorText } from "./analysisErrors";
@@ -14,7 +15,8 @@ import { analysisErrorText } from "./analysisErrors";
 type Target = "existing" | "new";
 
 const COUNT_KEYS = ["categories_created", "categories_reused", "values_created", "values_reused", "constraints_created",
-  "constraints_skipped", "roles_set", "dt_rows_added", "dt_rows_skipped"] as const;
+  "constraints_skipped", "roles_set", "dt_rows_added", "dt_rows_skipped", "dt_constraints_created",
+  "dt_constraints_skipped"] as const;
 
 /** Hinweis der Uebernahme ("code:detail") als Text. */
 export function transferWarningText(w: string, t: TFunction): string {
@@ -25,7 +27,7 @@ export function transferWarningText(w: string, t: TFunction): string {
 
 function Summary({ result }: { result: AiTransferResult }) {
   const { t } = useTranslation();
-  const items = COUNT_KEYS.filter((k) => result[k] > 0);
+  const items = COUNT_KEYS.filter((k) => (result[k] ?? 0) > 0);
   return (
     <div className="text-sm text-theme-text-secondary flex flex-col gap-1">
       {items.length === 0 ? <p>{t("analysis.transfer.nothing")}</p> : (
@@ -47,7 +49,7 @@ interface Props {
   run: AiRun;
   canWrite: boolean;
   onDone: () => void;
-  group?: AiValueGroup;
+  group?: AiTransferGroup;
   /** Regel-Lauf, der beim Oeffnen vorausgewaehlt wird (z. B. nach "Weiter zur Uebernahme"). */
   initialRulesRunId?: number;
   /** Grenzwerte: die Kategorie, deren Wertebereich ein eigenes Projekt wird. */
@@ -68,8 +70,12 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
   projectGroup }: Props) {
   const { t } = useTranslation();
   const ec = group === "ec";
-  const tid = (x: string) => (ec ? `transfer-${x}` : `transfer-boundary-${category?.id ?? 0}-${x}`);
-  const available = ec ? (run.accepted_categories ?? 0) : category ? acceptedBoundaries(run, category.id) : 0;
+  const dt = group === "dt";
+  const card = ec || dt;
+  const tid = (x: string) => (ec ? `transfer-${x}` : dt ? `transfer-dt-${x}` : `transfer-boundary-${category?.id ?? 0}-${x}`);
+  const ruleRuns = (run.rule_runs ?? []).filter((r) => r.status === "done");
+  const available = ec ? (run.accepted_categories ?? 0) : dt ? ruleRuns.length
+    : category ? acceptedBoundaries(run, category.id) : 0;
   const { formatDate } = useFormattedDate({ style: "datetime" });
   const [open, setOpen] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -77,16 +83,15 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
   const [projectId, setProjectId] = useState<number | "">("");
   const [newName, setNewName] = useState(
     (ec ? run.requirement_title
-      : t("analysis.transfer.boundaryProjectName", { title: run.requirement_title, category: category?.name ?? "" })).slice(0, 200));
-  const [rulesRunId, setRulesRunId] = useState<number | "">(initialRulesRunId ?? "");
+      : dt ? t("analysis.transfer.dtProjectName", { title: run.requirement_title })
+        : t("analysis.transfer.boundaryProjectName", { title: run.requirement_title, category: category?.name ?? "" })).slice(0, 200));
+  const [rulesRunId, setRulesRunId] = useState<number | "">(initialRulesRunId ?? (dt && ruleRuns.length ? ruleRuns[0].id : ""));
   const [withConstraints, setWithConstraints] = useState(true);
-  const [withTable, setWithTable] = useState(true);
   const [preview, setPreview] = useState<AiTransferResult | null>(null);
   const [done, setDone] = useState<AiTransferResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const ruleRuns = (run.rule_runs ?? []).filter((r) => r.status === "done");
   const transfers = run.transfers ?? [];
 
   useEffect(() => {
@@ -101,11 +106,12 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
   const payload = (dry: boolean): AiTransferInput | null => {
     const base = {
       group,
-      category_id: ec ? undefined : category?.id,
+      category_id: group === "boundary" ? category?.id : undefined,
       project_group: projectGroup?.trim() || undefined,
-      rules_run_id: rulesRunId === "" || !ec ? undefined : rulesRunId,
+      rules_run_id: rulesRunId === "" || !card ? undefined : rulesRunId,
       include_constraints: withConstraints,
-      include_decision_table: withTable,
+      // Die Entscheidungstabelle ist ein eigenes Projekt; nur aeltere Regel-Laeufe haengen sie noch an
+      include_decision_table: true,
       dry_run: dry,
     };
     if (target === "existing") return projectId === "" ? null : { ...base, project_id: projectId };
@@ -118,12 +124,12 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
     const data = payload(true);
     setPreview(null);
     setError(null);
-    if (!data) return;
+    if (!data || (dt && data.rules_run_id === undefined)) return;
     const h = window.setTimeout(() => {
       analysisApi.transfer(analysisId, run.id, data).then(setPreview).catch((e) => setError(analysisErrorText(e, t)));
     }, 300);
     return () => window.clearTimeout(h);
-  }, [open, done, target, projectId, newName, rulesRunId, withConstraints, withTable, projectGroup]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, done, target, projectId, newName, rulesRunId, withConstraints, projectGroup]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = async () => {
     const data = payload(false);
@@ -143,14 +149,15 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
   const close = () => { setOpen(false); setDone(null); setPreview(null); setError(null); };
 
   return (
-    <section className={ec ? "card bg-theme-surface p-4 mt-4" : "rounded-lg border border-theme-border p-3"} aria-labelledby={tid("title")}
-      data-testid={ec ? "transfer" : `transfer-boundary-${category?.id ?? 0}`}>
-      {ec ? (
+    <section className={card ? "card bg-theme-surface p-4 mt-4" : "rounded-lg border border-theme-border p-3"} aria-labelledby={tid("title")}
+      data-testid={ec ? "transfer" : dt ? "transfer-dt" : `transfer-boundary-${category?.id ?? 0}`}>
+      {card ? (
         <>
           <h2 id={tid("title")} className="text-base font-semibold text-theme-text flex items-center gap-2 mb-1">
-            <FolderInput className="w-4 h-4" aria-hidden="true" />{t("analysis.transfer.title")}
+            {dt ? <Table2 className="w-4 h-4" aria-hidden="true" /> : <FolderInput className="w-4 h-4" aria-hidden="true" />}
+            {t(dt ? "analysis.transfer.titleDt" : "analysis.transfer.title")}
           </h2>
-          <p className="text-xs text-theme-text-muted mb-3">{t("analysis.transfer.intro")}</p>
+          <p className="text-xs text-theme-text-muted mb-3">{t(dt ? "analysis.transfer.introDt" : "analysis.transfer.intro")}</p>
         </>
       ) : (
         <h3 id={tid("title")} className="text-sm font-semibold text-theme-text mb-2">
@@ -178,7 +185,7 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
             <FolderInput className="w-4 h-4" aria-hidden="true" />{t("analysis.transfer.open")}
           </button>
           {!available && <span className="text-xs text-theme-text-muted">
-            {t(ec ? "analysis.rules.needAccepted" : "analysis.transfer.needBoundaries")}</span>}
+            {t(ec ? "analysis.rules.needAccepted" : dt ? "analysis.transfer.needRulesRun" : "analysis.transfer.needBoundaries")}</span>}
         </div>
       )}
 
@@ -222,25 +229,24 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
                 )}
               </fieldset>
 
-              {ec && <fieldset className="flex flex-col gap-2">
-                <legend className="text-sm font-medium text-theme-text mb-1">{t("analysis.transfer.rules")}</legend>
-                <select className="input text-sm max-w-md" value={rulesRunId} aria-label={t("analysis.transfer.rules")}
-                  data-testid="transfer-rules-run"
+              {card && <fieldset className="flex flex-col gap-2">
+                <legend className="text-sm font-medium text-theme-text mb-1">
+                  {t(dt ? "analysis.transfer.rulesRunDt" : "analysis.transfer.rules")}
+                </legend>
+                <select className="input text-sm max-w-md" value={rulesRunId}
+                  aria-label={t(dt ? "analysis.transfer.rulesRunDt" : "analysis.transfer.rules")}
+                  data-testid={tid("rules-run")}
                   onChange={(e) => setRulesRunId(e.target.value === "" ? "" : Number(e.target.value))}>
-                  <option value="">{t("analysis.transfer.noRules")}</option>
+                  {ec && <option value="">{t("analysis.transfer.noRules")}</option>}
                   {ruleRuns.map((r) => (
                     <option key={r.id} value={r.id}>{t("analysis.rules.runLabel", { date: formatDate(r.created_at) })}</option>
                   ))}
                 </select>
-                {rulesRunId !== "" && (
+                {ec && rulesRunId !== "" && (
                   <div className="flex gap-4 flex-wrap text-sm text-theme-text">
                     <label className="inline-flex items-center gap-1.5">
                       <input type="checkbox" checked={withConstraints} onChange={(e) => setWithConstraints(e.target.checked)}
                         data-testid="transfer-with-constraints" />{t("analysis.transfer.withConstraints")}
-                    </label>
-                    <label className="inline-flex items-center gap-1.5">
-                      <input type="checkbox" checked={withTable} onChange={(e) => setWithTable(e.target.checked)}
-                        data-testid="transfer-with-table" />{t("analysis.transfer.withTable")}
                     </label>
                   </div>
                 )}

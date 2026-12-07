@@ -51,10 +51,14 @@ const RULES_RUN: AiRun = {
       data: { kind: "forbid", if: [{ category: "Gewicht", op: "eq", values: ["über 20 kg"] }, { category: "Ziel", op: "eq", values: ["EU"] }], then: [] } }),
     sugg({ id: 21, kind: "constraint", name: "Express", value_kind: null, problem: "unknown_value:Ziel=Welt",
       data: { kind: "implies", if: [{ category: "Art", op: "in", values: ["Express", "Eil"] }], then: [{ category: "Ziel", op: "ne", values: ["Welt"] }] } }),
-    sugg({ id: 30, kind: "dt_role", name: "Gewicht", value_kind: null, data: { role: "cause" } }),
-    sugg({ id: 31, kind: "dt_role", name: "Preis", value_kind: null, data: { role: "effect" } }),
-    sugg({ id: 40, kind: "dt_rule", name: "R1", value_kind: null, data: { causes: { Gewicht: "bis 20 kg" }, effects: { Preis: "6,99" } } }),
-    sugg({ id: 41, kind: "dt_rule", name: "R2", value_kind: null, data: { causes: { Gewicht: "-" }, effects: { Preis: "-" } } }),
+    sugg({ id: 30, kind: "dt_role", name: "Paket bis 20 kg", value_kind: null, data: { role: "cause" } }),
+    sugg({ id: 31, kind: "dt_role", name: "Preis 6,99", value_kind: null, data: { role: "effect" } }),
+    sugg({ id: 40, kind: "dt_rule", name: "R1", value_kind: null,
+      data: { causes: { "Paket bis 20 kg": "ja" }, effects: { "Preis 6,99": "X" } } }),
+    sugg({ id: 41, kind: "dt_rule", name: "R2", value_kind: null,
+      data: { causes: { "Paket bis 20 kg": "nein" }, effects: { "Preis 6,99": "-" } } }),
+    sugg({ id: 50, kind: "dt_constraint", name: "R: Paket bis 20 kg → Inland", value_kind: null,
+      data: { type: "R", from: "Paket bis 20 kg", to: "Inland" } }),
   ],
 };
 
@@ -175,9 +179,13 @@ describe("Regel-Lauf", () => {
     expect(screen.getByTestId("sugg-problem-21")).toHaveTextContent("Wert nicht unter den geprüften: Ziel=Welt");
     expect(screen.getByTestId("rules-context")).toHaveTextContent("Gewicht: bis 20 kg (bis 5 kg)");
     const table = screen.getByTestId("dt-table");
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Regel", "Gewicht", "Preis", "Prüfen"]);
-    expect(within(table).getByTestId("sugg-40")).toHaveTextContent("R1bis 20 kg6,99");
-    expect(within(table).getByTestId("sugg-41")).toHaveTextContent("R2––");
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Regel", "Paket bis 20 kg", "Preis 6,99", "Prüfen"]);
+    expect(within(table).getByTestId("sugg-40")).toHaveTextContent("R1JaX");
+    expect(within(table).getByTestId("sugg-41")).toHaveTextContent("R2Nein–");
+    const dtCons = screen.getByTestId("dt-constraints");
+    expect(dtCons).toHaveTextContent("Constraint der Entscheidungstabelle (1)");
+    expect(within(dtCons).getByTestId("sugg-50")).toHaveTextContent("R: Paket bis 20 kg → Inland");
+    expect(within(dtCons).getByTestId("sugg-50")).toHaveTextContent("Verlangt");
     expect(screen.getByTestId("run-text").querySelector("mark")?.textContent).toBe("Sperrgut nicht in die EU");
     expect(screen.queryByTestId("tree-preview")).not.toBeInTheDocument();
     expect(screen.queryByTestId("rules-derive")).not.toBeInTheDocument();
@@ -190,6 +198,8 @@ describe("Regel-Lauf", () => {
     await waitFor(() => expect(analysisApi.updateSuggestion).toHaveBeenCalledWith(5, 31, { role: "cause" }));
     fireEvent.click(screen.getByTestId("sugg-accept-40"));
     await waitFor(() => expect(analysisApi.updateSuggestion).toHaveBeenCalledWith(5, 40, { status: "accepted" }));
+    fireEvent.click(screen.getByTestId("sugg-reject-50"));
+    await waitFor(() => expect(analysisApi.updateSuggestion).toHaveBeenCalledWith(5, 50, { status: "rejected" }));
     fireEvent.click(screen.getByTestId("sugg-edit-20"));
     fireEvent.change(screen.getByTestId("sugg-edit-name"), { target: { value: "Sperrgut nur Inland" } });
     fireEvent.click(screen.getByTestId("sugg-edit-save"));
@@ -210,7 +220,7 @@ describe("Regel-Lauf", () => {
     fireEvent.click(await screen.findByTestId("review-constraints-accept"));
     await waitFor(() => expect(analysisApi.reviewSuggestions).toHaveBeenCalledWith(5, 9, { status: "accepted", kinds: ["constraint"] }));
     fireEvent.click(screen.getByTestId("review-dt-reject"));
-    await waitFor(() => expect(analysisApi.reviewSuggestions).toHaveBeenCalledWith(5, 9, { status: "rejected", kinds: ["dt_role", "dt_rule"] }));
+    await waitFor(() => expect(analysisApi.reviewSuggestions).toHaveBeenCalledWith(5, 9, { status: "rejected", kinds: ["dt_role", "dt_rule", "dt_constraint"] }));
     expect(screen.getByTestId("rules-to-transfer")).toHaveAttribute("href", "/analysis/5/runs/7?step=transfer&rules=9");
     expect(screen.queryByTestId("step-tree")).toBeNull();                       // Regel-Lauf: nur Pruefen und KI-Dialog
     expect(screen.getByTestId("step-dialog")).toBeInTheDocument();

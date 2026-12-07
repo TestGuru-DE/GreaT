@@ -13,12 +13,14 @@ from .. import models
 from ..auth_deps import get_current_user
 from ..database import get_db
 from ..models.ai import AiRun, AiTrace
+from ..models.decision_table_constraint import DecisionTableConstraint
 from ..project_access import project_access
 
 router = APIRouter(prefix="/api/projects", tags=["ai-trace"],
                    dependencies=[Depends(get_current_user), Depends(project_access)])
 
-_MODELS = {"category": models.Category, "value": models.Value, "constraint": models.Constraint}
+_MODELS = {"category": models.Category, "value": models.Value, "constraint": models.Constraint,
+           "dt_constraint": DecisionTableConstraint}
 
 
 def _current_name(db: Session, t: AiTrace):
@@ -30,6 +32,8 @@ def _current_name(db: Session, t: AiTrace):
         return None
     if t.element_type == "value":
         return f"{obj.category.name} = {obj.value}" if obj.category.project_id == t.project_id else None
+    if t.element_type == "dt_constraint":
+        return (obj.description or t.element_name) if obj.project_id == t.project_id else None
     return obj.name if obj.project_id == t.project_id else None
 
 

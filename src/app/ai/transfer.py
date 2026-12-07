@@ -6,9 +6,11 @@ Uebernommen werden nur angenommene Vorschlaege:
   Kategorien und Werte des Zielprojekts (ohne Gross/Klein) werden weiterverwendet, nicht doppelt angelegt.
   Ungueltige Werte (bei Grenzwerten: ausserhalb des Bereichs) werden nicht erlaubte Werte; die Herkunft
   von Grenzwerten vermerkt "boundary".
-- wahlweise aus einem Regel-Lauf dieses Werte-Laufs Constraints (gleichnamige werden uebersprungen)
-  und die Entscheidungstabelle: Ursache/Wirkung setzt den Kategorie-Typ (nur bei "standard"),
-  Regelzeilen werden an eine bestehende Tabelle angehaengt, doppelte uebersprungen.
+- wahlweise aus einem Regel-Lauf dieses Werte-Laufs die Constraints (gleichnamige werden uebersprungen).
+- die Entscheidungstabelle eines Regel-Laufs in ein eigenes Projekt (Gruppe "dt"): Ursachen und Wirkungen
+  werden Kategorien vom Typ Ursache/Wirkung mit den Werten ja/nein, dazu die Constraints E/O/I/R/M und die
+  Regelzeilen (binaer: Y/N/-, Wirkung X). Regelzeilen werden an eine bestehende Tabelle angehaengt,
+  doppelte Zeilen und Constraints uebersprungen.
 
 Fuer jedes uebernommene oder wiederverwendete Element entsteht ein AiTrace-Eintrag
 (Projektelement -> Analyse, Anforderung, Textstelle). Mit dry_run wird alles berechnet und
@@ -27,6 +29,7 @@ from .. import models
 from ..constraints.ast_parser import validate_ast
 from ..models.ai import AiAnalysis, AiRun, AiSuggestion, AiTrace
 from ..models.auth import User
+from ..models.decision_table_constraint import DecisionTableConstraint
 from .analysis_run import group_of
 
 DONT_CARE = "-"
@@ -47,7 +50,8 @@ class Transfer:
         self.db, self.user, self.analysis, self.run, self.project = db, user, analysis, run, project
         self.counts: Dict[str, int] = {k: 0 for k in (
             "categories_created", "categories_reused", "values_created", "values_reused",
-            "constraints_created", "constraints_skipped", "roles_set", "dt_rows_added", "dt_rows_skipped")}
+            "constraints_created", "constraints_skipped", "roles_set", "dt_rows_added", "dt_rows_skipped",
+            "dt_constraints_created", "dt_constraints_skipped")}
         self.warnings: List[str] = []
         self.cats: Dict[str, models.Category] = {}            # Schluessel: Kategoriename (casefold)
         self.vals: Dict[Tuple[str, str], models.Value] = {}   # (Kategorie, Wert), auch Unterklassen
@@ -198,7 +202,134 @@ class Transfer:
             self.counts["constraints_created"] += 1
             self._trace("constraint", c.id, c.name, s, rules_run)
 
-    # -- Entscheidungstabelle -------------------------------------------------------------------
+    # -- Entscheidungstabelle als eigenes Projekt ------------------------------------------------
+    def decision_table_project(self, rules_run: AiRun) -> None:
+        from ..services_decision_table_state import save_state
+
+        roles = self._accepted(rules_run, "dt_role")
+        ids: Dict[str, Tuple[models.Category, str]] = {}      # Name der Bedingung -> (Kategorie, Rolle)
+        order = (self.db.query(func.max(models.Category.order_index))
+                 .filter(models.Category.project_id == self.project.id).scalar())
+        order = order if order is not None else -1
+        for s in roles:
+            role = json.loads(s.data_json or "{}").get("role")
+            if role not in ("cause", "effect"):
+                continue
+            cat = self.cats.get(_key(s.name))
+            if cat is None:
+                order += 1
+                cat = models.Category(project_id=self.project.id, name=s.name.strip()[:200], order_index=order,
+                                      category_type=role)
+                self._stamp(cat)
+                self.db.add(cat)
+                self.db.flush()
+                self.cats[_key(cat.name)] = cat
+                self.counts["categories_created"] += 1
+            else:
+                self.counts["categories_reused"] += 1
+                if cat.category_type != role:
+                    if cat.category_type != "standard":
+                        self.warnings.append(f"role_conflict:{cat.name}")
+                        continue
+                    cat.category_type = role
+                    self._stamp(cat)
+                    self.counts["roles_set"] += 1
+            for i, word in enumerate(("ja", "nein")):
+                if (_key(cat.name), word) not in self.vals:
+                    v = models.Value(category_id=cat.id, value=word, order_index=i)
+                    self._stamp(v)
+                    self.db.add(v)
+                    self.db.flush()
+                    self.vals[(_key(cat.name), word)] = v
+                    self.counts["values_created"] += 1
+            ids[s.name] = (cat, role)
+            self._trace("category", cat.id, cat.name, s, rules_run)
+        self.db.flush()
+
+        # Constraints E/O/I/R/M (Ziele als Kategorie-IDs, wie im Constraint-Dialog)
+        existing = {(c.constraint_type, json.dumps(c.targets, sort_keys=True)) for c in self.db.query(
+            DecisionTableConstraint).filter(DecisionTableConstraint.project_id == self.project.id)}
+        for s in self._accepted(rules_run, "dt_constraint"):
+            data = json.loads(s.data_json or "{}")
+            ctype = data.get("type")
+            want = "effect" if ctype == "M" else "cause"
+            names = data.get("targets") or [data.get("from"), data.get("to")]
+            found = [ids.get(n) for n in names]
+            if not names or any(f is None or f[1] != want for f in found):
+                self.counts["dt_constraints_skipped"] += 1
+                self.warnings.append(f"dt_constraint_unresolved:{s.name}")
+                continue
+            cat_ids = [f[0].id for f in found]
+            targets = cat_ids if ctype in ("E", "O", "I") else {"from": cat_ids[0], "to": cat_ids[1]}
+            sig = (ctype, json.dumps(targets, sort_keys=True))
+            if sig in existing:
+                self.counts["dt_constraints_skipped"] += 1
+                continue
+            existing.add(sig)
+            dc = DecisionTableConstraint(project_id=self.project.id, constraint_type=ctype, targets=targets,
+                                                description=s.name[:255])
+            self.db.add(dc)
+            self.db.flush()
+            self.counts["dt_constraints_created"] += 1
+            self._trace("dt_constraint", dc.id, s.name, s, rules_run)
+
+        rows = self._accepted(rules_run, "dt_rule")
+        if not rows:
+            return
+        cause_ids = sorted(str(c.id) for c, r in ids.values() if r == "cause")
+        effect_ids = sorted(str(c.id) for c, r in ids.values() if r == "effect")
+        state = self.db.get(models.DecisionTableState, self.project.id)
+        old = json.loads(state.data).get("rules", []) if state else []
+        if state and old and state.effect_mode != "binary":
+            self.warnings.append("effects_text")
+        all_causes = sorted({k for r in old for k in (r.get("causes") or {})} | set(cause_ids))
+        all_effects = sorted({k for r in old for k in (r.get("effects") or {})} | set(effect_ids))
+
+        def full(rule: dict) -> dict:
+            return {"causes": {k: rule.get("causes", {}).get(k, DONT_CARE) for k in all_causes},
+                    "effects": {k: rule.get("effects", {}).get(k) for k in all_effects}}
+
+        merged = [full(r) for r in old]
+        seen = {json.dumps(r, sort_keys=True) for r in merged}
+        added: List[Tuple[AiSuggestion, str]] = []
+        for s in rows:
+            data = json.loads(s.data_json or "{}")
+            rule: dict = {"causes": {}, "effects": {}}
+            ok = True
+            for part, want in (("causes", "cause"), ("effects", "effect")):
+                for name, value in (data.get(part) or {}).items():
+                    if value == DONT_CARE:          # "egal" braucht keine angenommene Bedingung
+                        continue
+                    hit = ids.get(name)
+                    if hit is None or hit[1] != want:
+                        ok = False
+                        break
+                    if part == "causes":
+                        rule[part][str(hit[0].id)] = {"ja": "Y", "nein": "N"}.get(value, DONT_CARE)
+                    else:
+                        rule[part][str(hit[0].id)] = "X" if value == "X" else None
+            if not ok:
+                self.counts["dt_rows_skipped"] += 1
+                self.warnings.append(f"dt_row_unresolved:{s.name}")
+                continue
+            r = full(rule)
+            sig = json.dumps(r, sort_keys=True)
+            if sig in seen:
+                self.counts["dt_rows_skipped"] += 1
+                continue
+            seen.add(sig)
+            merged.append(r)
+            text = " ".join(f"{n}={v}" for n, v in list((data.get("causes") or {}).items())
+                            + list((data.get("effects") or {}).items()) if v != DONT_CARE)
+            added.append((s, f"{s.name}: {text}"))
+        if not added:
+            return
+        save_state(self.db, self.project.id, merged, "binary", commit=False)
+        self.counts["dt_rows_added"] += len(added)
+        for s, text in added:
+            self._trace("dt_rule", None, text, s, rules_run)
+
+    # -- Entscheidungstabelle (alte Regel-Laeufe: Rollen auf Kategorien) -------------------------
     def decision_table(self, rules_run: AiRun) -> None:
         from ..services_decision_table_state import save_state
 
@@ -279,15 +410,40 @@ class Transfer:
             self._trace("dt_rule", None, text, s, rules_run)
 
 
+def has_decision_table(db: Session, rules_run: Optional[AiRun]) -> bool:
+    """Hat der Regel-Lauf angenommene Ursachen fuer eine Entscheidungstabelle?"""
+    if rules_run is None:
+        return False
+    for s in db.query(AiSuggestion).filter(AiSuggestion.run_id == rules_run.id, AiSuggestion.kind == "dt_role",
+                                           AiSuggestion.status == "accepted"):
+        if json.loads(s.data_json or "{}").get("role") == "cause":
+            return True
+    return False
+
+
+def is_legacy_decision_table(db: Session, rules_run: AiRun) -> bool:
+    """Alte Regel-Laeufe: Ursachen/Wirkungen sind Kategorienamen, Zellen Werte (keine ja/nein-Bedingungen)."""
+    for s in db.query(AiSuggestion).filter(AiSuggestion.run_id == rules_run.id, AiSuggestion.kind == "dt_rule"):
+        cells = json.loads(s.data_json or "{}").get("causes") or {}
+        if any(v not in ("ja", "nein", DONT_CARE) for v in cells.values()):
+            return True
+    return False
+
+
 def transfer(db: Session, user: User, analysis: AiAnalysis, run: AiRun, project: models.Project,
              rules_run: Optional[AiRun], include_constraints: bool, include_decision_table: bool,
              dry_run: bool, group: str = "ec", category_id: Optional[int] = None) -> dict:
     t = Transfer(db, user, analysis, run, project)
-    t.values(group, category_id)
+    if group == "dt":
+        t.decision_table_project(rules_run)
+    else:
+        t.values(group, category_id)
     if rules_run is not None and group == "ec":
         if include_constraints:
             t.constraints(rules_run)
-        if include_decision_table:
+        # Die Entscheidungstabelle ist ein eigenes Projekt (Gruppe "dt"); nur alte Regel-Laeufe,
+        # deren Ursachen/Wirkungen Kategorien sind, haengen sie noch an dieses Projekt an.
+        if include_decision_table and is_legacy_decision_table(db, rules_run):
             t.decision_table(rules_run)
     project.last_modified_by = user.id
     project.last_modified_at = _now()

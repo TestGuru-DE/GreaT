@@ -73,6 +73,11 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Ein Grenzwert-Projekt je Kategorie:** Gewicht, Größe, Lieferdauer usw. werden getrennt übernommen, jede Kategorie mit eigenem Ziel.
 - **Projektgruppe bei der Übernahme:** Alle Projekte eines Laufs kommen auf Wunsch in eine Projektgruppe (vorbelegt mit dem Titel der Anforderung).
 
+### 🧮 Anforderungs-Analyse: Entscheidungstabelle als eigenes Projekt
+- **Bedingungen mit eigenen Namen:** Ursachen sind Ja/Nein-Bedingungen, Wirkungen Ergebnisse – unabhängig von den Kategorien und Werten.
+- **Constraints E, O, I, R, M:** Der Regel-Lauf schlägt sie mit Textstelle vor; sie werden wie Regelzeilen geprüft.
+- **Eigenes Ziel bei der Übernahme:** Constraints gehen mit den Äquivalenzklassen ins Projekt, die Entscheidungstabelle mit Regelzeilen und Constraints in ein eigenes Projekt (auf Wunsch in der Projektgruppe).
+
 ## [1.15.1] – 2026-12-06 – Einheitliches Zeitlimit, Abdeckung im Projekt
 
 ### ⏱️ Zeitlimit

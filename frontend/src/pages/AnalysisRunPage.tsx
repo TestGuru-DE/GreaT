@@ -416,6 +416,11 @@ export default function AnalysisRunPage() {
                       </div>
                     </section>
                   )}
+                  {doneRuleRuns.length > 0 && (
+                    <TransferPanel analysisId={analysisId} run={run} canWrite={canWrite} onDone={() => void load()}
+                      group="dt" projectGroup={useGroup ? projectGroup : undefined}
+                      initialRulesRunId={preRules ?? doneRuleRuns[0].id} />
+                  )}
                 </>
               )}
               {nav}

@@ -1794,7 +1794,8 @@
       "rules_run_invalid": "The rules run does not belong to this run or is not finished.",
       "truncated": "The answer was cut off at the token limit. Start the run again or raise \"Max. tokens of the answer\" of the step in the agent chain.",
       "no_accepted_boundaries": "There are no accepted boundary values.",
-      "group_not_allowed": "Sub-classes always belong to the group of their value."
+      "group_not_allowed": "Sub-classes always belong to the group of their value.",
+      "no_accepted_decision_table": "No condition (cause) of the decision table has been accepted in the rules run yet."
     },
     "tree": {
       "title": "Requirements ({{count}})",
@@ -1969,7 +1970,7 @@
       "not": "NOT",
       "decisionTable": "Decision table",
       "noDecisionTable": "No decision table suggested.",
-      "rolesHint": "Causes are the conditions, effects the results. You can change the role here.",
+      "rolesHint": "Causes are yes/no conditions, effects the results – with names of their own, independent of the categories. You can change the role here. The decision table becomes a project of its own.",
       "roles": {
         "cause": "Cause",
         "effect": "Effect"
@@ -1979,20 +1980,33 @@
       "review": "Review",
       "problems": {
         "unknown_value": "Value not among the reviewed ones: {{detail}}",
-        "unknown_category": "Category not among the reviewed ones: {{detail}}"
+        "unknown_category": "Category not among the reviewed ones: {{detail}}",
+        "unknown_condition": "Condition or effect not among the suggested ones: {{detail}}"
       },
       "constraintsShort": "Constraints",
       "nextTitle": "Rules reviewed?",
-      "nextHint": "The accepted constraints and rule rows are transferred together with the equivalence classes. This rules run is already selected there.",
+      "nextHint": "The accepted constraints go into the project together with the equivalence classes; the decision table becomes a project of its own in step 4. This rules run is already selected there.",
       "toTransfer": "Continue to transfer",
       "needDone": "Only once the values run is finished.",
       "runsTitle": "Rules runs",
       "reviewRun": "Review",
-      "flowHint": "Flow: open a rules run, review constraints and rule rows, then \"Continue to transfer\". They are transferred in step 4 together with the equivalence classes."
+      "flowHint": "Flow: open a rules run, review constraints and the decision table, then \"Continue to transfer\". In step 4 the constraints go into the project with the equivalence classes, the decision table into a project of its own.",
+      "cellYes": "Yes",
+      "cellNo": "No",
+      "dtConstraints_one": "Decision table constraint ({{count}})",
+      "dtConstraints_other": "Decision table constraints ({{count}})",
+      "dtConstraintsHint": "E: at most one condition is true · O: exactly one · I: at least one · R: the first requires the second · M: the first effect masks the second.",
+      "dtTypes": {
+        "E": "Exclusive",
+        "O": "Exactly one",
+        "I": "Inclusive",
+        "R": "Requires",
+        "M": "Masks"
+      }
     },
     "transfer": {
       "title": "Transfer equivalence classes to a project",
-      "intro": "Transfers the accepted categories, values and sub-classes – optionally with the constraints and decision table of a rules run – to an existing or new project. Categories and values with the same name are reused. Every element keeps its source (requirement and text passage).",
+      "intro": "Transfers the accepted categories, values and sub-classes – optionally with the constraints of a rules run – to an existing or new project for business combinations. Categories and values with the same name are reused. Every element keeps its source (requirement and text passage).",
       "open": "Transfer …",
       "target": "Target project",
       "existing": "Existing project",
@@ -2000,7 +2014,7 @@
       "project": "Project",
       "chooseProject": "Choose project …",
       "newName": "Name of the new project",
-      "rules": "Rules and decision table",
+      "rules": "Constraints from the rules run",
       "noRules": "Without rules run",
       "withConstraints": "Constraints",
       "withTable": "Decision table",
@@ -2030,15 +2044,21 @@
         "dt_rows_added_one": "{{count}} rule row for the decision table",
         "dt_rows_added_other": "{{count}} rule rows for the decision table",
         "dt_rows_skipped_one": "{{count}} rule row skipped",
-        "dt_rows_skipped_other": "{{count}} rule rows skipped"
+        "dt_rows_skipped_other": "{{count}} rule rows skipped",
+        "dt_constraints_created_one": "{{count}} new decision table constraint",
+        "dt_constraints_created_other": "{{count}} new decision table constraints",
+        "dt_constraints_skipped_one": "{{count}} decision table constraint skipped",
+        "dt_constraints_skipped_other": "{{count}} decision table constraints skipped"
       },
       "warnings": {
         "constraint_exists": "Constraint “{{name}}” already exists in the project.",
         "constraint_unresolved": "Constraint “{{name}}” refers to a category or value that is not transferred.",
         "role_unresolved": "Role for “{{name}}”: category is not transferred.",
         "role_conflict": "“{{name}}” already has the other role (cause/effect) in the project and keeps it.",
-        "dt_row_unresolved": "Rule row {{name}} refers to a category or value that does not fit.",
-        "effects_binary": "The decision table of the project uses actions (X). Effects are entered as actions."
+        "dt_row_unresolved": "Rule row {{name}} refers to a condition or effect that is not accepted.",
+        "effects_binary": "The decision table of the project uses actions (X). Effects are entered as actions.",
+        "dt_constraint_unresolved": "Constraint \"{{name}}\" refers to a condition or effect that is not accepted.",
+        "effects_text": "The decision table of the project uses text effects. The new rows are entered as actions (X)."
       },
       "titleBoundary": "Transfer boundary values to a project",
       "introBoundary": "Boundary values belong in projects of their own, one per value range (category): they check whether the ranges in the test object are set correctly and are not combined with business values. Values outside the range become disallowed values.",
@@ -2050,8 +2070,13 @@
       "groupName": "Name of the project group",
       "groupHint": "All projects of this requirement (combinations, boundary values, decision table) end up together in this group of the project list. If the group does not exist yet, it is created.",
       "doneGroup": "Project group: {{group}}.",
-      "rulesHint_one": "There is one finished rules run. Select it below so that constraints and the decision table go into the project too.",
-      "rulesHint_other": "There are {{count}} finished rules runs. Select the one you want below so that constraints and the decision table go into the project too."
+      "rulesHint_one": "There is one finished rules run. Its constraints go into the project with the equivalence classes, its decision table into a project of its own below.",
+      "rulesHint_other": "There are {{count}} finished rules runs. Select the one you want in each case: constraints go into the project with the equivalence classes, the decision table into a project of its own below.",
+      "titleDt": "Transfer the decision table to a project",
+      "introDt": "The decision table becomes a project of its own: every accepted cause becomes a yes/no condition, every effect an action (X). The accepted rule rows and the constraints E, O, I, R and M come along.",
+      "rulesRunDt": "Rules run",
+      "dtProjectName": "{{title}} – decision table",
+      "needRulesRun": "Run a rules run first."
     },
     "steps": {
       "label": "Analysis steps",
@@ -2094,7 +2119,8 @@
       "category": "Category",
       "value": "Value",
       "constraint": "Constraint",
-      "dt_rule": "Rule row"
+      "dt_rule": "Rule row",
+      "dt_constraint": "Decision table constraint"
     }
   }
 }

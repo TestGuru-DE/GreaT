@@ -53,14 +53,24 @@ RULES = {
         "kein Objekt",
     ],
     "decision_table": {
-        "causes": ["Gewicht", "ziel", "Farbe", "Gewicht"],
-        "effects": ["Preis", "Ziel"],
+        "causes": [{"name": "Paket bis 20 kg", "source": "Pakete bis 20 kg"}, "Ziel Inland", "Ziel EU",
+                   "paket bis 20 KG", ""],
+        "effects": ["Preis 6,99 EUR", {"name": "Preis 13,99 EUR"}, "Ziel Inland"],
+        "constraints": [
+            {"type": "e", "causes": ["Ziel Inland", "Ziel EU"], "source": "in die EU"},
+            {"type": "O", "causes": ["Ziel Inland", "Unbekannt"]},
+            {"type": "R", "from": "Ziel EU", "to": "Paket bis 20 kg"},
+            {"type": "M", "from": "Preis 6,99 EUR", "to": "Preis 13,99 EUR"},
+            {"type": "M", "from": "Ziel Inland", "to": "Preis 6,99 EUR"},
+            {"type": "Q", "causes": ["Ziel Inland", "Ziel EU"]},
+        ],
         "rules": [
-            {"causes": {"Gewicht": "bis 20 kg", "Ziel": "Inland"}, "effects": {"Preis": "6,99 EUR"},
-             "source": "im Inland 6,99 EUR"},
-            {"causes": {"Gewicht": "bis 20 kg", "Ziel": "EU"}, "effects": {"Preis": "13,99 EUR"}},
-            {"causes": {"Gewicht": "-", "Ziel": "-"}, "effects": {"Preis": "-"}},
-            {"causes": {"Gewicht": "über 20 kg", "Preis": "6,99 EUR"}, "effects": {"Preis": "99 EUR"}},
+            {"causes": {"Paket bis 20 kg": "ja", "Ziel Inland": "ja", "Ziel EU": "nein"},
+             "effects": {"Preis 6,99 EUR": "X", "Preis 13,99 EUR": "-"}, "source": "im Inland 6,99 EUR"},
+            {"causes": {"Paket bis 20 kg": True, "Ziel Inland": "N", "Ziel EU": "J"},
+             "effects": {"Preis 13,99 EUR": "x"}},
+            {"causes": {"Paket bis 20 kg": "-", "Ziel Inland": "egal"}, "effects": {"Preis 6,99 EUR": "-"}},
+            {"causes": {"Paket bis 20 kg": "nein", "Preis 6,99 EUR": "ja"}, "effects": {"Preis 13,99 EUR": "X"}},
         ],
     },
     "questions": ["Gilt Express auch für Sperrgut?"],
@@ -231,13 +241,28 @@ def test_constraints_are_resolved_and_problems_flagged(admin_client, editor_clie
 def test_decision_table_roles_and_rows(admin_client, editor_client):
     _, _, rules, _ = _rules_run(admin_client, editor_client)
     roles = [(s["name"], s["data"]["role"]) for s in rules["suggestions"] if s["kind"] == "dt_role"]
-    assert roles == [("Gewicht", "cause"), ("Ziel", "cause"), ("Preis", "effect")]   # erste Rolle gilt
+    # eigene Namen, nicht an Kategorien gebunden; doppelte Namen zaehlen einmal (erste Rolle gilt)
+    assert roles == [("Paket bis 20 kg", "cause"), ("Ziel Inland", "cause"), ("Ziel EU", "cause"),
+                     ("Preis 6,99 EUR", "effect"), ("Preis 13,99 EUR", "effect")]
     rows = [s for s in rules["suggestions"] if s["kind"] == "dt_rule"]
     assert [r["name"] for r in rows] == ["R1", "R2", "R3"]                           # Zeile nur mit "-" entfaellt
-    assert rows[0]["data"] == {"causes": {"Gewicht": "bis 20 kg", "Ziel": "Inland"}, "effects": {"Preis": "6,99 EUR"}}
+    assert rows[0]["data"] == {"causes": {"Paket bis 20 kg": "ja", "Ziel Inland": "ja", "Ziel EU": "nein"},
+                               "effects": {"Preis 6,99 EUR": "X", "Preis 13,99 EUR": "-"}}
     assert rows[0]["quote_start"] is not None and rows[0]["problem"] is None
-    assert rows[2]["problem"] == "unknown_category:Preis"                          # Wirkung als Ursache
-    assert rows[2]["data"]["effects"] == {"Preis": "99 EUR"}
+    assert rows[1]["data"]["causes"] == {"Paket bis 20 kg": "ja", "Ziel Inland": "nein", "Ziel EU": "ja"}
+    assert rows[2]["problem"] == "unknown_condition:Preis 6,99 EUR"                # Wirkung als Ursache
+    assert rows[2]["data"]["effects"] == {"Preis 13,99 EUR": "X"}
+
+
+def test_decision_table_constraints(admin_client, editor_client):
+    _, _, rules, _ = _rules_run(admin_client, editor_client)
+    cons = [s for s in rules["suggestions"] if s["kind"] == "dt_constraint"]
+    # O mit nur einer bekannten Ursache, M mit Ursache und unbekannter Typ Q entfallen
+    assert [c["name"] for c in cons] == ["E: Ziel Inland | Ziel EU", "R: Ziel EU → Paket bis 20 kg",
+                                         "M: Preis 6,99 EUR → Preis 13,99 EUR"]
+    assert cons[0]["data"] == {"type": "E", "targets": ["Ziel Inland", "Ziel EU"]}
+    assert cons[0]["quote_start"] is not None
+    assert cons[2]["data"] == {"type": "M", "from": "Preis 6,99 EUR", "to": "Preis 13,99 EUR"}
 
 
 def test_decision_table_cascade_and_role_edit(admin_client, editor_client):
@@ -245,12 +270,20 @@ def test_decision_table_cascade_and_role_edit(admin_client, editor_client):
     s = {(x["kind"], x["name"]): x for x in rules["suggestions"]}
     out = _set(editor_client, aid, s[("dt_rule", "R1")]["id"], status="accepted")
     st = {(x["kind"], x["name"]): x["status"] for x in out["suggestions"]}
-    assert st[("dt_role", "Gewicht")] == st[("dt_role", "Ziel")] == st[("dt_role", "Preis")] == "accepted"
-    out = _set(editor_client, aid, s[("dt_role", "Ziel")]["id"], status="rejected")
+    assert st[("dt_role", "Ziel Inland")] == st[("dt_role", "Ziel EU")] == st[("dt_role", "Preis 6,99 EUR")] \
+        == "accepted"
+    assert st[("dt_role", "Preis 13,99 EUR")] == "open"                            # "-" verwendet die Wirkung nicht
+    out = _set(editor_client, aid, s[("dt_constraint", "M: Preis 6,99 EUR → Preis 13,99 EUR")]["id"],
+               status="accepted")
+    st = {(x["kind"], x["name"]): x["status"] for x in out["suggestions"]}
+    assert st[("dt_role", "Preis 13,99 EUR")] == "accepted"                        # Constraint nimmt Rollen mit
+    out = _set(editor_client, aid, s[("dt_role", "Ziel EU")]["id"], status="rejected")
     st = {(x["kind"], x["name"]): x["status"] for x in out["suggestions"]}
     assert st[("dt_rule", "R1")] == st[("dt_rule", "R2")] == "rejected" and st[("dt_rule", "R3")] == "open"
-    out = _set(editor_client, aid, s[("dt_role", "Preis")]["id"], role="cause")
-    role = next(x for x in out["suggestions"] if x["id"] == s[("dt_role", "Preis")]["id"])
+    assert st[("dt_constraint", "E: Ziel Inland | Ziel EU")] == "rejected"
+    assert st[("dt_constraint", "M: Preis 6,99 EUR → Preis 13,99 EUR")] == "accepted"
+    out = _set(editor_client, aid, s[("dt_role", "Preis 6,99 EUR")]["id"], role="cause")
+    role = next(x for x in out["suggestions"] if x["id"] == s[("dt_role", "Preis 6,99 EUR")]["id"])
     assert role["data"]["role"] == "cause" and role["edited"] is True
     out = _set(editor_client, aid, s[("constraint", "Welt")]["id"], name="Kein Weltversand")
     assert any(x["name"] == "Kein Weltversand" and x["edited"] for x in out["suggestions"])

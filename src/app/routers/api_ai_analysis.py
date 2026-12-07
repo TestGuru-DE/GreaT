@@ -703,7 +703,10 @@ def _descendants(db: Session, x: AiSuggestion) -> List[AiSuggestion]:
 
 
 def _dt_categories(x: AiSuggestion) -> List[str]:
+    """Ursachen und Wirkungen, die eine Regelzeile oder ein ET-Constraint verwendet."""
     data = json.loads(x.data_json or "{}")
+    if x.kind == "dt_constraint":
+        return list(data.get("targets") or []) + [n for n in (data.get("from"), data.get("to")) if n]
     return [k for part in ("causes", "effects") for k, v in (data.get(part) or {}).items() if v != "-"]
 
 
@@ -760,13 +763,14 @@ def _apply_status(db: Session, run: AiRun, x: AiSuggestion, status: str) -> None
         while parent is not None:
             parent.status = "accepted"
             parent = db.get(AiSuggestion, parent.parent_id) if parent.parent_id else None
-    if x.kind == "dt_rule" and status == "accepted":
+    if x.kind in ("dt_rule", "dt_constraint") and status == "accepted":
         used = set(_dt_categories(x))
         for role in db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id, AiSuggestion.kind == "dt_role"):
             if role.name in used:
                 role.status = "accepted"
     if x.kind == "dt_role" and status == "rejected":
-        for row in db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id, AiSuggestion.kind == "dt_rule"):
+        for row in db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id,
+                                                 AiSuggestion.kind.in_(("dt_rule", "dt_constraint"))):
             if x.name in _dt_categories(row):
                 row.status = "rejected"
 
@@ -774,7 +778,7 @@ def _apply_status(db: Session, run: AiRun, x: AiSuggestion, status: str) -> None
 class ReviewIn(BaseModel):
     status: Literal["open", "accepted", "rejected"]
     ids: Optional[List[int]] = Field(default=None, max_length=2000)    # nur diese Vorschlaege ...
-    kinds: Optional[List[Literal["category", "value", "constraint", "dt_role", "dt_rule"]]] = None   # ... oder Arten
+    kinds: Optional[List[Literal["category", "value", "constraint", "dt_role", "dt_rule", "dt_constraint"]]] = None   # ... oder Arten
     only_open: bool = False                                            # nur noch offene aendern
 
 
@@ -811,7 +815,7 @@ class TransferIn(BaseModel):
     rules_run_id: Optional[int] = None               # Regel-Lauf dieses Werte-Laufs (optional)
     include_constraints: bool = True
     include_decision_table: bool = True
-    group: Literal["ec", "boundary"] = "ec"          # Aequivalenzklassen oder Grenzwerte
+    group: Literal["ec", "boundary", "dt"] = "ec"    # Aequivalenzklassen, Grenzwerte oder Entscheidungstabelle
     category_id: Optional[int] = None                # Grenzwerte: Kategorie (je Wertebereich ein Projekt)
     project_group: Optional[str] = Field(default=None, max_length=200)    # Projekt in diese Projektgruppe
     dry_run: bool = False                            # nur Vorschau, nichts wird gespeichert
@@ -842,7 +846,10 @@ def transfer_run(analysis_id: int, run_id: int, payload: TransferIn, db: Session
     analysis_run.mark_interrupted(db, run)
     if run.kind != "values" or run.status != "done":
         raise _err(409, "source_run_not_done")
-    if payload.group == "boundary":
+    if payload.group == "dt":
+        if payload.rules_run_id is None:
+            raise _err(422, "rules_run_invalid")
+    elif payload.group == "boundary":
         cat = db.get(AiSuggestion, payload.category_id) if payload.category_id else None
         if cat is None or cat.run_id != run.id or cat.kind != "category":
             raise _err(422, "category_required")
@@ -851,11 +858,13 @@ def transfer_run(analysis_id: int, run_id: int, payload: TransferIn, db: Session
     elif not analysis_run.accepted_catalog(db, run):
         raise _err(422, "no_accepted_values")
     rules_run = None
-    if payload.rules_run_id is not None and payload.group == "ec":
+    if payload.rules_run_id is not None and payload.group in ("ec", "dt"):
         rules_run = db.get(AiRun, payload.rules_run_id)
         if (rules_run is None or rules_run.analysis_id != analysis_id or rules_run.kind != "rules"
                 or rules_run.source_run_id != run.id or rules_run.status != "done"):
             raise _err(422, "rules_run_invalid")
+    if payload.group == "dt" and not ai_transfer.has_decision_table(db, rules_run):
+        raise _err(422, "no_accepted_decision_table")
     if (payload.project_id is None) == (payload.new_project_name is None):
         raise _err(422, "target_required")
     if payload.project_id is not None:

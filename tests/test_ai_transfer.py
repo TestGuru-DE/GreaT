@@ -10,10 +10,11 @@ import pytest
 from app import models
 from app.database import SessionLocal
 from app.models.ai import AiTrace
+from app.models.decision_table_constraint import DecisionTableConstraint
 
 from test_ai_rules import _by_name, _clean, _rules_run, _set, _values_run, _accept_all_except  # noqa: F401
 
-NAMES = ("KI Porto", "KI Vorschau", "KI Bestand", "KI Regeln", "KI Fremd", "KI Archiv", "KI ÄK", "KI Grenzen")
+NAMES = ("KI Porto", "KI Vorschau", "KI Bestand", "KI Regeln", "KI Fremd", "KI Archiv", "KI ÄK", "KI Grenzen", "KI ET")
 
 
 @pytest.fixture(autouse=True)
@@ -22,6 +23,8 @@ def _projects():
         db = SessionLocal()
         try:
             db.query(AiTrace).delete()
+            ids = [p.id for p in db.query(models.Project).filter(models.Project.name.in_(NAMES))]
+            db.query(DecisionTableConstraint).filter(DecisionTableConstraint.project_id.in_(ids)).delete()
             for p in db.query(models.Project).filter(models.Project.name.in_(NAMES)):
                 db.delete(p)
             db.commit()
@@ -113,18 +116,18 @@ def test_transfer_with_rules_run(admin_client, editor_client):
                 ("constraint", "Unterklasse"), ("constraint", "Unbekannte Kategorie"),
                 ("dt_rule", "R1"), ("dt_rule", "R2")):
         _set(editor_client, aid, s[key]["id"], status="accepted")
-    # Bestehendes Projekt mit Entscheidungstabelle: Zeilen werden angehaengt
     pid = editor_client.post("/api/projects", json={"name": "KI Regeln"}).json()["id"]
     r = _transfer(editor_client, aid, source["id"], project_id=pid, rules_run_id=rules["id"])
     assert r.status_code == 200, r.text
     out = r.json()
     assert out["constraints_created"] == 3 and out["constraints_skipped"] == 1
     assert "constraint_unresolved:Unbekannte Kategorie" in out["warnings"]
-    assert out["roles_set"] == 3 and out["dt_rows_added"] == 2
+    # Die Entscheidungstabelle ist ein eigenes Projekt: nichts davon landet hier
+    assert out["roles_set"] == 0 and out["dt_rows_added"] == 0 and out["dt_constraints_created"] == 0
     db = SessionLocal()
     try:
         cats = {c.name: c for c in db.query(models.Category).filter(models.Category.project_id == pid)}
-        assert cats["Gewicht"].category_type == "cause" and cats["Preis"].category_type == "effect"
+        assert {c.category_type for c in cats.values()} == {"standard"}
         vals = {(c.name, v.value): v.id for c in cats.values() for v in c.values}
         cons = {c.name: json.loads(c.expression_json) for c in db.query(models.Constraint)
                 .filter(models.Constraint.project_id == pid)}
@@ -133,48 +136,104 @@ def test_transfer_with_rules_run(admin_client, editor_client):
             {"op": "eq", "category_id": cats["Ziel"].id, "value_id": vals[("Ziel", "EU")]}]}}
         assert cons["Versandart = Express"]["consequence"]["value_id"] == vals[("Ziel", "Inland")]
         assert cons["Unterklasse"]["condition"]["op"] == "in"
-        state = db.get(models.DecisionTableState, pid)
-        assert state.effect_mode == "text"
-        rows = json.loads(state.data)["rules"]
-        g, z, p = str(cats["Gewicht"].id), str(cats["Ziel"].id), str(cats["Preis"].id)
-        assert rows[0]["causes"] == {g: "bis 20 kg", z: "Inland"} and rows[0]["effects"] == {p: "6,99 EUR"}
-        assert rows[1]["causes"][z] == "EU"
+        assert db.get(models.DecisionTableState, pid) is None
     finally:
         db.close()
-    # Wiederholen: Constraints gibt es schon, Zeilen sind doppelt
     again = _transfer(editor_client, aid, source["id"], project_id=pid, rules_run_id=rules["id"]).json()
-    assert again["constraints_created"] == 0 and again["dt_rows_added"] == 0 and again["dt_rows_skipped"] == 2
+    assert again["constraints_created"] == 0
     traces = editor_client.get(f"/api/projects/{pid}/ai-traces").json()
-    assert {t["element_type"] for t in traces} == {"category", "value", "constraint", "dt_rule"}
+    assert {t["element_type"] for t in traces} == {"category", "value", "constraint"}
     con = next(t for t in traces if t["element_type"] == "constraint" and t["element_name"] == "Kein Sperrgut in die EU")
     assert con["run_id"] == rules["id"]
     assert editor_client.get(f"/api/ai/analyses/{aid}/runs/{source['id']}").json()["transfers"][0]["project_id"] == pid
 
 
-def test_binary_decision_table_keeps_mode(admin_client, editor_client):
+def test_decision_table_becomes_own_project_with_constraints(admin_client, editor_client):
     aid, source, rules, _ = _rules_run(admin_client, editor_client)
     s = {(x["kind"], x["name"]): x for x in rules["suggestions"]}
-    _set(editor_client, aid, s[("dt_rule", "R1")]["id"], status="accepted")
-    pid = editor_client.post("/api/projects", json={"name": "KI Regeln"}).json()["id"]
-    cause = editor_client.post(f"/api/projects/{pid}/categories", json={"name": "Alt", "category_type": "cause"}).json()
+    # Ohne Regel-Lauf oder ohne angenommene Bedingungen geht es nicht
+    r = _transfer(editor_client, aid, source["id"], new_project_name="KI ET", group="dt")
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "rules_run_invalid"
+    r = _transfer(editor_client, aid, source["id"], new_project_name="KI ET", group="dt", rules_run_id=rules["id"])
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "no_accepted_decision_table"
+    for key in (("dt_rule", "R1"), ("dt_rule", "R2"), ("dt_constraint", "E: Ziel Inland | Ziel EU"),
+                ("dt_constraint", "R: Ziel EU → Paket bis 20 kg"),
+                ("dt_constraint", "M: Preis 6,99 EUR → Preis 13,99 EUR")):
+        _set(editor_client, aid, s[key]["id"], status="accepted")
+    r = _transfer(editor_client, aid, source["id"], new_project_name="KI ET", group="dt", rules_run_id=rules["id"],
+                  project_group="US-1 Porto")
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["group"] == "dt" and out["project_group"] == "US-1 Porto"
+    assert out["categories_created"] == 5 and out["values_created"] == 10
+    assert out["dt_constraints_created"] == 3 and out["dt_rows_added"] == 2 and out["warnings"] == []
+    pid = out["project_id"]
     db = SessionLocal()
     try:
-        db.add(models.DecisionTableState(project_id=pid, effect_mode="binary",
-                                         data=json.dumps({"rules": [{"id": 1, "causes": {str(cause["id"]): "Y"},
-                                                                     "effects": {}}]})))
+        cats = {c.name: c for c in db.query(models.Category).filter(models.Category.project_id == pid)}
+        assert {n: c.category_type for n, c in cats.items()} == {
+            "Paket bis 20 kg": "cause", "Ziel Inland": "cause", "Ziel EU": "cause",
+            "Preis 6,99 EUR": "effect", "Preis 13,99 EUR": "effect"}
+        assert all([v.value for v in c.values] == ["ja", "nein"] for c in cats.values())
+        dcs = {d.constraint_type: d for d in db.query(DecisionTableConstraint)
+               .filter(DecisionTableConstraint.project_id == pid)}
+        assert dcs["E"].targets == [cats["Ziel Inland"].id, cats["Ziel EU"].id]
+        assert dcs["R"].targets == {"from": cats["Ziel EU"].id, "to": cats["Paket bis 20 kg"].id}
+        assert dcs["M"].targets == {"from": cats["Preis 6,99 EUR"].id, "to": cats["Preis 13,99 EUR"].id}
+        state = db.get(models.DecisionTableState, pid)
+        assert state.effect_mode == "binary"
+        rows = json.loads(state.data)["rules"]
+        c = {n: str(x.id) for n, x in cats.items()}
+        assert rows[0]["causes"] == {c["Paket bis 20 kg"]: "Y", c["Ziel Inland"]: "Y", c["Ziel EU"]: "N"}
+        assert rows[0]["effects"][c["Preis 6,99 EUR"]] == "X" and rows[0]["effects"][c["Preis 13,99 EUR"]] is None
+        assert rows[1]["causes"][c["Ziel EU"]] == "Y" and rows[1]["effects"][c["Preis 13,99 EUR"]] == "X"
+    finally:
+        db.close()
+    # Wiederholen: Kategorien, Constraints und Zeilen gibt es schon
+    again = _transfer(editor_client, aid, source["id"], project_id=pid, group="dt", rules_run_id=rules["id"]).json()
+    assert again["categories_created"] == again["values_created"] == again["dt_constraints_created"] == 0
+    assert again["dt_constraints_skipped"] == 3 and again["dt_rows_added"] == 0 and again["dt_rows_skipped"] == 2
+    traces = editor_client.get(f"/api/projects/{pid}/ai-traces").json()
+    assert {t["element_type"] for t in traces} == {"category", "dt_constraint", "dt_rule"}
+
+
+def test_decision_table_constraint_needs_its_conditions(admin_client, editor_client):
+    aid, source, rules, _ = _rules_run(admin_client, editor_client)
+    s = {(x["kind"], x["name"]): x for x in rules["suggestions"]}
+    _set(editor_client, aid, s[("dt_constraint", "E: Ziel Inland | Ziel EU")]["id"], status="accepted")
+    _set(editor_client, aid, s[("dt_role", "Ziel EU")]["id"], status="rejected")   # lehnt E mit ab
+    _set(editor_client, aid, s[("dt_role", "Ziel Inland")]["id"], status="accepted")
+    out = _transfer(editor_client, aid, source["id"], new_project_name="KI ET", group="dt",
+                    rules_run_id=rules["id"], dry_run=True).json()
+    assert out["categories_created"] == 1 and out["dt_constraints_created"] == 0 and out["dt_rows_added"] == 0
+
+
+def test_legacy_decision_table_is_appended_to_categories(admin_client, editor_client):
+    """Aeltere Regel-Laeufe (Rollen auf Kategorien, Zellen sind Werte) haengen die Tabelle weiter an."""
+    from app.models.ai import AiSuggestion
+    aid, source, rules, _ = _rules_run(admin_client, editor_client)
+    db = SessionLocal()
+    try:
+        q = db.query(AiSuggestion).filter(AiSuggestion.run_id == rules["id"])
+        for x in q.filter(AiSuggestion.kind.in_(("dt_role", "dt_rule", "dt_constraint"))):
+            db.delete(x)
+        db.add(AiSuggestion(run_id=rules["id"], kind="dt_role", position=0, name="Ziel", status="accepted",
+                            data_json=json.dumps({"role": "cause"})))
+        db.add(AiSuggestion(run_id=rules["id"], kind="dt_role", position=1, name="Preis", status="accepted",
+                            data_json=json.dumps({"role": "effect"})))
+        db.add(AiSuggestion(run_id=rules["id"], kind="dt_rule", position=0, name="R1", status="accepted",
+                            data_json=json.dumps({"causes": {"Ziel": "Inland"}, "effects": {"Preis": "6,99 EUR"}})))
         db.commit()
     finally:
         db.close()
+    pid = editor_client.post("/api/projects", json={"name": "KI Regeln"}).json()["id"]
     out = _transfer(editor_client, aid, source["id"], project_id=pid, rules_run_id=rules["id"],
                     include_constraints=False).json()
-    assert out["dt_rows_added"] == 1 and "effects_binary" in out["warnings"] and out["constraints_created"] == 0
+    assert out["roles_set"] == 2 and out["dt_rows_added"] == 1
     db = SessionLocal()
     try:
         state = db.get(models.DecisionTableState, pid)
-        rows = json.loads(state.data)["rules"]
-        assert state.effect_mode == "binary" and len(rows) == 2
-        assert rows[0]["causes"][str(cause["id"])] == "Y" and len(rows[0]["causes"]) == 3   # neue Ursachen: "-"
-        assert set(rows[0]["causes"].values()) == {"Y", "-"} and "X" in rows[1]["effects"].values()
+        assert state.effect_mode == "text" and len(json.loads(state.data)["rules"]) == 1
     finally:
         db.close()
 

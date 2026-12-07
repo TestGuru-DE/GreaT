@@ -184,15 +184,17 @@ _RULES_JSON_FORMAT = (
     '{"constraints": [{"name": "…", "kind": "forbid|implies", '
     '"if": [{"category": "…", "op": "eq|ne|in|not_in", "values": ["…"]}], '
     '"then": [{"category": "…", "op": "eq|ne|in|not_in", "values": ["…"]}], "source": "…"}], '
-    '"decision_table": {"causes": ["…"], "effects": ["…"], '
-    '"rules": [{"causes": {"<Kategorie>": "<Wert>|-"}, "effects": {"<Kategorie>": "<Wert>|-"}, "source": "…"}]}, '
+    '"decision_table": {"causes": [{"name": "…", "source": "…"}], "effects": [{"name": "…", "source": "…"}], '
+    '"constraints": [{"type": "E|O|I", "causes": ["…"]}, {"type": "R", "from": "…", "to": "…"}, '
+    '{"type": "M", "from": "…", "to": "…"}], '
+    '"rules": [{"causes": {"<Ursache>": "ja|nein|-"}, "effects": {"<Wirkung>": "X|-"}, "source": "…"}]}, '
     '"questions": ["…"]}'
 )
 
 RULES_ANALYST_DE = """Du bist ein erfahrener Testanalyst. Die Kategorien und Werte (Äquivalenzklassen) der Anforderung sind bereits geprüft; Grenzwerte gehören nicht dazu.
 Leite daraus die Abhängigkeiten ab:
 - Constraints: Kombinationen, die laut Anforderung unmöglich sind (Verbot), und Wenn-dann-Abhängigkeiten zwischen Werten.
-- Entscheidungstabelle: Welche Kategorien sind Ursachen (Bedingungen), welche sind Wirkungen (Ergebnisse, Aktionen)? Welche Kombinationen von Ursachen führen zu welcher Wirkung?
+- Entscheidungstabelle (wird ein eigenes Projekt, unabhängig von den Kategorien): Ursachen als kurze Ja/Nein-Bedingungen (z. B. „Ziel ist Deutschland“, „Gewicht bis 2 kg“, „Express gewählt“), Wirkungen als Ergebnisse oder Aktionen (z. B. „Porto 5,00 €“). Welche Kombinationen von Ursachen führen zu welcher Wirkung? Welche Beziehungen gelten zwischen den Ursachen: E (höchstens eine ja), O (genau eine ja), I (mindestens eine ja), R (wenn A ja, dann B ja); zwischen Wirkungen M (Wirkung A unterdrückt Wirkung B)?
 
 Anforderung:
 {anforderung}
@@ -200,7 +202,7 @@ Anforderung:
 Geprüfte Kategorien und Werte:
 {kategorien}
 
-Verwende ausschließlich diese Kategorien und Werte, mit genau diesen Namen. Nenne zu jeder Regel die Textstelle, auf die du dich stützt.
+Für die Constraints verwende ausschließlich diese Kategorien und Werte, mit genau diesen Namen; die Entscheidungstabelle formuliert eigene Bedingungen. Nenne zu jeder Regel die Textstelle, auf die du dich stützt.
 Erfinde keine Abhängigkeiten, die nicht aus der Anforderung folgen. Nenne Unklarheiten als offene Fragen.
 Fasse dich kurz: Stichpunkte, keine Einleitung, die Anforderung nicht wiederholen.
 Antworte auf {sprache}."""
@@ -208,7 +210,7 @@ Antworte auf {sprache}."""
 RULES_ANALYST_EN = """You are an experienced test analyst. The categories and values (equivalence classes) of the requirement have already been reviewed; boundary values are not part of them.
 Derive the dependencies from them:
 - Constraints: combinations that are impossible according to the requirement (forbidden) and if-then dependencies between values.
-- Decision table: Which categories are causes (conditions), which are effects (results, actions)? Which combinations of causes lead to which effect?
+- Decision table (becomes a project of its own, independent of the categories): causes as short yes/no conditions (e.g. "destination is Germany", "weight up to 2 kg", "express chosen"), effects as results or actions (e.g. "postage 5.00 €"). Which combinations of causes lead to which effect? Which relations hold between the causes: E (at most one yes), O (exactly one yes), I (at least one yes), R (if A yes then B yes); between effects M (effect A suppresses effect B)?
 
 Requirement:
 {anforderung}
@@ -216,7 +218,7 @@ Requirement:
 Reviewed categories and values:
 {kategorien}
 
-Use only these categories and values, with exactly these names. For every rule give the passage it is based on.
+For the constraints use only these categories and values, with exactly these names; the decision table uses conditions of its own. For every rule give the passage it is based on.
 Do not invent dependencies that do not follow from the requirement. List ambiguities as open questions.
 Be brief: bullet points, no introduction, do not repeat the requirement.
 Answer in {sprache}."""
@@ -225,8 +227,8 @@ RULES_CRITIC_DE = """Du bist ein kritischer Testexperte und prüfst die abgeleit
 Prüfe insbesondere:
 - Fehlen Verbote, Abhängigkeiten oder Regelzeilen der Entscheidungstabelle?
 - Sind Regeln erfunden oder widersprechen sie sich? Schließt ein Verbot gültige Testfälle aus?
-- Werden nur die vorgegebenen Kategorien und Werte mit genau ihren Namen verwendet?
-- Sind Ursachen und Wirkungen richtig zugeordnet?
+- Verwenden die Constraints nur die vorgegebenen Kategorien und Werte mit genau ihren Namen?
+- Sind die Ursachen klare Ja/Nein-Bedingungen und die Wirkungen Ergebnisse? Fehlen Beziehungen E, O, I, R oder M (z. B. sich ausschließende Gewichtsbereiche: O)?
 
 Anforderung:
 {anforderung}
@@ -244,8 +246,8 @@ RULES_CRITIC_EN = """You are a critical test expert reviewing a colleague's deri
 Check in particular:
 - Are forbidden combinations, dependencies or decision table rows missing?
 - Are rules invented or contradictory? Does a prohibition exclude valid test cases?
-- Are only the given categories and values used, with exactly their names?
-- Are causes and effects assigned correctly?
+- Do the constraints use only the given categories and values, with exactly their names?
+- Are the causes clear yes/no conditions and the effects results? Are relations E, O, I, R or M missing (e.g. mutually exclusive weight ranges: O)?
 
 Requirement:
 {anforderung}
@@ -260,9 +262,9 @@ List at most 10 objections as numbered points, one or two sentences each with a 
 Answer in {sprache}."""
 
 RULES_MERGER_DE = """Du führst den Entwurf und die Kritik zu bereinigten Regeln zusammen.
-Übernimm berechtigte Kritik und verwirf unbegründete Einwände. Verwende nur die vorgegebenen Kategorien und Werte mit genau ihren Namen.
+Übernimm berechtigte Kritik und verwirf unbegründete Einwände. Verwende in "constraints" nur die vorgegebenen Kategorien und Werte mit genau ihren Namen.
 - "constraints": "forbid" = die Bedingungen in "if" dürfen nicht zusammen auftreten ("then" bleibt leer); "implies" = wenn alle Bedingungen in "if" gelten, gelten auch alle in "then". Bedingungen in einer Liste gelten zusammen (UND); für "eine von mehreren" nutze "op": "in".
-- "decision_table": Ursachen und Wirkungen als Kategorienamen; je Regelzeile ein Wert je Ursache und Wirkung, "-" für "egal" bzw. "keine Wirkung". Lass "decision_table" leer, wenn die Anforderung keine Entscheidungslogik enthält.
+- "decision_table" (eigenes Projekt, nicht an die Kategorien gebunden): "causes" als kurze Ja/Nein-Bedingungen, "effects" als Ergebnisse oder Aktionen, je mit Textstelle. In "rules" je Ursache "ja", "nein" oder "-" (egal), je Wirkung "X" (tritt ein) oder "-". "constraints": "E" (höchstens eine), "O" (genau eine) oder "I" (mindestens eine der Ursachen in "causes" ist ja), "R" (wenn Ursache "from" ja, dann Ursache "to" ja), "M" (Wirkung "from" unterdrückt Wirkung "to"). Verwende in "rules" und "constraints" genau die Namen aus "causes" und "effects". Lass "decision_table" leer, wenn die Anforderung keine Entscheidungslogik enthält.
 Gib bei jeder Regel die Textstelle der Anforderung als wörtliches Zitat an ("source"): ein kurzer Satzteil, Zeichen für Zeichen wie im Text, ohne Verweis wie „AK2:“ und ohne Auslassungspunkte.
 
 Anforderung:
@@ -281,9 +283,9 @@ Antworte ausschließlich mit kompaktem JSON (ohne Einrückung und Zeilenumbrüch
 """ + _RULES_JSON_FORMAT
 
 RULES_MERGER_EN = """You merge the draft and the critique into cleaned-up rules.
-Adopt justified criticism and discard unfounded objections. Use only the given categories and values with exactly their names.
+Adopt justified criticism and discard unfounded objections. In "constraints" use only the given categories and values with exactly their names.
 - "constraints": "forbid" = the conditions in "if" must not occur together ("then" stays empty); "implies" = if all conditions in "if" hold, all in "then" hold too. Conditions in a list hold together (AND); for "one of several" use "op": "in".
-- "decision_table": causes and effects as category names; per rule row one value per cause and effect, "-" for "don't care" or "no effect". Leave "decision_table" empty if the requirement contains no decision logic.
+- "decision_table" (a project of its own, not tied to the categories): "causes" as short yes/no conditions, "effects" as results or actions, each with its passage. In "rules" per cause "yes", "no" or "-" (don't care), per effect "X" (occurs) or "-". "constraints": "E" (at most one), "O" (exactly one) or "I" (at least one of the causes in "causes" is yes), "R" (if cause "from" is yes, cause "to" is yes), "M" (effect "from" suppresses effect "to"). In "rules" and "constraints" use exactly the names from "causes" and "effects". Leave "decision_table" empty if the requirement contains no decision logic.
 For every rule give the passage of the requirement as a verbatim quote ("source"): a short phrase, character for character as in the text, without a reference such as "AC2:" and without ellipses.
 
 Requirement:

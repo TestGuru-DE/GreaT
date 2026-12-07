@@ -369,29 +369,6 @@ def _atom_text(a: dict) -> str:
     return f"{a['category']} {sym} {vals}"
 
 
-def _dt_map(raw: Any, lookup: Lookup, allowed: List[str], problems: List[str]) -> Dict[str, str]:
-    """Eintraege einer Regelzeile: Kategorie -> Wert oder "-" (nur Kategorien der jeweiligen Rolle)."""
-    out: Dict[str, str] = {}
-    if not isinstance(raw, dict):
-        return out
-    for k, v in raw.items():
-        entry = lookup.get(_s(k).lower())
-        if entry is None or entry[0] not in allowed:
-            problems.append(f"unknown_category:{_s(k)}")
-            continue
-        cat_name, vals = entry
-        val = _s(v)
-        if not val or val == DONT_CARE:
-            out[cat_name] = DONT_CARE
-            continue
-        name = vals.get(val.lower())
-        if name is None:
-            problems.append(f"unknown_value:{cat_name}={val}")
-            name = val
-        out[cat_name] = name
-    return out
-
-
 def store_rules(db: Session, run: AiRun, result: Any, catalog: List[dict]) -> int:
     """Constraints und Entscheidungstabelle aus dem JSON der KI als Vorschlaege anlegen."""
     _questions(run, result)
@@ -419,33 +396,99 @@ def store_rules(db: Session, run: AiRun, result: Any, catalog: List[dict]) -> in
              problem=problems[0][:300] if problems else None, quote=_s(c.get("source"), 2000) or None)
         count += 1
 
-    dt = result.get("decision_table") if isinstance(result.get("decision_table"), dict) else {}
-    roles: Dict[str, str] = {}
+    return count + store_decision_table(db, run, result.get("decision_table"))
+
+
+YES = {"ja", "j", "yes", "y", "true", "wahr", "1", "x"}
+NO = {"nein", "n", "no", "false", "falsch", "0"}
+DT_CONSTRAINT_TYPES = ("E", "O", "I", "R", "M")
+
+
+def _yes_no(v: Any) -> str:
+    """Zelle einer Ursache: "ja", "nein" oder "-" (egal)."""
+    if isinstance(v, bool):
+        return "ja" if v else "nein"
+    t = _s(v, 20).lower()
+    return "ja" if t in YES else "nein" if t in NO else DONT_CARE
+
+
+def _effect_cell(v: Any) -> str:
+    """Zelle einer Wirkung: "X" (tritt ein) oder "-"."""
+    if isinstance(v, bool):
+        return "X" if v else DONT_CARE
+    t = _s(v, 20).lower()
+    return "X" if t in YES else DONT_CARE
+
+
+def store_decision_table(db: Session, run: AiRun, dt: Any) -> int:
+    """Entscheidungstabelle als eigenes Projekt: Ursachen sind Ja/Nein-Bedingungen, Wirkungen Ergebnisse,
+    beide mit eigenen Namen (nicht an die Kategorien gebunden). Dazu Regelzeilen und Constraints E/O/I/R/M."""
+    if not isinstance(dt, dict):
+        return 0
+    count = 0
+    names: Dict[str, Tuple[str, str]] = {}          # casefold -> (Name, Rolle)
     for role, key in (("cause", "causes"), ("effect", "effects")):
-        for raw in (dt.get(key) if isinstance(dt.get(key), list) else []):
-            entry = lookup.get(_s(raw).lower())
-            if entry is None or entry[0] in roles:
+        for raw in (dt.get(key) if isinstance(dt.get(key), list) else [])[:MAX_DT_RULES]:
+            name = _s(raw.get("name") if isinstance(raw, dict) else raw)[:NAME_MAX]
+            if not name or name.casefold() in names:
                 continue
-            roles[entry[0]] = role
-    for pos, (cat_name, role) in enumerate(roles.items()):
-        _add(db, run, kind="dt_role", position=pos, name=cat_name, data_json=json.dumps({"role": role}))
-        count += 1
-    causes = [n for n, r in roles.items() if r == "cause"]
-    effects = [n for n, r in roles.items() if r == "effect"]
-    rows = dt.get("rules") if isinstance(dt.get("rules"), list) else []
+            names[name.casefold()] = (name, role)
+            quote = _s(raw.get("source"), 2000) if isinstance(raw, dict) else ""
+            _add(db, run, kind="dt_role", position=len(names) - 1, name=name,
+                 data_json=json.dumps({"role": role}), quote=quote or None)
+            count += 1
+
+    def find(raw: Any, role: str) -> Optional[str]:
+        hit = names.get(_s(raw).casefold())
+        return hit[0] if hit and hit[1] == role else None
+
     n = 0
-    for r in rows[:MAX_DT_RULES]:
-        if not isinstance(r, dict) or not causes:
+    for r in (dt.get("rules") if isinstance(dt.get("rules"), list) else [])[:MAX_DT_RULES]:
+        if not isinstance(r, dict):
             continue
-        problems = []
-        c_map = _dt_map(r.get("causes"), lookup, causes, problems)
-        e_map = _dt_map(r.get("effects"), lookup, effects, problems)
+        problems: List[str] = []
+        c_map: Dict[str, str] = {}
+        e_map: Dict[str, str] = {}
+        for part, role, cell, out in (("causes", "cause", _yes_no, c_map), ("effects", "effect", _effect_cell, e_map)):
+            raw = r.get(part)
+            for k, v in (raw.items() if isinstance(raw, dict) else []):
+                name = find(k, role)
+                if name is None:
+                    problems.append(f"unknown_condition:{_s(k)}")
+                    continue
+                out[name] = cell(v)
         if not any(v != DONT_CARE for v in c_map.values()):
             continue
         n += 1
         _add(db, run, kind="dt_rule", position=n - 1, name=f"R{n}",
              data_json=json.dumps({"causes": c_map, "effects": e_map}, ensure_ascii=False),
              problem=problems[0][:300] if problems else None, quote=_s(r.get("source"), 2000) or None)
+        count += 1
+
+    m = 0
+    for c in (dt.get("constraints") if isinstance(dt.get("constraints"), list) else [])[:MAX_CONSTRAINTS]:
+        if not isinstance(c, dict):
+            continue
+        ctype = _s(c.get("type"), 5).upper()[:1]
+        if ctype not in DT_CONSTRAINT_TYPES:
+            continue
+        if ctype in ("E", "O", "I"):
+            raw = c.get("causes") if isinstance(c.get("causes"), list) else c.get("targets")
+            targets = [x for x in dict.fromkeys(find(t, "cause") for t in (raw if isinstance(raw, list) else [])) if x]
+            if len(targets) < 2:
+                continue
+            data = {"type": ctype, "targets": targets}
+            label = f"{ctype}: " + " | ".join(targets)
+        else:
+            role = "effect" if ctype == "M" else "cause"
+            a, b = find(c.get("from"), role), find(c.get("to"), role)
+            if not a or not b or a == b:
+                continue
+            data = {"type": ctype, "from": a, "to": b}
+            label = f"{ctype}: {a} → {b}"
+        _add(db, run, kind="dt_constraint", position=m, name=label[:NAME_MAX],
+             data_json=json.dumps(data, ensure_ascii=False), quote=_s(c.get("source"), 2000) or None)
+        m += 1
         count += 1
     return count
 
