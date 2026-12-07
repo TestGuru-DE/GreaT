@@ -2,6 +2,7 @@
 // Je Kategorie stehen Aequivalenzklassen (fachliche Kombinationen) und Grenzwerte (Wertebereiche) getrennt.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ChevronRight } from "lucide-react";
 import type { AiSuggestion, AiSuggestionStatus, AiValueGroup, AiValueKind } from "../../api/client";
 import ReviewButtons, { statusFrame } from "./ReviewButtons";
 import SourceInfo from "./SourceInfo";
@@ -46,6 +47,13 @@ interface Props {
 export default function ValueSuggestions({ suggestions, canWrite, active, onActive, onUpdate }: Props) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState<{ id: number; name: string; type: ValueType } | null>(null);
+  const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
+  const toggleCollapsed = (id: number) => setCollapsed((c) => {
+    const n = new Set(c);
+    if (n.has(id)) n.delete(id); else n.add(id);
+    return n;
+  });
+  const descendants = (id: number): AiSuggestion[] => childrenOf(id).flatMap((k) => [k, ...descendants(k.id)]);
   const childrenOf = (id: number) => suggestions.filter((s) => s.parent_id === id);
   const byId = new Map(suggestions.map((s) => [s.id, s]));
   const isTop = (s: AiSuggestion) => s.parent_id != null && byId.get(s.parent_id)?.kind === "category";
@@ -132,10 +140,30 @@ export default function ValueSuggestions({ suggestions, canWrite, active, onActi
     const groups = (["ec", "boundary"] as AiValueGroup[])
       .map((g) => ({ g, items: kids.filter((k) => groupOf(k) === g) }))
       .filter((x) => x.items.length > 0);
+    const all = descendants(c.id);
+    const isClosed = collapsed.has(c.id);
     return (
       <li key={c.id} className="flex flex-col gap-1.5" data-testid={`sugg-cat-${c.id}`}>
-        {row(c)}
-        {groups.map(({ g, items }) => (
+        <div className="flex items-start gap-1">
+          {all.length > 0 && (
+            <button type="button" className="mt-1.5 p-0.5 rounded text-theme-text-muted hover:text-theme-text"
+              aria-expanded={!isClosed} aria-label={t(isClosed ? "analysis.run.expand" : "analysis.run.collapse", { name: c.name })}
+              onClick={() => toggleCollapsed(c.id)} data-testid={`sugg-toggle-${c.id}`}>
+              <ChevronRight className={`w-4 h-4 transition-transform ${isClosed ? "" : "rotate-90"}`} aria-hidden="true" />
+            </button>
+          )}
+          <div className="flex-1 min-w-0">
+            {row(c)}
+            {isClosed && (
+              <p className="text-xs text-theme-text-muted mt-1 ml-1" data-testid={`sugg-summary-${c.id}`}>
+                {t("analysis.run.collapsedSummary", {
+                  count: all.length, accepted: all.filter((x) => x.status === "accepted").length,
+                  open: all.filter((x) => x.status === "open").length })}
+              </p>
+            )}
+          </div>
+        </div>
+        {!isClosed && groups.map(({ g, items }) => (
           <div key={g} className="pl-5 flex flex-col gap-1.5" data-testid={`sugg-group-${c.id}-${g}`}>
             {groups.length > 1 || g === "boundary" ? (
               <p className="text-xs font-semibold text-theme-text-secondary mt-1">

@@ -10,7 +10,7 @@ import { useAuthStore } from "../../store/authStore";
 import type { AiRun, AiSuggestion } from "../../api/client";
 
 vi.mock("../../api/client", () => ({
-  analysisApi: { getRun: vi.fn(), updateSuggestion: vi.fn(), startRulesRun: vi.fn() },
+  analysisApi: { getRun: vi.fn(), updateSuggestion: vi.fn(), startRulesRun: vi.fn(), reviewSuggestions: vi.fn() },
   aiApi: { available: vi.fn() },
 }));
 import { aiApi, analysisApi } from "../../api/client";
@@ -103,13 +103,19 @@ describe("Werte-Lauf mit Unterklassen und Baum-Vorschau", () => {
     expect(parent.closest("li")).toContainElement(list);
   });
 
-  it("Baum-Vorschau ohne abgelehnte, wahlweise nur angenommene", async () => {
-    renderRun();
+  it("Baum-Vorschau: abgelehnte ausgegraut und per Klick wieder an, wahlweise nur angenommene", async () => {
+    vi.mocked(analysisApi.updateSuggestion).mockResolvedValue(structuredClone(VALUES_RUN));
+    renderRun("/analysis/5/runs/7?step=tree");
     const tree = await screen.findByTestId("tree-preview");
     expect(within(tree).getByTestId("tree-cat-10")).toHaveTextContent("Gewicht");
     expect(within(tree).getByTestId("tree-val-12")).toHaveTextContent("bis 5 kg");
-    expect(within(tree).queryByTestId("tree-val-13")).not.toBeInTheDocument();   // abgelehnt
-    expect(within(tree).queryByTestId("tree-cat-15")).not.toBeInTheDocument();
+    const off = within(tree).getByTestId("tree-node-13");                       // abgelehnt: grau, schaltbar
+    expect(off.className).toContain("line-through");
+    expect(off).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(off);
+    await waitFor(() => expect(analysisApi.updateSuggestion).toHaveBeenCalledWith(5, 13, { status: "accepted" }));
+    fireEvent.click(within(tree).getByTestId("tree-node-12"));
+    await waitFor(() => expect(analysisApi.updateSuggestion).toHaveBeenCalledWith(5, 12, { status: "rejected" }));
     expect(within(tree).getByTestId("tree-val-14").firstElementChild?.className).toContain("border-dashed");
     fireEvent.click(within(tree).getByTestId("tree-only-accepted"));
     expect(within(tree).queryByTestId("tree-val-14")).not.toBeInTheDocument();
@@ -119,9 +125,10 @@ describe("Werte-Lauf mit Unterklassen und Baum-Vorschau", () => {
   it("Regeln ableiten startet den zweiten Schritt; vorhandene Regel-Laeufe verlinkt", async () => {
     vi.mocked(aiApi.available).mockResolvedValue([{ id: 4, name: "Lokal", kind: "openai_compatible", model: "llama", cloud: false }]);
     vi.mocked(analysisApi.startRulesRun).mockResolvedValue({ ...BASE, id: 9, kind: "rules", source_run_id: 7, suggestion_count: 0, status: "running" });
-    renderRun();
+    renderRun("/analysis/5/runs/7?step=rules");
     expect(await screen.findByTestId("rules-derive-basis")).toHaveTextContent("Grundlage: 1 geprüfte Kategorie");
-    expect(within(screen.getByTestId("rules-runs")).getByRole("link")).toHaveAttribute("href", "/analysis/5/runs/9");
+    expect(within(screen.getByTestId("rules-runs")).getAllByRole("link")[0]).toHaveAttribute("href", "/analysis/5/runs/9");
+    expect(screen.getByTestId("rules-review-9")).toHaveAttribute("href", "/analysis/5/runs/9");
     fireEvent.click(screen.getByTestId("rules-derive-start"));
     const go = await screen.findByTestId("run-start-go");
     expect(screen.getByTestId("run-start")).toHaveTextContent("Regeln ableiten: Story 1");
@@ -132,17 +139,20 @@ describe("Werte-Lauf mit Unterklassen und Baum-Vorschau", () => {
 
   it("ohne angenommene Werte ist Regeln ableiten gesperrt", async () => {
     vi.mocked(analysisApi.getRun).mockResolvedValue({ ...structuredClone(VALUES_RUN), accepted_categories: 0, rule_runs: [] });
-    renderRun();
+    renderRun("/analysis/5/runs/7?step=rules");
     expect(await screen.findByTestId("rules-derive-start")).toBeDisabled();
     expect(screen.getByTestId("rules-derive-basis")).toHaveTextContent("Zuerst Kategorien und Werte annehmen.");
   });
 
   it("Leser sieht Vorschau und Regel-Laeufe, aber keinen Start", async () => {
     asRole("viewer");
-    renderRun();
-    expect(await screen.findByTestId("tree-preview")).toBeInTheDocument();
+    renderRun("/analysis/5/runs/7?step=rules");
+    expect(await screen.findByTestId("rules-runs")).toBeInTheDocument();
     expect(screen.queryByTestId("rules-derive-start")).not.toBeInTheDocument();
-    expect(screen.getByTestId("rules-runs")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("step-tree"));
+    const tree = await screen.findByTestId("tree-preview");
+    expect(within(tree).queryByTestId("tree-val-13")).not.toBeInTheDocument();   // ohne Schreibrecht: abgelehnte fehlen
+    expect(within(tree).queryByRole("button", { pressed: true })).toBeNull();
   });
 });
 
@@ -193,4 +203,17 @@ describe("Regel-Lauf", () => {
     expect(screen.queryByTestId("dt-role-30")).not.toBeInTheDocument();
     expect(screen.queryByTestId("sugg-accept-40")).not.toBeInTheDocument();
   });
+
+  it("Sammel-Pruefung je Bereich und Weg zur Uebernahme mit vorausgewaehltem Regel-Lauf", async () => {
+    vi.mocked(analysisApi.reviewSuggestions).mockResolvedValue(structuredClone(RULES_RUN));
+    renderRun("/analysis/5/runs/9");
+    fireEvent.click(await screen.findByTestId("review-constraints-accept"));
+    await waitFor(() => expect(analysisApi.reviewSuggestions).toHaveBeenCalledWith(5, 9, { status: "accepted", kinds: ["constraint"] }));
+    fireEvent.click(screen.getByTestId("review-dt-reject"));
+    await waitFor(() => expect(analysisApi.reviewSuggestions).toHaveBeenCalledWith(5, 9, { status: "rejected", kinds: ["dt_role", "dt_rule"] }));
+    expect(screen.getByTestId("rules-to-transfer")).toHaveAttribute("href", "/analysis/5/runs/7?step=transfer&rules=9");
+    expect(screen.queryByTestId("step-tree")).toBeNull();                       // Regel-Lauf: nur Pruefen und KI-Dialog
+    expect(screen.getByTestId("step-dialog")).toBeInTheDocument();
+  });
 });
+

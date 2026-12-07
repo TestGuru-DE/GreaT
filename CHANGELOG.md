@@ -56,6 +56,13 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Schneller:** Die Standard-Prompts verlangen knappe Antworten und kompaktes JSON.
 - **Äquivalenzklassen und Grenzwerte getrennt:** Die KI liefert je Kategorie fachliche Äquivalenzklassen und, nur wenn die Anforderung Bereiche nennt, Grenzwerte (innerhalb/außerhalb). Beide stehen getrennt, haben je eine eigene Baum-Vorschau und werden **in getrennte Projekte** übernommen; Regeln und Entscheidungstabelle bauen nur auf den Äquivalenzklassen auf. Beim Bearbeiten lässt sich die Art eines Werts umstellen.
 
+### 🧭 Anforderungs-Analyse: Laufseite in Schritten
+- **Schrittleiste oben** (Prüfen, Baum, Regeln, Übernehmen, KI-Dialog) statt einer langen Seite; erledigte Schritte bekommen einen Haken, lange Spalten scrollen in sich.
+- **Sammel-Prüfung:** „Alle annehmen“, „Alle ablehnen“ und „Zurücksetzen“ für Kategorien und Werte sowie getrennt für Constraints und Entscheidungstabelle. Eine angenommene Kategorie nimmt ihre offenen Werte mit an. Kategorien lassen sich zuklappen.
+- **Baum zum Anklicken:** Knoten schalten per Klick an oder aus; ausgeschaltete erscheinen grau.
+- **Lesbarer KI-Dialog:** Markdown-Antworten der Agenten werden formatiert (Überschriften, Tabellen, Fettdruck), JSON eingerückt; Rohtext auf Wunsch.
+- **Von den Regeln zur Übernahme:** Ein fertiger Regel-Lauf führt mit „Weiter zur Übernahme“ direkt zum Übernehmen-Schritt, mit dem Regel-Lauf bereits ausgewählt.
+
 ## [1.15.1] – 2026-12-06 – Einheitliches Zeitlimit, Abdeckung im Projekt
 
 ### ⏱️ Zeitlimit

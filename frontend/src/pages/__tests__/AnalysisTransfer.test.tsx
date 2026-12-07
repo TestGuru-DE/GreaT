@@ -53,7 +53,7 @@ function asRole(role: string) {
 
 function renderRun() {
   return render(
-    <MemoryRouter initialEntries={["/analysis/5/runs/7"]}>
+    <MemoryRouter initialEntries={["/analysis/5/runs/7?step=transfer"]}>
       <Routes><Route path="/analysis/:id/runs/:runId" element={<AnalysisRunPage />} /></Routes>
     </MemoryRouter>,
   );
@@ -83,7 +83,8 @@ describe("Uebernahme ins Projekt", () => {
     await waitFor(() => expect(analysisApi.transfer).toHaveBeenLastCalledWith(5, 7, {
       group: "boundary", new_project_name: "Versand – Grenzwerte", include_constraints: true, include_decision_table: true,
       dry_run: true }), { timeout: 2000 });
-    expect(screen.getByTestId("tree-boundary-preview")).toHaveTextContent("20,1 kg");
+    fireEvent.click(screen.getByTestId("step-tree"));
+    expect(await screen.findByTestId("tree-boundary-preview")).toHaveTextContent("20,1 kg");
   });
 
   it("zeigt bisherige Uebernahmen mit Link zum Projekt", async () => {

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Ban, TriangleAlert, ArrowRightLeft } from "lucide-react";
-import type { AiAtom, AiSuggestion } from "../../api/client";
+import type { AiAtom, AiSuggestion, AiSuggestionKind, AiSuggestionStatus } from "../../api/client";
+import ReviewToolbar from "./ReviewToolbar";
 import ReviewButtons, { statusFrame } from "./ReviewButtons";
 import SourceInfo from "./SourceInfo";
 import type { OnSuggestionUpdate } from "./ValueSuggestions";
@@ -36,9 +37,11 @@ interface Props {
   active: number | null;
   onActive: (s: AiSuggestion) => void;
   onUpdate: OnSuggestionUpdate;
+  /** Sammel-Pruefung je Bereich (Constraints, Entscheidungstabelle). */
+  onBulk?: (status: AiSuggestionStatus, kinds: AiSuggestionKind[]) => void;
 }
 
-export default function RuleSuggestions({ suggestions, canWrite, active, onActive, onUpdate }: Props) {
+export default function RuleSuggestions({ suggestions, canWrite, active, onActive, onUpdate, onBulk }: Props) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState<{ id: number; name: string } | null>(null);
   const constraints = suggestions.filter((s) => s.kind === "constraint");
@@ -62,9 +65,16 @@ export default function RuleSuggestions({ suggestions, canWrite, active, onActiv
   return (
     <div className="flex flex-col gap-5">
       <section aria-labelledby="rules-constraints-title" data-testid="rules-constraints">
-        <h3 id="rules-constraints-title" className="text-sm font-semibold text-theme-text mb-1">
-          {t("analysis.rules.constraints", { count: constraints.length })}
-        </h3>
+        <div className="flex items-center gap-2 flex-wrap mb-1.5">
+          <h3 id="rules-constraints-title" className="text-sm font-semibold text-theme-text">
+            {t("analysis.rules.constraints", { count: constraints.length })}
+          </h3>
+          <span className="flex-1" />
+          {canWrite && onBulk && constraints.length > 0 && (
+            <ReviewToolbar testid="review-constraints" scope={t("analysis.rules.constraintsShort")}
+              onReview={(status) => onBulk(status, ["constraint"])} />
+          )}
+        </div>
         {constraints.length === 0 ? (
           <p className="text-sm text-theme-text-muted">{t("analysis.rules.noConstraints")}</p>
         ) : (
@@ -114,7 +124,14 @@ export default function RuleSuggestions({ suggestions, canWrite, active, onActiv
       </section>
 
       <section aria-labelledby="rules-dt-title" data-testid="rules-dt">
-        <h3 id="rules-dt-title" className="text-sm font-semibold text-theme-text mb-1">{t("analysis.rules.decisionTable")}</h3>
+        <div className="flex items-center gap-2 flex-wrap mb-1.5">
+          <h3 id="rules-dt-title" className="text-sm font-semibold text-theme-text">{t("analysis.rules.decisionTable")}</h3>
+          <span className="flex-1" />
+          {canWrite && onBulk && roles.length > 0 && (
+            <ReviewToolbar testid="review-dt" scope={t("analysis.rules.decisionTable")}
+              onReview={(status) => onBulk(status, ["dt_role", "dt_rule"])} />
+          )}
+        </div>
         {roles.length === 0 ? (
           <p className="text-sm text-theme-text-muted">{t("analysis.rules.noDecisionTable")}</p>
         ) : (

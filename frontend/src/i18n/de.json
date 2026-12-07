@@ -1890,16 +1890,26 @@
         "ec-invalid": "ungültige Klasse",
         "boundary-valid": "Grenzwert innerhalb",
         "boundary-invalid": "Grenzwert außerhalb"
-      }
+      },
+      "questionsCount_one": "{{count}} offene Frage der KI",
+      "questionsCount_other": "{{count}} offene Fragen der KI",
+      "expand": "{{name}} aufklappen",
+      "collapse": "{{name}} zuklappen",
+      "collapsedSummary": "{{count}} Werte · {{accepted}} angenommen · {{open}} offen",
+      "showRaw": "Rohtext",
+      "dialogEmpty": "Noch keine Antworten."
     },
     "preview": {
       "title": "Klassifikationsbaum (Vorschau)",
-      "hint": "So sähe der Baum aus. Angenommene Vorschläge sind durchgezogen umrandet, offene gestrichelt; abgelehnte fehlen. Ungültige Klassen sind rot, Grenzwerte gelb hinterlegt.",
+      "hint": "So sähe der Baum aus. Angenommene Vorschläge sind durchgezogen umrandet, offene gestrichelt; abgelehnte werden nicht übernommen. Ungültige Klassen sind rot, Grenzwerte gelb hinterlegt.",
       "onlyAccepted": "Nur angenommene",
       "empty": "Noch keine Vorschläge für den Baum.",
       "categories": "Kategorien",
       "titleBoundary": "Wertebereiche (Grenzwerte)",
-      "hintBoundary": "Grenzwerte je Kategorie, wie sie im Grenzwert-Projekt entstehen. Rot umrandet: außerhalb des Bereichs."
+      "hintBoundary": "Grenzwerte je Kategorie, wie sie im Grenzwert-Projekt entstehen. Rot umrandet: außerhalb des Bereichs.",
+      "turnOn": "{{name}} anschalten (annehmen)",
+      "turnOff": "{{name}} abschalten (ablehnen)",
+      "toggleHint": "Klick auf einen Knoten schaltet ihn an oder aus; ausgeschaltete sind grau."
     },
     "rules": {
       "title": "Regeln ableiten",
@@ -1944,7 +1954,15 @@
       "problems": {
         "unknown_value": "Wert nicht unter den geprüften: {{detail}}",
         "unknown_category": "Kategorie nicht unter den geprüften: {{detail}}"
-      }
+      },
+      "constraintsShort": "Constraints",
+      "nextTitle": "Regeln geprüft?",
+      "nextHint": "Die angenommenen Constraints und Regelzeilen werden zusammen mit den Äquivalenzklassen übernommen. Dieser Regel-Lauf ist dort schon ausgewählt.",
+      "toTransfer": "Weiter zur Übernahme",
+      "needDone": "Erst wenn der Werte-Lauf fertig ist.",
+      "runsTitle": "Regel-Läufe",
+      "reviewRun": "Prüfen",
+      "flowHint": "Ablauf: Regel-Lauf öffnen, Constraints und Regelzeilen prüfen, dann „Weiter zur Übernahme“. Übernommen werden sie im Schritt 4 zusammen mit den Äquivalenzklassen."
     },
     "transfer": {
       "title": "Äquivalenzklassen ins Projekt übernehmen",
@@ -1999,7 +2017,25 @@
       "titleBoundary": "Grenzwerte ins Projekt übernehmen",
       "introBoundary": "Die angenommenen Grenzwerte gehören in ein eigenes Projekt: Sie prüfen, ob die Wertebereiche im Testobjekt richtig gesetzt sind, und werden nicht fachlich kombiniert. Werte außerhalb des Bereichs werden nicht erlaubte Werte.",
       "boundaryProjectName": "{{title}} – Grenzwerte",
-      "needBoundaries": "Erst mindestens einen Grenzwert annehmen."
+      "needBoundaries": "Erst mindestens einen Grenzwert annehmen.",
+      "rulesHint_one": "Es gibt einen fertigen Regel-Lauf. Wählen Sie ihn unten aus, damit Constraints und Entscheidungstabelle mit ins Projekt gehen.",
+      "rulesHint_other": "Es gibt {{count}} fertige Regel-Läufe. Wählen Sie unten den gewünschten aus, damit Constraints und Entscheidungstabelle mit ins Projekt gehen."
+    },
+    "steps": {
+      "label": "Schritte der Analyse",
+      "review": "Prüfen",
+      "reviewRules": "Regeln prüfen",
+      "tree": "Baum",
+      "rules": "Regeln",
+      "transfer": "Übernehmen",
+      "dialog": "KI-Dialog",
+      "next": "Weiter: {{step}}"
+    },
+    "review": {
+      "group": "Alle auf einmal prüfen",
+      "acceptAll": "Alle annehmen",
+      "rejectAll": "Alle ablehnen",
+      "reset": "Zurücksetzen"
     }
   },
   "trace": {

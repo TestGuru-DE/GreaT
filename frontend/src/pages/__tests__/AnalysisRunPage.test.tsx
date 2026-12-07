@@ -13,7 +13,7 @@ import type { AiAnalysis, AiRun, AiRunSummary, AiSuggestion } from "../../api/cl
 vi.mock("../../api/client", () => ({
   analysisApi: {
     get: vi.fn(), formats: vi.fn(), runs: vi.fn(), startRun: vi.fn(), getRun: vi.fn(), deleteRun: vi.fn(),
-    updateSuggestion: vi.fn(),
+    updateSuggestion: vi.fn(), reviewSuggestions: vi.fn(),
   },
   aiApi: { available: vi.fn() },
 }));
@@ -161,10 +161,13 @@ describe("KI-Analyse einer Anforderung", () => {
     expect(screen.getByTestId("run-counts")).toHaveTextContent("3 offen · 0 angenommen · 0 abgelehnt");
     expect(screen.getByTestId("sugg-11")).toHaveTextContent("innerhalb");
     expect(screen.getByTestId("sugg-group-10-boundary")).toHaveTextContent("Grenzwerte");
-    expect(screen.getByTestId("tree-boundary-preview")).toHaveTextContent("20 kg");
-    expect(screen.getByTestId("run-dialog")).toHaveTextContent("ENTWURF");
     fireEvent.mouseEnter(screen.getByTestId("sugg-11"));
     expect(marks[1].className).toContain("bg-theme-warning-soft");
+    // weitere Schritte ueber die Schritt-Leiste
+    fireEvent.click(screen.getByTestId("step-tree"));
+    expect(await screen.findByTestId("tree-boundary-preview")).toHaveTextContent("20 kg");
+    fireEvent.click(screen.getByTestId("step-dialog"));
+    expect(await screen.findByTestId("run-dialog")).toHaveTextContent("ENTWURF");
   });
 
   it("Pruefen: annehmen, ablehnen, bearbeiten", async () => {
@@ -215,4 +218,44 @@ describe("KI-Analyse einer Anforderung", () => {
     renderRun();
     expect(await screen.findByTestId("run-failed")).toHaveTextContent("Abgebrochen in Schritt 3: Der letzte Schritt hat kein gültiges JSON");
   });
+
+  it("Alle annehmen, Kategorie zuklappen, Schritte mit Haken und Weiter-Knopf", async () => {
+    const after = structuredClone(RUN);
+    after.suggestions.forEach((x) => { x.status = "accepted"; });
+    vi.mocked(analysisApi.reviewSuggestions).mockResolvedValue({ ...after, accepted_categories: 1 });
+    renderRun();
+    fireEvent.click(await screen.findByTestId("review-all-accept"));
+    await waitFor(() => expect(analysisApi.reviewSuggestions).toHaveBeenCalledWith(5, 7, { status: "accepted" }));
+    await waitFor(() => expect(screen.getByTestId("step-review").textContent).toContain("✓"));
+    fireEvent.click(screen.getByTestId("sugg-toggle-10"));
+    expect(screen.queryByTestId("sugg-11")).toBeNull();
+    expect(screen.getByTestId("sugg-summary-10")).toHaveTextContent("2 Werte · 2 angenommen · 0 offen");
+    fireEvent.click(screen.getByTestId("step-next"));
+    expect(await screen.findByTestId("panel-tree")).toBeInTheDocument();
+  });
+
+  it("KI-Dialog stellt Markdown dar (fett, Tabelle) und JSON eingerueckt", async () => {
+    vi.mocked(analysisApi.getRun).mockResolvedValue({
+      ...RUN, steps: [
+        { index: 0, role: "analyst", name: "", provider_name: "Lokal", model: "llama", input_tokens: 1, output_tokens: 1, seconds: 75,
+          output: "## Kategorien\n\n**Gewicht**: bis 20 kg\n\n| Wert | Art |\n|---|---|\n| 20 kg | Grenzwert |" },
+        { index: 1, role: "merger", name: "", provider_name: "Lokal", model: "llama", input_tokens: 1, output_tokens: 1, truncated: true,
+          output: '{"categories":[]}' },
+      ],
+    });
+    render(
+      <MemoryRouter initialEntries={["/analysis/5/runs/7?step=dialog"]}>
+        <Routes><Route path="/analysis/:id/runs/:runId" element={<AnalysisRunPage />} /></Routes>
+      </MemoryRouter>,
+    );
+    const first = await screen.findByTestId("dialog-step-0");
+    expect(first.querySelector("strong")?.textContent).toBe("Gewicht");
+    expect(first.querySelector("table")).not.toBeNull();
+    expect(first.textContent).not.toContain("##");
+    expect(first.textContent).toContain("1:15 min");
+    fireEvent.click(within(screen.getByTestId("dialog-step-1")).getByRole("button", { expanded: false }));
+    expect(screen.getByTestId("agent-json").textContent).toContain('"categories": []');
+    expect(screen.getByTestId("step-truncated-1")).toHaveTextContent("abgeschnitten");
+  });
 });
+

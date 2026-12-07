@@ -261,7 +261,10 @@ def test_rules_run_preconditions(admin_client, editor_client):
     url = f"/api/ai/analyses/{aid}/runs/{run['id']}/rules"
     r = editor_client.post(url, json={"provider_id": pid})
     assert r.status_code == 422 and r.json()["detail"]["code"] == "no_accepted_values"
-    # nur Kategorie angenommen, kein Wert: zaehlt nicht
+    # nur Kategorie angenommen, kein Wert (Werte vorher abgelehnt): zaehlt nicht
+    for x in run["suggestions"]:
+        if x["kind"] == "value":
+            _set(editor_client, aid, x["id"], status="rejected")
     _set(editor_client, aid, _by_name(run)[("category", "Ziel")]["id"], status="accepted")
     assert editor_client.post(url, json={"provider_id": pid}).json()["detail"]["code"] == "no_accepted_values"
     _set(editor_client, aid, _by_name(run)[("value", "EU")]["id"], status="accepted")

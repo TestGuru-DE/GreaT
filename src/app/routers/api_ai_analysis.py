@@ -22,6 +22,7 @@ Nur in der Oberflaeche (Pfad /api/ai ist fuer API-Tokens gesperrt).
 - DELETE /api/ai/analyses/{analysis_id}/runs/{run_id}       Lauf loeschen
 - POST   /api/ai/analyses/{analysis_id}/runs/{run_id}/rules Regeln ableiten (zweiter Schritt, Hintergrund)
 - PUT    /api/ai/analyses/{analysis_id}/suggestions/{suggestion_id}  Vorschlag annehmen/ablehnen/bearbeiten
+- POST   /api/ai/analyses/{analysis_id}/runs/{run_id}/suggestions/review  mehrere Vorschlaege auf einmal pruefen
 """
 from __future__ import annotations
 
@@ -674,7 +675,7 @@ def update_suggestion(analysis_id: int, suggestion_id: int, payload: SuggestionI
     """Vorschlag pruefen.
 
     Kategorien/Werte: Ablehnen lehnt alle Werte und Unterklassen darunter mit ab; Annehmen nimmt die
-    uebergeordneten Werte und die Kategorie mit an. Entscheidungstabelle: Eine angenommene Regelzeile nimmt
+    uebergeordneten Werte und die Kategorie mit an und die noch offenen Werte darunter. Entscheidungstabelle: Eine angenommene Regelzeile nimmt
     die Rollen ihrer Kategorien mit an; eine abgelehnte Rolle lehnt die Regelzeilen ab, die sie verwenden.
     """
     x = db.get(AiSuggestion, suggestion_id)
@@ -702,24 +703,62 @@ def update_suggestion(analysis_id: int, suggestion_id: int, payload: SuggestionI
             data["role"] = payload.role
             x.data_json, x.edited = json.dumps(data), True
     if payload.status is not None:
-        x.status = payload.status
-        if payload.status == "rejected":
-            for d in _descendants(db, x):
-                d.status = "rejected"
-        if payload.status == "accepted":
-            parent = db.get(AiSuggestion, x.parent_id) if x.parent_id else None
-            while parent is not None:
-                parent.status = "accepted"
-                parent = db.get(AiSuggestion, parent.parent_id) if parent.parent_id else None
-        if x.kind == "dt_rule" and payload.status == "accepted":
-            used = set(_dt_categories(x))
-            for role in db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id, AiSuggestion.kind == "dt_role"):
-                if role.name in used:
-                    role.status = "accepted"
-        if x.kind == "dt_role" and payload.status == "rejected":
-            for row in db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id, AiSuggestion.kind == "dt_rule"):
-                if x.name in _dt_categories(row):
-                    row.status = "rejected"
+        _apply_status(db, run, x, payload.status)
+    db.commit()
+    return _run_full(db, run, user)
+
+
+def _apply_status(db: Session, run: AiRun, x: AiSuggestion, status: str) -> None:
+    """Status setzen und die Folgen fuer abhaengige Vorschlaege mitziehen (siehe update_suggestion)."""
+    x.status = status
+    if status == "rejected":
+        for d in _descendants(db, x):
+            d.status = "rejected"
+    if status == "accepted":
+        for d in _descendants(db, x):       # Kategorie/Wert annehmen: offene Werte darunter mit annehmen
+            if d.status == "open":
+                d.status = "accepted"
+        parent = db.get(AiSuggestion, x.parent_id) if x.parent_id else None
+        while parent is not None:
+            parent.status = "accepted"
+            parent = db.get(AiSuggestion, parent.parent_id) if parent.parent_id else None
+    if x.kind == "dt_rule" and status == "accepted":
+        used = set(_dt_categories(x))
+        for role in db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id, AiSuggestion.kind == "dt_role"):
+            if role.name in used:
+                role.status = "accepted"
+    if x.kind == "dt_role" and status == "rejected":
+        for row in db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id, AiSuggestion.kind == "dt_rule"):
+            if x.name in _dt_categories(row):
+                row.status = "rejected"
+
+
+class ReviewIn(BaseModel):
+    status: Literal["open", "accepted", "rejected"]
+    ids: Optional[List[int]] = Field(default=None, max_length=2000)    # nur diese Vorschlaege ...
+    kinds: Optional[List[Literal["category", "value", "constraint", "dt_role", "dt_rule"]]] = None   # ... oder Arten
+    only_open: bool = False                                            # nur noch offene aendern
+
+
+@router.post("/{analysis_id}/runs/{run_id}/suggestions/review")
+def review_suggestions(analysis_id: int, run_id: int, payload: ReviewIn, db: Session = Depends(get_db),
+                       user: User = Depends(require_writer)) -> dict:
+    """Mehrere Vorschlaege eines Laufs auf einmal pruefen (z. B. "Alle annehmen"), mit denselben Folgen wie einzeln."""
+    run = _get_run(db, analysis_id, run_id)
+    q = db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id)
+    if payload.ids is not None:
+        q = q.filter(AiSuggestion.id.in_(payload.ids))
+    if payload.kinds:
+        q = q.filter(AiSuggestion.kind.in_(payload.kinds))
+    if payload.only_open:
+        q = q.filter(AiSuggestion.status == "open")
+    rows = q.order_by(AiSuggestion.id).all()
+    if payload.status == "open":
+        for x in rows:
+            x.status = "open"
+    else:
+        for x in rows:
+            _apply_status(db, run, x, payload.status)
     db.commit()
     return _run_full(db, run, user)
 

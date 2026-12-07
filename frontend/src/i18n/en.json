@@ -1890,16 +1890,26 @@
         "ec-invalid": "invalid class",
         "boundary-valid": "boundary inside",
         "boundary-invalid": "boundary outside"
-      }
+      },
+      "questionsCount_one": "{{count}} open question from the AI",
+      "questionsCount_other": "{{count}} open questions from the AI",
+      "expand": "Expand {{name}}",
+      "collapse": "Collapse {{name}}",
+      "collapsedSummary": "{{count}} values · {{accepted}} accepted · {{open}} open",
+      "showRaw": "Raw text",
+      "dialogEmpty": "No answers yet."
     },
     "preview": {
       "title": "Classification tree (preview)",
-      "hint": "This is what the tree would look like. Accepted suggestions have a solid border, open ones a dashed border; rejected ones are left out. Invalid classes are red, boundary values yellow.",
+      "hint": "This is what the tree would look like. Accepted suggestions have a solid border, open ones a dashed border; rejected ones are not transferred. Invalid classes are red, boundary values yellow.",
       "onlyAccepted": "Accepted only",
       "empty": "No suggestions for the tree yet.",
       "categories": "Categories",
       "titleBoundary": "Value ranges (boundary values)",
-      "hintBoundary": "Boundary values per category as they will appear in the boundary project. Red border: outside the range."
+      "hintBoundary": "Boundary values per category as they will appear in the boundary project. Red border: outside the range.",
+      "turnOn": "Switch {{name}} on (accept)",
+      "turnOff": "Switch {{name}} off (reject)",
+      "toggleHint": "Click a node to switch it on or off; switched-off nodes are grey."
     },
     "rules": {
       "title": "Derive rules",
@@ -1944,7 +1954,15 @@
       "problems": {
         "unknown_value": "Value not among the reviewed ones: {{detail}}",
         "unknown_category": "Category not among the reviewed ones: {{detail}}"
-      }
+      },
+      "constraintsShort": "Constraints",
+      "nextTitle": "Rules reviewed?",
+      "nextHint": "The accepted constraints and rule rows are transferred together with the equivalence classes. This rules run is already selected there.",
+      "toTransfer": "Continue to transfer",
+      "needDone": "Only once the values run is finished.",
+      "runsTitle": "Rules runs",
+      "reviewRun": "Review",
+      "flowHint": "Flow: open a rules run, review constraints and rule rows, then \"Continue to transfer\". They are transferred in step 4 together with the equivalence classes."
     },
     "transfer": {
       "title": "Transfer equivalence classes to a project",
@@ -1999,7 +2017,25 @@
       "titleBoundary": "Transfer boundary values to a project",
       "introBoundary": "The accepted boundary values belong in a project of their own: they check whether the value ranges in the test object are set correctly and are not combined with business values. Values outside the range become disallowed values.",
       "boundaryProjectName": "{{title}} – boundary values",
-      "needBoundaries": "Accept at least one boundary value first."
+      "needBoundaries": "Accept at least one boundary value first.",
+      "rulesHint_one": "There is one finished rules run. Select it below so that constraints and the decision table go into the project too.",
+      "rulesHint_other": "There are {{count}} finished rules runs. Select the one you want below so that constraints and the decision table go into the project too."
+    },
+    "steps": {
+      "label": "Analysis steps",
+      "review": "Review",
+      "reviewRules": "Review rules",
+      "tree": "Tree",
+      "rules": "Rules",
+      "transfer": "Transfer",
+      "dialog": "AI dialogue",
+      "next": "Next: {{step}}"
+    },
+    "review": {
+      "group": "Review all at once",
+      "acceptAll": "Accept all",
+      "rejectAll": "Reject all",
+      "reset": "Reset"
     }
   },
   "trace": {

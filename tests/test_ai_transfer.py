@@ -280,3 +280,24 @@ def test_value_group_can_be_changed_and_rules_use_only_equivalence_classes(admin
             run = _set(editor_client, aid, x["id"], status="rejected")
     r = _transfer(editor_client, aid, run["id"], new_project_name="KI Grenzen", group="boundary")
     assert r.status_code == 422 and r.json()["detail"]["code"] == "no_accepted_boundaries"
+
+
+def test_accepting_a_category_accepts_its_open_values_and_bulk_review(admin_client, editor_client):
+    _, aid, run = _values_run(admin_client, editor_client, result=GROUPED)
+    s = {(x["kind"], x["name"]): x for x in run["suggestions"]}
+    _set(editor_client, aid, s[("value", "keine Zahl")]["id"], status="rejected")
+    out = _set(editor_client, aid, s[("category", "Gewicht")]["id"], status="accepted")
+    st = {x["name"]: x["status"] for x in out["suggestions"]}
+    assert st["bis 20 kg"] == st["20 kg"] == st["20,1 kg"] == "accepted"
+    assert st["keine Zahl"] == "rejected" and st["Inland"] == "open"     # Abgelehntes bleibt, andere Kategorie unberuehrt
+    url = f"/api/ai/analyses/{aid}/runs/{run['id']}/suggestions/review"
+    out = editor_client.post(url, json={"status": "accepted", "only_open": True}).json()
+    assert {x["name"]: x["status"] for x in out["suggestions"]}["keine Zahl"] == "rejected"
+    assert all(x["status"] == "accepted" for x in out["suggestions"] if x["name"] != "keine Zahl")
+    out = editor_client.post(url, json={"status": "rejected", "ids": [s[("category", "Ziel")]["id"]]}).json()
+    assert {x["name"]: x["status"] for x in out["suggestions"]}["Inland"] == "rejected"   # Kaskade nach unten
+    out = editor_client.post(url, json={"status": "open"}).json()
+    assert {x["status"] for x in out["suggestions"]} == {"open"}
+    assert editor_client.post(url, json={"status": "accepted"}).json()["accepted_categories"] == 2
+    viewer = _conftest()._make_token_client("reviewviewer", "viewer")
+    assert viewer.post(url, json={"status": "accepted"}).status_code == 403
