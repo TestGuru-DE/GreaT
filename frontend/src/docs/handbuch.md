@@ -1394,17 +1394,23 @@ Jede Anforderung behält ihre **Herkunft** (Dateiname und Stelle, z. B. „Zeile
 
 Das Ergebnis erscheint in zwei Spalten:
 - **Links** der analysierte Text. Die Stellen, auf die sich die Vorschläge berufen, sind markiert. Ein Klick auf einen Vorschlag hebt seine Belegstelle hervor.
-- **Rechts** die vorgeschlagenen **Kategorien** und ihre **Werte** (gültig, ungültig, Grenzwert). Unterscheidet die Anforderung innerhalb eines Werts weiter, schlägt die KI **Unterklassen** vor (Verfeinerung, z. B. „bis 20 kg“ → „bis 5 kg“); sie stehen eingerückt unter ihrem Wert. Jeden Vorschlag einzeln **annehmen**, **ablehnen**, **bearbeiten** oder wieder auf offen setzen. Wer eine Kategorie oder einen Wert ablehnt, lehnt alles darunter mit ab; wer einen Wert oder eine Unterklasse annimmt, nimmt alles darüber mit an. Gleichnamige Kategorien der KI sind bereits zusammengeführt, doppelte Werte entfernt.
+- **Rechts** die vorgeschlagenen **Kategorien** mit ihren **Äquivalenzklassen** (gültig, ungültig) und **Grenzwerten** (innerhalb, außerhalb). Unterscheidet die Anforderung innerhalb eines Werts weiter, schlägt die KI **Unterklassen** vor (Verfeinerung, z. B. „bis 20 kg“ → „bis 5 kg“); sie stehen eingerückt unter ihrem Wert. Jeden Vorschlag einzeln **annehmen**, **ablehnen**, **bearbeiten** oder wieder auf offen setzen. Wer eine Kategorie oder einen Wert ablehnt, lehnt alles darunter mit ab; wer einen Wert oder eine Unterklasse annimmt, nimmt alles darüber mit an. Gleichnamige Kategorien der KI sind bereits zusammengeführt, doppelte Werte entfernt.
+
+**Äquivalenzklassen und Grenzwerte getrennt:** Je Kategorie stehen zwei Gruppen untereinander, weil sie verschiedenen Zwecken dienen und nicht vermischt werden dürfen:
+- **Äquivalenzklassen** (gültige und ungültige Klassen, z. B. „über 0 bis 2 kg“, „leer“, „keine Zahl“) bilden die **fachlichen Kombinationen** („Land X mit Gewicht Y ergibt Porto Z“). Nur sie gehen in den Regel-Lauf und ins Projekt für die Kombinationen.
+- **Grenzwerte** (z. B. 0 kg, 0,01 kg, 2 kg, 2,01 kg) prüfen, ob die **Wertebereiche** im Testobjekt richtig gesetzt sind, jeweils **innerhalb** oder **außerhalb** des Bereichs. Die KI schlägt sie nur vor, wenn die Anforderung Bereiche nennt (Zahlen, Beträge, Zeiten, Datumswerte, Textlängen, Mengen). Randwerte wie -1, 0 oder zu hohe Werte gehören hierher.
+
+Liegt ein Wert in der falschen Gruppe, ändern Sie beim **Bearbeiten** die **Art** (gültige/ungültige Klasse, Grenzwert innerhalb/außerhalb). Unterklassen gehören immer zur Gruppe ihres Werts.
 
 **Textstelle nicht wörtlich gefunden** (gelb markiert) bedeutet: Das Zitat, mit dem die KI den Vorschlag begründet, steht so nicht in der Anforderung. Bei der Suche zählen Markdown-Zeichen (`**`, `|`, `#`), Anführungszeichen, ein vorangestellter Verweis wie „AK2:“ und Auslassungen („…“) nicht; steht das Zitat nicht im Text, wohl aber der Wert selbst, wird der Wert markiert. Solche Vorschläge besonders kritisch prüfen; oft hat die KI hier umschrieben oder etwas ergänzt, das nicht gefordert ist. **Offene Fragen** listen, was die KI im Text nicht eindeutig fand. Den vollständigen **Agenten-Dialog** (Antwort jedes Schritts mit Tokens) klappen Sie unten auf.
 
-Unter den Vorschlägen zeigt die **Klassifikationsbaum-Vorschau**, wie der Baum aussähe: angenommene Vorschläge durchgezogen umrandet, offene gestrichelt, abgelehnte nicht; ungültige Klassen rot, Grenzwerte gelb. „Nur angenommene“ blendet die offenen aus.
+Unter den Vorschlägen zeigt die **Klassifikationsbaum-Vorschau**, wie der Baum aussähe: angenommene Vorschläge durchgezogen umrandet, offene gestrichelt, abgelehnte nicht; ungültige Klassen rot. „Nur angenommene“ blendet die offenen aus. Gibt es Grenzwerte, zeigt eine zweite Vorschau **Wertebereiche (Grenzwerte)** das spätere Grenzwert-Projekt.
 
 Jeder Lauf speichert den Text so, wie er analysiert wurde. Wird die Anforderung später geändert oder gelöscht, bleibt der Lauf nachvollziehbar. Unter **KI-Läufe** auf der Seite der Analyse stehen alle Läufe mit Status; Editoren können abgeschlossene Läufe löschen. Bricht ein Lauf ab (z. B. Token-Grenze oder Fehler beim Anbieter), nennt die Laufseite den Schritt und den Grund. Läufe, die bei einem Neustart des Servers noch arbeiteten, gelten als unterbrochen.
 
 ### 11.6 Regeln und Entscheidungstabelle ableiten
 
-**Regeln ableiten (zweiter Schritt):** Sind Kategorien und Werte geprüft, startet **Regeln ableiten** auf der Laufseite die Regel-Kette. Sie erhält den Text und **nur die angenommenen** Kategorien, Werte und Unterklassen; mindestens eine Kategorie mit einem angenommenen Wert ist nötig. Der Regel-Lauf schlägt vor:
+**Regeln ableiten (zweiter Schritt):** Sind Kategorien und Werte geprüft, startet **Regeln ableiten** auf der Laufseite die Regel-Kette. Sie erhält den Text und **nur die angenommenen** Kategorien, Äquivalenzklassen und Unterklassen (keine Grenzwerte); mindestens eine Kategorie mit einem angenommenen Wert ist nötig. Der Regel-Lauf schlägt vor:
 - **Constraints:** Verbote („NICHT (Gewicht = über 20 kg UND Ziel = EU)“) und Wenn-dann-Abhängigkeiten („WENN Versandart = Express DANN Ziel = Inland“).
 - **Entscheidungstabelle:** welche Kategorien **Ursachen** und welche **Wirkungen** sind (die Rolle lässt sich umstellen) und die **Regelzeilen** mit dem Wert je Ursache und Wirkung („–“ = egal bzw. keine Wirkung).
 
@@ -1412,9 +1418,13 @@ Auch hier wird jeder Vorschlag einzeln geprüft und mit seiner Belegstelle im Te
 
 ### 11.7 Ins Projekt übernehmen
 
-**Ins Projekt übernehmen:** Auf der Seite eines Werte-Laufs übernimmt **Übernehmen …** die angenommenen Vorschläge in ein **bestehendes** oder **neues Projekt**. Wahlweise gehen die angenommenen **Constraints** und die **Entscheidungstabelle** eines Regel-Laufs dieses Laufs mit. Bevor etwas gespeichert wird, zeigt die **Vorschau**, was entsteht, was es schon gibt und was übersprungen wird. Dabei gilt:
+**Ins Projekt übernehmen:** Auf der Seite eines Werte-Laufs gibt es dafür zwei Abschnitte, je mit eigenem Ziel (**bestehendes** oder **neues Projekt**):
+- **Äquivalenzklassen ins Projekt übernehmen** – das Projekt für die fachlichen Kombinationen.
+- **Grenzwerte ins Projekt übernehmen** – ein eigenes Projekt für die Wertebereiche (Vorschlag für den Namen: „… – Grenzwerte“). Werte außerhalb des Bereichs werden nicht erlaubte Werte; Regeln gehen hier nicht mit.
+
+Bei den Äquivalenzklassen gehen wahlweise die angenommenen **Constraints** und die **Entscheidungstabelle** eines Regel-Laufs dieses Laufs mit. Bevor etwas gespeichert wird, zeigt die **Vorschau**, was entsteht, was es schon gibt und was übersprungen wird. Dabei gilt:
 - Gleichnamige Kategorien und Werte (ohne Groß/Klein) werden weiterverwendet, nicht doppelt angelegt. Unterklassen werden Verfeinerungen ihres Werts.
-- Ungültige Werte werden nicht erlaubte Werte; **Grenzwerte werden gültige Werte** (die Herkunft vermerkt „Grenzwert“).
+- Ungültige Klassen werden nicht erlaubte Werte. Kategorien ohne Werte der jeweiligen Gruppe werden nicht angelegt; die Herkunft von Grenzwerten vermerkt „Grenzwert“.
 - Constraints, deren Name es im Projekt schon gibt oder die auf nicht übernommene Werte verweisen, werden übersprungen.
 - Ursachen und Wirkungen setzen den Typ der Kategorie (nur bei Typ „Standard“). Die Regelzeilen werden an eine vorhandene Entscheidungstabelle **angehängt**, doppelte übersprungen; bisherige Zeilen erhalten für neue Ursachen „–“. In den Ursachen-Zellen steht der Wert der Kategorie (z. B. „bis 20 kg“); nutzt die Tabelle des Projekts Aktionen (X), werden Wirkungen als Aktion eingetragen.
 - Wiederholtes Übernehmen legt nichts doppelt an. Unter dem Abschnitt stehen die Projekte, in die der Lauf schon übernommen wurde.

@@ -11,7 +11,7 @@ import { useFormattedDate } from "../hooks/useFormattedDate";
 import { analysisErrorText, runErrorText } from "../components/analysis/analysisErrors";
 import { POLL_MS, RunStatusBadge } from "../components/analysis/RunList";
 import RunStartPanel from "../components/analysis/RunStartPanel";
-import ValueSuggestions, { type SuggestionUpdate } from "../components/analysis/ValueSuggestions";
+import ValueSuggestions, { groupOf, type SuggestionUpdate } from "../components/analysis/ValueSuggestions";
 import RuleSuggestions from "../components/analysis/RuleSuggestions";
 import TreePreview from "../components/analysis/TreePreview";
 import TransferPanel from "../components/analysis/TransferPanel";
@@ -62,6 +62,7 @@ export default function AnalysisRunPage() {
 
   const suggestions = run?.suggestions ?? [];
   const isRules = run?.kind === "rules";
+  const hasBoundaries = suggestions.some((s) => s.kind === "value" && groupOf(s) === "boundary");
   const counts = useMemo(() => {
     const c = { open: 0, accepted: 0, rejected: 0 };
     for (const s of suggestions) c[s.status] += 1;
@@ -248,8 +249,12 @@ export default function AnalysisRunPage() {
           {!isRules && run.status === "done" && (
             <TransferPanel analysisId={analysisId} run={run} canWrite={canWrite} onDone={() => void load()} />
           )}
+          {!isRules && run.status === "done" && hasBoundaries && (
+            <TransferPanel analysisId={analysisId} run={run} canWrite={canWrite} onDone={() => void load()} group="boundary" />
+          )}
 
           {!isRules && suggestions.length > 0 && <TreePreview title={run.requirement_title} suggestions={suggestions} />}
+          {!isRules && hasBoundaries && <TreePreview title={run.requirement_title} suggestions={suggestions} group="boundary" />}
 
           {run.steps.length > 0 && (
             <details className="card bg-theme-surface p-4 mt-4" data-testid="run-dialog">

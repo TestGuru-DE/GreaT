@@ -69,6 +69,23 @@ describe("Uebernahme ins Projekt", () => {
     asRole("editor");
   });
 
+  it("Grenzwerte haben eine eigene Uebernahme in ein eigenes Projekt ohne Regeln", async () => {
+    vi.mocked(analysisApi.getRun).mockResolvedValue({
+      ...RUN, accepted_boundaries: 1,
+      suggestions: [...RUN.suggestions, sugg({ id: 12, parent_id: 10, name: "20,1 kg", value_kind: "invalid", value_group: "boundary" })],
+    });
+    vi.mocked(analysisApi.transfer).mockImplementation(async (_a, _r, data) => ({ ...RESULT, dry_run: data.dry_run, group: "boundary" }));
+    renderRun();
+    fireEvent.click(await screen.findByTestId("transfer-boundary-open"));
+    fireEvent.click(await screen.findByTestId("transfer-boundary-target-new"));
+    expect((screen.getByTestId("transfer-boundary-new-name") as HTMLInputElement).value).toBe("Versand – Grenzwerte");
+    expect(within(screen.getByTestId("transfer-boundary")).queryByTestId("transfer-rules-run")).toBeNull();
+    await waitFor(() => expect(analysisApi.transfer).toHaveBeenLastCalledWith(5, 7, {
+      group: "boundary", new_project_name: "Versand – Grenzwerte", include_constraints: true, include_decision_table: true,
+      dry_run: true }), { timeout: 2000 });
+    expect(screen.getByTestId("tree-boundary-preview")).toHaveTextContent("20,1 kg");
+  });
+
   it("zeigt bisherige Uebernahmen mit Link zum Projekt", async () => {
     renderRun();
     const list = await screen.findByTestId("transfer-list");
@@ -96,7 +113,7 @@ describe("Uebernahme ins Projekt", () => {
       .toBe("2 Regelzeilen für die Entscheidungstabelle"), { timeout: 2000 });
     expect(screen.getByTestId("transfer-warnings").textContent).toContain("Constraint „Kein Express“ gibt es im Projekt schon.");
     expect(analysisApi.transfer).toHaveBeenLastCalledWith(5, 7, {
-      new_project_name: "Porto", rules_run_id: 9, include_constraints: false, include_decision_table: true, dry_run: true });
+      group: "ec", new_project_name: "Porto", rules_run_id: 9, include_constraints: false, include_decision_table: true, dry_run: true });
     fireEvent.click(screen.getByTestId("transfer-submit"));
     const done = await screen.findByTestId("transfer-done");
     expect(done.textContent).toContain("In „Porto“ übernommen.");

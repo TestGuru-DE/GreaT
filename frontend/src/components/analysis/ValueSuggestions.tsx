@@ -1,18 +1,35 @@
 // Vorschlaege eines Werte-Laufs: Kategorien, Werte und Unterklassen (Verfeinerung), einzeln pruefbar.
+// Je Kategorie stehen Aequivalenzklassen (fachliche Kombinationen) und Grenzwerte (Wertebereiche) getrennt.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { AiSuggestion, AiSuggestionStatus, AiValueKind } from "../../api/client";
+import type { AiSuggestion, AiSuggestionStatus, AiValueGroup, AiValueKind } from "../../api/client";
 import ReviewButtons, { statusFrame } from "./ReviewButtons";
 import SourceInfo from "./SourceInfo";
 
-const VALUE_KINDS: AiValueKind[] = ["valid", "invalid", "boundary"];
+const CHILD_KINDS: AiValueKind[] = ["valid", "invalid"];
+const VALUE_TYPES = ["ec-valid", "ec-invalid", "boundary-valid", "boundary-invalid"] as const;
+type ValueType = typeof VALUE_TYPES[number];
 
-export type SuggestionUpdate = { status?: AiSuggestionStatus; name?: string; value_kind?: AiValueKind; role?: "cause" | "effect" };
+export type SuggestionUpdate = {
+  status?: AiSuggestionStatus; name?: string; value_kind?: AiValueKind; value_group?: AiValueGroup; role?: "cause" | "effect";
+};
+
+export function groupOf(s: AiSuggestion): AiValueGroup {
+  return s.value_group ?? (s.value_kind === "boundary" ? "boundary" : "ec");
+}
+
+function typeOf(s: AiSuggestion): ValueType {
+  return `${groupOf(s)}-${s.value_kind === "invalid" ? "invalid" : "valid"}` as ValueType;
+}
 type UpdateResult = Promise<boolean>;
 /** Vorschlag aendern; liefert true, wenn der Server die Aenderung angenommen hat. */
 export type OnSuggestionUpdate = (s: AiSuggestion, data: SuggestionUpdate) => UpdateResult;
 
-export function kindClass(kind: AiValueKind | null): string {
+export function kindClass(kind: AiValueKind | null, group: AiValueGroup = "ec"): string {
+  if (group === "boundary") {
+    return kind === "invalid" ? "badge !bg-theme-danger-soft !text-theme-text border border-theme-warning-border"
+      : "badge !bg-theme-warning-soft !text-theme-text";
+  }
   if (kind === "invalid") return "badge !bg-theme-danger-soft !text-theme-text";
   if (kind === "boundary") return "badge !bg-theme-warning-soft !text-theme-text";
   return "badge !bg-theme-success-soft !text-theme-text";
@@ -28,14 +45,20 @@ interface Props {
 
 export default function ValueSuggestions({ suggestions, canWrite, active, onActive, onUpdate }: Props) {
   const { t } = useTranslation();
-  const [editing, setEditing] = useState<{ id: number; name: string; kind: AiValueKind | null } | null>(null);
+  const [editing, setEditing] = useState<{ id: number; name: string; type: ValueType } | null>(null);
   const childrenOf = (id: number) => suggestions.filter((s) => s.parent_id === id);
+  const byId = new Map(suggestions.map((s) => [s.id, s]));
+  const isTop = (s: AiSuggestion) => s.parent_id != null && byId.get(s.parent_id)?.kind === "category";
   const categories = suggestions.filter((s) => s.kind === "category");
 
   const saveEdit = async (s: AiSuggestion) => {
     if (!editing) return;
     const data: SuggestionUpdate = { name: editing.name.trim() };
-    if (s.kind === "value" && editing.kind) data.value_kind = editing.kind;
+    if (s.kind === "value") {
+      const [group, kind] = editing.type.split("-") as [AiValueGroup, AiValueKind];
+      if (kind !== s.value_kind) data.value_kind = kind;
+      if (isTop(s) && group !== groupOf(s)) data.value_group = group;
+    }
     if (await onUpdate(s, data)) setEditing(null);
   };
 
@@ -52,9 +75,11 @@ export default function ValueSuggestions({ suggestions, canWrite, active, onActi
               onChange={(e) => setEditing({ ...editing, name: e.target.value })}
               onKeyDown={(e) => { if (e.key === "Enter") void saveEdit(s); if (e.key === "Escape") setEditing(null); }} />
             {!isCat && (
-              <select className="input text-sm w-auto" value={editing.kind ?? "valid"} aria-label={t("analysis.run.kind")}
-                data-testid="sugg-edit-kind" onChange={(e) => setEditing({ ...editing, kind: e.target.value as AiValueKind })}>
-                {VALUE_KINDS.map((k) => <option key={k} value={k}>{t(`analysis.run.kinds.${k}`)}</option>)}
+              <select className="input text-sm w-auto" value={editing.type} aria-label={t("analysis.run.valueType")}
+                data-testid="sugg-edit-kind" onChange={(e) => setEditing({ ...editing, type: e.target.value as ValueType })}>
+                {(isTop(s) ? VALUE_TYPES : CHILD_KINDS.map((k) => `ec-${k}` as ValueType)).map((k) => (
+                  <option key={k} value={k}>{t(`analysis.run.valueTypes.${k}`)}</option>
+                ))}
               </select>
             )}
             <button type="button" className="btn-primary text-xs" disabled={!editing.name.trim()} onClick={() => void saveEdit(s)}
@@ -67,13 +92,19 @@ export default function ValueSuggestions({ suggestions, canWrite, active, onActi
               <span className={`text-sm text-theme-text ${isCat ? "font-semibold" : ""} ${s.status === "rejected" ? "line-through" : ""}`}>
                 {s.name}
               </span>
-              {!isCat && <span className={`${kindClass(s.value_kind)} ml-1.5`}>{t(`analysis.run.kinds.${s.value_kind ?? "valid"}`)}</span>}
+              {!isCat && (groupOf(s) === "boundary" ? (
+                <span className={`${kindClass(s.value_kind, "boundary")} ml-1.5`}>
+                  {t(`analysis.run.boundaryKinds.${s.value_kind === "invalid" ? "invalid" : "valid"}`)}
+                </span>
+              ) : (
+                <span className={`${kindClass(s.value_kind)} ml-1.5`}>{t(`analysis.run.kinds.${s.value_kind ?? "valid"}`)}</span>
+              ))}
               {s.edited && <span className="badge ml-1.5">{t("analysis.run.edited")}</span>}
               <span className="block"><SourceInfo s={s} /></span>
             </button>
             {canWrite && (
               <ReviewButtons s={s} label={s.name} onStatus={(status) => void onUpdate(s, { status })}
-                onEdit={() => setEditing({ id: s.id, name: s.name, kind: s.value_kind })} />
+                onEdit={() => setEditing({ id: s.id, name: s.name, type: typeOf(s) })} />
             )}
           </div>
         )}
@@ -96,5 +127,30 @@ export default function ValueSuggestions({ suggestions, canWrite, active, onActi
     );
   };
 
-  return <ul className="flex flex-col gap-3">{categories.map((c) => branch(c, 0))}</ul>;
+  const category = (c: AiSuggestion) => {
+    const kids = childrenOf(c.id);
+    const groups = (["ec", "boundary"] as AiValueGroup[])
+      .map((g) => ({ g, items: kids.filter((k) => groupOf(k) === g) }))
+      .filter((x) => x.items.length > 0);
+    return (
+      <li key={c.id} className="flex flex-col gap-1.5" data-testid={`sugg-cat-${c.id}`}>
+        {row(c)}
+        {groups.map(({ g, items }) => (
+          <div key={g} className="pl-5 flex flex-col gap-1.5" data-testid={`sugg-group-${c.id}-${g}`}>
+            {groups.length > 1 || g === "boundary" ? (
+              <p className="text-xs font-semibold text-theme-text-secondary mt-1">
+                {t(`analysis.run.groups.${g}`)}{" "}
+                <span className="font-normal text-theme-text-muted">· {t(`analysis.run.groupHint.${g}`)}</span>
+              </p>
+            ) : null}
+            <ul className="flex flex-col gap-1.5" aria-label={`${c.name}: ${t(`analysis.run.groups.${g}`)}`}>
+              {items.map((k) => branch(k, 1))}
+            </ul>
+          </div>
+        ))}
+      </li>
+    );
+  };
+
+  return <ul className="flex flex-col gap-3">{categories.map(category)}</ul>;
 }

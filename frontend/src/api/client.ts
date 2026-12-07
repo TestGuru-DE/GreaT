@@ -913,6 +913,8 @@ export interface AiCatalogCategory {
   values: { name: string; kind: AiValueKind; children: { name: string; kind: AiValueKind }[] }[];
 }
 
+export type AiValueGroup = "ec" | "boundary";
+
 export interface AiSuggestion {
   id: number;
   parent_id: number | null;
@@ -922,6 +924,8 @@ export interface AiSuggestion {
   position: number;
   name: string;
   value_kind: AiValueKind | null;
+  /** Werte: Aequivalenzklasse (fachliche Kombination) oder Grenzwert (Wertebereich). */
+  value_group?: AiValueGroup | null;
   source_quote: string | null;
   quote_start: number | null;
   quote_end: number | null;
@@ -940,6 +944,7 @@ export interface AiRun extends AiRunSummary {
   rule_runs?: AiRunSummary[];
   /** Werte-Lauf: Zahl der angenommenen Kategorien mit mindestens einem angenommenen Wert */
   accepted_categories?: number;
+  accepted_boundaries?: number;
   /** Werte-Lauf: Projekte, in die Vorschlaege uebernommen wurden */
   transfers?: AiTransferInfo[];
 }
@@ -957,6 +962,7 @@ export interface AiTransferInput {
   rules_run_id?: number;
   include_constraints: boolean;
   include_decision_table: boolean;
+  group?: AiValueGroup;
   dry_run: boolean;
 }
 
@@ -964,6 +970,7 @@ export interface AiTransferResult {
   project_id: number;
   project_name: string;
   dry_run: boolean;
+  group?: AiValueGroup;
   categories_created: number;
   categories_reused: number;
   values_created: number;

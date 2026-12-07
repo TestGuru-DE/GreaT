@@ -485,6 +485,7 @@ class SuggestionIn(BaseModel):
     status: Optional[Literal["open", "accepted", "rejected"]] = None
     name: Optional[str] = Field(default=None, min_length=1, max_length=300)
     value_kind: Optional[Literal["valid", "invalid", "boundary"]] = None
+    value_group: Optional[Literal["ec", "boundary"]] = None    # Aequivalenzklasse oder Grenzwert
     role: Optional[Literal["cause", "effect"]] = None          # nur Ursache/Wirkung der Entscheidungstabelle
 
     @field_validator("name")
@@ -509,7 +510,8 @@ def _run_summary(db: Session, r: AiRun) -> dict:
 
 def _suggestion_out(x: AiSuggestion) -> dict:
     return {"id": x.id, "parent_id": x.parent_id, "kind": x.kind, "position": x.position, "name": x.name,
-            "value_kind": x.value_kind, "source_quote": x.source_quote, "quote_start": x.quote_start,
+            "value_kind": x.value_kind,
+            "value_group": analysis_run.group_of(x) if x.kind == "value" else None, "source_quote": x.source_quote, "quote_start": x.quote_start,
             "quote_end": x.quote_end, "status": x.status, "edited": x.edited,
             "data": json.loads(x.data_json) if x.data_json else None, "problem": x.problem}
 
@@ -541,6 +543,7 @@ def _run_full(db: Session, r: AiRun, user: Optional[User] = None) -> dict:
         rule_runs = (db.query(AiRun).filter(AiRun.source_run_id == r.id).order_by(AiRun.id.desc()).all())
         out["rule_runs"] = [_run_summary(db, x) for x in rule_runs]
         out["accepted_categories"] = len(analysis_run.accepted_catalog(db, r))
+        out["accepted_boundaries"] = analysis_run.accepted_boundaries(db, r)
         out["transfers"] = _transfers(db, r, user)
     return out
 
@@ -682,6 +685,17 @@ def update_suggestion(analysis_id: int, suggestion_id: int, payload: SuggestionI
         x.name, x.edited = payload.name, True
     if payload.value_kind is not None and x.kind == "value" and payload.value_kind != x.value_kind:
         x.value_kind, x.edited = payload.value_kind, True
+    if payload.value_group is not None and x.kind == "value":
+        parent = db.get(AiSuggestion, x.parent_id) if x.parent_id else None
+        if parent is None or parent.kind != "category":
+            raise _err(422, "group_not_allowed")        # Unterklassen folgen ihrem Wert
+        if payload.value_group != analysis_run.group_of(x):
+            x.value_group, x.edited = payload.value_group, True
+            if x.value_kind == "boundary":
+                x.value_kind = "valid"
+            if payload.value_group == "boundary":       # Grenzwerte haben keine Unterklassen
+                for d in _descendants(db, x):
+                    db.delete(d)
     if payload.role is not None and x.kind == "dt_role":
         data = json.loads(x.data_json or "{}")
         if data.get("role") != payload.role:
@@ -720,6 +734,7 @@ class TransferIn(BaseModel):
     rules_run_id: Optional[int] = None               # Regel-Lauf dieses Werte-Laufs (optional)
     include_constraints: bool = True
     include_decision_table: bool = True
+    group: Literal["ec", "boundary"] = "ec"          # Aequivalenzklassen oder Grenzwerte
     dry_run: bool = False                            # nur Vorschau, nichts wird gespeichert
 
     @field_validator("new_project_name")
@@ -740,10 +755,13 @@ def transfer_run(analysis_id: int, run_id: int, payload: TransferIn, db: Session
     analysis_run.mark_interrupted(db, run)
     if run.kind != "values" or run.status != "done":
         raise _err(409, "source_run_not_done")
-    if not analysis_run.accepted_catalog(db, run):
+    if payload.group == "boundary":
+        if not analysis_run.accepted_boundaries(db, run):
+            raise _err(422, "no_accepted_boundaries")
+    elif not analysis_run.accepted_catalog(db, run):
         raise _err(422, "no_accepted_values")
     rules_run = None
-    if payload.rules_run_id is not None:
+    if payload.rules_run_id is not None and payload.group == "ec":
         rules_run = db.get(AiRun, payload.rules_run_id)
         if (rules_run is None or rules_run.analysis_id != analysis_id or rules_run.kind != "rules"
                 or rules_run.source_run_id != run.id or rules_run.status != "done"):
@@ -766,4 +784,4 @@ def transfer_run(analysis_id: int, run_id: int, payload: TransferIn, db: Session
         db.flush()
         grant(db, project.id, user.id, "editor")
     return ai_transfer.transfer(db, user, a, run, project, rules_run, payload.include_constraints,
-                                payload.include_decision_table, payload.dry_run)
+                                payload.include_decision_table, payload.dry_run, group=payload.group)

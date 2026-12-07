@@ -147,10 +147,12 @@ def test_full_run_creates_reviewable_suggestions_with_sources(admin_client, edit
     assert [c["name"] for c in cats] == ["Gewicht", "Zielland"]          # gleichnamige zusammengefuehrt
     gewicht = cats[0]
     values = [s for s in sugg if s["parent_id"] == gewicht["id"]]
-    assert [v["name"] for v in values] == ["0,1 kg", "20 kg", "20,1 kg", "Express", "50 kg"]  # Doppel entfernt
-    assert [v["value_kind"] for v in values] == ["valid", "boundary", "invalid", "valid", "invalid"]
+    # "Grenzwert" im alten Format wird Grenzwert-Gruppe; gleicher Name als Aequivalenzklasse bleibt, Doppel entfernt
+    assert [v["name"] for v in values] == ["0,1 kg", "20 kg", "20,1 kg", "20 kg", "Express", "50 kg"]
+    assert [v["value_kind"] for v in values] == ["valid", "valid", "invalid", "valid", "valid", "invalid"]
+    assert [v["value_group"] for v in values] == ["ec", "boundary", "ec", "ec", "ec", "ec"]
     assert values[1]["quote_start"] == 7 and values[1]["quote_end"] == 16
-    express = values[3]
+    express = values[4]
     assert express["quote_start"] is None and express["source_quote"] == "Expresszuschlag 5 EUR"  # Beleg fehlt
     assert all(s["status"] == "open" for s in sugg)
     zielland = [s for s in sugg if s["parent_id"] == cats[1]["id"]]

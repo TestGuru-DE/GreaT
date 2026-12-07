@@ -61,13 +61,16 @@ class StepSpec:
 
 _JSON_FORMAT = (
     '{"categories": [{"name": "…", "source": "…", "values": '
-    '[{"value": "…", "kind": "valid|invalid|boundary", "source": "…", '
-    '"children": [{"value": "…", "kind": "valid|invalid|boundary", "source": "…"}]}]}], "questions": ["…"]}'
+    '[{"value": "…", "kind": "valid|invalid", "source": "…", '
+    '"children": [{"value": "…", "kind": "valid|invalid", "source": "…"}]}], '
+    '"boundaries": [{"value": "…", "kind": "valid|invalid", "source": "…"}]}], "questions": ["…"]}'
 )
 
 ANALYST_DE = """Du bist ein erfahrener Testanalyst und arbeitest mit der Klassifikationsbaum-Methode.
-Analysiere die Anforderung und leite die testrelevanten Kategorien (Einflussgrößen) mit ihren Werten (Äquivalenzklassen) ab.
-Berücksichtige gültige und ungültige Klassen sowie Grenzwerte. Nutze die vorhandenen Datenklassen als Ideengeber für typische Fehler- und Grenzwerte, aber nur, wo sie zur Anforderung passen.
+Analysiere die Anforderung und leite die testrelevanten Kategorien (Einflussgrößen) ab. Trenne je Kategorie streng zwei Gruppen:
+1. Äquivalenzklassen für fachliche Kombinationen (z. B. Land X mit Gewicht Y ergibt Porto Z): gültige und ungültige Klassen, als Klassen bzw. Bereiche benannt (z. B. „über 0 bis 2 kg“, „leer“, „keine Zahl“), nicht als einzelne Zahlenwerte.
+2. Grenzwerte zur Prüfung der Wertebereiche: nur wenn die Anforderung Bereiche nennt (Zahlen, Beträge, Zeiten, Datumswerte, Textlängen, Mengen). Je Bereichsgrenze der Wert auf der Grenze und direkt daneben (z. B. bei „über 0 bis einschließlich 2 kg“: 0 kg, 0,01 kg, 2 kg, 2,01 kg), jeweils als innerhalb (gültig) oder außerhalb (ungültig). Randwerte wie -1, 0 oder zu hohe Werte gehören hierher, nicht zu den Äquivalenzklassen. Ohne solche Bereiche keine Grenzwerte.
+Nutze die vorhandenen Datenklassen als Ideengeber für typische Fehler- und Grenzwerte, aber nur, wo sie zur Anforderung passen.
 
 Anforderung:
 {anforderung}
@@ -75,14 +78,16 @@ Anforderung:
 Vorhandene Datenklassen:
 {datenklassen}
 
-Gib für jede Kategorie an: Name, Werte (jeweils gültig, ungültig oder Grenzwert) und die Textstelle der Anforderung, auf die du dich stützt.
+Gib für jede Kategorie an: Name, Äquivalenzklassen (gültig oder ungültig), Grenzwerte (innerhalb oder außerhalb) und die Textstelle der Anforderung, auf die du dich stützt.
 Erfinde nichts, was nicht aus der Anforderung folgt. Nenne Unklarheiten als offene Fragen.
 Fasse dich kurz: Stichpunkte, je Wert eine Zeile, keine Tabellen, keine Einleitung, die Anforderung nicht wiederholen.
 Antworte auf {sprache}."""
 
 ANALYST_EN = """You are an experienced test analyst working with the classification tree method.
-Analyse the requirement and derive the test-relevant categories (influencing factors) with their values (equivalence classes).
-Consider valid and invalid classes as well as boundary values. Use the existing data classes as a source of ideas for typical error and boundary values, but only where they fit the requirement.
+Analyse the requirement and derive the test-relevant categories (influencing factors). For each category strictly separate two groups:
+1. Equivalence classes for business combinations (e.g. country X with weight Y gives postage Z): valid and invalid classes, named as classes or ranges (e.g. "over 0 up to 2 kg", "empty", "not a number"), not as single numbers.
+2. Boundary values to check the value ranges: only if the requirement names ranges (numbers, amounts, times, dates, text lengths, quantities). For each range limit the value on the limit and right next to it (e.g. for "over 0 up to and including 2 kg": 0 kg, 0.01 kg, 2 kg, 2.01 kg), each inside (valid) or outside (invalid). Edge values such as -1, 0 or values that are too high belong here, not to the equivalence classes. Without such ranges, no boundary values.
+Use the existing data classes as a source of ideas for typical error and boundary values, but only where they fit the requirement.
 
 Requirement:
 {anforderung}
@@ -90,7 +95,7 @@ Requirement:
 Existing data classes:
 {datenklassen}
 
-For each category state: name, values (each valid, invalid or boundary) and the passage of the requirement it is based on.
+For each category state: name, equivalence classes (valid or invalid), boundary values (inside or outside) and the passage of the requirement it is based on.
 Do not invent anything that does not follow from the requirement. List ambiguities as open questions.
 Be brief: bullet points, one line per value, no tables, no introduction, do not repeat the requirement.
 Answer in {sprache}."""
@@ -98,6 +103,7 @@ Answer in {sprache}."""
 CRITIC_DE = """Du bist ein kritischer Testexperte und prüfst den Analyse-Entwurf eines Kollegen gegen die Anforderung.
 Prüfe insbesondere:
 - Fehlen Kategorien, Werte, ungültige Klassen oder Grenzwerte?
+- Sind Äquivalenzklassen und Grenzwerte sauber getrennt? Einzelne Randwerte (z. B. 0, -1, 2,01 kg) gehören zu den Grenzwerten, Klassen zu den Äquivalenzklassen; Grenzwerte nur, wenn die Anforderung Bereiche nennt.
 - Gibt es Werte, die sich überschneiden, nicht testbar sind oder nicht durch die Anforderung gedeckt sind (erfunden)?
 - Sind die Namen eindeutig und verständlich?
 - Sind die angegebenen Textstellen korrekt?
@@ -114,6 +120,7 @@ Antworte auf {sprache}."""
 CRITIC_EN = """You are a critical test expert reviewing a colleague's analysis draft against the requirement.
 Check in particular:
 - Are categories, values, invalid classes or boundary values missing?
+- Are equivalence classes and boundary values cleanly separated? Single edge values (e.g. 0, -1, 2.01 kg) belong to the boundary values, classes to the equivalence classes; boundary values only if the requirement names ranges.
 - Are there values that overlap, cannot be tested or are not covered by the requirement (invented)?
 - Are the names unambiguous and understandable?
 - Are the quoted passages correct?
@@ -130,7 +137,8 @@ Answer in {sprache}."""
 MERGER_DE = """Du führst den Entwurf und die Kritik zu einem bereinigten Endergebnis zusammen.
 Übernimm berechtigte Kritik und verwirf unbegründete Einwände. Erfinde nichts, was nicht aus der Anforderung folgt; Annahmen gehören zu den offenen Fragen.
 Gib bei jeder Kategorie und jedem Wert die Textstelle der Anforderung als wörtliches Zitat an ("source"): ein kurzer Satzteil, Zeichen für Zeichen wie im Text, ohne vorangestellten Verweis wie „AK2:“ und ohne Auslassungspunkte.
-Unterscheidet die Anforderung innerhalb eines Werts weiter (z. B. gültig → Inland/EU), lege die feineren Klassen als "children" des Werts an; sonst lass "children" weg.
+"values" enthält nur Äquivalenzklassen (fachliche Kombinationen), "kind" gültig (valid) oder ungültig (invalid). "boundaries" enthält die Grenzwerte der Kategorie, "kind" innerhalb (valid) oder außerhalb (invalid) des Bereichs; nennt die Anforderung für die Kategorie keinen Bereich, lass "boundaries" weg. Kein Wert steht in beiden Listen.
+Unterscheidet die Anforderung innerhalb einer Äquivalenzklasse weiter (z. B. gültig → Inland/EU), lege die feineren Klassen als "children" an; sonst lass "children" weg.
 
 Anforderung:
 {anforderung}
@@ -147,7 +155,8 @@ Antworte ausschließlich mit kompaktem JSON (ohne Einrückung und Zeilenumbrüch
 MERGER_EN = """You merge the draft and the critique into a cleaned-up final result.
 Adopt justified criticism and discard unfounded objections. Do not invent anything that does not follow from the requirement; assumptions belong to the open questions.
 For every category and value give the passage of the requirement as a verbatim quote ("source"): a short phrase, character for character as in the text, without a leading reference such as "AC2:" and without ellipses.
-If the requirement distinguishes further within a value (e.g. valid → domestic/EU), add the finer classes as "children" of the value; otherwise omit "children".
+"values" holds only equivalence classes (business combinations), "kind" valid or invalid. "boundaries" holds the boundary values of the category, "kind" inside (valid) or outside (invalid) the range; if the requirement names no range for the category, omit "boundaries". No value appears in both lists.
+If the requirement distinguishes further within an equivalence class (e.g. valid → domestic/EU), add the finer classes as "children"; otherwise omit "children".
 
 Requirement:
 {anforderung}
@@ -180,7 +189,7 @@ _RULES_JSON_FORMAT = (
     '"questions": ["…"]}'
 )
 
-RULES_ANALYST_DE = """Du bist ein erfahrener Testanalyst. Die Kategorien und Werte der Anforderung sind bereits geprüft.
+RULES_ANALYST_DE = """Du bist ein erfahrener Testanalyst. Die Kategorien und Werte (Äquivalenzklassen) der Anforderung sind bereits geprüft; Grenzwerte gehören nicht dazu.
 Leite daraus die Abhängigkeiten ab:
 - Constraints: Kombinationen, die laut Anforderung unmöglich sind (Verbot), und Wenn-dann-Abhängigkeiten zwischen Werten.
 - Entscheidungstabelle: Welche Kategorien sind Ursachen (Bedingungen), welche sind Wirkungen (Ergebnisse, Aktionen)? Welche Kombinationen von Ursachen führen zu welcher Wirkung?
@@ -196,7 +205,7 @@ Erfinde keine Abhängigkeiten, die nicht aus der Anforderung folgen. Nenne Unkla
 Fasse dich kurz: Stichpunkte, keine Einleitung, die Anforderung nicht wiederholen.
 Antworte auf {sprache}."""
 
-RULES_ANALYST_EN = """You are an experienced test analyst. The categories and values of the requirement have already been reviewed.
+RULES_ANALYST_EN = """You are an experienced test analyst. The categories and values (equivalence classes) of the requirement have already been reviewed; boundary values are not part of them.
 Derive the dependencies from them:
 - Constraints: combinations that are impossible according to the requirement (forbidden) and if-then dependencies between values.
 - Decision table: Which categories are causes (conditions), which are effects (results, actions)? Which combinations of causes lead to which effect?

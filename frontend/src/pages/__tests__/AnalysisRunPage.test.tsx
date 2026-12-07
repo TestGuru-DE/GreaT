@@ -159,7 +159,9 @@ describe("KI-Analyse einer Anforderung", () => {
     expect(screen.getByTestId("sugg-missing-12")).toHaveTextContent("Textstelle nicht wörtlich gefunden: „Expresszuschlag“");
     expect(screen.getByTestId("run-questions")).toHaveTextContent("Gilt das auch für Express?");
     expect(screen.getByTestId("run-counts")).toHaveTextContent("3 offen · 0 angenommen · 0 abgelehnt");
-    expect(screen.getByTestId("sugg-11")).toHaveTextContent("Grenzwert");
+    expect(screen.getByTestId("sugg-11")).toHaveTextContent("innerhalb");
+    expect(screen.getByTestId("sugg-group-10-boundary")).toHaveTextContent("Grenzwerte");
+    expect(screen.getByTestId("tree-boundary-preview")).toHaveTextContent("20 kg");
     expect(screen.getByTestId("run-dialog")).toHaveTextContent("ENTWURF");
     fireEvent.mouseEnter(screen.getByTestId("sugg-11"));
     expect(marks[1].className).toContain("bg-theme-warning-soft");
@@ -181,7 +183,7 @@ describe("KI-Analyse einer Anforderung", () => {
 
     fireEvent.click(screen.getByTestId("sugg-edit-12"));
     fireEvent.change(screen.getByTestId("sugg-edit-name"), { target: { value: "Expressversand" } });
-    fireEvent.change(screen.getByTestId("sugg-edit-kind"), { target: { value: "invalid" } });
+    fireEvent.change(screen.getByTestId("sugg-edit-kind"), { target: { value: "ec-invalid" } });
     fireEvent.click(screen.getByTestId("sugg-edit-save"));
     await waitFor(() => expect(analysisApi.updateSuggestion).toHaveBeenCalledWith(5, 12, { name: "Expressversand", value_kind: "invalid" }));
   });

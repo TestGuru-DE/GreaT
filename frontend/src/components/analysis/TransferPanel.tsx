@@ -1,11 +1,12 @@
-// Uebernahme der angenommenen Vorschlaege eines Werte-Laufs (wahlweise mit einem seiner Regel-Laeufe)
-// in ein bestehendes oder neues Projekt. Vor dem Uebernehmen zeigt eine Vorschau (dry_run), was passiert.
+// Uebernahme der angenommenen Vorschlaege eines Werte-Laufs in ein bestehendes oder neues Projekt, je Gruppe:
+// Aequivalenzklassen (fachliche Kombinationen, wahlweise mit einem Regel-Lauf) oder Grenzwerte (Wertebereiche,
+// eigenes Projekt). Vor dem Uebernehmen zeigt eine Vorschau (dry_run), was passiert.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Link } from "react-router-dom";
 import { FolderInput } from "lucide-react";
-import { analysisApi, projectsApi, type AiRun, type AiTransferInput, type AiTransferResult } from "../../api/client";
+import { analysisApi, projectsApi, type AiRun, type AiTransferInput, type AiTransferResult, type AiValueGroup } from "../../api/client";
 import type { Project } from "../../types";
 import { useFormattedDate } from "../../hooks/useFormattedDate";
 import { analysisErrorText } from "./analysisErrors";
@@ -46,17 +47,24 @@ interface Props {
   run: AiRun;
   canWrite: boolean;
   onDone: () => void;
+  group?: AiValueGroup;
+  /** Regel-Lauf, der beim Oeffnen vorausgewaehlt wird (z. B. nach "Weiter zur Uebernahme"). */
+  initialRulesRunId?: number;
 }
 
-export default function TransferPanel({ analysisId, run, canWrite, onDone }: Props) {
+export default function TransferPanel({ analysisId, run, canWrite, onDone, group = "ec", initialRulesRunId }: Props) {
   const { t } = useTranslation();
+  const ec = group === "ec";
+  const tid = (x: string) => (ec ? `transfer-${x}` : `transfer-boundary-${x}`);
+  const available = ec ? (run.accepted_categories ?? 0) : (run.accepted_boundaries ?? 0);
   const { formatDate } = useFormattedDate({ style: "datetime" });
   const [open, setOpen] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [target, setTarget] = useState<Target>("existing");
   const [projectId, setProjectId] = useState<number | "">("");
-  const [newName, setNewName] = useState(run.requirement_title.slice(0, 200));
-  const [rulesRunId, setRulesRunId] = useState<number | "">("");
+  const [newName, setNewName] = useState(
+    (ec ? run.requirement_title : t("analysis.transfer.boundaryProjectName", { title: run.requirement_title })).slice(0, 200));
+  const [rulesRunId, setRulesRunId] = useState<number | "">(initialRulesRunId ?? "");
   const [withConstraints, setWithConstraints] = useState(true);
   const [withTable, setWithTable] = useState(true);
   const [preview, setPreview] = useState<AiTransferResult | null>(null);
@@ -78,7 +86,8 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone }: Pro
 
   const payload = (dry: boolean): AiTransferInput | null => {
     const base = {
-      rules_run_id: rulesRunId === "" ? undefined : rulesRunId,
+      group,
+      rules_run_id: rulesRunId === "" || !ec ? undefined : rulesRunId,
       include_constraints: withConstraints,
       include_decision_table: withTable,
       dry_run: dry,
@@ -118,13 +127,13 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone }: Pro
   const close = () => { setOpen(false); setDone(null); setPreview(null); setError(null); };
 
   return (
-    <section className="card bg-theme-surface p-4 mt-4" aria-labelledby="transfer-title" data-testid="transfer">
-      <h2 id="transfer-title" className="text-base font-semibold text-theme-text flex items-center gap-2 mb-1">
-        <FolderInput className="w-4 h-4" aria-hidden="true" />{t("analysis.transfer.title")}
+    <section className="card bg-theme-surface p-4 mt-4" aria-labelledby={tid("title")} data-testid={ec ? "transfer" : "transfer-boundary"}>
+      <h2 id={tid("title")} className="text-base font-semibold text-theme-text flex items-center gap-2 mb-1">
+        <FolderInput className="w-4 h-4" aria-hidden="true" />{t(ec ? "analysis.transfer.title" : "analysis.transfer.titleBoundary")}
       </h2>
-      <p className="text-xs text-theme-text-muted mb-3">{t("analysis.transfer.intro")}</p>
+      <p className="text-xs text-theme-text-muted mb-3">{t(ec ? "analysis.transfer.intro" : "analysis.transfer.introBoundary")}</p>
 
-      {transfers.length > 0 && (
+      {ec && transfers.length > 0 && (
         <ul className="flex flex-col gap-1 mb-3" data-testid="transfer-list">
           {transfers.map((x) => (
             <li key={x.project_id} className="text-sm flex items-center gap-2 flex-wrap">
@@ -139,21 +148,22 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone }: Pro
 
       {canWrite && !open && (
         <div className="flex items-center gap-3 flex-wrap">
-          <button type="button" className="btn-primary text-sm" disabled={!run.accepted_categories}
-            onClick={() => setOpen(true)} data-testid="transfer-open">
+          <button type="button" className="btn-primary text-sm" disabled={!available}
+            onClick={() => setOpen(true)} data-testid={tid("open")}>
             <FolderInput className="w-4 h-4" aria-hidden="true" />{t("analysis.transfer.open")}
           </button>
-          {!run.accepted_categories && <span className="text-xs text-theme-text-muted">{t("analysis.rules.needAccepted")}</span>}
+          {!available && <span className="text-xs text-theme-text-muted">
+            {t(ec ? "analysis.rules.needAccepted" : "analysis.transfer.needBoundaries")}</span>}
         </div>
       )}
 
       {canWrite && open && (
-        <div className="rounded-lg border border-theme-border p-3 flex flex-col gap-3" data-testid="transfer-form">
+        <div className="rounded-lg border border-theme-border p-3 flex flex-col gap-3" data-testid={tid("form")}>
           {done ? (
-            <div role="status" className="flex flex-col gap-2" data-testid="transfer-done">
+            <div role="status" className="flex flex-col gap-2" data-testid={tid("done")}>
               <p className="banner banner-success text-sm">
                 {t("analysis.transfer.done", { name: done.project_name })}{" "}
-                <Link to={`/projects/${done.project_id}`} className="underline font-medium" data-testid="transfer-done-link">
+                <Link to={`/projects/${done.project_id}`} className="underline font-medium" data-testid={tid("done-link")}>
                   {t("analysis.transfer.toProject")}
                 </Link>
               </p>
@@ -167,26 +177,26 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone }: Pro
                 <div className="segmented w-fit" role="radiogroup" aria-label={t("analysis.transfer.target")}>
                   <button type="button" role="radio" aria-checked={target === "existing"} disabled={!projects.length}
                     className={target === "existing" ? "is-active" : ""} onClick={() => setTarget("existing")}
-                    data-testid="transfer-target-existing">{t("analysis.transfer.existing")}</button>
+                    data-testid={tid("target-existing")}>{t("analysis.transfer.existing")}</button>
                   <button type="button" role="radio" aria-checked={target === "new"}
                     className={target === "new" ? "is-active" : ""} onClick={() => setTarget("new")}
-                    data-testid="transfer-target-new">{t("analysis.transfer.new")}</button>
+                    data-testid={tid("target-new")}>{t("analysis.transfer.new")}</button>
                 </div>
                 {target === "existing" ? (
                   <select className="input text-sm max-w-md" value={projectId} aria-label={t("analysis.transfer.project")}
-                    data-testid="transfer-project"
+                    data-testid={tid("project")}
                     onChange={(e) => setProjectId(e.target.value === "" ? "" : Number(e.target.value))}>
                     <option value="">{t("analysis.transfer.chooseProject")}</option>
                     {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
                 ) : (
                   <input className="input text-sm max-w-md" value={newName} maxLength={200}
-                    aria-label={t("analysis.transfer.newName")} data-testid="transfer-new-name"
+                    aria-label={t("analysis.transfer.newName")} data-testid={tid("new-name")}
                     onChange={(e) => setNewName(e.target.value)} />
                 )}
               </fieldset>
 
-              <fieldset className="flex flex-col gap-2">
+              {ec && <fieldset className="flex flex-col gap-2">
                 <legend className="text-sm font-medium text-theme-text mb-1">{t("analysis.transfer.rules")}</legend>
                 <select className="input text-sm max-w-md" value={rulesRunId} aria-label={t("analysis.transfer.rules")}
                   data-testid="transfer-rules-run"
@@ -208,9 +218,9 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone }: Pro
                     </label>
                   </div>
                 )}
-              </fieldset>
+              </fieldset>}
 
-              <div aria-live="polite" data-testid="transfer-preview">
+              <div aria-live="polite" data-testid={tid("preview")}>
                 {preview && (
                   <>
                     <p className="text-sm font-medium text-theme-text mb-1">{t("analysis.transfer.preview")}</p>
@@ -222,7 +232,7 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone }: Pro
 
               <div className="flex gap-2">
                 <button type="button" className="btn-primary text-sm" disabled={busy || !preview}
-                  onClick={() => void submit()} data-testid="transfer-submit">{t("analysis.transfer.submit")}</button>
+                  onClick={() => void submit()} data-testid={tid("submit")}>{t("analysis.transfer.submit")}</button>
                 <button type="button" className="btn-secondary text-sm" onClick={close}>{t("analysis.cancel")}</button>
               </div>
             </>

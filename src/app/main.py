@@ -339,7 +339,8 @@ def _migrate_db() -> None:
         _add_columns(conn, "ai_runs", {"kind": "VARCHAR(20) NOT NULL DEFAULT 'values'",
                                        "source_run_id": "INTEGER", "context_json": "TEXT",
                                        "step_started_at": "DATETIME"})
-        _add_columns(conn, "ai_suggestions", {"data_json": "TEXT", "problem": "VARCHAR(300)"})
+        _add_columns(conn, "ai_suggestions", {"data_json": "TEXT", "problem": "VARCHAR(300)",
+                                              "value_group": "VARCHAR(20)"})
 
 
 def _add_columns(conn, table: str, columns: dict) -> None:

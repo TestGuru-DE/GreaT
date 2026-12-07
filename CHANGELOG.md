@@ -54,6 +54,7 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Fortschrittsbalken** je Schritt mit Laufzeit und Tokens; Laufzeit je Schritt im Agenten-Dialog.
 - **Abgeschnittene Antworten** (Token-Grenze) werden erkannt und mit eigenem Hinweis gemeldet statt als „kein gültiges JSON“; der Zusammenführer darf standardmäßig 8192 Tokens antworten.
 - **Schneller:** Die Standard-Prompts verlangen knappe Antworten und kompaktes JSON.
+- **Äquivalenzklassen und Grenzwerte getrennt:** Die KI liefert je Kategorie fachliche Äquivalenzklassen und, nur wenn die Anforderung Bereiche nennt, Grenzwerte (innerhalb/außerhalb). Beide stehen getrennt, haben je eine eigene Baum-Vorschau und werden **in getrennte Projekte** übernommen; Regeln und Entscheidungstabelle bauen nur auf den Äquivalenzklassen auf. Beim Bearbeiten lässt sich die Art eines Werts umstellen.
 
 ## [1.15.1] – 2026-12-06 – Einheitliches Zeitlimit, Abdeckung im Projekt
 

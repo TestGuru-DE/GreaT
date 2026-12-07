@@ -13,7 +13,7 @@ from app.models.ai import AiTrace
 
 from test_ai_rules import _by_name, _clean, _rules_run, _set, _values_run, _accept_all_except  # noqa: F401
 
-NAMES = ("KI Porto", "KI Vorschau", "KI Bestand", "KI Regeln", "KI Fremd", "KI Archiv")
+NAMES = ("KI Porto", "KI Vorschau", "KI Bestand", "KI Regeln", "KI Fremd", "KI Archiv", "KI ÄK", "KI Grenzen")
 
 
 @pytest.fixture(autouse=True)
@@ -71,7 +71,7 @@ def test_transfer_into_new_project_with_refinements_and_trace(admin_client, edit
     traces = editor_client.get(f"/api/projects/{out['project_id']}/ai-traces").json()
     assert len(traces) == 14
     boundary = next(t for t in traces if t["element_name"] == "Gewicht = 5 bis 20 kg")
-    assert boundary["note"] == "boundary" and boundary["analysis_id"] == aid and boundary["run_id"] == run["id"]
+    assert boundary["note"] is None and boundary["analysis_id"] == aid and boundary["run_id"] == run["id"]
     inland = next(t for t in traces if t["element_name"] == "Ziel = Inland")
     assert inland["source_quote"] == "im Inland" and inland["requirement_title"] == "Story" and inland["exists"]
     # Der Lauf zeigt die Uebernahme
@@ -229,3 +229,54 @@ def test_trace_survives_deleted_analysis_and_element(admin_client, editor_client
     assert eu["exists"] is False and eu["element_name"] == "Ziel = EU"
     assert eu["analysis_id"] is None and eu["run_id"] is None and eu["analysis_title"] == "Porto"
     assert eu["source_quote"] == "in die EU"
+
+
+GROUPED = {"categories": [
+    {"name": "Gewicht", "source": "bis 20 kg",
+     "values": [{"value": "bis 20 kg", "kind": "valid", "source": "bis 20 kg"},
+                {"value": "keine Zahl", "kind": "invalid"}],
+     "boundaries": [{"value": "20 kg", "kind": "valid", "source": "bis 20 kg"},
+                    {"value": "20,1 kg", "kind": "außerhalb"},
+                    {"value": "20 kg", "kind": "invalid"}]},
+    {"name": "Ziel", "values": [{"value": "Inland", "kind": "valid", "source": "im Inland"}]},
+]}
+
+
+def test_boundaries_are_a_separate_group_and_transfer_into_own_project(admin_client, editor_client):
+    _, aid, run = _values_run(admin_client, editor_client, result=GROUPED)
+    vals = [x for x in run["suggestions"] if x["kind"] == "value"]
+    assert [(v["name"], v["value_group"], v["value_kind"]) for v in vals] == [
+        ("bis 20 kg", "ec", "valid"), ("keine Zahl", "ec", "invalid"),
+        ("20 kg", "boundary", "valid"), ("20,1 kg", "boundary", "invalid"), ("Inland", "ec", "valid")]
+    run = _accept_all_except(editor_client, aid, run)
+    assert run["accepted_categories"] == 2 and run["accepted_boundaries"] == 2
+    # Aequivalenzklassen-Projekt: ohne Grenzwerte
+    ec = _transfer(editor_client, aid, run["id"], new_project_name="KI ÄK").json()
+    assert ec["group"] == "ec" and ec["categories_created"] == 2 and ec["values_created"] == 3
+    assert _tree(ec["project_id"])["Gewicht"] == {"bis 20 kg": (True, None), "keine Zahl": (False, None)}
+    # Grenzwert-Projekt: nur Kategorien mit Grenzwerten, ausserhalb = nicht erlaubt, Herkunft "boundary"
+    preview = _transfer(editor_client, aid, run["id"], new_project_name="KI Grenzen", group="boundary",
+                        dry_run=True).json()
+    assert preview["values_created"] == 2 and preview["categories_created"] == 1
+    b = _transfer(editor_client, aid, run["id"], new_project_name="KI Grenzen", group="boundary",
+                  rules_run_id=999999).json()   # Regel-Lauf gilt nur fuer Aequivalenzklassen
+    assert _tree(b["project_id"]) == {"Gewicht": {"20 kg": (True, None), "20,1 kg": (False, None)}}
+    traces = editor_client.get(f"/api/projects/{b['project_id']}/ai-traces").json()
+    assert {t["note"] for t in traces if t["element_type"] == "value"} == {"boundary"}
+
+
+def test_value_group_can_be_changed_and_rules_use_only_equivalence_classes(admin_client, editor_client):
+    _, aid, run = _values_run(admin_client, editor_client, result=GROUPED)
+    s = {(x["name"], x["value_group"]): x for x in run["suggestions"] if x["kind"] == "value"}
+    out = _set(editor_client, aid, s[("keine Zahl", "ec")]["id"], value_group="boundary")
+    moved = next(x for x in out["suggestions"] if x["name"] == "keine Zahl")
+    assert moved["value_group"] == "boundary" and moved["edited"] is True
+    run = _accept_all_except(editor_client, aid, out)
+    r = _transfer(editor_client, aid, run["id"], new_project_name="KI ÄK", dry_run=True).json()
+    assert r["values_created"] == 2          # bis 20 kg, Inland
+    # ohne angenommene Grenzwerte gibt es nichts zu uebernehmen
+    for x in run["suggestions"]:
+        if x.get("value_group") == "boundary":
+            run = _set(editor_client, aid, x["id"], status="rejected")
+    r = _transfer(editor_client, aid, run["id"], new_project_name="KI Grenzen", group="boundary")
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "no_accepted_boundaries"

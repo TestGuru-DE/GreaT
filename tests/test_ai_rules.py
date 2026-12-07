@@ -151,7 +151,8 @@ def test_children_become_refinements_with_cascade(admin_client, editor_client):
     parent = s[("value", "bis 20 kg")]
     kids = [x for x in run["suggestions"] if x["parent_id"] == parent["id"]]
     assert [k["name"] for k in kids] == ["bis 5 kg", "5 bis 20 kg"]          # doppelt/gleich Elternwert entfaellt
-    assert kids[1]["value_kind"] == "boundary" and kids[0]["quote_start"] is None
+    assert kids[1]["value_kind"] == "valid" and kids[0]["quote_start"] is None   # Unterklassen sind nie Grenzwerte
+    assert {k["value_group"] for k in kids} == {"ec"}
     # Unterklasse annehmen nimmt Wert und Kategorie mit an
     out = _set(editor_client, aid, kids[0]["id"], status="accepted")
     st = {x["id"]: x["status"] for x in out["suggestions"]}
@@ -202,7 +203,7 @@ def test_rules_run_uses_reviewed_catalog_and_own_chain(admin_client, editor_clie
     aid, source, rules, fake = _rules_run(admin_client, editor_client)
     assert rules["status"] == "done", rules
     assert rules["input_text"] == TEXT and rules["requirement_title"] == "Story"
-    assert "Die Kategorien und Werte der Anforderung sind bereits geprüft" in fake.prompts[0]
+    assert "Die Kategorien und Werte (Äquivalenzklassen) der Anforderung sind bereits geprüft" in fake.prompts[0]
     assert "- Ziel: Inland (gültig) | EU (gültig)" in fake.prompts[0] and "Welt" not in fake.prompts[0]
     assert [c["name"] for c in rules["context"]] == ["Gewicht", "Ziel", "Versandart", "Preis"]
     assert rules["questions"] == ["Gilt Express auch für Sperrgut?"]

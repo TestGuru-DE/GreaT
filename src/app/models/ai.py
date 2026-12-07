@@ -171,7 +171,9 @@ class AiSuggestion(Base):
     problem = Column(String(300), nullable=True)                     # z. B. unbekannter Wert in einer Regel
     position = Column(Integer, nullable=False, default=0)
     name = Column(String(300), nullable=False)
-    value_kind = Column(String(20), nullable=True)                   # valid, invalid, boundary (nur Werte)
+    value_kind = Column(String(20), nullable=True)                   # valid, invalid (boundary: alte Laeufe)
+    # Gruppe eines Werts: ec = Aequivalenzklasse (fachliche Kombination), boundary = Grenzwert (Wertebereich)
+    value_group = Column(String(20), nullable=True)
     source_quote = Column(Text, nullable=True)                       # Zitat laut KI
     quote_start = Column(Integer, nullable=True)                     # Fundstelle im analysierten Text
     quote_end = Column(Integer, nullable=True)

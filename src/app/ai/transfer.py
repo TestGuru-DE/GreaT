@@ -1,9 +1,11 @@
 """Uebernahme gepruefter KI-Vorschlaege in ein Projekt, mit Rueckverfolgbarkeit.
 
 Uebernommen werden nur angenommene Vorschlaege:
-- aus dem Werte-Lauf Kategorien, Werte und Unterklassen. Gleichnamige Kategorien und Werte des
-  Zielprojekts (ohne Gross/Klein) werden weiterverwendet, nicht doppelt angelegt. Ungueltige Werte
-  werden nicht erlaubte Werte, Grenzwerte gueltige Werte (die Herkunft vermerkt "boundary").
+- aus dem Werte-Lauf Kategorien, Werte und Unterklassen einer Gruppe: Aequivalenzklassen (fachliche
+  Kombinationen, wahlweise mit Regeln) oder Grenzwerte (Wertebereiche, eigenes Projekt). Gleichnamige
+  Kategorien und Werte des Zielprojekts (ohne Gross/Klein) werden weiterverwendet, nicht doppelt angelegt.
+  Ungueltige Werte (bei Grenzwerten: ausserhalb des Bereichs) werden nicht erlaubte Werte; die Herkunft
+  von Grenzwerten vermerkt "boundary".
 - wahlweise aus einem Regel-Lauf dieses Werte-Laufs Constraints (gleichnamige werden uebersprungen)
   und die Entscheidungstabelle: Ursache/Wirkung setzt den Kategorie-Typ (nur bei "standard"),
   Regelzeilen werden an eine bestehende Tabelle angehaengt, doppelte uebersprungen.
@@ -25,6 +27,7 @@ from .. import models
 from ..constraints.ast_parser import validate_ast
 from ..models.ai import AiAnalysis, AiRun, AiSuggestion, AiTrace
 from ..models.auth import User
+from .analysis_run import group_of
 
 DONT_CARE = "-"
 
@@ -111,10 +114,13 @@ class Transfer:
             self.vals[k] = v
             self.counts["values_created"] += 1
         self._trace("value", v.id, f"{cat.name} = {v.value}", s, self.run,
-                    note="boundary" if s.value_kind == "boundary" else None)
+                    note="boundary" if s.value_kind == "boundary" or self.group == "boundary" else None)
         return v
 
-    def values(self) -> None:
+    group = "ec"
+
+    def values(self, group: str = "ec") -> None:
+        self.group = group
         accepted = {s.id: s for s in self.db.query(AiSuggestion).filter(
             AiSuggestion.run_id == self.run.id, AiSuggestion.status == "accepted")}
         kids: Dict[int, List[AiSuggestion]] = {}
@@ -128,8 +134,11 @@ class Transfer:
                 walk(k, cat, v)
 
         for c in self._accepted(self.run, "category"):
+            top = [s for s in kids.get(c.id, []) if s.kind == "value" and group_of(s) == group]
+            if not top:   # Kategorie ohne Werte dieser Gruppe gehoert nicht in dieses Projekt
+                continue
             cat = self._category(c)
-            for s in kids.get(c.id, []):
+            for s in top:
                 walk(s, cat, None)
 
     # -- Constraints ----------------------------------------------------------------------------
@@ -269,10 +278,10 @@ class Transfer:
 
 def transfer(db: Session, user: User, analysis: AiAnalysis, run: AiRun, project: models.Project,
              rules_run: Optional[AiRun], include_constraints: bool, include_decision_table: bool,
-             dry_run: bool) -> dict:
+             dry_run: bool, group: str = "ec") -> dict:
     t = Transfer(db, user, analysis, run, project)
-    t.values()
-    if rules_run is not None:
+    t.values(group)
+    if rules_run is not None and group == "ec":
         if include_constraints:
             t.constraints(rules_run)
         if include_decision_table:
@@ -280,7 +289,7 @@ def transfer(db: Session, user: User, analysis: AiAnalysis, run: AiRun, project:
     project.last_modified_by = user.id
     project.last_modified_at = _now()
     db.flush()
-    out = {"project_id": project.id, "project_name": project.name, "dry_run": dry_run,
+    out = {"project_id": project.id, "project_name": project.name, "dry_run": dry_run, "group": group,
            **t.counts, "warnings": t.warnings}
     if dry_run:
         db.rollback()

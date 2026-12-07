@@ -1397,17 +1397,23 @@ Every requirement keeps its **origin** (file name and location, e.g. "Zeile 5", 
 
 The result is shown in two columns:
 - **Left** the analysed text. The passages the suggestions refer to are highlighted. Clicking a suggestion emphasises its source.
-- **Right** the suggested **categories** and their **values** (valid, invalid, boundary). If the requirement distinguishes further within a value, the AI suggests **sub-classes** (refinement, e.g. "up to 20 kg" → "up to 5 kg"); they are indented below their value. **Accept**, **reject**, **edit** or reopen each suggestion individually. Rejecting a category or value rejects everything below it; accepting a value or sub-class accepts everything above it. Categories with the same name are already merged and duplicate values removed.
+- **Right** the suggested **categories** with their **equivalence classes** (valid, invalid) and **boundary values** (inside, outside). If the requirement distinguishes further within a value, the AI suggests **sub-classes** (refinement, e.g. "up to 20 kg" → "up to 5 kg"); they are indented below their value. **Accept**, **reject**, **edit** or reopen each suggestion individually. Rejecting a category or value rejects everything below it; accepting a value or sub-class accepts everything above it. Categories with the same name are already merged and duplicate values removed.
+
+**Equivalence classes and boundary values kept apart:** Each category shows two groups one below the other, because they serve different purposes and must not be mixed:
+- **Equivalence classes** (valid and invalid classes, e.g. "over 0 up to 2 kg", "empty", "not a number") form the **business combinations** ("country X with weight Y gives postage Z"). Only they go into the rules run and into the project for the combinations.
+- **Boundary values** (e.g. 0 kg, 0.01 kg, 2 kg, 2.01 kg) check whether the **value ranges** in the test object are set correctly, each **inside** or **outside** the range. The AI only suggests them if the requirement names ranges (numbers, amounts, times, dates, text lengths, quantities). Edge values such as -1, 0 or values that are too high belong here.
+
+If a value is in the wrong group, change its **type** when **editing** (valid/invalid class, boundary inside/outside). Sub-classes always belong to the group of their value.
 
 **Passage not found verbatim** (marked yellow) means: the quote the AI gives as justification does not appear in the requirement like that. The search ignores Markdown characters (`**`, `|`, `#`), quotation marks, a leading reference such as "AC2:" and ellipses ("…"); if the quote is not in the text but the value itself is, the value is highlighted. Review such suggestions particularly critically; often the AI has paraphrased or added something that is not required. **Open questions** list what the AI could not find clearly in the text. Expand the full **agent dialogue** (answer of every step with tokens) at the bottom.
 
-Below the suggestions the **classification tree preview** shows what the tree would look like: accepted suggestions with a solid border, open ones dashed, rejected ones left out; invalid classes red, boundary values yellow. "Accepted only" hides the open ones.
+Below the suggestions the **classification tree preview** shows what the tree would look like: accepted suggestions with a solid border, open ones dashed, rejected ones left out; invalid classes red. "Accepted only" hides the open ones. If there are boundary values, a second preview **Value ranges (boundary values)** shows the later boundary project.
 
 Every run stores the text as it was analysed. If the requirement is changed or deleted later, the run stays traceable. **AI runs** on the analysis page lists all runs with their status; editors can delete finished runs. If a run stops (e.g. token limit or provider error), the run page names the step and the reason. Runs that were still working when the server restarted count as interrupted.
 
 ### 11.6 Deriving rules and a decision table
 
-**Derive rules (second step):** Once categories and values are reviewed, **Derive rules** on the run page starts the rules chain. It receives the text and **only the accepted** categories, values and sub-classes; at least one category with an accepted value is required. The rules run suggests:
+**Derive rules (second step):** Once categories and values are reviewed, **Derive rules** on the run page starts the rules chain. It receives the text and **only the accepted** categories, equivalence classes and sub-classes (no boundary values); at least one category with an accepted value is required. The rules run suggests:
 - **Constraints:** prohibitions ("NOT (Weight = over 20 kg AND Destination = EU)") and if-then dependencies ("IF Shipping = Express THEN Destination = domestic").
 - **Decision table:** which categories are **causes** and which are **effects** (the role can be switched) and the **rule rows** with the value per cause and effect ("–" = don't care or no effect).
 
@@ -1415,9 +1421,13 @@ Again each suggestion is reviewed individually and shown with its source in the 
 
 ### 11.7 Transferring to a project
 
-**Transfer to project:** On the page of a values run, **Transfer …** transfers the accepted suggestions to an **existing** or **new project**. Optionally the accepted **constraints** and the **decision table** of a rules run of this run go along. Before anything is saved, the **preview** shows what will be created, what already exists and what is skipped. The rules:
+**Transfer to project:** The page of a values run has two sections for this, each with its own target (**existing** or **new project**):
+- **Transfer equivalence classes to a project** – the project for the business combinations.
+- **Transfer boundary values to a project** – a project of its own for the value ranges (suggested name: "… – boundary values"). Values outside the range become disallowed values; rules do not go along here.
+
+For the equivalence classes, optionally the accepted **constraints** and the **decision table** of a rules run of this run go along. Before anything is saved, the **preview** shows what will be created, what already exists and what is skipped. The rules:
 - Categories and values with the same name (ignoring case) are reused, not duplicated. Sub-classes become refinements of their value.
-- Invalid values become disallowed values; **boundary values become valid values** (the source notes "boundary value").
+- Invalid classes become disallowed values. Categories without values of the respective group are not created; the source of boundary values notes "boundary value".
 - Constraints whose name already exists in the project or that refer to values not transferred are skipped.
 - Causes and effects set the type of the category (only for type "standard"). The rule rows are **appended** to an existing decision table, duplicates skipped; existing rows get "–" for new causes. The cause cells hold the value of the category (e.g. "up to 20 kg"); if the project's table uses actions (X), effects are entered as actions.
 - Transferring again creates no duplicates. Below the section you see the projects the run has already been transferred to.

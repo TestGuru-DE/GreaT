@@ -1768,7 +1768,9 @@
       "project_archived": "The project is archived. Restore it first.",
       "project_exists": "A project with this name already exists.",
       "rules_run_invalid": "The rules run does not belong to this run or is not finished.",
-      "truncated": "The answer was cut off at the token limit. Start the run again or raise \"Max. tokens of the answer\" of the step in the agent chain."
+      "truncated": "The answer was cut off at the token limit. Start the run again or raise \"Max. tokens of the answer\" of the step in the agent chain.",
+      "no_accepted_boundaries": "There are no accepted boundary values.",
+      "group_not_allowed": "Sub-classes always belong to the group of their value."
     },
     "tree": {
       "title": "Requirements ({{count}})",
@@ -1869,14 +1871,35 @@
       "progressHintStep": "Current step running for {{time}}. The page refreshes itself; you can leave it.",
       "elapsed": "Running for {{time}}",
       "truncated": "cut off",
-      "sourceMissingHint": "The AI paraphrased or invented the passage. Please check the text."
+      "sourceMissingHint": "The AI paraphrased or invented the passage. Please check the text.",
+      "groups": {
+        "ec": "Equivalence classes",
+        "boundary": "Boundary values"
+      },
+      "groupHint": {
+        "ec": "for business combinations",
+        "boundary": "to check the value ranges"
+      },
+      "boundaryKinds": {
+        "valid": "inside",
+        "invalid": "outside"
+      },
+      "valueType": "Type",
+      "valueTypes": {
+        "ec-valid": "valid class",
+        "ec-invalid": "invalid class",
+        "boundary-valid": "boundary inside",
+        "boundary-invalid": "boundary outside"
+      }
     },
     "preview": {
       "title": "Classification tree (preview)",
       "hint": "This is what the tree would look like. Accepted suggestions have a solid border, open ones a dashed border; rejected ones are left out. Invalid classes are red, boundary values yellow.",
       "onlyAccepted": "Accepted only",
       "empty": "No suggestions for the tree yet.",
-      "categories": "Categories"
+      "categories": "Categories",
+      "titleBoundary": "Value ranges (boundary values)",
+      "hintBoundary": "Boundary values per category as they will appear in the boundary project. Red border: outside the range."
     },
     "rules": {
       "title": "Derive rules",
@@ -1924,7 +1947,7 @@
       }
     },
     "transfer": {
-      "title": "Transfer to project",
+      "title": "Transfer equivalence classes to a project",
       "intro": "Transfers the accepted categories, values and sub-classes – optionally with the constraints and decision table of a rules run – to an existing or new project. Categories and values with the same name are reused. Every element keeps its source (requirement and text passage).",
       "open": "Transfer …",
       "target": "Target project",
@@ -1972,7 +1995,11 @@
         "role_conflict": "“{{name}}” already has the other role (cause/effect) in the project and keeps it.",
         "dt_row_unresolved": "Rule row {{name}} refers to a category or value that does not fit.",
         "effects_binary": "The decision table of the project uses actions (X). Effects are entered as actions."
-      }
+      },
+      "titleBoundary": "Transfer boundary values to a project",
+      "introBoundary": "The accepted boundary values belong in a project of their own: they check whether the value ranges in the test object are set correctly and are not combined with business values. Values outside the range become disallowed values.",
+      "boundaryProjectName": "{{title}} – boundary values",
+      "needBoundaries": "Accept at least one boundary value first."
     }
   },
   "trace": {

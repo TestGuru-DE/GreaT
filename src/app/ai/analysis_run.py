@@ -3,6 +3,8 @@
 - Der Lauf startet sofort mit Status ``running``; die Kette laeuft in einem eigenen Thread mit eigener
   Datenbank-Sitzung. Nach jedem Schritt wird der Dialog gespeichert (Fortschritt in der Oberflaeche).
 - Lauf ``values``: je Kategorie, Wert und Unterklasse ein Vorschlag (``AiSuggestion``) mit Belegstelle.
+  Werte gehoeren zu einer von zwei Gruppen: Aequivalenzklassen (``ec``, fachliche Kombinationen, Grundlage
+  der Regeln) und Grenzwerte (``boundary``, Pruefung der Wertebereiche); beide werden getrennt uebernommen.
   Die Fundstelle des Zitats im analysierten Text wird gesucht; fehlt sie, ist das ein Hinweis auf eine
   erfundene Angabe.
 - Lauf ``rules``: baut auf den angenommenen Kategorien/Werten eines ``values``-Laufs auf und liefert
@@ -27,6 +29,7 @@ from . import chain as ai_chain
 from .prompts import ChainInvalid
 
 VALUE_KINDS = ("valid", "invalid", "boundary")
+VALUE_GROUPS = ("ec", "boundary")
 CONSTRAINT_KINDS = ("forbid", "implies")
 ATOM_OPS = ("eq", "ne", "in", "not_in")
 DT_ROLES = ("cause", "effect")
@@ -182,6 +185,21 @@ def _add(db: Session, run: AiRun, **fields: Any) -> AiSuggestion:
     return x
 
 
+def group_of(s: AiSuggestion) -> str:
+    """Gruppe eines Werts; alte Laeufe kennen nur value_kind "boundary"."""
+    if s.value_group in VALUE_GROUPS:
+        return s.value_group
+    return "boundary" if s.value_kind == "boundary" else "ec"
+
+
+def _boundary_kind(v: Any) -> str:
+    k = _s(v, 30).lower()
+    aliases = {"inside": "valid", "innerhalb": "valid", "in": "valid", "outside": "invalid",
+               "außerhalb": "invalid", "ausserhalb": "invalid", "out": "invalid"}
+    k = aliases.get(k, _kind(k))
+    return "invalid" if k == "invalid" else "valid"
+
+
 def _value_entry(v: Any) -> Tuple[str, str, Optional[str], list]:
     if isinstance(v, dict):
         children = v.get("children") if isinstance(v.get("children"), list) else []
@@ -195,7 +213,7 @@ def store_result(db: Session, run: AiRun, result: Any) -> int:
     _questions(run, result)
     count = 0
     seen_cats: Dict[str, AiSuggestion] = {}
-    seen_values: Dict[int, List[str]] = {}   # je Kategorie, in Reihenfolge
+    seen_values: Dict[int, List[Tuple[str, str]]] = {}   # je Kategorie (Gruppe, Wert), in Reihenfolge
     for c in (cats if isinstance(cats, list) else [])[:MAX_CATEGORIES]:
         if not isinstance(c, dict):
             continue
@@ -212,13 +230,20 @@ def store_result(db: Session, run: AiRun, result: Any) -> int:
             count += 1
         existing = seen_values[cat.id]
         values = c.get("values") if isinstance(c.get("values"), list) else []
-        for v in values[:MAX_VALUES]:
+        bounds = c.get("boundaries") if isinstance(c.get("boundaries"), list) else []
+        entries = [(v, False) for v in values[:MAX_VALUES]] + [(b, True) for b in bounds[:MAX_VALUES]]
+        for v, is_bound in entries:
             val, kind, quote, children = _value_entry(v)
-            if not val or val.lower() in existing:
+            if is_bound:
+                kind, children = _boundary_kind(v.get("kind") if isinstance(v, dict) else None), []
+            group = "boundary" if is_bound or kind == "boundary" else "ec"
+            if kind == "boundary":   # Grenzwert unter den Werten (altes Format): gueltiger Grenzwert
+                kind, children = "valid", []
+            if not val or (group, val.lower()) in existing:
                 continue
-            existing.append(val.lower())
+            existing.append((group, val.lower()))
             value = _add(db, run, parent_id=cat.id, kind="value", position=len(existing) - 1, name=val,
-                         value_kind=kind, quote=quote)
+                         value_kind=kind, value_group=group, quote=quote)
             count += 1
             seen_children: List[str] = []
             for ch in children[:MAX_CHILDREN]:   # Unterklassen (Verfeinerung des Werts)
@@ -227,7 +252,7 @@ def store_result(db: Session, run: AiRun, result: Any) -> int:
                     continue
                 seen_children.append(cval.lower())
                 _add(db, run, parent_id=value.id, kind="value", position=len(seen_children) - 1, name=cval,
-                     value_kind=ckind, quote=cquote)
+                     value_kind="valid" if ckind == "boundary" else ckind, value_group="ec", quote=cquote)
                 count += 1
     return count
 
@@ -237,8 +262,9 @@ def store_result(db: Session, run: AiRun, result: Any) -> int:
 # ---------------------------------------------------------------------------
 
 def accepted_catalog(db: Session, run: AiRun) -> List[dict]:
-    """Angenommene Kategorien mit ihren angenommenen Werten (und Unterklassen) eines values-Laufs.
+    """Angenommene Kategorien mit ihren angenommenen Aequivalenzklassen (und Unterklassen) eines values-Laufs.
 
+    Grenzwerte gehoeren nicht dazu: Sie pruefen Wertebereiche, keine fachlichen Kombinationen.
     Ergebnis: [{"name": str, "values": [{"name": str, "kind": str, "children": [{"name", "kind"}]}]}];
     Kategorien ohne angenommenen Wert fehlen.
     """
@@ -251,10 +277,17 @@ def accepted_catalog(db: Session, run: AiRun) -> List[dict]:
     for cat in (x for x in by_parent.get(None, []) if x.kind == "category"):
         values = [{"name": v.name, "kind": v.value_kind or "valid",
                    "children": [{"name": c.name, "kind": c.value_kind or "valid"} for c in by_parent.get(v.id, [])]}
-                  for v in by_parent.get(cat.id, [])]
+                  for v in by_parent.get(cat.id, []) if group_of(v) == "ec"]
         if values:
             out.append({"name": cat.name, "values": values})
     return out
+
+
+def accepted_boundaries(db: Session, run: AiRun) -> int:
+    """Zahl der angenommenen Grenzwerte unter angenommenen Kategorien."""
+    rows = db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id, AiSuggestion.status == "accepted").all()
+    cats = {x.id for x in rows if x.kind == "category"}
+    return sum(1 for x in rows if x.kind == "value" and x.parent_id in cats and group_of(x) == "boundary")
 
 
 def catalog_text(catalog: List[dict], language: str = "de") -> str:
