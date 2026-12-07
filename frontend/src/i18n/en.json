@@ -2041,9 +2041,15 @@
         "effects_binary": "The decision table of the project uses actions (X). Effects are entered as actions."
       },
       "titleBoundary": "Transfer boundary values to a project",
-      "introBoundary": "The accepted boundary values belong in a project of their own: they check whether the value ranges in the test object are set correctly and are not combined with business values. Values outside the range become disallowed values.",
-      "boundaryProjectName": "{{title}} – boundary values",
+      "introBoundary": "Boundary values belong in projects of their own, one per value range (category): they check whether the ranges in the test object are set correctly and are not combined with business values. Values outside the range become disallowed values.",
+      "boundaryProjectName": "{{title}} – boundary values {{category}}",
       "needBoundaries": "Accept at least one boundary value first.",
+      "boundaryCategory_one": "{{name}} ({{count}} boundary value)",
+      "boundaryCategory_other": "{{name}} ({{count}} boundary values)",
+      "useGroup": "Put the projects into a project group",
+      "groupName": "Name of the project group",
+      "groupHint": "All projects of this requirement (combinations, boundary values, decision table) end up together in this group of the project list. If the group does not exist yet, it is created.",
+      "doneGroup": "Project group: {{group}}.",
       "rulesHint_one": "There is one finished rules run. Select it below so that constraints and the decision table go into the project too.",
       "rulesHint_other": "There are {{count}} finished rules runs. Select the one you want below so that constraints and the decision table go into the project too."
     },

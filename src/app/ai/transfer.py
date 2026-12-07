@@ -119,7 +119,8 @@ class Transfer:
 
     group = "ec"
 
-    def values(self, group: str = "ec") -> None:
+    def values(self, group: str = "ec", category_id: Optional[int] = None) -> None:
+        """Kategorien mit Werten einer Gruppe; Grenzwerte immer nur einer Kategorie je Projekt (category_id)."""
         self.group = group
         accepted = {s.id: s for s in self.db.query(AiSuggestion).filter(
             AiSuggestion.run_id == self.run.id, AiSuggestion.status == "accepted")}
@@ -134,6 +135,8 @@ class Transfer:
                 walk(k, cat, v)
 
         for c in self._accepted(self.run, "category"):
+            if category_id is not None and c.id != category_id:
+                continue
             top = [s for s in kids.get(c.id, []) if s.kind == "value" and group_of(s) == group]
             if not top:   # Kategorie ohne Werte dieser Gruppe gehoert nicht in dieses Projekt
                 continue
@@ -278,9 +281,9 @@ class Transfer:
 
 def transfer(db: Session, user: User, analysis: AiAnalysis, run: AiRun, project: models.Project,
              rules_run: Optional[AiRun], include_constraints: bool, include_decision_table: bool,
-             dry_run: bool, group: str = "ec") -> dict:
+             dry_run: bool, group: str = "ec", category_id: Optional[int] = None) -> dict:
     t = Transfer(db, user, analysis, run, project)
-    t.values(group)
+    t.values(group, category_id)
     if rules_run is not None and group == "ec":
         if include_constraints:
             t.constraints(rules_run)
@@ -290,6 +293,7 @@ def transfer(db: Session, user: User, analysis: AiAnalysis, run: AiRun, project:
     project.last_modified_at = _now()
     db.flush()
     out = {"project_id": project.id, "project_name": project.name, "dry_run": dry_run, "group": group,
+           "project_group": project.group.name if project.group else None,
            **t.counts, "warnings": t.warnings}
     if dry_run:
         db.rollback()

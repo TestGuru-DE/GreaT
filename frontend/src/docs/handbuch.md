@@ -1435,7 +1435,9 @@ Im Schritt **Regeln** starten Sie den Regel-Lauf und sehen die bisherigen Regel-
 
 **Ins Projekt übernehmen:** Im Schritt **Übernehmen** eines Werte-Laufs gibt es dafür zwei Abschnitte, je mit eigenem Ziel (**bestehendes** oder **neues Projekt**):
 - **Äquivalenzklassen ins Projekt übernehmen** – das Projekt für die fachlichen Kombinationen.
-- **Grenzwerte ins Projekt übernehmen** – ein eigenes Projekt für die Wertebereiche (Vorschlag für den Namen: „… – Grenzwerte“). Werte außerhalb des Bereichs werden nicht erlaubte Werte; Regeln gehen hier nicht mit.
+- **Grenzwerte ins Projekt übernehmen** – **je Wertebereich (Kategorie) ein eigenes Projekt**, z. B. Gewicht, Größe und Lieferdauer getrennt (Vorschlag für den Namen: „… – Grenzwerte Gewicht“). Jede Kategorie mit angenommenen Grenzwerten hat dafür ein eigenes Feld. Werte außerhalb des Bereichs werden nicht erlaubte Werte; Regeln gehen hier nicht mit.
+
+**Projektgruppe:** Oben im Schritt ist **„Projekte in eine Projektgruppe aufnehmen“** angekreuzt, vorbelegt mit dem Titel der Anforderung. Alle Projekte, die Sie aus diesem Lauf übernehmen, landen dann zusammen in dieser Gruppe der Projektliste (2.7); gibt es sie noch nicht, wird sie angelegt.
 
 Bei den Äquivalenzklassen gehen wahlweise die angenommenen **Constraints** und die **Entscheidungstabelle** eines Regel-Laufs dieses Laufs mit. Bevor etwas gespeichert wird, zeigt die **Vorschau**, was entsteht, was es schon gibt und was übersprungen wird. Dabei gilt:
 - Gleichnamige Kategorien und Werte (ohne Groß/Klein) werden weiterverwendet, nicht doppelt angelegt. Unterklassen werden Verfeinerungen ihres Werts.

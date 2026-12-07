@@ -981,6 +981,10 @@ export interface AiTransferInput {
   include_constraints: boolean;
   include_decision_table: boolean;
   group?: AiValueGroup;
+  /** Grenzwerte: Kategorie (je Wertebereich ein eigenes Projekt). */
+  category_id?: number;
+  /** Projekt dieser Projektgruppe zuordnen (wird bei Bedarf angelegt). */
+  project_group?: string;
   dry_run: boolean;
 }
 
@@ -989,6 +993,7 @@ export interface AiTransferResult {
   project_name: string;
   dry_run: boolean;
   group?: AiValueGroup;
+  project_group?: string | null;
   categories_created: number;
   categories_reused: number;
   values_created: number;

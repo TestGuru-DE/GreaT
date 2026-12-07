@@ -1438,7 +1438,9 @@ In the **Rules** step you start the rules run and see the earlier rules runs of 
 
 **Transfer to project:** The **Transfer** step of a values run has two sections for this, each with its own target (**existing** or **new project**):
 - **Transfer equivalence classes to a project** – the project for the business combinations.
-- **Transfer boundary values to a project** – a project of its own for the value ranges (suggested name: "… – boundary values"). Values outside the range become disallowed values; rules do not go along here.
+- **Transfer boundary values to a project** – **one project of its own per value range (category)**, e.g. weight, size and delivery time separately (suggested name: "… – boundary values Weight"). Every category with accepted boundary values has its own field for this. Values outside the range become disallowed values; rules do not go along here.
+
+**Project group:** At the top of the step, **"Put the projects into a project group"** is ticked and prefilled with the title of the requirement. All projects you transfer from this run then end up together in this group of the project list (2.7); if it does not exist yet, it is created.
 
 For the equivalence classes, optionally the accepted **constraints** and the **decision table** of a rules run of this run go along. Before anything is saved, the **preview** shows what will be created, what already exists and what is skipped. The rules:
 - Categories and values with the same name (ignoring case) are reused, not duplicated. Sub-classes become refinements of their value.

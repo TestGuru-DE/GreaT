@@ -72,7 +72,13 @@ export default function AnalysisRunPage() {
 
   const suggestions = run?.suggestions ?? [];
   const isRules = run?.kind === "rules";
+  const [useGroup, setUseGroup] = useState(true);
+  const [projectGroup, setProjectGroup] = useState("");
+  useEffect(() => { if (run) setProjectGroup((g) => g || run.requirement_title.slice(0, 200)); }, [run?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const hasBoundaries = suggestions.some((s) => s.kind === "value" && groupOf(s) === "boundary");
+  // Grenzwerte: je Kategorie mit Grenzwerten ein eigenes Projekt
+  const boundaryCats = suggestions.filter((c) => c.kind === "category"
+    && suggestions.some((s) => s.parent_id === c.id && s.kind === "value" && groupOf(s) === "boundary"));
   const counts = useMemo(() => {
     const c = { open: 0, accepted: 0, rejected: 0 };
     for (const s of suggestions) c[s.status] += 1;
@@ -379,10 +385,36 @@ export default function AnalysisRunPage() {
                       {t("analysis.transfer.rulesHint", { count: doneRuleRuns.length })}
                     </p>
                   )}
+                  {canWrite && (
+                    <div className="card bg-theme-surface p-4 mt-4 flex flex-col gap-2" data-testid="transfer-group">
+                      <label className="inline-flex items-center gap-2 text-sm font-medium text-theme-text">
+                        <input type="checkbox" checked={useGroup} onChange={(e) => setUseGroup(e.target.checked)}
+                          data-testid="transfer-group-use" />{t("analysis.transfer.useGroup")}
+                      </label>
+                      {useGroup && (
+                        <input className="input text-sm max-w-md" value={projectGroup} maxLength={200}
+                          aria-label={t("analysis.transfer.groupName")} data-testid="transfer-group-name"
+                          onChange={(e) => setProjectGroup(e.target.value)} />
+                      )}
+                      <p className="text-xs text-theme-text-muted">{t("analysis.transfer.groupHint")}</p>
+                    </div>
+                  )}
                   <TransferPanel analysisId={analysisId} run={run} canWrite={canWrite} onDone={() => void load()}
+                    projectGroup={useGroup ? projectGroup : undefined}
                     initialRulesRunId={preRules ?? (doneRuleRuns.length === 1 ? doneRuleRuns[0].id : undefined)} />
                   {hasBoundaries && (
-                    <TransferPanel analysisId={analysisId} run={run} canWrite={canWrite} onDone={() => void load()} group="boundary" />
+                    <section className="card bg-theme-surface p-4 mt-4" aria-labelledby="transfer-boundary-title" data-testid="transfer-boundary">
+                      <h2 id="transfer-boundary-title" className="text-base font-semibold text-theme-text flex items-center gap-2 mb-1">
+                        <FolderInput className="w-4 h-4" aria-hidden="true" />{t("analysis.transfer.titleBoundary")}
+                      </h2>
+                      <p className="text-xs text-theme-text-muted mb-3">{t("analysis.transfer.introBoundary")}</p>
+                      <div className="flex flex-col gap-3">
+                        {boundaryCats.map((c) => (
+                          <TransferPanel key={c.id} analysisId={analysisId} run={run} canWrite={canWrite} onDone={() => void load()}
+                            group="boundary" category={c} projectGroup={useGroup ? projectGroup : undefined} />
+                        ))}
+                      </div>
+                    </section>
                   )}
                 </>
               )}

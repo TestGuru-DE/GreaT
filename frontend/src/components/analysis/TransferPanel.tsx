@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Link } from "react-router-dom";
 import { FolderInput } from "lucide-react";
-import { analysisApi, projectsApi, type AiRun, type AiTransferInput, type AiTransferResult, type AiValueGroup } from "../../api/client";
+import { analysisApi, projectsApi, type AiRun, type AiSuggestion, type AiTransferInput, type AiTransferResult, type AiValueGroup } from "../../api/client";
 import type { Project } from "../../types";
 import { useFormattedDate } from "../../hooks/useFormattedDate";
 import { analysisErrorText } from "./analysisErrors";
@@ -50,20 +50,34 @@ interface Props {
   group?: AiValueGroup;
   /** Regel-Lauf, der beim Oeffnen vorausgewaehlt wird (z. B. nach "Weiter zur Uebernahme"). */
   initialRulesRunId?: number;
+  /** Grenzwerte: die Kategorie, deren Wertebereich ein eigenes Projekt wird. */
+  category?: AiSuggestion;
+  /** Name der Projektgruppe, in die das Projekt kommt (leer: keine Gruppe). */
+  projectGroup?: string;
 }
 
-export default function TransferPanel({ analysisId, run, canWrite, onDone, group = "ec", initialRulesRunId }: Props) {
+/** Zahl der angenommenen Grenzwerte einer angenommenen Kategorie. */
+export function acceptedBoundaries(run: AiRun, categoryId: number): number {
+  const cat = run.suggestions.find((s) => s.id === categoryId);
+  if (!cat || cat.status !== "accepted") return 0;
+  return run.suggestions.filter((s) => s.parent_id === categoryId && s.kind === "value" && s.status === "accepted"
+    && (s.value_group === "boundary" || (!s.value_group && s.value_kind === "boundary"))).length;
+}
+
+export default function TransferPanel({ analysisId, run, canWrite, onDone, group = "ec", initialRulesRunId, category,
+  projectGroup }: Props) {
   const { t } = useTranslation();
   const ec = group === "ec";
-  const tid = (x: string) => (ec ? `transfer-${x}` : `transfer-boundary-${x}`);
-  const available = ec ? (run.accepted_categories ?? 0) : (run.accepted_boundaries ?? 0);
+  const tid = (x: string) => (ec ? `transfer-${x}` : `transfer-boundary-${category?.id ?? 0}-${x}`);
+  const available = ec ? (run.accepted_categories ?? 0) : category ? acceptedBoundaries(run, category.id) : 0;
   const { formatDate } = useFormattedDate({ style: "datetime" });
   const [open, setOpen] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [target, setTarget] = useState<Target>("existing");
   const [projectId, setProjectId] = useState<number | "">("");
   const [newName, setNewName] = useState(
-    (ec ? run.requirement_title : t("analysis.transfer.boundaryProjectName", { title: run.requirement_title })).slice(0, 200));
+    (ec ? run.requirement_title
+      : t("analysis.transfer.boundaryProjectName", { title: run.requirement_title, category: category?.name ?? "" })).slice(0, 200));
   const [rulesRunId, setRulesRunId] = useState<number | "">(initialRulesRunId ?? "");
   const [withConstraints, setWithConstraints] = useState(true);
   const [withTable, setWithTable] = useState(true);
@@ -87,6 +101,8 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
   const payload = (dry: boolean): AiTransferInput | null => {
     const base = {
       group,
+      category_id: ec ? undefined : category?.id,
+      project_group: projectGroup?.trim() || undefined,
       rules_run_id: rulesRunId === "" || !ec ? undefined : rulesRunId,
       include_constraints: withConstraints,
       include_decision_table: withTable,
@@ -107,7 +123,7 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
       analysisApi.transfer(analysisId, run.id, data).then(setPreview).catch((e) => setError(analysisErrorText(e, t)));
     }, 300);
     return () => window.clearTimeout(h);
-  }, [open, done, target, projectId, newName, rulesRunId, withConstraints, withTable]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, done, target, projectId, newName, rulesRunId, withConstraints, withTable, projectGroup]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = async () => {
     const data = payload(false);
@@ -127,11 +143,20 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
   const close = () => { setOpen(false); setDone(null); setPreview(null); setError(null); };
 
   return (
-    <section className="card bg-theme-surface p-4 mt-4" aria-labelledby={tid("title")} data-testid={ec ? "transfer" : "transfer-boundary"}>
-      <h2 id={tid("title")} className="text-base font-semibold text-theme-text flex items-center gap-2 mb-1">
-        <FolderInput className="w-4 h-4" aria-hidden="true" />{t(ec ? "analysis.transfer.title" : "analysis.transfer.titleBoundary")}
-      </h2>
-      <p className="text-xs text-theme-text-muted mb-3">{t(ec ? "analysis.transfer.intro" : "analysis.transfer.introBoundary")}</p>
+    <section className={ec ? "card bg-theme-surface p-4 mt-4" : "rounded-lg border border-theme-border p-3"} aria-labelledby={tid("title")}
+      data-testid={ec ? "transfer" : `transfer-boundary-${category?.id ?? 0}`}>
+      {ec ? (
+        <>
+          <h2 id={tid("title")} className="text-base font-semibold text-theme-text flex items-center gap-2 mb-1">
+            <FolderInput className="w-4 h-4" aria-hidden="true" />{t("analysis.transfer.title")}
+          </h2>
+          <p className="text-xs text-theme-text-muted mb-3">{t("analysis.transfer.intro")}</p>
+        </>
+      ) : (
+        <h3 id={tid("title")} className="text-sm font-semibold text-theme-text mb-2">
+          {t("analysis.transfer.boundaryCategory", { name: category?.name ?? "", count: available })}
+        </h3>
+      )}
 
       {ec && transfers.length > 0 && (
         <ul className="flex flex-col gap-1 mb-3" data-testid="transfer-list">
@@ -163,6 +188,7 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
             <div role="status" className="flex flex-col gap-2" data-testid={tid("done")}>
               <p className="banner banner-success text-sm">
                 {t("analysis.transfer.done", { name: done.project_name })}{" "}
+                {done.project_group && <>{t("analysis.transfer.doneGroup", { group: done.project_group })}{" "}</>}
                 <Link to={`/projects/${done.project_id}`} className="underline font-medium" data-testid={tid("done-link")}>
                   {t("analysis.transfer.toProject")}
                 </Link>

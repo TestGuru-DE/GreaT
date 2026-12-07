@@ -283,10 +283,10 @@ def accepted_catalog(db: Session, run: AiRun) -> List[dict]:
     return out
 
 
-def accepted_boundaries(db: Session, run: AiRun) -> int:
-    """Zahl der angenommenen Grenzwerte unter angenommenen Kategorien."""
+def accepted_boundaries(db: Session, run: AiRun, category_id: Optional[int] = None) -> int:
+    """Zahl der angenommenen Grenzwerte unter angenommenen Kategorien (wahlweise nur einer Kategorie)."""
     rows = db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id, AiSuggestion.status == "accepted").all()
-    cats = {x.id for x in rows if x.kind == "category"}
+    cats = {x.id for x in rows if x.kind == "category" and (category_id is None or x.id == category_id)}
     return sum(1 for x in rows if x.kind == "value" and x.parent_id in cats and group_of(x) == "boundary")
 
 

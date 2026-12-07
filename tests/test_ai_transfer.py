@@ -254,13 +254,23 @@ def test_boundaries_are_a_separate_group_and_transfer_into_own_project(admin_cli
     ec = _transfer(editor_client, aid, run["id"], new_project_name="KI ÄK").json()
     assert ec["group"] == "ec" and ec["categories_created"] == 2 and ec["values_created"] == 3
     assert _tree(ec["project_id"])["Gewicht"] == {"bis 20 kg": (True, None), "keine Zahl": (False, None)}
-    # Grenzwert-Projekt: nur Kategorien mit Grenzwerten, ausserhalb = nicht erlaubt, Herkunft "boundary"
+    # Grenzwert-Projekt je Kategorie: ausserhalb = nicht erlaubt, Herkunft "boundary"
+    cats = {x["name"]: x["id"] for x in run["suggestions"] if x["kind"] == "category"}
+    r = _transfer(editor_client, aid, run["id"], new_project_name="KI Grenzen", group="boundary", dry_run=True)
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "category_required"
+    r = _transfer(editor_client, aid, run["id"], new_project_name="KI Grenzen", group="boundary",
+                  category_id=cats["Ziel"], dry_run=True)
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "no_accepted_boundaries"
     preview = _transfer(editor_client, aid, run["id"], new_project_name="KI Grenzen", group="boundary",
-                        dry_run=True).json()
+                        category_id=cats["Gewicht"], dry_run=True).json()
     assert preview["values_created"] == 2 and preview["categories_created"] == 1
     b = _transfer(editor_client, aid, run["id"], new_project_name="KI Grenzen", group="boundary",
+                  category_id=cats["Gewicht"], project_group="US-1 Porto",
                   rules_run_id=999999).json()   # Regel-Lauf gilt nur fuer Aequivalenzklassen
     assert _tree(b["project_id"]) == {"Gewicht": {"20 kg": (True, None), "20,1 kg": (False, None)}}
+    assert b["project_group"] == "US-1 Porto"
+    groups = editor_client.get("/api/project-groups").json()
+    assert [g["project_ids"] for g in groups if g["name"] == "US-1 Porto"] == [[b["project_id"]]]
     traces = editor_client.get(f"/api/projects/{b['project_id']}/ai-traces").json()
     assert {t["note"] for t in traces if t["element_type"] == "value"} == {"boundary"}
 
@@ -278,7 +288,8 @@ def test_value_group_can_be_changed_and_rules_use_only_equivalence_classes(admin
     for x in run["suggestions"]:
         if x.get("value_group") == "boundary":
             run = _set(editor_client, aid, x["id"], status="rejected")
-    r = _transfer(editor_client, aid, run["id"], new_project_name="KI Grenzen", group="boundary")
+    gewicht = next(x["id"] for x in run["suggestions"] if x["kind"] == "category" and x["name"] == "Gewicht")
+    r = _transfer(editor_client, aid, run["id"], new_project_name="KI Grenzen", group="boundary", category_id=gewicht)
     assert r.status_code == 422 and r.json()["detail"]["code"] == "no_accepted_boundaries"
 
 

@@ -76,15 +76,32 @@ describe("Uebernahme ins Projekt", () => {
     });
     vi.mocked(analysisApi.transfer).mockImplementation(async (_a, _r, data) => ({ ...RESULT, dry_run: data.dry_run, group: "boundary" }));
     renderRun();
-    fireEvent.click(await screen.findByTestId("transfer-boundary-open"));
-    fireEvent.click(await screen.findByTestId("transfer-boundary-target-new"));
-    expect((screen.getByTestId("transfer-boundary-new-name") as HTMLInputElement).value).toBe("Versand – Grenzwerte");
+    fireEvent.click(await screen.findByTestId("transfer-boundary-10-open"));
+    fireEvent.click(await screen.findByTestId("transfer-boundary-10-target-new"));
+    expect((screen.getByTestId("transfer-boundary-10-new-name") as HTMLInputElement).value).toBe("Versand – Grenzwerte Gewicht");
+    expect(screen.getByTestId("transfer-boundary-10")).toHaveTextContent("Gewicht (1 Grenzwert)");
     expect(within(screen.getByTestId("transfer-boundary")).queryByTestId("transfer-rules-run")).toBeNull();
     await waitFor(() => expect(analysisApi.transfer).toHaveBeenLastCalledWith(5, 7, {
-      group: "boundary", new_project_name: "Versand – Grenzwerte", include_constraints: true, include_decision_table: true,
-      dry_run: true }), { timeout: 2000 });
+      group: "boundary", category_id: 10, project_group: "Versand", new_project_name: "Versand – Grenzwerte Gewicht",
+      include_constraints: true, include_decision_table: true, dry_run: true }), { timeout: 2000 });
     fireEvent.click(screen.getByTestId("step-tree"));
     expect(await screen.findByTestId("tree-boundary-preview")).toHaveTextContent("20,1 kg");
+  });
+
+  it("Projektgruppe ist vorbelegt und abwaehlbar", async () => {
+    vi.mocked(analysisApi.transfer).mockImplementation(async (_a, _r, data) => ({ ...RESULT, dry_run: data.dry_run,
+      project_group: data.project_group ?? null }));
+    renderRun();
+    expect((await screen.findByTestId("transfer-group-name") as HTMLInputElement).value).toBe("Versand");
+    fireEvent.change(screen.getByTestId("transfer-group-name"), { target: { value: "US-102 Porto" } });
+    fireEvent.click(screen.getByTestId("transfer-open"));
+    fireEvent.click(await screen.findByTestId("transfer-target-new"));
+    await waitFor(() => expect(vi.mocked(analysisApi.transfer).mock.calls.at(-1)?.[2].project_group).toBe("US-102 Porto"),
+      { timeout: 2000 });
+    fireEvent.click(screen.getByTestId("transfer-submit"));
+    expect(await screen.findByTestId("transfer-done")).toHaveTextContent("Projektgruppe: US-102 Porto.");
+    fireEvent.click(screen.getByTestId("transfer-group-use"));
+    expect(screen.queryByTestId("transfer-group-name")).toBeNull();
   });
 
   it("zeigt bisherige Uebernahmen mit Link zum Projekt", async () => {
@@ -114,7 +131,8 @@ describe("Uebernahme ins Projekt", () => {
       .toBe("2 Regelzeilen für die Entscheidungstabelle"), { timeout: 2000 });
     expect(screen.getByTestId("transfer-warnings").textContent).toContain("Constraint „Kein Express“ gibt es im Projekt schon.");
     expect(analysisApi.transfer).toHaveBeenLastCalledWith(5, 7, {
-      group: "ec", new_project_name: "Porto", rules_run_id: 9, include_constraints: false, include_decision_table: true, dry_run: true });
+      group: "ec", project_group: "Versand", new_project_name: "Porto", rules_run_id: 9, include_constraints: false,
+      include_decision_table: true, dry_run: true });
     fireEvent.click(screen.getByTestId("transfer-submit"));
     const done = await screen.findByTestId("transfer-done");
     expect(done.textContent).toContain("In „Porto“ übernommen.");

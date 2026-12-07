@@ -812,7 +812,17 @@ class TransferIn(BaseModel):
     include_constraints: bool = True
     include_decision_table: bool = True
     group: Literal["ec", "boundary"] = "ec"          # Aequivalenzklassen oder Grenzwerte
+    category_id: Optional[int] = None                # Grenzwerte: Kategorie (je Wertebereich ein Projekt)
+    project_group: Optional[str] = Field(default=None, max_length=200)    # Projekt in diese Projektgruppe
     dry_run: bool = False                            # nur Vorschau, nichts wird gespeichert
+
+    @field_validator("project_group")
+    @classmethod
+    def _group_name(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        v = reject_control_chars(v).strip()
+        return v or None
 
     @field_validator("new_project_name")
     @classmethod
@@ -833,7 +843,10 @@ def transfer_run(analysis_id: int, run_id: int, payload: TransferIn, db: Session
     if run.kind != "values" or run.status != "done":
         raise _err(409, "source_run_not_done")
     if payload.group == "boundary":
-        if not analysis_run.accepted_boundaries(db, run):
+        cat = db.get(AiSuggestion, payload.category_id) if payload.category_id else None
+        if cat is None or cat.run_id != run.id or cat.kind != "category":
+            raise _err(422, "category_required")
+        if not analysis_run.accepted_boundaries(db, run, category_id=cat.id):
             raise _err(422, "no_accepted_boundaries")
     elif not analysis_run.accepted_catalog(db, run):
         raise _err(422, "no_accepted_values")
@@ -860,5 +873,9 @@ def transfer_run(analysis_id: int, run_id: int, payload: TransferIn, db: Session
         db.add(project)
         db.flush()
         grant(db, project.id, user.id, "editor")
+    if payload.project_group:
+        from .api_project_groups import get_or_create_group
+        project.group_id = get_or_create_group(db, payload.project_group, user.id).id
     return ai_transfer.transfer(db, user, a, run, project, rules_run, payload.include_constraints,
-                                payload.include_decision_table, payload.dry_run, group=payload.group)
+                                payload.include_decision_table, payload.dry_run, group=payload.group,
+                                category_id=payload.category_id if payload.group == "boundary" else None)

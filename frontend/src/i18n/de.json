@@ -2041,9 +2041,15 @@
         "effects_binary": "Die Entscheidungstabelle des Projekts nutzt Aktionen (X). Die Wirkungen werden als Aktion eingetragen."
       },
       "titleBoundary": "Grenzwerte ins Projekt übernehmen",
-      "introBoundary": "Die angenommenen Grenzwerte gehören in ein eigenes Projekt: Sie prüfen, ob die Wertebereiche im Testobjekt richtig gesetzt sind, und werden nicht fachlich kombiniert. Werte außerhalb des Bereichs werden nicht erlaubte Werte.",
-      "boundaryProjectName": "{{title}} – Grenzwerte",
+      "introBoundary": "Grenzwerte gehören in eigene Projekte, je Wertebereich (Kategorie) eines: Sie prüfen, ob die Bereiche im Testobjekt richtig gesetzt sind, und werden nicht fachlich kombiniert. Werte außerhalb des Bereichs werden nicht erlaubte Werte.",
+      "boundaryProjectName": "{{title}} – Grenzwerte {{category}}",
       "needBoundaries": "Erst mindestens einen Grenzwert annehmen.",
+      "boundaryCategory_one": "{{name}} ({{count}} Grenzwert)",
+      "boundaryCategory_other": "{{name}} ({{count}} Grenzwerte)",
+      "useGroup": "Projekte in eine Projektgruppe aufnehmen",
+      "groupName": "Name der Projektgruppe",
+      "groupHint": "Alle Projekte dieser Anforderung (Kombinationen, Grenzwerte, Entscheidungstabelle) landen zusammen in dieser Gruppe der Projektliste. Gibt es die Gruppe noch nicht, wird sie angelegt.",
+      "doneGroup": "Projektgruppe: {{group}}.",
       "rulesHint_one": "Es gibt einen fertigen Regel-Lauf. Wählen Sie ihn unten aus, damit Constraints und Entscheidungstabelle mit ins Projekt gehen.",
       "rulesHint_other": "Es gibt {{count}} fertige Regel-Läufe. Wählen Sie unten den gewünschten aus, damit Constraints und Entscheidungstabelle mit ins Projekt gehen."
     },
