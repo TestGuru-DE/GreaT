@@ -362,6 +362,8 @@ Die Strategie **"Lineare Expansion"** benoetigt pro Kategorie einen **Default-We
 
 Waehlen Sie als Default den **ueblichen, gueltigen Normalfall** (z. B. die haeufigste Eingabe), nicht den riskantesten Wert: Der Basistestfall ist die Referenz, gegen die jede Abweichung geprueft wird. Ein **Fehlerwert** wird nie als Basis verwendet. Hat eine Kategorie keinen Default, gilt ihr gueltiger Wert mit dem **hoechsten Risikogewicht**; haben alle gueltigen Werte dasselbe Gewicht (z. B. alle 1), ihr erster gueltiger Wert. Die Generierung weist in beiden Faellen darauf hin.
 
+**MC/DC** (6.7) bildet seinen Basistestfall nach denselben Regeln. Bei **Risk-Based** (6.8) entscheidet der Default nur bei gleichem Risiko ueber das Umfeld der Fokus-Testfaelle.
+
 ![Default-Wert](./screenshots/03-06-default-wert.png)
 
 **Default-Wert setzen:**
@@ -910,6 +912,8 @@ Beim Speichern prueft G.R.E.A.T. den Constraint und nennt Werte, die danach in k
 | **Risk-Based** | Risk | Risikogewichtete Auswahl | Risikofokus |
 | **BVA** | BVA | Boundary Value Analysis | Numerische Bereiche |
 
+**Unterklassen (Verfeinerung):** Hat ein Wert Unterklassen (z. B. aus der KI-Uebernahme, "bis 20 kg" -> "bis 5 kg", "5 bis 20 kg"), kombinieren alle Strategien nur die **Blattklassen**, nicht den Oberwert selbst. Ein Oberwert steht fuer "eine seiner Blattklassen": Regeln und Constraints mit einem Oberwert gelten fuer alle seine Blattklassen (bei Abhaengig im Dann-Teil: "dann eine seiner Blattklassen"); ein als Fehlerwert markierter Oberwert macht seine Blattklassen zu Fehlerwerten; ein Default auf einem Oberwert gilt fuer seine gueltige Blattklasse mit dem hoechsten Risiko (Hinweis). **Risiko:** Eine Blattklasse erhaelt das hoehere Gewicht von ihr selbst und allen ihren Oberwerten, ein hohes Risiko am Oberwert geht also nicht verloren (Oberwert 5, Blattklasse 1 -> 5; Blattklasse 7, Oberwert 5 -> 7).
+
 ### 6.2 All Combinations
 
 Generiert **alle moeglichen Kombinationen** aller Werte aller Kategorien.
@@ -975,9 +979,15 @@ Verallgemeinerung von Pairwise: Testet alle **T-fachen Kombinationen**. Standard
 
 **Einstellung:** In der Generierungs-UI waehlen Sie die T-Staerke (2–5).
 
+**Abdeckung:** Jede Wertekombination von je t Kategorien kommt mindestens einmal vor. Ist t so gross wie die Anzahl der Kategorien, entspricht das All Combinations. Mit Regeln zaehlen nur Kombinationen, die in einem gueltigen Testfall vorkommen koennen, auch wenn sie erst ueber mehrere verkettete Regeln unmoeglich werden. Gleiche Eingaben ergeben immer dieselben Testfaelle, auch bei grossen Modellen.
+
 ### 6.7 MC/DC
 
 **Modified Condition/Decision Coverage** ist ein Testkriterium aus der Luft- und Raumfahrt (DO-178C). Es stellt sicher, dass jede Bedingung in einer booleschen Formel unabhaengig von den anderen Bedingungen den Ausgang beeinflusst.
+
+In G.R.E.A.T. ist jede Kategorie eine Bedingung. Der Nachweis ist ein **Testfallpaar, das sich nur in dieser Kategorie unterscheidet** (Unique-Cause). Ausgangspunkt ist ein **Basistestfall (TF_1) wie bei der Linearen Expansion (6.5)**: der Default-Wert jeder Kategorie, ohne Default der gueltige Wert mit dem hoechsten Risikogewicht (bei Gleichstand der erste gueltige), nie ein Fehlerwert; Hinweise nennen fehlende Defaults und Abweichungen durch Regeln. Je weiterem Wert entsteht ein Testfall, der nur in diesem Wert abweicht. Bei n Kategorien mit je zwei Werten sind das n+1 Testfaelle.
+
+**Mit Regeln:** Verbieten die Regeln den Basistestfall, gilt die naechstgelegene gueltige Kombination. Ist eine Abweichung verboten, bildet G.R.E.A.T. das Paar in einem Umfeld, das so wenig wie moeglich vom Basistestfall abweicht. Gibt es fuer einen Wert unter den Regeln gar kein solches Paar, wird er in einem gueltigen Testfall geprueft, und ein Hinweis nennt ihn ("MC/DC: Fuer Wert ... gibt es unter den Regeln kein Testfallpaar ...").
 
 **Wann verwenden:**
 - Sicherheitskritische Software (Avionics, Medizintechnik, Automotive)
@@ -987,7 +997,7 @@ Verallgemeinerung von Pairwise: Testet alle **T-fachen Kombinationen**. Standard
 
 Erzeugt **Fokus-Testfaelle** nach den Risiko-Gewichten (3.7): Jeder Testfall prueft gezielt einen Wert. Wie viele Testfaelle einen Wert pruefen, richtet sich nach seinem Anteil am Gesamtrisiko; jeder Wert wird mindestens einmal geprueft.
 
-- Im ersten Fokus-Testfall eines Werts stehen die uebrigen Kategorien auf ihrem **Default-Wert** (3.6). Weitere Fokus-Testfaelle desselben Werts pruefen ihn in anderem Umfeld, die riskantesten anderen Werte zuerst. So entstehen keine identischen Testfaelle.
+- Auch das **Umfeld** richtet sich nach dem Risiko: Im ersten Fokus-Testfall eines Werts stehen die uebrigen Kategorien auf ihrem **riskantesten Wert** (bei gleichem Risiko auf dem Default, 3.6). Weitere Fokus-Testfaelle desselben Werts pruefen ihn in anderem Umfeld; riskante Werte kommen dabei entsprechend ihrem Anteil haeufiger vor. So entstehen keine identischen Testfaelle, und riskante Werte werden insgesamt am haeufigsten geprueft.
 - **Anzahl Testfaelle:** Eingabefeld neben der Strategie. Leer gelassen gilt der **Vorschlag**: die kleinste Anzahl, bei der jeder Wert nach seinem Anteil mindestens einmal drankommt. Eine groessere Anzahl verteilt die zusaetzlichen Testfaelle nach den Anteilen.
 - **"Verteilung anzeigen"** listet je Wert den Anteil und die Zahl der Fokus-Testfaelle fuer die gewaehlte Anzahl.
 - Regeln und Constraints werden eingehalten. Gibt es weniger verschiedene gueltige Testfaelle als gewuenscht (kleines Modell oder viele Regeln), entstehen entsprechend weniger.
@@ -1009,6 +1019,10 @@ In der Generierungs-UI finden Sie die Option **"Regeln anwenden"** (Checkbox). S
 5. Combine-Regeln beschraenken erlaubte Werte
 
 > **Hinweis:** Regeln koennen die Anzahl der generierten Testfaelle deutlich reduzieren. Das Abdeckungsziel der Methode (z. B. jedes Wertepaar bei Pairwise) gilt fuer alle Kombinationen, die unter den Regeln moeglich sind.
+
+**Reihenfolge:** (1) Regeln und gueltige Constraints werden zu einer Regel-Engine zusammengefasst. (2) Die Methode erzeugt die Testfaelle bereits regelkonform: Sie waehlt nur Werte, die keine Regel und keinen Constraint verletzen, setzt Abhaengigkeiten und prueft danach erneut. So bleibt die Abdeckung unter den Regeln vollstaendig (nachtraegliches Loeschen verbotener Testfaelle wuerde gueltige Kombinationen mit entfernen). (3) Testfaelle fuer Fehlerwerte werden ergaenzt. (4) Eine abschliessende Pruefung entfernt verbleibende Verstoesse (Kombinieren, Verboten, Abhaengig, Constraints) und Duplikate und meldet Werte, die in keinem gueltigen Testfall vorkommen koennen. (5) Sortierung nach Risiko und Fehlerwerten, (6) Limit. All Combinations erzeugt zuerst alle Kombinationen; Schritt 4 laesst genau die gueltigen uebrig. Widersprechen sich Regeln oder Constraints, entsteht kein Testfall.
+
+Ohne Haken werden weder Regeln noch Constraints angewendet; ein Hinweis nennt, wie viele es im Projekt gibt.
 
 
 **Hoechstens ein Fehlerwert je Testfall (Negativtests)**

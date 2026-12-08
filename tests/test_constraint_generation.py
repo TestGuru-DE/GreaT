@@ -36,24 +36,27 @@ class TestConstraintGenerationIntegration:
                                    json={"value": "Groß"}).json()
 
         # Constraint: NICHT Farbe=Rot
-        auth_client.post(f"/api/v1/projects/{pid}/constraints", json={
+        rc = auth_client.post(f"/api/v1/projects/{pid}/constraints", json={
             "name": "KeinRot",
             "kind": "forbid",
             "expression": {"op": "eq", "category_id": cat1["id"], "value_id": v_rot["id"]},
         })
+        assert rc.status_code == 201, rc.text
 
         # Generierung
         r = auth_client.post(f"/api/projects/{pid}/generate",
-                             json={"strategy": "pairwise", "limit": 20})
+                             json={"strategy": "pairwise", "limit": 20, "apply_rules": True})
         assert r.status_code == 200
         gen = r.json()
+        testcases = [tc["assignments"] for tc in auth_client.get(
+            f"/api/generations/{gen['generation_id']}/testcases").json()["testcases"]]
+        assert testcases, "Generierung ohne Testfaelle"
 
         # Pruefen: "Rot" darf in keinem Testfall vorkommen
-        for tc in gen.get("testcases", []):
-            tc_str = str(tc)
-            assert "Rot" not in tc_str, f"Verbotener Wert 'Rot' in Testfall: {tc}"
+        for tc in testcases:
+            assert tc["Farbe"] != "Rot", f"Verbotener Wert 'Rot' in Testfall: {tc}"
 
-        print(f"✅ {len(gen.get('testcases', []))} Testfaelle generiert, 'Rot' korrekt gefiltert")
+        print(f"✅ {len(testcases)} Testfaelle generiert, 'Rot' korrekt gefiltert")
 
     def test_implies_constraint_enforces_consequence(self, auth_client):
         """implies-Constraint erzwingt Folge wenn Bedingung zutrifft."""
@@ -78,23 +81,26 @@ class TestConstraintGenerationIntegration:
                                       json={"value": "Standard"}).json()
 
         # Constraint: WENN Transport=Luftfracht DANN Versand=Express
-        auth_client.post(f"/api/v1/projects/{pid}/constraints", json={
+        rc = auth_client.post(f"/api/v1/projects/{pid}/constraints", json={
             "name": "LuftfrachtDannExpress",
             "kind": "implies",
             "expression": {"op": "eq", "category_id": cat1["id"], "value_id": v_luft["id"]},
             "consequence": {"op": "eq", "category_id": cat2["id"], "value_id": v_express["id"]},
         })
+        assert rc.status_code == 201, rc.text
 
         # Generierung
         r = auth_client.post(f"/api/projects/{pid}/generate",
-                             json={"strategy": "pairwise", "limit": 20})
+                             json={"strategy": "pairwise", "limit": 20, "apply_rules": True})
         assert r.status_code == 200
         gen = r.json()
+        testcases = [tc["assignments"] for tc in auth_client.get(
+            f"/api/generations/{gen['generation_id']}/testcases").json()["testcases"]]
+        assert testcases, "Generierung ohne Testfaelle"
 
         # Pruefen: Wenn Transport=Luftfracht, dann muss Versand=Express sein
-        for tc in gen.get("testcases", []):
-            tc_str = str(tc)
-            if "Luftfracht" in tc_str:
-                assert "Express" in tc_str, f"Implikation verletzt: Luftfracht ohne Express in {tc}"
+        for tc in testcases:
+            if tc["Transport"] == "Luftfracht":
+                assert tc["Versand"] == "Express", f"Implikation verletzt: Luftfracht ohne Express in {tc}"
 
-        print(f"✅ {len(gen.get('testcases', []))} Testfaelle, Implikation korrekt enforced")
+        print(f"✅ {len(testcases)} Testfaelle, Implikation korrekt enforced")

@@ -128,20 +128,24 @@ def generate(categories: Dict[str, List[str]], rule_engine=None) -> List[Dict[st
             result.append(tc)
 
     if rule_engine is not None:
-        covered_values = {k: {tc[k] for tc in result if k in tc} for k in keys}
+        # Jeder Wert braucht einen eigenen Testfall, der so wenig wie moeglich von der Basis
+        # abweicht. Kommt er nur in einem Ersatztestfall eines anderen Werts vor (mit mehr
+        # Abweichungen als noetig), erhaelt er einen naeheren eigenen Testfall.
+        def distance(tc: Dict[str, str]) -> int:
+            return sum(1 for k in keys if tc.get(k) != basis[k])
+
         for key in keys:
             checkpoint()  # BUG B-03: Zeitbudget
             for value in categories[key]:
                 checkpoint()  # BUG B-03: Zeitbudget
-                if value in covered_values[key]:
-                    continue
+                present = [distance(tc) for tc in result if tc.get(key) == value]
+                if present and min(present) <= 1:
+                    continue  # Basis oder direkte Abweichung: naeher geht es nicht
                 candidate = _find_valid_testcase_for_value(categories, keys, rule_engine, key, value, basis)
                 if candidate is None:
                     continue
-                result.append(candidate)
-                for covered_key in keys:
-                    checkpoint()  # BUG B-03: Zeitbudget
-                    covered_values[covered_key].add(candidate[covered_key])
+                if not present or distance(candidate) < min(present):
+                    result.append(candidate)
 
     return _deduplicate(result)
 

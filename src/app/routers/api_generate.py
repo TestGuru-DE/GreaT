@@ -82,18 +82,17 @@ def build_rule_engine_with_report(db: Session, pid: int) -> tuple[RuleEngine, li
         models.Value.category_id.in_(cat_name_by_id.keys())
     ).all()
 
+    from ..hierarchy import ValueTree
+    tree = ValueTree(db, pid)  # REQ-6016: Oberwerte stehen fuer ihre Blattklassen
     engine_rules = []
     skipped: list[str] = []
     for r in db_rules:
         ic = cat_name_by_id.get(r.if_category_id, "")
         tc_name = cat_name_by_id.get(r.then_category_id, "")
-        if r.type == "exclude":
-            engine_rules.append(ForbiddenRule(ic, r.if_value, tc_name, r.then_value))
-        elif r.type == "dependency":
-            engine_rules.append(DependencyRule(ic, r.if_value, tc_name, r.then_value))
-        elif r.type == "combine":
-            allowed = json.loads(r.then_values_json or "[]")
-            engine_rules.append(CombineRule(ic, r.if_value, tc_name, allowed))
+        if r.type == "combine" and not json.loads(r.then_values_json or "[]"):
+            engine_rules.append(CombineRule(ic, r.if_value, tc_name, []))
+            continue
+        engine_rules.extend(tree.engine_rules(r, ic, tc_name))
 
     # REQ-6001: Constraints als ConstraintRule
     cat_map: dict[str, int] = {name: cid for cid, name in cat_name_by_id.items()}
@@ -111,7 +110,8 @@ def build_rule_engine_with_report(db: Session, pid: int) -> tuple[RuleEngine, li
             problems = invalid_references(db, pid, expression)
             if problems:
                 raise ValueError("; ".join(problems))
-            engine_rules.append(ConstraintRule(expression=expression, category_map=cat_map, value_map=val_map))
+            engine_rules.append(ConstraintRule(expression=tree.expand_expression(expression),
+                                               category_map=cat_map, value_map=val_map))
         except Exception as e:  # noqa: BLE001 - jedes Problem wird dem Nutzer gemeldet
             log.warning("Skipping invalid constraint id=%d: %s", c.id, e)
             skipped.append(f"Constraint '{c.name}' ist nicht auswertbar und wurde nicht angewendet.")
@@ -162,17 +162,20 @@ def check_testcase(pid: DbId, payload: TestcaseCheckRequest, db: Session = Depen
     if unknown:
         raise HTTPException(status_code=422, detail=f"Unbekannte Kategorie oder unbekannter Wert: {', '.join(unknown)}")
 
+    from ..hierarchy import ValueTree
+    tree = ValueTree(db, pid)  # REQ-6016: Oberwert in einer Regel = eine seiner Blattklassen
     violations: list[str] = []
     names = {c.id: c.name for c in db.query(models.Category).filter(models.Category.project_id == pid)}
     for r in db.query(models.Rule).filter(models.Rule.project_id == pid).order_by(models.Rule.id):
         ic, tc = names.get(r.if_category_id), names.get(r.then_category_id)
-        if assignment.get(ic) != r.if_value or tc not in assignment:
+        if not tree.matches(ic, r.if_value, assignment.get(ic)) or tc not in assignment:
             continue
-        if r.type == "exclude" and assignment[tc] == r.then_value:
+        if r.type == "exclude" and tree.matches(tc, r.then_value, assignment[tc]):
             violations.append(f"Regel: {ic}={r.if_value} schliesst {tc}={r.then_value} aus")
-        elif r.type == "dependency" and assignment[tc] != r.then_value:
+        elif r.type == "dependency" and not tree.matches(tc, r.then_value, assignment[tc]):
             violations.append(f"Regel: {ic}={r.if_value} verlangt {tc}={r.then_value}")
-        elif r.type == "combine" and assignment[tc] not in json.loads(r.then_values_json or "[]"):
+        elif r.type == "combine" and not any(tree.matches(tc, v, assignment[tc])
+                                             for v in json.loads(r.then_values_json or "[]")):
             violations.append(f"Regel: {ic}={r.if_value} erlaubt fuer {tc} nur bestimmte Werte")
 
     cat_map = {name: cid for cid, name in names.items()}
@@ -181,7 +184,8 @@ def check_testcase(pid: DbId, payload: TestcaseCheckRequest, db: Session = Depen
     for c in (db.query(models.Constraint)
               .filter(models.Constraint.project_id == pid, models.Constraint.is_valid == True)  # noqa: E712
               .order_by(models.Constraint.name)):
-        rule = ConstraintRule(expression=json.loads(c.expression_json), category_map=cat_map, value_map=val_map)
+        rule = ConstraintRule(expression=tree.expand_expression(json.loads(c.expression_json)),
+                              category_map=cat_map, value_map=val_map)
         if rule.is_violated(assignment):
             violations.append(f"Constraint: {c.name}")
 
@@ -361,6 +365,8 @@ def generate(
             coverage_before = 0.0
             coverage_after = 0.0
             warnings: list[str] = list(skipped_constraints)
+            from ..services import hierarchy_default_warnings
+            warnings.extend(hierarchy_default_warnings(db, pid))  # REQ-6016
             rule_count = len(db.query(models.Rule).filter(models.Rule.project_id == pid).all())
             single_error = False
 
@@ -391,14 +397,15 @@ def generate(
                     t_strength=t_strength, rule_engine=rule_engine, deadline=deadline,
                     risk_count=payload.testcase_count,
                 )
-                # Lineare Expansion: Basistestfall merken (bleibt nach dem Sortieren TF_1)
+                # Lineare Expansion und MC/DC: Basistestfall merken (bleibt nach dem Sortieren TF_1)
                 linear_base = None
-                if payload.strategy == "linear":
+                if payload.strategy in ("linear", "mcdc"):
                     from ..services import linear_base_warnings, load_value_risk_weights
                     linear_base = dict(cases[0]) if cases else None
                     warnings.extend(linear_base_warnings(
                         catmap, load_default_values(db, pid), load_error_values_by_category(db, pid), linear_base,
-                        load_value_risk_weights(db, pid)))
+                        load_value_risk_weights(db, pid),
+                        method="Lineare Expansion" if payload.strategy == "linear" else "MC/DC"))
                 if single_error:
                     # Je Fehlerwert ein eigener Testfall; Each Choice: zuletzt alle Fehlerwerte zusammen
                     cases, error_warnings = build_error_cases(
@@ -415,12 +422,27 @@ def generate(
                 if payload.apply_rules:
                     cases, unreachable_warnings = apply_business_rules(pid, cases, db, catmap=catmap)
                     warnings.extend(unreachable_warnings)
-                elif rule_count > 0:
-                    rule_word = "Regeln" if rule_count > 1 else "Regel"
-                    warnings.append(f"Das Projekt hat {rule_count} {rule_word}, sie wurden nicht angewendet (apply_rules=false).")
                 else:
-                    if rule_engine is not None:
-                        cases = rule_engine.apply(cases)
+                    # Auch logische Constraints werden ohne apply_rules nicht angewendet
+                    constraint_count = db.query(models.Constraint).filter(
+                        models.Constraint.project_id == pid,
+                        models.Constraint.is_valid == True,  # noqa: E712
+                    ).count()
+                    parts = []
+                    if rule_count > 0:
+                        parts.append(f"{rule_count} {'Regeln' if rule_count > 1 else 'Regel'}")
+                    if constraint_count > 0:
+                        parts.append(f"{constraint_count} {'Constraints' if constraint_count > 1 else 'Constraint'}")
+                    if parts:
+                        warnings.append(f"Das Projekt hat {' und '.join(parts)}, sie wurden nicht angewendet (apply_rules=false).")
+
+                # MC/DC: Werte ohne Unabhaengigkeitspaar melden (Regeln verbieten jedes Umfeld)
+                if payload.strategy == "mcdc" and payload.apply_rules:
+                    from combinatorics.mcdc import values_without_pair
+                    for cat, val in values_without_pair(valid_map if single_error else catmap, cases):
+                        warnings.append(
+                            f"MC/DC: Fuer Wert '{val}' ({cat}) gibt es unter den Regeln kein Testfallpaar, "
+                            "das sich nur in dieser Kategorie unterscheidet.")
 
                 # REQ-3034: Risiko-Sortierung
                 category_risk_map = load_categories_values_weighted(db, pid)
@@ -555,7 +577,9 @@ def get_testcases(gid: int, db: Session = Depends(get_db)):
         .filter(models.Category.project_id == gen.project_id)
         .all()
     )
-    value_risk_map = {v.value: v.risk_weight for v in all_values}
+    from ..hierarchy import ValueTree
+    tree = ValueTree(db, gen.project_id)  # REQ-6016: wirksames Gewicht (max. mit Oberwerten)
+    value_risk_map = {v.value: tree.risk(v.id) for v in all_values}
 
     testcases = (
         db.query(models.TestCase)

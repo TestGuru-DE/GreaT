@@ -362,6 +362,8 @@ The **"Linear expansion"** strategy needs a **default value** for each category.
 
 Choose the **usual, valid normal case** as default (e.g. the most frequent input), not the riskiest value: the base test case is the reference every deviation is checked against. An **error value** is never used as base. If a category has no default, its valid value with the **highest risk weight** is used; if all valid values have the same weight (e.g. all 1), its first valid value. In both cases the generation points this out.
 
+**MC/DC** (6.7) builds its base test case by the same rules. For **Risk-Based** (6.8) the default only decides the context of the focus test cases on equal risk.
+
 ![Default value](./screenshots/03-06-default-wert.png)
 
 **Setting the default value:**
@@ -912,6 +914,8 @@ When you save, G.R.E.A.T. checks the constraint and lists values that can then n
 | **Risk-Based** | Risk | Risk-weighted selection | Risk focus |
 | **BVA** | BVA | Boundary value analysis | Numeric ranges |
 
+**Subclasses (refinement):** If a value has subclasses (e.g. from the AI transfer, "up to 20 kg" -> "up to 5 kg", "5 to 20 kg"), all strategies combine only the **leaf classes**, not the parent value itself. A parent value stands for "one of its leaf classes": rules and constraints with a parent value apply to all its leaf classes (for a dependency in the then part: "then one of its leaf classes"); a parent value marked as error value makes its leaf classes error values; a default on a parent value applies to its valid leaf class with the highest risk (with a note). **Risk:** a leaf class gets the higher weight of itself and all its parent values, so a high risk on the parent is not lost (parent 5, leaf 1 -> 5; leaf 7, parent 5 -> 7).
+
 ### 6.2 All Combinations
 
 Generates **all possible combinations** of all values of all categories.
@@ -977,9 +981,15 @@ Generalization of pairwise: tests all **t-wise combinations**. Default: t=2 (ide
 
 **Setting it:** In the generation UI, you choose the **T strength** (2–5).
 
+**Coverage:** Every value combination of any t categories occurs at least once. If t equals the number of categories, this is All Combinations. With rules, only combinations that can occur in a valid test case count, including those ruled out only through several chained rules. The same input always yields the same test cases, also for large models.
+
 ### 6.7 MC/DC
 
 **Modified Condition/Decision Coverage** is a test criterion from aerospace (DO-178C). It ensures that each condition in a Boolean expression independently affects the outcome.
+
+In G.R.E.A.T. every category is a condition. The evidence is a **pair of test cases that differ only in this category** (unique cause). The starting point is a **base test case (TC_1) as in Linear Expansion (6.5)**: the default value of each category, without a default the valid value with the highest risk weight (the first valid one on a tie), never an error value; notes name missing defaults and deviations caused by rules. Every further value gets a test case that differs only in that value. With n categories of two values each, that is n+1 test cases.
+
+**With rules:** If the rules forbid the base test case, the nearest valid combination is used. If a deviation is forbidden, G.R.E.A.T. builds the pair in a context that deviates as little as possible from the base test case. If the rules allow no such pair at all for a value, it is tested in a valid test case and a note names it ("MC/DC: Fuer Wert ... gibt es unter den Regeln kein Testfallpaar ...").
 
 **When to use:**
 - Safety-critical software (avionics, medical technology, automotive)
@@ -989,7 +999,7 @@ Generalization of pairwise: tests all **t-wise combinations**. Default: t=2 (ide
 
 Creates **focus test cases** based on the risk weights (3.7): each test case tests one value specifically. How many test cases test a value depends on its share of the total risk; every value is tested at least once.
 
-- In the first focus test case of a value, the other categories are set to their **default value** (3.6). Further focus test cases of the same value test it in a different context, the riskiest other values first. This avoids identical test cases.
+- The **context** also follows the risk: in the first focus test case of a value, the other categories are set to their **riskiest value** (on equal risk to the default, 3.6). Further focus test cases of the same value test it in a different context; risky values appear more often in proportion to their share. This avoids identical test cases, and risky values are tested most often overall.
 - **Number of test cases:** input next to the strategy. If left empty, the **suggestion** applies: the smallest number at which every value is tested at least once according to its share. A larger number distributes the additional test cases according to the shares.
 - **"Show distribution"** lists the share and the number of focus test cases per value for the chosen number.
 - Rules and constraints are respected. If there are fewer different valid test cases than requested (small model or many rules), fewer are created.
@@ -1011,6 +1021,10 @@ In the generation UI you find the **"Generate with rules"** option (checkbox). I
 5. Combine rules restrict the allowed values
 
 > **Note:** Rules can significantly reduce the number of generated test cases. The coverage goal of the method (e.g. every value pair for pairwise) applies to all combinations that are possible under the rules.
+
+**Order:** (1) Rules and valid constraints are combined into one rule engine. (2) The method already generates rule-compliant test cases: it only picks values that violate no rule and no constraint, sets dependencies and checks again. This keeps coverage under the rules complete (deleting forbidden test cases afterwards would also remove valid combinations). (3) Test cases for error values are added. (4) A final check removes any remaining violations (combine, forbidden, dependency, constraints) and duplicates and reports values that cannot occur in any valid test case. (5) Sorting by risk and error values, (6) limit. All Combinations first creates all combinations; step 4 leaves exactly the valid ones. If rules or constraints contradict each other, no test case is created.
+
+Without the checkbox, neither rules nor constraints are applied; a note states how many the project has.
 
 
 **At most one error value per test case (negative tests)**

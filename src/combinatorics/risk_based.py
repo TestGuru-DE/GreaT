@@ -9,9 +9,10 @@
 #
 # Fokus-Testfaelle:
 #   Jeder Testfall prueft gezielt einen Wert. Ein Wert ist in etwa N * e(v) Testfaellen der
-#   gepruefte Wert (mindestens einmal). Im ersten Fokus-Testfall stehen die uebrigen Kategorien
-#   auf ihrem Default; weitere Fokus-Testfaelle desselben Werts pruefen ihn in anderem Umfeld
-#   (riskanteste andere Werte zuerst), damit keine identischen Testfaelle entstehen.
+#   gepruefte Wert (mindestens einmal). Auch das Umfeld richtet sich nach dem Risiko: Im ersten
+#   Fokus-Testfall stehen die uebrigen Kategorien auf ihrem riskantesten Wert (bei Gleichstand
+#   der Default, sonst der erste); weitere Fokus-Testfaelle desselben Werts nehmen die naechst-
+#   riskanten Werte, damit keine identischen Testfaelle entstehen.
 #   Regeln und Constraints werden eingehalten (BUG K-07).
 from __future__ import annotations
 
@@ -77,7 +78,7 @@ def generate(
         categories: {Kategorie: [(Wert, Wertgewicht), ...]} in Tabellenreihenfolge.
         rule_engine: Optional; Regeln und Constraints werden eingehalten.
         category_weights: {Kategorie: Gewicht}; fehlende Kategorien zaehlen als 1.
-        defaults: {Kategorie: Default-Wert} fuer das Umfeld; sonst der erste Wert.
+        defaults: {Kategorie: Default-Wert}; entscheidet im Umfeld nur bei gleichem Risiko.
         count: gewuenschte Anzahl Testfaelle; ohne Angabe der Vorschlag (suggested_count).
 
     Returns:
@@ -90,15 +91,16 @@ def generate(
     n = count if count else suggested_count(shares)
     quota = allocate(shares, n)
 
-    # Umfeld je Kategorie: Default zuerst, dann nach Anteil absteigend
+    # Umfeld je Kategorie nach Risiko absteigend; bei Gleichstand Default, dann Tabellenreihenfolge
     preference: dict[str, list[str]] = {}
     for cat, values in categories.items():
         names = [v for v, _ in values]
         default = (defaults or {}).get(cat)
-        default = default if default in names else names[0]
-        rest = sorted((v for v in names if v != default), key=lambda v: -shares[(cat, v)])
-        preference[cat] = [default] + rest
+        preference[cat] = sorted(names, key=lambda v: (-shares[(cat, v)], v != default, names.index(v)))
     cat_share = {c: sum(shares[(c, v)] for v, _ in categories[c]) for c in categories}
+    # Umfeld-Folge je Kategorie: gewichtetes Round-Robin, riskante Werte proportional haeufiger
+    rotation = {c: _weighted_rotation(preference[c], {v: shares[(c, v)] for v in preference[c]})
+                for c in categories}
 
     checker = None
     if rule_engine is not None:
@@ -127,19 +129,26 @@ def generate(
     # Riskanteste Werte zuerst
     for (cat, value) in sorted(quota, key=lambda k: -shares[k]):
         checkpoint()  # BUG B-03: Zeitbudget
-        others = sorted((c for c in categories if c != cat), key=lambda c: -cat_share[c])
-        space = math.prod(len(preference[c]) for c in others) if others else 1
-        attempts = min(space, quota[(cat, value)] * 20 + 200)
+        # Wichtigere Kategorien variieren zuerst; bei gleichem Gewicht reihum ab der Fokus-Kategorie,
+        # damit nicht immer dieselbe Kategorie ihre risikoaermeren Werte durchlaeuft
+        names = list(categories)
+        pos = names.index(cat)
+        others = sorted((c for c in names if c != cat),
+                        key=lambda c: (-cat_share[c], (names.index(c) - pos) % len(names)))
+        space = math.prod(len(rotation[c]) for c in others) if others else 1
+        # Riskante Werte stehen oft im Umfeld; ihre Fokus-Testfaelle fallen dann mit vorhandenen
+        # zusammen. Deshalb grosszuegig nach noch freien Umfeldern suchen (Zeitbudget greift).
+        attempts = min(space, quota[(cat, value)] * 200 + 2000)
         found = 0
         for k in range(attempts):
             if found >= quota[(cat, value)]:
                 break
             checkpoint()  # BUG B-03: Zeitbudget
-            # k-tes Umfeld als gemischtes Zahlensystem ueber die anderen Kategorien
+            # k-tes Umfeld als gemischtes Zahlensystem ueber die Umfeld-Folgen der anderen Kategorien
             candidate, rest = {}, k
             for c in others:
-                candidate[c] = preference[c][rest % len(preference[c])]
-                rest //= len(preference[c])
+                candidate[c] = rotation[c][rest % len(rotation[c])]
+                rest //= len(rotation[c])
             candidate[cat] = value
             done = finalize({c: candidate[c] for c in categories})
             if done is not None and done.get(cat) == value and add(done):
@@ -149,6 +158,23 @@ def generate(
             completed = checker.complete({cat: value}, preference)
             if completed is not None:
                 add(completed)
+    return result
+
+
+def _weighted_rotation(order: list[str], share: dict[str, float]) -> list[str]:
+    """Folge der Werte, in der jeder Wert etwa nach seinem Anteil vorkommt (gewichtetes
+    Round-Robin, deterministisch). Riskantester Wert zuerst, jeder Wert mindestens einmal."""
+    smallest = min(share.values())
+    weights = {v: max(1, round(share[v] / smallest)) for v in order}
+    total = sum(weights.values())
+    current = {v: 0 for v in order}
+    result = []
+    for _ in range(total):
+        for v in order:
+            current[v] += weights[v]
+        pick = max(order, key=lambda v: (current[v], -order.index(v)))
+        current[pick] -= total
+        result.append(pick)
     return result
 
 
