@@ -190,9 +190,10 @@ def test_catalog_contains_only_accepted_values(admin_client, editor_client):
     assert [v["name"] for v in cat[1]["values"]] == ["Inland", "EU"]
     assert cat[0]["values"][0]["children"] == [{"name": "bis 5 kg", "kind": "valid"}]
     text = analysis_run.catalog_text(cat, "de")
-    assert "- Gewicht: bis 20 kg (gültig) [Unterklassen: bis 5 kg] | über 20 kg (ungültig)" in text
+    assert "- Gewicht: gültig: bis 20 kg [Unterklassen: bis 5 kg]; ungültig: über 20 kg" in text
+    assert "(gültig)" not in text
     assert "Welt" not in text
-    assert "(valid)" in analysis_run.catalog_text(cat, "en")
+    assert "- Gewicht: valid: bis 20 kg [sub-classes: bis 5 kg]; invalid: über 20 kg" in analysis_run.catalog_text(cat, "en")
 
 
 # ---------------------------------------------------------------------------
@@ -214,7 +215,7 @@ def test_rules_run_uses_reviewed_catalog_and_own_chain(admin_client, editor_clie
     assert rules["status"] == "done", rules
     assert rules["input_text"] == TEXT and rules["requirement_title"] == "Story"
     assert "Die Kategorien und Werte (Äquivalenzklassen) der Anforderung sind bereits geprüft" in fake.prompts[0]
-    assert "- Ziel: Inland (gültig) | EU (gültig)" in fake.prompts[0] and "Welt" not in fake.prompts[0]
+    assert "- Ziel: gültig: Inland | EU" in fake.prompts[0] and "Welt" not in fake.prompts[0]
     assert [c["name"] for c in rules["context"]] == ["Gewicht", "Ziel", "Versandart", "Preis"]
     assert rules["questions"] == ["Gilt Express auch für Sperrgut?"]
     again = editor_client.get(f"/api/ai/analyses/{aid}/runs/{source['id']}").json()

@@ -1471,7 +1471,7 @@ In the **Rules** step you start the rules run and see the earlier rules runs of 
 For the equivalence classes, optionally the accepted **constraints** of a rules run of this run go along. Before anything is saved, the **preview** shows what will be created, what already exists and what is skipped. The rules:
 - Categories and values with the same name (ignoring case) are reused, not duplicated. Sub-classes become refinements of their value.
 - Invalid classes become disallowed values. Categories without values of the respective group are not created; the source of boundary values notes "boundary value".
-- Constraints whose name already exists in the project or that refer to values not transferred are skipped.
+- Constraints with the same content as an existing constraint are skipped. If different constraints have the same name, the name gets a number, e.g. "No tariff (2)". Constraints that refer to categories or values that do not exist in the project (e.g. added by the AI) are skipped and named in the preview.
 - Rules runs from earlier versions, whose causes and effects are categories, still append their decision table to the equivalence class project. For the new form, start a new rules run; if you customised the rules chain in the settings, reset it with **Restore default** first.
 - Transferring again creates no duplicates. Below the section you see the projects the run has already been transferred to.
 

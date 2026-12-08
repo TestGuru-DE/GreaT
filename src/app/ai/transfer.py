@@ -30,7 +30,7 @@ from ..constraints.ast_parser import validate_ast
 from ..models.ai import AiAnalysis, AiRun, AiSuggestion, AiTrace
 from ..models.auth import User
 from ..models.decision_table_constraint import DecisionTableConstraint
-from .analysis_run import group_of
+from .analysis_run import group_of, strip_kind_suffix
 
 DONT_CARE = "-"
 
@@ -155,7 +155,9 @@ class Transfer:
             return None
         ids = []
         for name in a.get("values") or []:
-            v = self.vals.get((_key(cat.name), _key(name)))
+            # Aeltere Laeufe: die KI hat die Art an den Namen gehaengt ("bis 2 kg (gültig)")
+            v = (self.vals.get((_key(cat.name), _key(name)))
+                 or self.vals.get((_key(cat.name), _key(strip_kind_suffix(name)))))
             if v is None:
                 return None
             ids.append(v.id)
@@ -174,16 +176,34 @@ class Transfer:
             return None
         return out[0] if len(out) == 1 else {"op": "and", "args": out}
 
+    @staticmethod
+    def _sig(expression_json: Optional[str]) -> str:
+        """Inhalt eines Constraints, unabhaengig von Formatierung und Reihenfolge (UND/ODER, Wertlisten)."""
+        def norm(x):
+            if isinstance(x, dict):
+                out = {k: norm(v) for k, v in x.items()}
+                if out.get("op") in ("and", "or") and isinstance(out.get("args"), list):
+                    out["args"] = sorted(out["args"], key=lambda a: json.dumps(a, sort_keys=True))
+                if isinstance(out.get("value_ids"), list):
+                    out["value_ids"] = sorted(out["value_ids"])
+                return out
+            if isinstance(x, list):
+                return [norm(v) for v in x]
+            return x
+        try:
+            return json.dumps(norm(json.loads(expression_json or "{}")), sort_keys=True)
+        except ValueError:
+            return expression_json or ""
+
     def constraints(self, rules_run: AiRun) -> None:
-        names = {_key(n) for (n,) in self.db.query(models.Constraint.name)
-                 .filter(models.Constraint.project_id == self.project.id)}
+        """Constraints anlegen. Doppelt ist ein Constraint mit gleichem Inhalt, nicht mit gleichem Namen: die KI
+        benennt verschiedene Regeln oft gleich (z. B. je Mass "Kein Tarif Masse ueberschritten")."""
+        existing = self.db.query(models.Constraint).filter(models.Constraint.project_id == self.project.id).all()
+        names = {_key(c.name) for c in existing}
+        sigs = {self._sig(c.expression_json) for c in existing}
         for s in self._accepted(rules_run, "constraint"):
             data = json.loads(s.data_json or "{}")
             kind = data.get("kind")
-            if _key(s.name) in names:
-                self.counts["constraints_skipped"] += 1
-                self.warnings.append(f"constraint_exists:{s.name}")
-                continue
             cond = self._ast_all(data.get("if") or [])
             ast = {"kind": kind, "condition": cond}
             if kind == "implies":
@@ -193,12 +213,24 @@ class Transfer:
                 self.counts["constraints_skipped"] += 1
                 self.warnings.append(f"constraint_unresolved:{s.name}")
                 continue
-            c = models.Constraint(project_id=self.project.id, name=s.name.strip()[:300], kind=kind,
-                                  expression_json=json.dumps(ast, ensure_ascii=False), is_valid=True)
+            expr = json.dumps(ast, ensure_ascii=False)
+            if self._sig(expr) in sigs:
+                self.counts["constraints_skipped"] += 1
+                self.warnings.append(f"constraint_exists:{s.name}")
+                continue
+            name = s.name.strip()[:290]
+            if _key(name) in names:              # gleicher Name, anderer Inhalt: Namen eindeutig machen
+                n = 2
+                while _key(f"{name} ({n})") in names:
+                    n += 1
+                name = f"{name} ({n})"
+            c = models.Constraint(project_id=self.project.id, name=name, kind=kind,
+                                  expression_json=expr, is_valid=True)
             self._stamp(c)
             self.db.add(c)
             self.db.flush()
             names.add(_key(c.name))
+            sigs.add(self._sig(expr))
             self.counts["constraints_created"] += 1
             self._trace("constraint", c.id, c.name, s, rules_run)
 

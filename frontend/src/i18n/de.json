@@ -2078,7 +2078,7 @@
       },
       "warnings": {
         "constraint_exists": "Constraint „{{name}}“ gibt es im Projekt schon.",
-        "constraint_unresolved": "Constraint „{{name}}“ verweist auf eine Kategorie oder einen Wert, die nicht übernommen werden.",
+        "constraint_unresolved": "Constraint „{{name}}“ wurde nicht übernommen: Er verweist auf eine Kategorie oder einen Wert, die es im Projekt nicht gibt (z. B. von der KI ergänzt oder nicht angenommen). Prüfen Sie den Hinweis am Vorschlag oder legen Sie die Regel im Projekt von Hand an.",
         "role_unresolved": "Rolle für „{{name}}“: Kategorie wird nicht übernommen.",
         "role_conflict": "„{{name}}“ hat im Projekt schon die andere Rolle (Ursache/Wirkung) und bleibt so.",
         "dt_row_unresolved": "Regelzeile {{name}} verweist auf eine Bedingung oder Wirkung, die nicht angenommen ist.",

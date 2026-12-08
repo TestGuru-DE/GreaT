@@ -1468,7 +1468,7 @@ Im Schritt **Regeln** starten Sie den Regel-Lauf und sehen die bisherigen Regel-
 Bei den Äquivalenzklassen gehen wahlweise die angenommenen **Constraints** eines Regel-Laufs dieses Laufs mit. Bevor etwas gespeichert wird, zeigt die **Vorschau**, was entsteht, was es schon gibt und was übersprungen wird. Dabei gilt:
 - Gleichnamige Kategorien und Werte (ohne Groß/Klein) werden weiterverwendet, nicht doppelt angelegt. Unterklassen werden Verfeinerungen ihres Werts.
 - Ungültige Klassen werden nicht erlaubte Werte. Kategorien ohne Werte der jeweiligen Gruppe werden nicht angelegt; die Herkunft von Grenzwerten vermerkt „Grenzwert“.
-- Constraints, deren Name es im Projekt schon gibt oder die auf nicht übernommene Werte verweisen, werden übersprungen.
+- Constraints mit gleichem Inhalt wie ein vorhandener Constraint werden übersprungen. Haben verschiedene Constraints denselben Namen, erhält der Name eine Nummer, z. B. „Kein Tarif (2)“. Constraints, die auf Kategorien oder Werte verweisen, die es im Projekt nicht gibt (etwa von der KI ergänzt), werden übersprungen und in der Vorschau genannt.
 - Regel-Läufe aus früheren Versionen, deren Ursachen und Wirkungen Kategorien sind, hängen ihre Entscheidungstabelle weiterhin an das Projekt der Äquivalenzklassen an. Für die neue Form starten Sie einen neuen Regel-Lauf; eine in den Einstellungen angepasste Regel-Kette setzen Sie dazu mit **Standard wiederherstellen** zurück.
 - Wiederholtes Übernehmen legt nichts doppelt an. Unter dem Abschnitt stehen die Projekte, in die der Lauf schon übernommen wurde.
 

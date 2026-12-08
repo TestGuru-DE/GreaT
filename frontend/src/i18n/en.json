@@ -2078,7 +2078,7 @@
       },
       "warnings": {
         "constraint_exists": "Constraint “{{name}}” already exists in the project.",
-        "constraint_unresolved": "Constraint “{{name}}” refers to a category or value that is not transferred.",
+        "constraint_unresolved": "Constraint “{{name}}” was not transferred: it refers to a category or value that does not exist in the project (e.g. added by the AI or not accepted). Check the note on the suggestion or create the rule in the project manually.",
         "role_unresolved": "Role for “{{name}}”: category is not transferred.",
         "role_conflict": "“{{name}}” already has the other role (cause/effect) in the project and keeps it.",
         "dt_row_unresolved": "Rule row {{name}} refers to a condition or effect that is not accepted.",

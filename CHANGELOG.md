@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🐛 KI-Anforderungs-Analyse: Regeln und Constraints vollständig übernehmen
+- **Behoben:** Angenommene Constraints eines Regel-Laufs kamen oft nicht im Projekt an. Die KI übernahm die Art aus der Werteliste in den Wertenamen („bis 2 kg (gültig)“), sodass der Wert bei der Übernahme nicht gefunden und der Constraint übersprungen wurde. Der Regel-Prompt listet die Werte jetzt nach gültig/ungültig gruppiert ohne Zusatz am Namen; ein angehängtes „(gültig)“, „(ungültig)“, „(valid)“ oder „(invalid)“ wird beim Auswerten und bei der Übernahme ignoriert. Bereits angenommene Vorschläge älterer Läufe lassen sich dadurch erneut übernehmen.
+- **Behoben:** Verschiedene Constraints mit gleichem Namen (z. B. je Maß „Kein Tarif Maße überschritten“) galten als doppelt; nur der erste wurde angelegt. Doppelt ist jetzt nur ein Constraint mit gleichem Inhalt; gleichnamige erhalten eine Nummer („… (2)“).
+- Der Hinweis zu nicht übernommenen Constraints nennt den Grund (Kategorie oder Wert fehlt im Projekt, z. B. von der KI ergänzt).
+
+
 ## [2.0.1] – 2026-12-08 – Kombinatorik geprüft, Lineare Expansion mit Default-Testfall, Projektgruppen direkt anlegen
 
 ### 🐛 Lineare Expansion: TF_1 ist der Default-Testfall
