@@ -213,3 +213,32 @@ def test_limit_kuerzt_nur_und_meldet_es(auth_client, project, strategy):
     assert len(cases) == 5 and body["truncated"] is True and full["count"] > 5
     engine = _engine({c: VALID[c] + ERRORS.get(c, []) for c in VALID})
     assert all(is_valid(engine, _inputs(tc)) for tc in cases)
+
+
+@pytest.mark.parametrize("apply_rules", [True, False])
+def test_mcdc_basis_wie_lineare_expansion(auth_client, project, apply_rules):
+    """PO-Entscheidung: MC/DC-Basis = Default; ohne Default der gueltige Wert mit dem hoechsten
+    Risiko (bei Gleichstand der erste), nie ein Fehlerwert; Hinweise wie bei der Linearen Expansion."""
+    body, cases = _generate(auth_client, project, strategy="mcdc", apply_rules=apply_rules)
+    assert _inputs(cases[0]) == {"Zahlart": "Karte", "Versand": "Spedition", "Gewicht": "mittel", "Land": "DE"}
+    assert ("MC/DC: Ohne Default-Wert, Basis ist Zahlart = 'Karte' (hoechstes Risiko); "
+            "Versand = 'Spedition' (hoechstes Risiko).") in body["warnings"], body["warnings"]
+    # jede Abweichung von TF_1 betrifft genau eine Kategorie (ohne Regeln)
+    if not apply_rules:
+        base = _inputs(cases[0])
+        for tc in cases[1:]:
+            if _error_count(_inputs(tc)) == 0:  # Fehlerwert-Testfaelle haben eine eigene Vorlage
+                assert sum(_inputs(tc)[c] != base[c] for c in base) == 1, tc
+
+
+def test_mcdc_fehlerwert_als_default_ist_nie_basis(auth_client, project):
+    db = SessionLocal()
+    cat = db.query(models.Category).filter(models.Category.project_id == project,
+                                           models.Category.name == "Gewicht").one()
+    for v in db.query(models.Value).filter(models.Value.category_id == cat.id):
+        v.is_default = v.value == "negativ"
+    db.commit()
+    db.close()
+    body, cases = _generate(auth_client, project, strategy="mcdc", single_error=False)
+    assert cases[0]["Gewicht"] == "schwer"
+    assert any(w.startswith("MC/DC: Der Default-Wert 'negativ' (Gewicht) ist ein Fehlerwert") for w in body["warnings"])

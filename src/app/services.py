@@ -193,8 +193,9 @@ def linear_base_warnings(
     error_values: Dict[str, List[str]],
     base_case: Optional[Dict[str, str]],
     risk_weights: Optional[Dict[str, Dict[str, float]]] = None,
+    method: str = "Lineare Expansion",
 ) -> List[str]:
-    """Hinweise zum Basistestfall der Linearen Expansion (fehlende Defaults, Regelkonflikte)."""
+    """Hinweise zum Basistestfall (Lineare Expansion, MC/DC): fehlende Defaults, Regelkonflikte."""
     warnings: List[str] = []
     risk_weights = risk_weights or {}
     expected = linear_base_values(categories, defaults, error_values, risk_weights)
@@ -203,7 +204,7 @@ def linear_base_warnings(
         errs = set(error_values.get(name, []))
         if d in vals and d in errs:
             warnings.append(
-                f"Lineare Expansion: Der Default-Wert '{d}' ({name}) ist ein Fehlerwert und "
+                f"{method}: Der Default-Wert '{d}' ({name}) ist ein Fehlerwert und "
                 "wird nicht als Basis verwendet.")
     reasons = {
         "risk": "hoechstes Risiko",
@@ -217,14 +218,14 @@ def linear_base_warnings(
             value, reason = _fallback_base(vals, set(error_values.get(name, [])), risk_weights.get(name, {}))
             missing.append(f"{name} = '{value}' ({reasons[reason]})")
     if missing:
-        warnings.append("Lineare Expansion: Ohne Default-Wert, Basis ist " + "; ".join(missing) + ".")
+        warnings.append(f"{method}: Ohne Default-Wert, Basis ist " + "; ".join(missing) + ".")
     if base_case is None:
-        warnings.append("Lineare Expansion: Die Regeln lassen keinen gueltigen Basistestfall zu.")
+        warnings.append(f"{method}: Die Regeln lassen keinen gueltigen Basistestfall zu.")
     else:
         diffs = [f"{k}: '{base_case.get(k)}' statt '{v}'" for k, v in expected.items() if base_case.get(k) != v]
         if diffs:
             warnings.append(
-                "Lineare Expansion: Die Default-Kombination ist durch Regeln ausgeschlossen. "
+                f"{method}: Die Default-Kombination ist durch Regeln ausgeschlossen. "
                 "Der Basistestfall (TF_1) weicht ab in " + "; ".join(diffs) + ".")
     return warnings
 
@@ -535,6 +536,11 @@ def generate_cases(
         # Fallback ohne Gewichte: wie each_choice
         return each_choice.generate(categories, rule_engine=rule_engine)
     if strategy == "mcdc":
+        # Basis wie bei der Linearen Expansion: Default, sonst hoechstes Risiko, nie ein Fehlerwert
+        if db is not None and project_id is not None:
+            categories = linear_categories(
+                categories, load_default_values(db, project_id), load_error_values_by_category(db, project_id),
+                load_value_risk_weights(db, project_id))
         return mcdc.generate(categories, rule_engine=rule_engine)
     raise HTTPException(status_code=400, detail=f"Unbekannte Strategie: {strategy}")
 
