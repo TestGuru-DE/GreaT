@@ -394,10 +394,11 @@ def generate(
                 # Lineare Expansion: Basistestfall merken (bleibt nach dem Sortieren TF_1)
                 linear_base = None
                 if payload.strategy == "linear":
-                    from ..services import linear_base_warnings
+                    from ..services import linear_base_warnings, load_value_risk_weights
                     linear_base = dict(cases[0]) if cases else None
                     warnings.extend(linear_base_warnings(
-                        catmap, load_default_values(db, pid), load_error_values_by_category(db, pid), linear_base))
+                        catmap, load_default_values(db, pid), load_error_values_by_category(db, pid), linear_base,
+                        load_value_risk_weights(db, pid)))
                 if single_error:
                     # Je Fehlerwert ein eigener Testfall; Each Choice: zuletzt alle Fehlerwerte zusammen
                     cases, error_warnings = build_error_cases(

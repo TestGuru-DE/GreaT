@@ -128,18 +128,39 @@ def default_values_first(categories: Dict[str, List[str]], defaults: Dict[str, s
     return result
 
 
+def _fallback_base(vals: List[str], errs: set, weights: Dict[str, float]) -> Tuple[str, str]:
+    """Basiswert einer Kategorie ohne (gueltigen) Default.
+
+    Returns:
+        (Wert, Grund) mit Grund "risk" (gueltiger Wert mit dem hoechsten Risikogewicht),
+        "first" (alle gueltigen Werte gleich gewichtet: erster gueltiger Wert) oder
+        "error_only" (nur Fehlerwerte: erster Wert).
+    """
+    valid = [v for v in vals if v not in errs]
+    if not valid:
+        return vals[0], "error_only"
+    w = [weights.get(v, 1) for v in valid]
+    if len(set(w)) <= 1:
+        return valid[0], "first"
+    # Bei Gleichstand an der Spitze gewinnt der erste dieser Werte
+    return valid[w.index(max(w))], "risk"
+
+
 def linear_base_values(
     categories: Dict[str, List[str]],
     defaults: Dict[str, str],
     error_values: Optional[Dict[str, List[str]]] = None,
+    risk_weights: Optional[Dict[str, Dict[str, float]]] = None,
 ) -> Dict[str, str]:
     """Basiswert je Kategorie fuer die Lineare Expansion (Base Choice).
 
-    Basis ist der Default-Wert. Fehlt er oder ist er ein Fehlerwert, gilt der erste gueltige
-    Wert der Kategorie; der Basistestfall enthaelt so nie einen Fehlerwert. Nur wenn eine
-    Kategorie ausschliesslich Fehlerwerte hat, ist ihr erster Wert die Basis.
+    Basis ist der Default-Wert. Fehlt er oder ist er ein Fehlerwert, gilt der gueltige Wert mit
+    dem hoechsten Risikogewicht; haben alle gueltigen Werte dasselbe Gewicht, der erste gueltige
+    Wert. Der Basistestfall enthaelt so nie einen Fehlerwert. Nur wenn eine Kategorie
+    ausschliesslich Fehlerwerte hat, ist ihr erster Wert die Basis.
     """
     error_values = error_values or {}
+    risk_weights = risk_weights or {}
     base: Dict[str, str] = {}
     for name, vals in categories.items():
         errs = set(error_values.get(name, []))
@@ -147,7 +168,7 @@ def linear_base_values(
         if d in vals and d not in errs:
             base[name] = d
         else:
-            base[name] = next((v for v in vals if v not in errs), vals[0])
+            base[name] = _fallback_base(vals, errs, risk_weights.get(name, {}))[0]
     return base
 
 
@@ -155,9 +176,15 @@ def linear_categories(
     categories: Dict[str, List[str]],
     defaults: Dict[str, str],
     error_values: Optional[Dict[str, List[str]]] = None,
+    risk_weights: Optional[Dict[str, Dict[str, float]]] = None,
 ) -> Dict[str, List[str]]:
     """Kategorien mit dem Basiswert (linear_base_values) an erster Stelle."""
-    return default_values_first(categories, linear_base_values(categories, defaults, error_values))
+    return default_values_first(categories, linear_base_values(categories, defaults, error_values, risk_weights))
+
+
+def load_value_risk_weights(db: Session, project_id: int) -> Dict[str, Dict[str, float]]:
+    """{Kategorie: {gueltiger Wert: Risikogewicht}} der Eingangskategorien."""
+    return {cat: dict(pairs) for cat, pairs in load_categories_values_weighted(db, project_id).items()}
 
 
 def linear_base_warnings(
@@ -165,21 +192,32 @@ def linear_base_warnings(
     defaults: Dict[str, str],
     error_values: Dict[str, List[str]],
     base_case: Optional[Dict[str, str]],
+    risk_weights: Optional[Dict[str, Dict[str, float]]] = None,
 ) -> List[str]:
     """Hinweise zum Basistestfall der Linearen Expansion (fehlende Defaults, Regelkonflikte)."""
     warnings: List[str] = []
-    expected = linear_base_values(categories, defaults, error_values)
-    missing = [name for name, vals in categories.items() if defaults.get(name) not in vals and len(vals) > 1]
-    if missing:
-        warnings.append(
-            "Lineare Expansion: Ohne Default-Wert: " + ", ".join(missing)
-            + ". Basis ist dort jeweils der erste gueltige Wert.")
+    risk_weights = risk_weights or {}
+    expected = linear_base_values(categories, defaults, error_values, risk_weights)
     for name, vals in categories.items():
         d = defaults.get(name)
-        if d in vals and d in set(error_values.get(name, [])):
+        errs = set(error_values.get(name, []))
+        if d in vals and d in errs:
             warnings.append(
                 f"Lineare Expansion: Der Default-Wert '{d}' ({name}) ist ein Fehlerwert und "
                 "wird nicht als Basis verwendet.")
+    reasons = {
+        "risk": "hoechstes Risiko",
+        "first": "erster gueltiger Wert, alle Werte mit gleichem Risiko",
+        "error_only": "erster Wert, die Kategorie hat nur Fehlerwerte",
+    }
+    missing = []
+    for name, vals in categories.items():
+        d = defaults.get(name)
+        if len(vals) > 1 and (d not in vals or d in set(error_values.get(name, []))):
+            value, reason = _fallback_base(vals, set(error_values.get(name, [])), risk_weights.get(name, {}))
+            missing.append(f"{name} = '{value}' ({reasons[reason]})")
+    if missing:
+        warnings.append("Lineare Expansion: Ohne Default-Wert, Basis ist " + "; ".join(missing) + ".")
     if base_case is None:
         warnings.append("Lineare Expansion: Die Regeln lassen keinen gueltigen Basistestfall zu.")
     else:
@@ -476,10 +514,11 @@ def generate_cases(
         return ipo.generate(categories, rule_engine=rule_engine, deadline=deadline)
     if strategy == "linear":
         # Basisfall aus den markierten Default-Werten (Handbuch 3.6)
-        # (Fehlerwerte nie als Basis; ohne Default der erste gueltige Wert)
+        # (Fehlerwerte nie als Basis; ohne Default der Wert mit dem hoechsten Risiko)
         if db is not None and project_id is not None:
             categories = linear_categories(
-                categories, load_default_values(db, project_id), load_error_values_by_category(db, project_id))
+                categories, load_default_values(db, project_id), load_error_values_by_category(db, project_id),
+                load_value_risk_weights(db, project_id))
         return linear_expansion.generate(categories, rule_engine=rule_engine)
     if strategy == "t_wise":
         # REQ-3039: T-Wise mit konfigurierbarer Staerke

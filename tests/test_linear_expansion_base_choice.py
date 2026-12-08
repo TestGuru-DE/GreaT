@@ -302,3 +302,55 @@ def test_generator_supplement_stays_close_to_base():
     assert cases[0] == base
     a2 = [tc for tc in cases if tc["A"] == "a2"]
     assert len(a2) == 1 and len(_deviations(a2[0], base)) == 2  # A und zwingend B, sonst nichts
+
+
+# ---------------------------------------------------------------------------
+# Ohne Default: Basis ist der gueltige Wert mit dem hoechsten Risiko (PO-Entscheidung)
+# ---------------------------------------------------------------------------
+
+def test_api_without_default_uses_highest_risk_value(admin_client):
+    weights = {("Zahlung", "PayPal"): 5, ("Zahlung", "Karte"): 3, ("Land", "AT"): 4}
+    pid = _make_project("LinBC hoechstes Risiko", SPEC, defaults={"Versand": "DHL"}, weights=weights)
+    body, cases = _generate(admin_client, pid)
+    _assert_base_choice(cases, {"Zahlung": "PayPal", "Versand": "DHL", "Land": "AT"}, SPEC)
+    warn = [w for w in body["warnings"] if "Ohne Default-Wert" in w]
+    assert warn and "Zahlung = 'PayPal' (hoechstes Risiko)" in warn[0] and "Land = 'AT' (hoechstes Risiko)" in warn[0]
+    assert "Versand" not in warn[0]
+
+
+def test_api_without_default_equal_risk_uses_first_valid_value(admin_client):
+    spec = {"Zahlung": ["Abgelaufen", "Rechnung", "Karte"], "Menge": ["1", "10"]}
+    weights = {("Zahlung", "Abgelaufen"): 2, ("Zahlung", "Rechnung"): 2, ("Zahlung", "Karte"): 2}
+    pid = _make_project("LinBC gleiches Risiko", spec, defaults={"Menge": "10"}, weights=weights,
+                        errors={"Zahlung": ["Abgelaufen"]})
+    body, cases = _generate(admin_client, pid)
+    _assert_base_choice(cases, {"Zahlung": "Rechnung", "Menge": "10"}, spec)
+    warn = [w for w in body["warnings"] if "Ohne Default-Wert" in w]
+    assert warn and "Zahlung = 'Rechnung' (erster gueltiger Wert" in warn[0]
+
+
+def test_api_error_value_with_highest_risk_is_not_base(admin_client):
+    spec = {"Zahlung": ["Rechnung", "Karte", "Abgelaufen"], "Menge": ["1", "10"]}
+    weights = {("Zahlung", "Abgelaufen"): 9, ("Zahlung", "Karte"): 3}
+    pid = _make_project("LinBC Fehlerwert hoechstes Risiko", spec, defaults={"Menge": "1"}, weights=weights,
+                        errors={"Zahlung": ["Abgelaufen"]})
+    body, cases = _generate(admin_client, pid)
+    _assert_base_choice(cases, {"Zahlung": "Karte", "Menge": "1"}, spec)
+    assert cases[-1]["Zahlung"] == "Abgelaufen"
+
+
+def test_porto_without_defaults_uses_highest_risk_values(admin_client):
+    pid = _import_porto("Porto ohne Defaults")
+    body, cases = _generate(admin_client, pid)
+    expected = {"Gewicht": "über 2kg", "Größe": "Paket", "Transportart": "Overnight", "Zielland": "Weltweit"}
+    _assert_base_choice(cases, expected, _porto_spec(admin_client, pid))
+
+
+def test_linear_base_values_by_risk():
+    cats = {"A": ["a1", "a2", "a3"], "B": ["b1", "b2"], "C": ["x", "c1", "c2"]}
+    errors = {"C": ["x"]}
+    w = {"A": {"a1": 1, "a2": 3, "a3": 3}, "B": {"b1": 2, "b2": 2}, "C": {"c1": 1, "c2": 1}}
+    # A: hoechstes Risiko (Gleichstand an der Spitze -> erster davon); B/C: gleiches Risiko -> erster gueltiger
+    assert linear_base_values(cats, {}, errors, w) == {"A": "a2", "B": "b1", "C": "c1"}
+    # Ein Default geht immer vor
+    assert linear_base_values(cats, {"A": "a1"}, errors, w)["A"] == "a1"

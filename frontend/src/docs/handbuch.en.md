@@ -360,7 +360,7 @@ Error values (also called "invalid values") are inputs that are **not allowed** 
 
 The **"Linear expansion"** strategy needs a **default value** for each category. Together, the default values of all categories form the **base test case (TF_1)**. Every further test case deviates from it in exactly one category; all other categories keep their default value.
 
-Choose the **usual, valid normal case** as default (e.g. the most frequent input), not the riskiest value: the base test case is the reference every deviation is checked against. An **error value** is never used as base. If a category has no default, its first valid value is used; the generation points this out.
+Choose the **usual, valid normal case** as default (e.g. the most frequent input), not the riskiest value: the base test case is the reference every deviation is checked against. An **error value** is never used as base. If a category has no default, its valid value with the **highest risk weight** is used; if all valid values have the same weight (e.g. all 1), its first valid value. In both cases the generation points this out.
 
 ![Default value](./screenshots/03-06-default-wert.png)
 
@@ -956,7 +956,7 @@ Linear expansion (also *base choice*) starts with a **base test case** and then 
 
 **Base test case (TF_1):** The **default value** of each category (marked with ★, see 3.6). It always comes first. Sorting by risk only orders the following test cases; test cases with error values come last.
 
-**Without default:** The first valid value of the category is used; the generation lists the affected categories as a notice. An **error value** marked as default is not used as base (also with a notice); error values each appear in a test case of their own.
+**Without default:** The valid value with the highest risk weight is used (on a tie at the top, the first of these). If all valid values have the same weight, the first valid value is used. A notice names the chosen value and the reason for each category. An **error value** marked as default is not used as base (also with a notice); error values each appear in a test case of their own.
 
 **With rules:** If the rules forbid the default combination, TF_1 is the **closest valid** combination (as few deviations from the defaults as possible); a notice names the deviation. If a single deviation is forbidden, the value is tested in a test case that deviates as little as possible from the base test case.
 

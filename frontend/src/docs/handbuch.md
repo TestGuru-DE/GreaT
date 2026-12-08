@@ -360,7 +360,7 @@ Fehlerwerte (auch "Ungueltige Werte" genannt) sind Eingaben, die **nicht erlaubt
 
 Die Strategie **"Lineare Expansion"** benoetigt pro Kategorie einen **Default-Wert**. Die Default-Werte aller Kategorien bilden zusammen den **Basistestfall (TF_1)**. In jedem weiteren Testfall weicht genau eine Kategorie davon ab; alle anderen Kategorien behalten ihren Default-Wert.
 
-Waehlen Sie als Default den **ueblichen, gueltigen Normalfall** (z. B. die haeufigste Eingabe), nicht den riskantesten Wert: Der Basistestfall ist die Referenz, gegen die jede Abweichung geprueft wird. Ein **Fehlerwert** wird nie als Basis verwendet. Hat eine Kategorie keinen Default, gilt ihr erster gueltiger Wert; die Generierung weist darauf hin.
+Waehlen Sie als Default den **ueblichen, gueltigen Normalfall** (z. B. die haeufigste Eingabe), nicht den riskantesten Wert: Der Basistestfall ist die Referenz, gegen die jede Abweichung geprueft wird. Ein **Fehlerwert** wird nie als Basis verwendet. Hat eine Kategorie keinen Default, gilt ihr gueltiger Wert mit dem **hoechsten Risikogewicht**; haben alle gueltigen Werte dasselbe Gewicht (z. B. alle 1), ihr erster gueltiger Wert. Die Generierung weist in beiden Faellen darauf hin.
 
 ![Default-Wert](./screenshots/03-06-default-wert.png)
 
@@ -954,7 +954,7 @@ Die Lineare Expansion (auch *Base Choice*) beginnt mit einem **Basistestfall** u
 
 **Basistestfall (TF_1):** Der **Default-Wert** jeder Kategorie (markiert mit ★, siehe 3.6). Er steht immer an erster Stelle. Die Sortierung nach Risiko ordnet nur die folgenden Testfaelle, Testfaelle mit Fehlerwerten stehen am Ende.
 
-**Ohne Default:** Es gilt der erste gueltige Wert der Kategorie; die Generierung meldet die betroffenen Kategorien als Hinweis. Ein als Default markierter **Fehlerwert** wird nicht als Basis verwendet (ebenfalls mit Hinweis); Fehlerwerte erscheinen je einzeln in einem eigenen Testfall.
+**Ohne Default:** Es gilt der gueltige Wert mit dem hoechsten Risikogewicht (bei Gleichstand an der Spitze der erste davon). Haben alle gueltigen Werte dasselbe Gewicht, gilt der erste gueltige Wert. Ein Hinweis nennt je Kategorie den gewaehlten Wert und den Grund. Ein als Default markierter **Fehlerwert** wird nicht als Basis verwendet (ebenfalls mit Hinweis); Fehlerwerte erscheinen je einzeln in einem eigenen Testfall.
 
 **Mit Regeln:** Verbieten die Regeln die Default-Kombination, ist TF_1 die **naechstgelegene gueltige** Kombination (so wenige Abweichungen vom Default wie moeglich); ein Hinweis nennt die Abweichung. Ist eine einzelne Abweichung verboten, wird der Wert in einem Testfall geprueft, der so wenig wie moeglich vom Basistestfall abweicht.
 
