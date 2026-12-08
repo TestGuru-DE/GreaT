@@ -91,6 +91,8 @@ def load_categories_values(db: Session, project_id: int) -> Dict[str, List[str]]
     )
     if not cats:
         return {}
+    from .hierarchy import parent_value_ids
+    parents = parent_value_ids(db, project_id)  # REQ-6016: Oberwerte werden nicht kombiniert
     result: Dict[str, List[str]] = {}
     for c in cats:
         values = (
@@ -99,7 +101,7 @@ def load_categories_values(db: Session, project_id: int) -> Dict[str, List[str]]
             .order_by(models.Value.order_index, models.Value.id)
             .all()
         )
-        result[c.name] = [v.value for v in values]
+        result[c.name] = [v.value for v in values if v.id not in parents]
     return result
 
 
@@ -111,7 +113,33 @@ def load_default_values(db: Session, project_id: int) -> Dict[str, str]:
         .filter(models.Category.project_id == project_id, models.Value.is_default == True)  # noqa: E712
         .all()
     )
-    return {name: value for name, value in rows}
+    defaults = {name: value for name, value in rows}
+    from .hierarchy import ValueTree
+    tree = ValueTree(db, project_id)
+    if tree.has_hierarchy:  # REQ-6016: Default auf einem Oberwert gilt fuer eine seiner Blattklassen
+        defaults = {name: tree.default_leaf(name, value) for name, value in defaults.items()}
+    return defaults
+
+
+def hierarchy_default_warnings(db: Session, project_id: int) -> List[str]:
+    """Hinweise, wenn ein Default auf einem Oberwert (mit Unterklassen) liegt."""
+    from .hierarchy import ValueTree
+    tree = ValueTree(db, project_id)
+    if not tree.has_hierarchy:
+        return []
+    rows = (
+        db.query(models.Category.name, models.Value.id, models.Value.value)
+        .join(models.Value, models.Value.category_id == models.Category.id)
+        .filter(models.Category.project_id == project_id, models.Category.is_result == False,  # noqa: E712
+                models.Value.is_default == True)  # noqa: E712
+        .order_by(models.Category.order_index, models.Category.id)
+        .all()
+    )
+    return [
+        f"Default '{value}' ({name}) hat Unterklassen; als Default gilt die Blattklasse "
+        f"'{tree.default_leaf(name, value)}' (hoechstes Risiko, bei Gleichstand die erste)."
+        for name, vid, value in rows if tree.is_parent(vid)
+    ]
 
 
 def default_values_first(categories: Dict[str, List[str]], defaults: Dict[str, str]) -> Dict[str, List[str]]:
@@ -255,13 +283,15 @@ def load_risk_model(db: Session, project_id: int, categories: Dict[str, List[str
     cats = {
         c.name: c for c in db.query(models.Category).filter(models.Category.project_id == project_id)
     }
+    from .hierarchy import ValueTree
+    tree = ValueTree(db, project_id)  # REQ-6016: Blattklasse erbt ein hoeheres Risiko des Oberwerts
     weighted: Dict[str, list] = {}
     for name, values in categories.items():
         cat = cats.get(name)
         weights = {}
         if cat is not None:
             weights = {
-                v.value: (v.risk_weight or 1)
+                v.value: tree.risk(v.id)
                 for v in db.query(models.Value).filter(models.Value.category_id == cat.id)
             }
         weighted[name] = [(v, weights.get(v, 1)) for v in values]
@@ -324,7 +354,22 @@ def load_result_categories(db: Session, project_id: int) -> List[dict]:
 
 
 def load_error_values_by_category(db: Session, project_id: int) -> Dict[str, List[str]]:
-    """{Kategoriename: [Fehlerwerte]} der Eingangskategorien (ohne Ergebnis-Kategorien)."""
+    """{Kategoriename: [Fehlerwerte]} der Eingangskategorien (ohne Ergebnis-Kategorien).
+
+    REQ-6016: Eine Blattklasse ist Fehlerwert, wenn sie selbst oder ein Oberwert ungueltig ist.
+    """
+    from .hierarchy import ValueTree
+    tree = ValueTree(db, project_id)
+    if tree.has_hierarchy:
+        result_cats = {c.name for c in db.query(models.Category).filter(
+            models.Category.project_id == project_id, models.Category.is_result == True)}  # noqa: E712
+        out_h: Dict[str, List[str]] = {}
+        for vid, value in tree.values.items():
+            cat = tree.cat_of[vid]
+            if cat in result_cats or tree.is_parent(vid) or not tree.is_error(vid):
+                continue
+            out_h.setdefault(cat, []).append(value.value)
+        return out_h
     rows = (
         db.query(models.Category.name, models.Value.value)
         .join(models.Value, models.Value.category_id == models.Category.id)
@@ -346,9 +391,16 @@ def valid_only_catmap(db: Session, project_id: int, catmap: Dict[str, List[str]]
 
 
 def load_error_values(db: Session, project_id: int) -> set:
-    """BUG-5 + REQ-3063: Gibt alle Wert-Strings zurück die als Fehlerwert markiert sind (allowed=False)."""
+    """BUG-5 + REQ-3063: Gibt alle Wert-Strings zurück die als Fehlerwert markiert sind (allowed=False).
+
+    REQ-6016: dazu Blattklassen unter einem ungueltigen Oberwert.
+    """
     cats = db.query(models.Category).filter(models.Category.project_id == project_id).all()
     error_vals = set()
+    from .hierarchy import ValueTree
+    tree = ValueTree(db, project_id)
+    if tree.has_hierarchy:
+        error_vals.update(tree.values[v].value for v in tree.values if tree.is_error(v))
     for c in cats:
         vals = db.query(models.Value).filter(
             models.Value.category_id == c.id,
@@ -385,6 +437,8 @@ def load_categories_values_weighted(db: Session, project_id: int) -> dict:
     )
     if not cats:
         return {}
+    from .hierarchy import ValueTree
+    tree = ValueTree(db, project_id)  # REQ-6016: nur gueltige Blattklassen
     result: dict = {}
     for c in cats:
         values = (
@@ -393,7 +447,8 @@ def load_categories_values_weighted(db: Session, project_id: int) -> dict:
             .order_by(models.Value.order_index, models.Value.id)
             .all()
         )
-        result[c.name] = [(v.value, v.risk_weight or 1) for v in values]
+        result[c.name] = [(v.value, tree.risk(v.id)) for v in values
+                          if not tree.is_parent(v.id) and not tree.is_error(v.id)]
     return result
 
 
@@ -621,30 +676,20 @@ def apply_business_rules(
     Returns:
         Tuple von (unique_testcases, warnings)
     """
-    rules_raw = load_rules_structured(db, pid)
+    from .hierarchy import ValueTree
     id2name = cat_id_to_name_map(db, pid)
+    tree = ValueTree(db, pid)  # REQ-6016: Oberwerte in Regeln stehen fuer ihre Blattklassen
 
     rules: list = []
-    for (if_cid, if_val, target_cid, target_values) in rules_raw["combine"]:
-        if_name = id2name.get(if_cid)
-        target_name = id2name.get(target_cid)
-        if if_name and target_name and target_values:
-            rules.append(CombineRule(if_category=if_name, if_value=if_val,
-                                     then_category=target_name, allowed_values=target_values))
-
-    for (if_cid, if_val, then_cid, then_val) in rules_raw["exclude"]:
-        if_name = id2name.get(if_cid)
-        then_name = id2name.get(then_cid)
-        if if_name and then_name:
-            rules.append(ForbiddenRule(if_category=if_name, if_value=if_val,
-                                       then_category=then_name, then_value=then_val))
-
-    for (if_cid, if_val, then_cid, then_val) in rules_raw["dependency"]:
-        if_name = id2name.get(if_cid)
-        then_name = id2name.get(then_cid)
-        if if_name and then_name:
-            rules.append(DependencyRule(if_category=if_name, if_value=if_val,
-                                        then_category=then_name, then_value=then_val))
+    db_rules = db.query(models.Rule).filter(models.Rule.project_id == pid).all()
+    for kind in ("combine", "exclude", "dependency"):  # Reihenfolge wie bisher
+        for r in db_rules:
+            if r.type != kind:
+                continue
+            if_name = id2name.get(r.if_category_id)
+            then_name = id2name.get(r.then_category_id)
+            if if_name and then_name:
+                rules.extend(tree.engine_rules(r, if_name, then_name))
 
     # REQ-6001: Constraints laden und als ConstraintRule hinzufuegen
     constraints = db.query(models.Constraint).filter(
@@ -665,7 +710,7 @@ def apply_business_rules(
 
     for c in constraints:
         try:
-            expression = json.loads(c.expression_json)
+            expression = tree.expand_expression(json.loads(c.expression_json))
             rules.append(ConstraintRule(
                 expression=expression,
                 category_map=name2id,
