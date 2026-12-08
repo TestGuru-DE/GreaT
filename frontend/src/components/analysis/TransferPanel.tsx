@@ -10,6 +10,7 @@ import { FolderInput, Table2 } from "lucide-react";
 import { analysisApi, projectsApi, type AiRun, type AiSuggestion, type AiTransferInput, type AiTransferResult, type AiTransferGroup } from "../../api/client";
 import type { Project } from "../../types";
 import { useFormattedDate } from "../../hooks/useFormattedDate";
+import { useTourStore } from "../../store/tourStore";
 import { analysisErrorText } from "./analysisErrors";
 
 type Target = "existing" | "new";
@@ -138,6 +139,7 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
     setError(null);
     try {
       setDone(await analysisApi.transfer(analysisId, run.id, data));
+      useTourStore.getState().complete("ai_transfer");
       onDone();
     } catch (e) {
       setError(analysisErrorText(e, t));

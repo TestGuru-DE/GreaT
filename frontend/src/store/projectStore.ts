@@ -12,7 +12,7 @@ interface ProjectStore {
   loading: boolean;
   error: string | null;
   fetchProjects: () => Promise<void>;
-  createProject: (name: string) => Promise<void>;
+  createProject: (name: string) => Promise<Project>;
   deleteProject: (id: number) => Promise<void>;
   
   bulkDeleteForce: (ids: number[]) => Promise<BulkDeleteResult>;
@@ -38,6 +38,7 @@ export const useProjectStore = create<ProjectStore>((set) => ({
   createProject: async (name: string) => {
     const project = await projectsApi.create({ name });
     set((s) => ({ projects: [...s.projects, project] }));
+    return project;
   },
 
   deleteProject: async (id: number) => {

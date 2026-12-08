@@ -44,7 +44,7 @@ describe("Projektgruppen", () => {
     const header = await screen.findByTestId("group-5");
     expect(header).toHaveTextContent("US-102 Porto");
     expect(header).toHaveTextContent("2 Projekte");
-    expect(screen.getByText("Ohne Gruppe")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Ohne Gruppe" })).toBeInTheDocument();
     expect(screen.getByText("Porto Grenzwerte Gewicht")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("group-toggle-5"));
     expect(screen.queryByText("Porto Grenzwerte Gewicht")).not.toBeInTheDocument();
@@ -77,5 +77,49 @@ describe("Projektgruppen", () => {
     fireEvent.click(screen.getByTestId("group-dissolve-5"));
     await waitFor(() => expect(groupsApi.remove).toHaveBeenCalledWith(5));
     expect(await screen.findByText(/aufgelöst; die Projekte bleiben erhalten/)).toBeInTheDocument();
+  });
+
+  it("legt eine leere Gruppe an und darin direkt ein Projekt", async () => {
+    const createProject = vi.fn().mockResolvedValue({ id: 7, name: "US-300 Grenzwerte", group_id: null });
+    vi.mocked(useProjectStore).mockReturnValue({
+      projects: PROJECTS, loading: false, error: null, fetchProjects, createProject, deleteProject: vi.fn(),
+      bulkDeleteForce: vi.fn(),
+    } as unknown as ReturnType<typeof useProjectStore>);
+    const empty: ProjectGroup = { id: 9, name: "US-300", project_ids: [], created_by: 1 };
+    vi.mocked(groupsApi.create).mockResolvedValue(empty);
+    vi.mocked(groupsApi.assign).mockResolvedValue({});
+    render(<ProjectsPage />);
+    await screen.findByTestId("group-5");
+    vi.mocked(groupsApi.list).mockResolvedValue([GROUP, empty]);
+    fireEvent.click(screen.getByTestId("group-create"));
+    fireEvent.change(screen.getByTestId("group-create-name"), { target: { value: "US-300" } });
+    fireEvent.click(screen.getByTestId("group-create-save"));
+    await waitFor(() => expect(groupsApi.create).toHaveBeenCalledWith("US-300"));
+    expect(await screen.findByText(/Projektgruppe „US-300“ angelegt/)).toBeInTheDocument();
+    // Die neue Gruppe steht leer in der Liste, das Feld fuer das erste Projekt ist offen
+    expect(await screen.findByTestId("group-9")).toHaveTextContent("0 Projekte");
+    fireEvent.change(screen.getByTestId("group-add-name-9"), { target: { value: "US-300 Grenzwerte" } });
+    fireEvent.click(screen.getByTestId("group-add-save-9"));
+    await waitFor(() => expect(groupsApi.assign).toHaveBeenCalledWith([7], 9));
+    expect(createProject).toHaveBeenCalledWith("US-300 Grenzwerte");
+  });
+
+  it("leere Gruppe zeigt einen Hinweis; neues Projekt oben gleich in eine Gruppe", async () => {
+    const createProject = vi.fn().mockResolvedValue({ id: 8, name: "Porto ET", group_id: null });
+    vi.mocked(useProjectStore).mockReturnValue({
+      projects: PROJECTS, loading: false, error: null, fetchProjects, createProject, deleteProject: vi.fn(),
+      bulkDeleteForce: vi.fn(),
+    } as unknown as ReturnType<typeof useProjectStore>);
+    vi.mocked(groupsApi.list).mockResolvedValue([GROUP, { id: 9, name: "US-300", project_ids: [], created_by: 1 }]);
+    vi.mocked(groupsApi.assign).mockResolvedValue({});
+    render(<ProjectsPage />);
+    expect(await screen.findByTestId("group-empty-9")).toHaveTextContent("Noch keine Projekte");
+    fireEvent.change(screen.getByPlaceholderText("Neues Projekt..."), { target: { value: "Porto ET" } });
+    fireEvent.change(screen.getByTestId("new-project-group"), { target: { value: "5" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Anlegen$/ }));
+    await waitFor(() => expect(groupsApi.assign).toHaveBeenCalledWith([8], 5));
+    // "+ Projekt" in der Gruppenzeile oeffnet das Eingabefeld unter der Gruppe
+    fireEvent.click(screen.getByTestId("group-add-5"));
+    expect(screen.getByTestId("group-add-form-5")).toBeInTheDocument();
   });
 });

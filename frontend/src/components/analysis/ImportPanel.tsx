@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ClipboardPaste, FileUp } from "lucide-react";
 import { analysisApi, type AiAnalysis, type ImportMode } from "../../api/client";
 import { analysisErrorText } from "./analysisErrors";
+import { useTourStore } from "../../store/tourStore";
 
 const ACCEPT = ".txt,.md,.markdown,.feature,.docx,.pdf,.csv,.xlsx,.xlsm";
 
@@ -34,6 +35,7 @@ export default function ImportPanel({ analysisId, onImported }: Props) {
       const r = await action();
       onImported(r.analysis);
       setMsg(t("analysis.import.done", { count: r.added }));
+      useTourStore.getState().complete("ai_requirements");
       reset();
     } catch (e) {
       setError(analysisErrorText(e, t));

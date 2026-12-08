@@ -2,7 +2,7 @@
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner** (Georg's radically simple automated test case designer)
 
-*Version 1.8.0 | As of November 2026*
+*Version 2.0.0 | As of December 2026*
 
 ---
 
@@ -197,11 +197,11 @@ On your first sign-in (and after **"Reset database"**), G.R.E.A.T. welcomes you 
 - **Later:** closes the dialog for this session; it appears again at the next sign-in.
 - **Don't show again:** hides the dialog permanently. The learning path remains available in the sidebar.
 
-The **learning path** (sidebar, with a score such as "3/20") guides you through test case design in four chapters: build the test model, generate test cases, use the results and advanced topics.
+The **learning path** (sidebar, with a score such as "3/27") guides you through test case design in five chapters: build the test model, generate test cases, use the results, advanced topics (including project groups) and **AI requirements analysis** (collect requirements, review AI suggestions, transfer to a project; chapter 11). For the AI lessons an admin must first set up and approve an AI provider.
 
 ![Learning path](./screenshots/01-06-lernpfad.png)
 
-- You only earn **learning points** when you actually perform the task, e.g. create a rule or generate test cases. A message shows the points reached ("+2 learning points ... 7 of 20").
+- You only earn **learning points** when you actually perform the task, e.g. create a rule or generate test cases. A message shows the points reached ("+2 learning points ... 7 of 27").
 - **"Show me where"** switches to the right view and highlights the place. You can practise in the example project "Portoberechnung".
 - Viewers only see tasks that are possible without write access.
 - Progress is stored per user. In **Settings** under "Beginner tour" you open the learning path or restart the tour (this resets your progress).
@@ -212,7 +212,7 @@ The **learning path** (sidebar, with a score such as "3/20") guides you through 
 
 ### 2.1 Creating a project
 
-Under **Projects**, enter a name in the "New project..." field and click **"Create"**. The project is empty at first.
+Under **Projects**, enter a name in the "New project..." field and click **"Create"**. The project is empty at first. If there are project groups, you can choose the group of the new project right next to it (2.7).
 
 ### 2.2 Deleting a project
 
@@ -279,7 +279,10 @@ Archived projects are listed below the project list in the expandable **"Archive
 
 A **project group** brings related projects together, e.g. all projects created from one user story: the project for the business combinations, one boundary value project per value range and the project with the decision table (11.7).
 
-- **Assign:** Tick projects in the list, choose a group or **"New group …"** under **"Move to group"** in the selection bar and click **"Assign"**. **"Remove from group"** removes the assignment.
+- **Create a group:** **"New project group"** next to "Create" opens a field for the name; **"Create group"** creates the empty group. The field for its first project opens right below.
+- **Create a project in a group:** **"+ Project"** in the group's row creates a new project directly in this group. Alternatively choose the group when creating a project at the top (2.1). An empty group shows a hint on how to fill it.
+- **Assign:** Tick existing projects in the list, choose a group or **"New group …"** under **"Move to group"** in the selection bar and click **"Assign"**. **"Remove from group"** removes the assignment.
+- **One level:** A group contains projects but no further groups – like the groups created by the AI requirements analysis.
 - **View:** The project list first shows the groups (alphabetically) with their projects, then **"Without group"**. The arrow collapses a group. The search also finds projects by their group name.
 - **Rename** and **Dissolve** are in the group's row. Dissolving only removes the group; its projects are kept unchanged.
 

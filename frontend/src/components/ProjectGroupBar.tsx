@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { FolderTree } from "lucide-react";
 import { groupsApi, type ProjectGroup } from "../api/client";
 import { ApiError } from "../api/ApiError";
+import { useTourStore } from "../store/tourStore";
 
 interface Props {
   groups: ProjectGroup[];
@@ -28,6 +29,7 @@ export default function ProjectGroupBar({ groups, projectIds, onDone, onError }:
       if (target === NEW) gid = (await groupsApi.create(name.trim())).id;
       else if (target !== NONE) gid = Number(target);
       await groupsApi.assign(projectIds, gid);
+      if (gid !== null) useTourStore.getState().complete("project_group");
       setName("");
       onDone(t(gid === null ? "projects.groups.removed" : "projects.groups.moved", { count: projectIds.length }));
     } catch (e) {

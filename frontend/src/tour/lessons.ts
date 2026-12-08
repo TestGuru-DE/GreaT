@@ -6,14 +6,15 @@ export type LessonId =
   | "open_project" | "create_project" | "create_category" | "create_values" | "set_default"
   | "create_rule" | "generate" | "rename_testcases" | "view_coverage"
   | "export" | "classification_tree" | "project_info"
-  | "decision_table" | "risk_weight";
+  | "decision_table" | "risk_weight" | "project_group"
+  | "ai_requirements" | "ai_review" | "ai_transfer";
 
-/** Wo die Lektion stattfindet: Projektliste, Generierungsuebersicht oder in einem Projekt. */
-export type LessonPlace = "projects" | "generations" | "project";
+/** Wo die Lektion stattfindet: Projektliste, Generierungsuebersicht, Anforderungs-Analyse oder in einem Projekt. */
+export type LessonPlace = "projects" | "generations" | "analysis" | "project";
 
 export interface Lesson {
   id: LessonId;
-  chapter: "model" | "generate" | "results" | "advanced";
+  chapter: "model" | "generate" | "results" | "advanced" | "ai";
   points: number;
   /** Nur mit Schreibrechten moeglich (fuer Leser ausgeblendet). */
   write: boolean;
@@ -37,9 +38,13 @@ export const LESSONS: Lesson[] = [
   { id: "project_info", chapter: "results", points: 2, write: true, place: "project", target: '[data-testid="view-info"]' },
   { id: "decision_table", chapter: "advanced", points: 2, write: true, place: "project", target: '[data-tour="tab-decision"]' },
   { id: "risk_weight", chapter: "advanced", points: 2, write: true, place: "project", target: '[data-tour="category-tree"]' },
+  { id: "project_group", chapter: "advanced", points: 1, write: true, place: "projects", target: '[data-tour="group-create"]' },
+  { id: "ai_requirements", chapter: "ai", points: 2, write: true, place: "analysis", target: '[data-tour="analysis-create"]' },
+  { id: "ai_review", chapter: "ai", points: 2, write: true, place: "analysis", target: '[data-tour="analysis-create"]' },
+  { id: "ai_transfer", chapter: "ai", points: 2, write: true, place: "analysis", target: '[data-tour="analysis-create"]' },
 ];
 
-export const CHAPTERS = ["model", "generate", "results", "advanced"] as const;
+export const CHAPTERS = ["model", "generate", "results", "advanced", "ai"] as const;
 
 /** Lektionen, die fuer diese Rolle moeglich sind (Leser koennen nichts anlegen). */
 export function lessonsFor(role: string | undefined): Lesson[] {
