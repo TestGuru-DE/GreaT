@@ -9,6 +9,8 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Behoben:** Verschiedene Constraints mit gleichem Namen (z. B. je Maß „Kein Tarif Maße überschritten“) galten als doppelt; nur der erste wurde angelegt. Doppelt ist jetzt nur ein Constraint mit gleichem Inhalt; gleichnamige erhalten eine Nummer („… (2)“).
 - Der Hinweis zu nicht übernommenen Constraints nennt den Grund (Kategorie oder Wert fehlt im Projekt, z. B. von der KI ergänzt).
 
+### 🧪 Beispiel-Analysen
+- Beim ersten Start und nach dem Zurücksetzen der Datenbank legt G.R.E.A.T. drei Beispiel-Analysen an: eine **User Story mit Akzeptanzkriterien** („Rabattcode einlösen“), eine **Given/When/Then-Feature-Datei** („Anmeldung mit Kontosperre“) und einen **Prosatext mit ATDD-Tabelle** („Eintrittspreise Freizeitbad“). Sie enthalten nur die Anforderungen; die KI-Analyse startet der Nutzer selbst. Gelöschte Beispiele kommen erst nach dem Zurücksetzen wieder. Handbuch 1.5 und 11.4.
 
 ## [2.0.1] – 2026-12-08 – Kombinatorik geprüft, Lineare Expansion mit Default-Testfall, Projektgruppen direkt anlegen
 

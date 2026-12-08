@@ -1,0 +1,18 @@
+# Beispiel-Analysen fuer die KI-Anforderungs-Analyse (werden beim ersten Start angelegt).
+# requirement/key: Titel und Kennung der Anforderung (nur bei whole).
+# mode: whole = die Datei wird eine Anforderung; auto = Gliederung der Datei (z. B. Szenarien) bleibt erhalten.
+- title: "Rabattcode einlösen (Beispiel)"
+  description: "User Story mit Akzeptanzkriterien: Wertebereiche, Grenzwerte und Regeln für einen Rabattcode im Warenkorb."
+  file: rabattcode-user-story.md
+  requirement: "Rabattcode im Warenkorb einlösen"
+  key: SHOP-142
+  mode: whole
+- title: "Anmeldung mit Kontosperre (Beispiel)"
+  description: "Feature-Datei im Given/When/Then-Format (Gherkin): Szenarien und ein Szenariogrundriss mit Beispielen zur Anmeldung und Kontosperre."
+  file: anmeldung-kontosperre.feature
+  mode: auto
+- title: "Eintrittspreise Freizeitbad (Beispiel)"
+  description: "Fachliche Beschreibung als Prosatext mit einer ATDD-Tabelle (Akzeptanztests): Preisregeln nach Alter, Tag, Uhrzeit und Kartenart."
+  file: eintrittspreise-atdd.md
+  requirement: "Eintrittspreise im Freizeitbad"
+  mode: whole

@@ -187,6 +187,16 @@ On first start and after resetting the database, G.R.E.A.T. creates five example
 
 You can edit or delete the examples. Deleted examples only come back after you reset the database. The examples are also available as model files in the `examples/` folder (chapter 2.4).
 
+For the **AI requirements analysis** (chapter 11), G.R.E.A.T. also creates three **example analyses**. They contain only the requirements, in typical forms in which requirements come; you start the AI analysis yourself (an admin must approve an AI provider first). The examples are in German:
+
+| Example analysis | Form of the requirement |
+|------------------|-------------------------|
+| **Rabattcode einlösen (Beispiel)** (redeem a discount code) | User story with eight acceptance criteria (value ranges, boundary values, prohibitions) |
+| **Anmeldung mit Kontosperre (Beispiel)** (sign-in with account lockout) | Feature file in Given/When/Then format: scenarios and a scenario outline with an examples table; every scenario is a requirement of its own |
+| **Eintrittspreise Freizeitbad (Beispiel)** (leisure pool admission prices) | Business description as prose with an ATDD table (17 acceptance tests with expected price) |
+
+Deleted example analyses also only come back after you reset the database; they are available as files in the `examples/analysen/` folder.
+
 ### 1.6 Beginner tour and learning path
 
 On your first sign-in (and after **"Reset database"**), G.R.E.A.T. welcomes you with a short dialog:
@@ -1405,6 +1415,8 @@ Unknown placeholders are reported when saving. Other curly braces, such as a JSO
 Under **Requirements analysis** in the sidebar you collect the requirements from which the AI will later derive test suggestions. Admins and editors create and edit analyses, viewers can read them. An analysis can only be deleted by its creator or an admin.
 
 **New analysis:** Set the title and the language of the analysis (German or English). The language later determines the language of the AI's answers.
+
+**To try it out:** The three example analyses (1.5) show a user story with acceptance criteria, a Given/When/Then feature file and a prose text with an ATDD table. Open one of them, select the requirement and start the analysis.
 
 **Adding requirements:**
 - **Paste text:** as one requirement, one requirement per paragraph or by Markdown headings (`#`, `##`).

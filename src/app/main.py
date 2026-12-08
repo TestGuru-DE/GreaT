@@ -38,7 +38,7 @@ from .routers import (
 from .routers import api_tokens  # REQ-6012
 from .routers import api_tour  # Einsteiger-Tour
 from .system_dataclasses import seed_system_dataclasses
-from .seed_example import seed_example_project
+from .seed_example import seed_example_analyses, seed_example_project
 from .bootstrap import ensure_first_admin, backfill_default_password_flags
 from .datavalidation import repair_cycles_on_startup
 from .middleware.docs_auth import DocsAuthMiddleware
@@ -64,6 +64,7 @@ async def lifespan(app: FastAPI):
     try:
         seed_system_dataclasses(db)
         seed_example_project(db)  # REQ-4017: Beispielprojekt Portoberechnung
+        seed_example_analyses(db)  # Beispiel-Analysen der KI-Anforderungs-Analyse
         # REQ-4020/REQ-4027: Erst-Admin beim Start sicherstellen, Flag-Bestandsmigration
         ensure_first_admin(db)
         backfill_default_password_flags(db)

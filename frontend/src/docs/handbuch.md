@@ -187,6 +187,16 @@ Beim ersten Start und nach dem Zuruecksetzen der Datenbank legt G.R.E.A.T. fuenf
 
 Sie koennen die Beispiele bearbeiten oder loeschen. Geloeschte Beispiele kommen erst nach einem Zuruecksetzen der Datenbank wieder. Die Beispiele liegen zusaetzlich als Modelldateien im Ordner `examples/` (Kapitel 2.4).
 
+Fuer die **KI-Anforderungs-Analyse** (Kapitel 11) legt G.R.E.A.T. ausserdem drei **Beispiel-Analysen** an. Sie enthalten nur die Anforderungen, typische Formen, in denen Anforderungen vorliegen; die KI-Analyse starten Sie selbst (ein Admin muss vorher einen KI-Anbieter freigeben):
+
+| Beispiel-Analyse | Form der Anforderung |
+|------------------|----------------------|
+| **Rabattcode einlösen (Beispiel)** | User Story mit acht Akzeptanzkriterien (Wertebereiche, Grenzwerte, Verbote) |
+| **Anmeldung mit Kontosperre (Beispiel)** | Feature-Datei im Given/When/Then-Format: Szenarien und ein Szenariogrundriss mit Beispieltabelle; jedes Szenario ist eine eigene Anforderung |
+| **Eintrittspreise Freizeitbad (Beispiel)** | Fachliche Beschreibung als Prosatext mit einer ATDD-Tabelle (17 Akzeptanztests mit erwartetem Preis) |
+
+Auch die Beispiel-Analysen kommen nach dem Loeschen erst mit dem Zuruecksetzen der Datenbank wieder; sie liegen als Dateien im Ordner `examples/analysen/`.
+
 ### 1.6 Einsteiger-Tour und Lernpfad
 
 Beim ersten Anmelden (und nach **"Datenbank zuruecksetzen"**) begruesst G.R.E.A.T. Sie mit einem kurzen Dialog:
@@ -1402,6 +1412,8 @@ Unbekannte Platzhalter werden beim Speichern gemeldet. Andere geschweifte Klamme
 Unter **Anforderungs-Analyse** in der Seitenleiste sammeln Sie die Anforderungen, aus denen die KI später Testvorschläge ableitet. Admins und Editoren legen Analysen an und bearbeiten sie, Viewer sehen sie. Löschen darf eine Analyse nur, wer sie angelegt hat, oder ein Admin.
 
 **Neue Analyse:** Titel und Sprache der Analyse (Deutsch oder Englisch) festlegen. Die Sprache bestimmt später, in welcher Sprache die KI antwortet.
+
+**Zum Ausprobieren:** Die drei Beispiel-Analysen (1.5) zeigen eine User Story mit Akzeptanzkriterien, eine Given/When/Then-Feature-Datei und einen Prosatext mit ATDD-Tabelle. Öffnen Sie eine davon, wählen Sie die Anforderung aus und starten Sie die Analyse.
 
 **Anforderungen übernehmen:**
 - **Text einfügen:** als eine Anforderung, je Absatz eine Anforderung oder nach Markdown-Überschriften (`#`, `##`).
