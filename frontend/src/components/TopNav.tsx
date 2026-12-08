@@ -7,7 +7,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../store/authStore";
 import {
-  CircleHelp, Database, FileCode2, FolderKanban, GraduationCap, KeyRound, LayoutGrid, ListChecks, LogOut,
+  CircleHelp, Database, FileCode2, FileSearch, FolderKanban, GraduationCap, KeyRound, LayoutGrid, ListChecks, LogOut,
   PanelLeftClose, PanelLeftOpen, Search, Settings,
 } from "lucide-react";
 import LanguageSwitcher from "./LanguageSwitcher";
@@ -21,6 +21,7 @@ const WORK_ITEMS: Item[] = [
   { to: "/projects", key: "nav.projects", icon: FolderKanban, tile: "tile-blue", end: true, tour: "nav-projects" },
   { to: "/generations", key: "nav.generations", icon: ListChecks, tile: "tile-green", tour: "nav-generations" },
   { to: "/dataclasses", key: "nav.dataclasses", icon: Database, tile: "tile-violet" },
+  { to: "/analysis", key: "nav.analysis", icon: FileSearch, tile: "tile-red" },
 ];
 
 const ACCOUNT_ITEMS: Item[] = [

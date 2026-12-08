@@ -17,6 +17,11 @@ interface DecisionTableProps {
   projectId?: number;
 }
 
+/** Ursachen-Zelle mit einem Wert der Kategorie statt Y/N/- (Extended Entry). */
+function isEntryValue(v: string | undefined): v is string {
+  return !!v && v !== "Y" && v !== "N" && v !== "-";
+}
+
 export default function DecisionTable({ projectId }: DecisionTableProps) {
   const { t } = useTranslation();
   const causes = useDecisionTableStore((s) => s.causes);
@@ -381,6 +386,10 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
                       <option value="Y">{"Y"}</option>
                       <option value="N">{"N"}</option>
                       <option value="-">—</option>
+                      {/* Extended Entry (z. B. aus der Anforderungs-Analyse): gespeicherter Wert der Kategorie */}
+                      {isEntryValue(rule.causes[cause.id]) && (
+                        <option value={rule.causes[cause.id]}>{rule.causes[cause.id]}</option>
+                      )}
                     </select>
                   </td>
                 ))}

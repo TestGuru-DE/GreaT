@@ -163,6 +163,24 @@ export const projectsApi = {
   },
 };
 
+// --- Projektgruppen ---
+export interface ProjectGroup {
+  id: number;
+  name: string;
+  project_ids: number[];
+  created_by: number | null;
+}
+
+export const groupsApi = {
+  list: () => api.get<ProjectGroup[]>("/project-groups").then((r) => r.data),
+  create: (name: string) => api.post<ProjectGroup>("/project-groups", { name }).then((r) => r.data),
+  rename: (id: number, name: string) => api.put<ProjectGroup>(`/project-groups/${id}`, { name }).then((r) => r.data),
+  remove: (id: number) => api.delete(`/project-groups/${id}`).then(() => undefined),
+  /** Projekte einer Gruppe zuordnen; groupId null nimmt sie aus ihrer Gruppe. */
+  assign: (projectIds: number[], groupId: number | null) =>
+    api.post("/project-groups/assign", { project_ids: projectIds, group_id: groupId }).then((r) => r.data),
+};
+
 // --- Kategorien ---
 export const categoriesApi = {
   list: (projectId: number) =>
@@ -695,6 +713,382 @@ export const updatesApi = {
   check: () => api.post<UpdateOverview>("/updates/check").then((r) => r.data),
   prepare: (backup: boolean) => api.post<UpdateOverview>("/updates/prepare", { backup }).then((r) => r.data),
   restart: () => api.post<{ restarting: boolean }>("/updates/restart").then((r) => r.data),
+};
+
+// KI-Anbindung (Einstellungen; Verwaltung nur Admin)
+export type AiKind = "openai" | "azure_openai" | "anthropic" | "gemini" | "mistral" | "openai_compatible";
+
+export interface AiProvider {
+  id: number;
+  name: string;
+  kind: AiKind;
+  model: string;
+  base_url: string | null;
+  api_version: string | null;
+  has_key: boolean;
+  key_hint: string | null;
+  approved: boolean;
+  available_to_all: boolean;
+  user_ids: number[];
+  cloud: boolean;
+  updated_at: string | null;
+}
+
+export interface AiProviderInput {
+  name: string;
+  kind: AiKind;
+  model: string;
+  base_url?: string | null;
+  api_version?: string | null;
+  api_key?: string | null;
+  clear_key?: boolean;
+  approved: boolean;
+  available_to_all: boolean;
+  user_ids: number[];
+}
+
+export interface AiTestResult {
+  ok: boolean;
+  code?: string;
+  reply?: string;
+  input_tokens?: number;
+  output_tokens?: number;
+}
+
+export interface AiLimits { per_analysis: number; per_month: number; }
+
+export interface AiSettings {
+  limits: AiLimits;
+  month_usage: { input_tokens: number; output_tokens: number; total_tokens: number; calls: number };
+}
+
+export interface AiLogEntry {
+  id: number;
+  created_at: string;
+  username: string | null;
+  provider_name: string;
+  model: string;
+  purpose: string;
+  input_tokens: number;
+  output_tokens: number;
+  success: boolean;
+  error_code: string | null;
+  duration_ms: number;
+}
+
+export type AiRole = "analyst" | "critic" | "merger";
+export type AiChainName = "values" | "rules";
+
+export interface AiChainStep {
+  name: string;
+  role: AiRole;
+  provider_id: number | null;
+  max_tokens: number;
+  prompt_de: string;
+  prompt_en: string;
+}
+
+export interface AiChain {
+  chain: AiChainName;
+  steps: AiChainStep[];
+  is_default: boolean;
+  placeholders: string[];
+  max_steps: number;
+}
+
+export type AiChainDefaults = Record<AiRole, { prompt_de: string; prompt_en: string; max_tokens: number }>;
+
+export interface AiTrialStep {
+  index: number;
+  role: AiRole;
+  name: string;
+  provider_name: string;
+  model: string;
+  output: string;
+  input_tokens: number;
+  output_tokens: number;
+  truncated?: boolean;
+  seconds?: number;
+}
+
+export interface AiTrialResult {
+  ok: boolean;
+  code: string | null;
+  failed_step: number | null;
+  steps: AiTrialStep[];
+  result: unknown;
+  total_tokens: number;
+}
+
+export const aiApi = {
+  listProviders: () => api.get<AiProvider[]>("/ai/providers").then((r) => r.data),
+  createProvider: (data: AiProviderInput) => api.post<AiProvider>("/ai/providers", data).then((r) => r.data),
+  updateProvider: (id: number, data: AiProviderInput) =>
+    api.put<AiProvider>(`/ai/providers/${id}`, data).then((r) => r.data),
+  deleteProvider: (id: number) => api.delete(`/ai/providers/${id}`).then(() => undefined),
+  testProvider: (id: number) => api.post<AiTestResult>(`/ai/providers/${id}/test`).then((r) => r.data),
+  getSettings: () => api.get<AiSettings>("/ai/settings").then((r) => r.data),
+  saveLimits: (limits: AiLimits) => api.put<AiSettings>("/ai/settings", limits).then((r) => r.data),
+  log: (limit = 50) => api.get<AiLogEntry[]>("/ai/log", { params: { limit } }).then((r) => r.data),
+  getChain: (chain: AiChainName = "values") => api.get<AiChain>("/ai/chain", { params: { chain } }).then((r) => r.data),
+  saveChain: (steps: AiChainStep[], chain: AiChainName = "values") =>
+    api.put<AiChain>("/ai/chain", { steps }, { params: { chain } }).then((r) => r.data),
+  resetChain: (chain: AiChainName = "values") =>
+    api.delete<AiChain>("/ai/chain", { params: { chain } }).then((r) => r.data),
+  chainDefaults: (chain: AiChainName = "values") =>
+    api.get<AiChainDefaults>("/ai/chain/defaults", { params: { chain } }).then((r) => r.data),
+  trialChain: (data: {
+    provider_id: number; text: string; language: "de" | "en"; steps?: AiChainStep[]; chain?: AiChainName;
+    categories?: string;
+  }) => api.post<AiTrialResult>("/ai/chain/trial", data).then((r) => r.data),
+  available: () => api.get<AiAvailableProvider[]>("/ai/available").then((r) => r.data),
+};
+
+export interface AiAvailableProvider {
+  id: number;
+  name: string;
+  kind: AiKind;
+  model: string;
+  cloud: boolean;
+}
+
+// Anforderungs-Analyse (lesen: alle; aendern: Admin/Editor)
+export type ImportMode = "auto" | "whole" | "paragraphs";
+
+export interface AiRequirement {
+  id: number;
+  parent_id: number | null;
+  position: number;
+  key: string | null;
+  title: string;
+  text: string;
+  source_name: string | null;
+  source_kind: string;
+  source_ref: string | null;
+}
+
+export interface AiAnalysisSummary {
+  id: number;
+  title: string;
+  description: string | null;
+  language: "de" | "en";
+  created_by: number | null;
+  created_by_name: string | null;
+  created_at: string;
+  updated_at: string;
+  requirement_count: number;
+}
+
+export interface AiAnalysis extends AiAnalysisSummary {
+  requirements: AiRequirement[];
+}
+
+export type AiRunStatus = "running" | "done" | "failed";
+export type AiValueKind = "valid" | "invalid" | "boundary";
+export type AiSuggestionStatus = "open" | "accepted" | "rejected";
+
+export type AiRunKind = "values" | "rules";
+
+export interface AiRunSummary {
+  id: number;
+  kind: AiRunKind;
+  source_run_id: number | null;
+  requirement_id: number | null;
+  requirement_title: string;
+  provider_name: string | null;
+  model: string | null;
+  language: "de" | "en";
+  status: AiRunStatus;
+  error_code: string | null;
+  failed_step: number | null;
+  step_count: number;
+  steps_done: number;
+  total_tokens: number;
+  created_by_name: string | null;
+  created_at: string;
+  finished_at: string | null;
+  step_started_at?: string | null;
+  suggestion_count: number;
+}
+
+export type AiSuggestionKind = "category" | "value" | "constraint" | "dt_role" | "dt_rule" | "dt_constraint";
+export type AiAtomOp = "eq" | "ne" | "in" | "not_in";
+
+export interface AiAtom {
+  category: string;
+  op: AiAtomOp;
+  values: string[];
+}
+
+/** Inhalt strukturierter Vorschlaege (Regel-Lauf); Kategorien und Werte stehen als Namen darin. */
+export type AiSuggestionData =
+  | { kind: "forbid" | "implies"; if: AiAtom[]; then: AiAtom[] }
+  | { role: "cause" | "effect" }
+  | { causes: Record<string, string>; effects: Record<string, string> }
+  /** Constraint der Entscheidungstabelle: E/O/I ueber Ursachen, R zwischen Ursachen, M zwischen Wirkungen */
+  | { type: AiDtConstraintType; targets?: string[]; from?: string; to?: string };
+
+export type AiDtConstraintType = "E" | "O" | "I" | "R" | "M";
+
+export interface AiCatalogCategory {
+  name: string;
+  values: { name: string; kind: AiValueKind; children: { name: string; kind: AiValueKind }[] }[];
+}
+
+export type AiValueGroup = "ec" | "boundary";
+/** Ziel einer Uebernahme: Aequivalenzklassen, Grenzwerte oder Entscheidungstabelle (eigenes Projekt). */
+export type AiTransferGroup = AiValueGroup | "dt";
+
+export interface AiSuggestion {
+  id: number;
+  parent_id: number | null;
+  kind: AiSuggestionKind;
+  data: AiSuggestionData | null;
+  problem: string | null;
+  position: number;
+  name: string;
+  value_kind: AiValueKind | null;
+  /** Werte: Aequivalenzklasse (fachliche Kombination) oder Grenzwert (Wertebereich). */
+  value_group?: AiValueGroup | null;
+  source_quote: string | null;
+  quote_start: number | null;
+  quote_end: number | null;
+  status: AiSuggestionStatus;
+  edited: boolean;
+}
+
+export interface AiRun extends AiRunSummary {
+  input_text: string;
+  steps: AiTrialStep[];
+  questions: string[];
+  suggestions: AiSuggestion[];
+  /** Regel-Lauf: gepruefte Kategorien/Werte, auf denen er beruht */
+  context: AiCatalogCategory[] | null;
+  /** Werte-Lauf: daraus abgeleitete Regel-Laeufe */
+  rule_runs?: AiRunSummary[];
+  /** Werte-Lauf: Zahl der angenommenen Kategorien mit mindestens einem angenommenen Wert */
+  accepted_categories?: number;
+  accepted_boundaries?: number;
+  /** Werte-Lauf: Projekte, in die Vorschlaege uebernommen wurden */
+  transfers?: AiTransferInfo[];
+}
+
+export interface AiTransferInfo {
+  project_id: number;
+  project_name: string;
+  elements: number;
+  last_at: string | null;
+}
+
+export interface AiTransferInput {
+  project_id?: number;
+  new_project_name?: string;
+  rules_run_id?: number;
+  include_constraints: boolean;
+  include_decision_table: boolean;
+  group?: AiTransferGroup;
+  /** Grenzwerte: Kategorie (je Wertebereich ein eigenes Projekt). */
+  category_id?: number;
+  /** Projekt dieser Projektgruppe zuordnen (wird bei Bedarf angelegt). */
+  project_group?: string;
+  dry_run: boolean;
+}
+
+export interface AiTransferResult {
+  project_id: number;
+  project_name: string;
+  dry_run: boolean;
+  group?: AiTransferGroup;
+  project_group?: string | null;
+  categories_created: number;
+  categories_reused: number;
+  values_created: number;
+  values_reused: number;
+  constraints_created: number;
+  constraints_skipped: number;
+  roles_set: number;
+  dt_rows_added: number;
+  dt_rows_skipped: number;
+  dt_constraints_created?: number;
+  dt_constraints_skipped?: number;
+  warnings: string[];
+}
+
+export type AiTraceElement = "category" | "value" | "constraint" | "dt_rule" | "dt_constraint";
+
+/** Herkunft eines uebernommenen Projektelements (Rueckverfolgbarkeit) */
+export interface AiTrace {
+  id: number;
+  element_type: AiTraceElement;
+  element_id: number | null;
+  element_name: string;
+  exists: boolean;
+  analysis_id: number | null;
+  analysis_title: string;
+  run_id: number | null;
+  requirement_title: string;
+  source_quote: string | null;
+  note: string | null;
+  created_by_name: string | null;
+  created_at: string | null;
+}
+
+export const aiTraceApi = {
+  list: (projectId: number) => api.get<AiTrace[]>(`/projects/${projectId}/ai-traces`).then((r) => r.data),
+};
+
+export interface AiAnalysisInput {
+  title: string;
+  description?: string | null;
+  language: "de" | "en";
+}
+
+export const analysisApi = {
+  list: () => api.get<AiAnalysisSummary[]>("/ai/analyses").then((r) => r.data),
+  create: (data: AiAnalysisInput) => api.post<AiAnalysis>("/ai/analyses", data).then((r) => r.data),
+  get: (id: number) => api.get<AiAnalysis>(`/ai/analyses/${id}`).then((r) => r.data),
+  update: (id: number, data: AiAnalysisInput) => api.put<AiAnalysis>(`/ai/analyses/${id}`, data).then((r) => r.data),
+  remove: (id: number) => api.delete(`/ai/analyses/${id}`).then(() => undefined),
+  formats: () => api.get<{ pdf: boolean }>("/ai/analyses/import/formats").then((r) => r.data),
+  importText: (id: number, data: { title: string; text: string; mode: ImportMode }) =>
+    api.post<{ added: number; analysis: AiAnalysis }>(`/ai/analyses/${id}/import/text`, data).then((r) => r.data),
+  importFile: (id: number, file: File, mode: ImportMode) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("mode", mode);
+    return api.post<{ added: number; analysis: AiAnalysis }>(`/ai/analyses/${id}/import/file`, fd, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }).then((r) => r.data);
+  },
+  updateRequirement: (id: number, reqId: number, data: { title: string; key: string | null; text: string }) =>
+    api.put<AiAnalysis>(`/ai/analyses/${id}/requirements/${reqId}`, data).then((r) => r.data),
+  deleteRequirement: (id: number, reqId: number) =>
+    api.delete<AiAnalysis>(`/ai/analyses/${id}/requirements/${reqId}`).then((r) => r.data),
+  merge: (id: number, ids: number[], title: string) =>
+    api.post<{ id: number; analysis: AiAnalysis }>(`/ai/analyses/${id}/requirements/merge`, { ids, title }).then((r) => r.data),
+  split: (id: number, reqId: number, parts: { title: string; text: string }[]) =>
+    api.post<AiAnalysis>(`/ai/analyses/${id}/requirements/${reqId}/split`, { parts }).then((r) => r.data),
+  ungroup: (id: number, reqId: number) =>
+    api.post<AiAnalysis>(`/ai/analyses/${id}/requirements/${reqId}/ungroup`).then((r) => r.data),
+  move: (id: number, reqId: number, direction: "up" | "down") =>
+    api.post<AiAnalysis>(`/ai/analyses/${id}/requirements/${reqId}/move`, { direction }).then((r) => r.data),
+  runs: (id: number) => api.get<AiRunSummary[]>(`/ai/analyses/${id}/runs`).then((r) => r.data),
+  /** Werte-Lauf ueber eine oder mehrere Anforderungen (requirement_ids gehen gemeinsam in einen Lauf). */
+  startRun: (id: number, data: { requirement_id?: number; requirement_ids?: number[]; provider_id: number; privacy_ack: boolean }) =>
+    api.post<AiRunSummary>(`/ai/analyses/${id}/runs`, data).then((r) => r.data),
+  getRun: (id: number, runId: number) => api.get<AiRun>(`/ai/analyses/${id}/runs/${runId}`).then((r) => r.data),
+  startRulesRun: (id: number, runId: number, data: { provider_id: number; privacy_ack: boolean }) =>
+    api.post<AiRunSummary>(`/ai/analyses/${id}/runs/${runId}/rules`, data).then((r) => r.data),
+  deleteRun: (id: number, runId: number) => api.delete(`/ai/analyses/${id}/runs/${runId}`).then(() => undefined),
+  transfer: (id: number, runId: number, data: AiTransferInput) =>
+    api.post<AiTransferResult>(`/ai/analyses/${id}/runs/${runId}/transfer`, data).then((r) => r.data),
+  updateSuggestion: (id: number, suggestionId: number,
+    data: { status?: AiSuggestionStatus; name?: string; value_kind?: AiValueKind; value_group?: AiValueGroup; role?: "cause" | "effect" }) =>
+    api.put<AiRun>(`/ai/analyses/${id}/suggestions/${suggestionId}`, data).then((r) => r.data),
+  /** Mehrere Vorschlaege eines Laufs auf einmal pruefen (ids oder Arten; ohne beides: alle). */
+  reviewSuggestions: (id: number, runId: number,
+    data: { status: AiSuggestionStatus; ids?: number[]; kinds?: AiSuggestionKind[]; only_open?: boolean }) =>
+    api.post<AiRun>(`/ai/analyses/${id}/runs/${runId}/suggestions/review`, data).then((r) => r.data),
 };
 
 // Projektinformationen und Dateianhaenge

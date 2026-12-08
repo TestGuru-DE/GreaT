@@ -2,10 +2,11 @@
 // REQ-6005: i18n
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Archive, ArchiveRestore, Download, FolderOpen, Plus, Trash2, Upload } from "lucide-react";
+import { Archive, ArchiveRestore, Check, ChevronRight, Download, FolderOpen, FolderTree, Pencil, Plus, Trash2, Ungroup, Upload, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useProjectStore } from "../store/projectStore";
-import { generateApi, projectsApi } from "../api/client";
+import { generateApi, groupsApi, projectsApi, type ProjectGroup } from "../api/client";
+import ProjectGroupBar from "../components/ProjectGroupBar";
 import { ApiError } from "../api/ApiError";
 import { useToastStore } from "../components/Toast";
 import type { Project } from "../types";
@@ -32,6 +33,14 @@ export default function ProjectsPage() {
     onArchiveFile?: () => void;
   } | null>(null);
 
+  // Projektgruppen: zugeklappte Gruppen, Umbenennen
+  const [groups, setGroups] = useState<ProjectGroup[]>([]);
+  const [closedGroups, setClosedGroups] = useState<Set<number>>(new Set());
+  const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
+  const fetchGroups = useCallback(async () => {
+    try { setGroups(await groupsApi.list()); } catch { setGroups([]); }
+  }, []);
+
   // Archivierte Projekte (ausgeblendet, schreibgeschuetzt) und Import einer Archivdatei
   const [archived, setArchived] = useState<Project[]>([]);
   const importRef = useRef<HTMLInputElement>(null);
@@ -46,7 +55,34 @@ export default function ProjectsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = (searchParams.get("q") || "").trim().toLowerCase();
 
-  useEffect(() => { fetchProjects(); fetchArchived(); }, [fetchProjects, fetchArchived]);
+  useEffect(() => { fetchProjects(); fetchArchived(); fetchGroups(); }, [fetchProjects, fetchArchived, fetchGroups]);
+
+  const refreshGroups = async () => { await Promise.all([fetchProjects(), fetchGroups()]); };
+
+  const saveRename = async () => {
+    if (!renaming || !renaming.name.trim()) return;
+    try {
+      await groupsApi.rename(renaming.id, renaming.name.trim());
+      setRenaming(null);
+      await fetchGroups();
+    } catch (e) {
+      setMsg({ text: e instanceof ApiError && e.status === 409 ? t('projects.groups.exists') : String(e instanceof Error ? e.message : e), ok: false });
+    }
+  };
+
+  const dissolveGroup = async (g: ProjectGroup) => {
+    try {
+      await groupsApi.remove(g.id);
+      setMsg({ text: t('projects.groups.dissolved', { name: g.name }), ok: true });
+      await refreshGroups();
+    } catch (e) { showError(e); }
+  };
+
+  const toggleGroup = (id: number) => setClosedGroups((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
 
   useEffect(() => {
     setSelected((prev) => {
@@ -240,6 +276,25 @@ export default function ProjectsPage() {
     });
   };
 
+  // Liste nach Gruppen: erst die Gruppen (alphabetisch), dann Projekte ohne Gruppe.
+  // Die Suche trifft Projekt- und Gruppennamen.
+  const matches = (p: Project, g?: ProjectGroup) =>
+    !query || p.name.toLowerCase().includes(query) || (!!g && g.name.toLowerCase().includes(query));
+  const groupIds = new Set(groups.map((g) => g.id));
+  const sections: { group: ProjectGroup | null; items: Project[] }[] = [
+    ...groups.map((g) => ({ group: g, items: projects.filter((p) => p.group_id === g.id && matches(p, g)) }))
+      .filter((s) => s.items.length > 0 || (!query && s.group.project_ids.length === 0)),
+    { group: null, items: projects.filter((p) => (p.group_id == null || !groupIds.has(p.group_id)) && matches(p)) },
+  ];
+
+  // Ueberschrift "Ohne Gruppe" nur, wenn es Gruppen gibt
+  const noGroupRow = (count: number) => (groups.length > 0 && count > 0 ? (
+    <tr key="g-none" className="border-b border-theme-border">
+      <td />
+      <td colSpan={3} className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-theme-text-muted">{t('projects.groups.noGroup')}</td>
+    </tr>
+  ) : null);
+
   return (
     // REQ-3045 (Sofort-Fix): Theme-Tokens statt hartkodiertem bg-slate-50/dark:-Klassen.
     // Das Theme-System setzt "theme-dark" (nicht "dark") auf <html>, daher griffen die
@@ -326,6 +381,9 @@ export default function ProjectsPage() {
                 className="btn-secondary !py-1">
                 <Archive className="w-4 h-4" aria-hidden="true" />{t('projects.bulkArchive')}
               </button>
+              <ProjectGroupBar groups={groups} projectIds={[...selected]}
+                onDone={async (text) => { setMsg({ text, ok: true }); setSelected(new Set()); await refreshGroups(); }}
+                onError={(text) => setMsg({ text, ok: false })} />
               <button onClick={() => setSelected(new Set())} className="ml-auto text-xs text-theme-text-secondary hover:text-theme-text">
                 {t('projects.deselectAllBtn')}
               </button>
@@ -359,14 +417,53 @@ export default function ProjectsPage() {
                 </tr>
               </thead>
               <tbody>
-                {projects.filter((p) => !query || p.name.toLowerCase().includes(query)).map((p) => (
+                {sections.map(({ group: g, items }) => [
+                  g ? (
+                    <tr key={`g${g.id}`} className="border-b border-theme-border bg-theme-surface-2" data-testid={`group-${g.id}`}>
+                      <td className="px-2 py-2">
+                        <button type="button" className="p-0.5 rounded text-theme-text-muted hover:text-theme-text"
+                          aria-expanded={!closedGroups.has(g.id)} data-testid={`group-toggle-${g.id}`}
+                          aria-label={t(closedGroups.has(g.id) ? 'projects.groups.expand' : 'projects.groups.collapse', { name: g.name })}
+                          onClick={() => toggleGroup(g.id)}>
+                          <ChevronRight className={`w-4 h-4 transition-transform ${closedGroups.has(g.id) ? "" : "rotate-90"}`} aria-hidden="true" />
+                        </button>
+                      </td>
+                      <td colSpan={2} className="px-4 py-2">
+                        {renaming?.id === g.id ? (
+                          <span className="flex items-center gap-2">
+                            <input className="input !py-1 text-sm max-w-sm" value={renaming.name} maxLength={200} autoFocus
+                              aria-label={t('projects.groups.rename')} data-testid={`group-rename-input-${g.id}`}
+                              onChange={(e) => setRenaming({ id: g.id, name: e.target.value })}
+                              onKeyDown={(e) => { if (e.key === "Enter") void saveRename(); if (e.key === "Escape") setRenaming(null); }} />
+                            <button type="button" className="btn-ghost btn-icon !p-1" aria-label={t('projects.groups.save')}
+                              data-testid={`group-rename-save-${g.id}`} onClick={() => void saveRename()}><Check className="w-4 h-4" aria-hidden="true" /></button>
+                            <button type="button" className="btn-ghost btn-icon !p-1" aria-label={t('projects.groups.cancel')}
+                              onClick={() => setRenaming(null)}><X className="w-4 h-4" aria-hidden="true" /></button>
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-2 font-semibold text-theme-text">
+                            <FolderTree className="w-4 h-4 text-theme-accent" aria-hidden="true" />{g.name}
+                            <span className="text-xs font-normal text-theme-text-muted">{t('projects.groups.count', { count: items.length })}</span>
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2">
+                        <button type="button" className="btn-ghost !py-1 mr-1" data-testid={`group-rename-${g.id}`}
+                          onClick={() => setRenaming({ id: g.id, name: g.name })}><Pencil className="w-4 h-4" aria-hidden="true" />{t('projects.groups.rename')}</button>
+                        <button type="button" className="btn-ghost !py-1" data-testid={`group-dissolve-${g.id}`}
+                          title={t('projects.groups.dissolveHint')}
+                          onClick={() => void dissolveGroup(g)}><Ungroup className="w-4 h-4" aria-hidden="true" />{t('projects.groups.dissolve')}</button>
+                      </td>
+                    </tr>
+                  ) : noGroupRow(items.length),
+                  ...(g && closedGroups.has(g.id) ? [] : items).map((p) => (
                   <tr key={p.id}
                     className={"border-b border-theme-border hover:bg-theme-surface-hover " + (selected.has(p.id) ? "bg-theme-surface-hover" : "")}>
                     <td className="px-2 py-2">
                       <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggleSelect(p.id)} className="rounded" />
                     </td>
                     <td className="px-4 py-2 text-theme-text-muted">{p.id}</td>
-                    <td className="px-4 py-2 font-medium text-theme-text">{p.name}</td>
+                    <td className={"px-4 py-2 font-medium text-theme-text" + (g ? " pl-8" : "")}>{p.name}</td>
                     <td className="px-4 py-2">
                       {/* B-34: Beschriftung in Textfarbe (Kontrast), Gefahr ueber den Rahmen */}
                       <button onClick={() => navigate("/projects/" + p.id)} data-tour="project-open"
@@ -375,7 +472,8 @@ export default function ProjectsPage() {
                         className="btn-secondary !py-1 !border-theme-danger-border hover:!text-theme-danger"><Trash2 className="w-4 h-4" aria-hidden="true" />{t('projects.delete')}</button>
                     </td>
                   </tr>
-                ))}
+                  )),
+                ])}
               </tbody>
             </table>
           )}

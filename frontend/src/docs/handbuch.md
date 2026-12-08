@@ -22,6 +22,7 @@
    - 2.4 Modell als Datei exportieren und importieren
    - 2.5 Projektinformationen
    - 2.6 Projekte archivieren
+   - 2.7 Projektgruppen
 3. [Kategorien & Werte](#3-kategorien-werte)
    - 3.1 Kategorien anlegen
    - 3.2 Kategorien umbenennen & loeschen
@@ -90,14 +91,26 @@
    - 10.2 Maximale Anzahl Testfaelle
    - 10.3 Datensicherung
    - 10.4 Updates
-11. [Benutzer & Rollen](#11-benutzer-rollen)
-   - 11.1 Rollen: Admin, Editor, Viewer
-   - 11.2 Projekt-Freigabe
-   - 11.3 Benutzer verwalten
-12. [Tastaturnavigation & Shortcuts](#12-tastaturnavigation-shortcuts)
-13. [Glossar](#13-glossar)
-14. [Haeufige Fragen (FAQ)](#14-haeufige-fragen-faq)
-15. [API-Einbindung](#15-api-einbindung-fuer-entwickler)
+   - 10.5 KI-Anbindung (siehe Kapitel 11)
+11. [KI-Anforderungs-Analyse](#11-ki-anforderungs-analyse)
+   - 11.1 Überblick und Ablauf
+   - 11.2 KI-Anbindung einrichten (Admin)
+   - 11.3 Agenten-Kette und Prompts
+   - 11.4 Anforderungen sammeln
+   - 11.5 Kategorien und Werte analysieren
+   - 11.6 Regeln und Entscheidungstabelle ableiten
+   - 11.7 Ins Projekt übernehmen
+   - 11.8 Herkunft und Rückverfolgbarkeit
+   - 11.9 Datenschutz, Kosten und Grenzen
+   - 11.10 Tipps für gute Ergebnisse
+12. [Benutzer & Rollen](#12-benutzer-rollen)
+   - 12.1 Rollen: Admin, Editor, Viewer
+   - 12.2 Projekt-Freigabe
+   - 12.3 Benutzer verwalten
+13. [Tastaturnavigation & Shortcuts](#13-tastaturnavigation-shortcuts)
+14. [Glossar](#14-glossar)
+15. [Haeufige Fragen (FAQ)](#15-haeufige-fragen-faq)
+16. [API-Einbindung](#16-api-einbindung-fuer-entwickler)
 
 ---
 
@@ -261,6 +274,16 @@ Archivierte Projekte stehen unter der Projektliste im aufklappbaren Bereich **"A
 **Rechte:** Archivieren, Wiederherstellen und die Archivdatei sind wie das Loeschen Nutzern mit Schreibrecht und Bearbeiter-Freigabe fuer das Projekt vorbehalten.
 
 > **Tipp:** Fuer lesbare, versionierbare Modelle ohne Generierungen eignet sich weiterhin der Modell-Export (2.4); fuer eine vollstaendige Sicherung eines einzelnen Projekts die Archivdatei.
+
+### 2.7 Projektgruppen
+
+Eine **Projektgruppe** fasst zusammengehoerige Projekte zusammen, z. B. alle Projekte, die aus einer User Story entstehen: das Projekt fuer die fachlichen Kombinationen, je ein Grenzwert-Projekt pro Wertebereich und das Projekt mit der Entscheidungstabelle (11.7).
+
+- **Zuordnen:** Projekte in der Liste ankreuzen, in der Auswahlleiste unter **"In Gruppe verschieben"** eine Gruppe oder **"Neue Gruppe …"** waehlen und **"Zuordnen"**. **"Aus der Gruppe nehmen"** loest die Zuordnung.
+- **Ansicht:** Die Projektliste zeigt zuerst die Gruppen (alphabetisch) mit ihren Projekten, darunter **"Ohne Gruppe"**. Der Pfeil klappt eine Gruppe zu. Die Suche findet Projekte auch ueber den Gruppennamen.
+- **Umbenennen** und **Aufloesen** stehen in der Zeile der Gruppe. Beim Aufloesen entfaellt nur die Gruppe; ihre Projekte bleiben unveraendert erhalten.
+
+**Rechte:** Eine Gruppe hat keine eigenen Freigaben; jedes Projekt behaelt seine. Sie sehen eine Gruppe, wenn Sie mindestens eines ihrer Projekte sehen (Admins und der Ersteller immer), und darin nur Ihre Projekte. Zuordnen darf, wer Schreibrecht auf das Projekt hat; Umbenennen und Aufloesen der Ersteller, ein Admin oder wer alle Projekte der Gruppe bearbeiten darf. Archivdatei und Datensicherung merken sich den Gruppennamen; beim Import wird die Gruppe bei Bedarf angelegt.
 
 ## 3. Kategorien & Werte
 
@@ -1279,17 +1302,181 @@ Unter **Einstellungen → Updates** (nur Admins) legst du fest, ob und wie G.R.E
 3. Das Update wird geladen und seine **Signatur** geprueft. Nur Pakete, die mit dem Schluessel des Projekts signiert sind, werden installiert.
 4. **"Jetzt neu starten"**: G.R.E.A.T. beendet sich, `Start.bat` bzw. `start.sh` spielt das Update ein, aktualisiert die Pakete und startet neu. Die Seite laedt danach von selbst neu.
 
-**Deine Daten bleiben erhalten:** Datenbanken (`*.db`), Sitzungsschluessel (`jwt_secrets.json`), `.env`, die Ordner `backups/` und `updates/` werden nie ueberschrieben. Die vorherigen Programmdateien liegen unter `updates/previous/`; schlaegt das Einspielen fehl, wird automatisch die alte Version wiederhergestellt.
+**Deine Daten bleiben erhalten:** Datenbanken (`*.db`), Sitzungsschluessel (`jwt_secrets.json`), der Schluessel fuer gespeicherte API-Keys (`great_secret.key`), `.env`, die Ordner `backups/` und `updates/` werden nie ueberschrieben. Die vorherigen Programmdateien liegen unter `updates/previous/`; schlaegt das Einspielen fehl, wird automatisch die alte Version wiederhergestellt.
 
 **Git-Klon:** Ist G.R.E.A.T. per `git clone` installiert, zeigt der Updater neue Versionen nur an. Aktualisieren mit `git pull` und G.R.E.A.T. neu starten.
 
 > **Fuer Release-Verantwortliche:** Ein Release ist nur installierbar, wenn es die Dateien `great-<version>.zip` und `great-<version>.zip.sig` enthaelt. Einmalig `python tools/make_release.py keygen` ausfuehren (der private Schluessel liegt danach unter `~/.great/` und gehoert nicht ins Repository), dann je Release `python tools/make_release.py build <version>` und die beiden Dateien mit `gh release upload` an das Release haengen.
 
+### 10.5 KI-Anbindung
+
+Die KI-Anbindung (Anbieter, Freigaben, Kostenbremse, Agenten-Kette und Prompts) richtet ein Admin unter **Einstellungen** ein. Sie ist zusammen mit der Anforderungs-Analyse in **Kapitel 11** beschrieben (11.2 und 11.3).
+
 ---
 
-## 11. Benutzer & Rollen
+## 11. KI-Anforderungs-Analyse
 
-### 11.1 Rollen
+Mit einem angebundenen KI-Modell leitet G.R.E.A.T. aus Anforderungen (User Storys, Spezifikationen, Gherkin-Szenarien, Tabellen) Vorschläge für **Kategorien, Werte und Unterklassen**, **Constraints** und eine **Entscheidungstabelle** ab. Die KI schlägt nur vor: Sie prüfen jeden Vorschlag einzeln, und nur Angenommenes gelangt ins Projekt. Jeder Vorschlag nennt die Textstelle, auf die er sich stützt; diese Herkunft bleibt auch im Projekt erhalten.
+
+### 11.1 Überblick und Ablauf
+
+| Schritt | Wer | Wo |
+|---|---|---|
+| 1. KI-Modell anbinden und freigeben | Admin | Einstellungen → KI-Anbindung (11.2) |
+| 2. Agenten-Kette und Prompts anpassen (optional) | Admin | Einstellungen → Agenten-Kette (11.3) |
+| 3. Analyse anlegen, Anforderungen importieren, zusammenfassen oder zerlegen | Editor | Anforderungs-Analyse (11.4) |
+| 4. KI-Analyse starten und Kategorien, Werte, Unterklassen prüfen | Editor | Funkel-Symbol an der Anforderung, Laufseite (11.5) |
+| 5. Regeln ableiten: Constraints und Entscheidungstabelle prüfen | Editor | Laufseite → Regeln ableiten (11.6) |
+| 6. Ins Projekt übernehmen | Editor mit Schreibrecht im Projekt | Laufseite → Übernehmen … (11.7) |
+| 7. Herkunft nachvollziehen | alle mit Projektfreigabe | Projekt → Herkunft (11.8) |
+
+Viewer sehen Analysen, Läufe und Vorschläge, ändern aber nichts. Benutzer hinterlegen keine eigenen API-Keys; welche Anbieter sie nutzen dürfen, legt der Admin fest.
+
+### 11.2 KI-Anbindung einrichten (Admin)
+
+Unter **Einstellungen → KI-Anbindung** bindet ein **Admin** ein oder mehrere KI-Modelle an. Andere Rollen sehen diesen Bereich nicht.
+
+**Anbieter:** OpenAI, Azure OpenAI, Anthropic (Claude), Google Gemini, Mistral sowie **Lokal / OpenAI-kompatibel** (z. B. Ollama, LM Studio, vLLM im eigenen Netz). Je Anbieter tragen Sie einen Anzeigenamen, das Modell (bei Azure den Deployment-Namen), bei Bedarf eine URL und den API-Key ein. Bei Azure und lokalen Servern ist die URL Pflicht, bei lokalen Servern ist der Key optional.
+
+**API-Keys:** Der Key wird verschluesselt gespeichert und danach nie wieder angezeigt, nur ein Hinweis auf die letzten vier Zeichen (z. B. `Key …WXYZ`). Beim Bearbeiten bleibt ein leeres Key-Feld unveraendert; "Gespeicherten Key entfernen" loescht ihn. Der Schluessel liegt in der Datei `great_secret.key` neben der Datenbank (oder in der Umgebungsvariable `GREAT_SECRET_KEY`). Geht diese Datei verloren, muessen die Keys neu eingegeben werden. Die Datensicherung enthaelt die KI-Anbindung nicht; "Datenbank zuruecksetzen" entfernt sie.
+
+**Datenschutz-Freigabe:** Ein Anbieter wird erst fuer Analysen genutzt, wenn Sie **"Fuer Analysen freigeben"** ankreuzen. Bei Cloud-Anbietern weist der Dialog darauf hin, dass Anforderungstexte die Installation verlassen. "Verbindung testen" funktioniert auch ohne Freigabe; dabei wird nur ein kurzer Testtext gesendet.
+
+**Wer darf was nutzen:** "Alle Benutzer" macht den Anbieter fuer alle Editoren und Viewer verfuegbar. Ohne diesen Haken waehlen Sie die Benutzer einzeln aus. Admins duerfen jeden freigegebenen Anbieter nutzen. Benutzer hinterlegen keine eigenen Keys.
+
+**Verbindung testen:** Schickt eine kurze Anfrage und zeigt das Ergebnis mit Token-Verbrauch oder eine verstaendliche Fehlermeldung (z. B. "API-Key pruefen", "Modell oder URL nicht gefunden", "Anbieter nicht erreichbar").
+
+**Kostenbremse:** Hoechstzahl an Tokens je Analyse und je Monat (alle Benutzer zusammen); `0` bedeutet keine Grenze. Darunter steht der Verbrauch im laufenden Monat.
+
+**Aufrufprotokoll:** Jeder KI-Aufruf mit Zeitpunkt, Benutzer, Anbieter, Modell, Zweck, Tokens und Ergebnis. Inhalte (Anforderungstexte, Antworten) werden nicht protokolliert.
+
+### 11.3 Agenten-Kette und Prompts
+
+**Agenten-Kette:** Die Analyse ist ein Dialog mehrerer KI-Rollen. Standard: **Analyst** (erstellt den Entwurf) → **Kritiker** (prüft ihn) → **Zusammenführer** (liefert das bereinigte Ergebnis als JSON). Unter **Einstellungen → Agenten-Kette** können Admins Schritte hinzufügen (z. B. einen zweiten Kritiker als Fachexperten), verschieben, entfernen und je Schritt eine Bezeichnung, einen eigenen Anbieter und die maximale Antwortlänge festlegen. Regeln: Die Kette beginnt mit einem Analysten, enthält mindestens einen Kritiker und endet mit einem Zusammenführer; höchstens 10 Schritte.
+
+Es gibt **zwei Ketten**, oben in der Karte umschaltbar: **Kategorien und Werte** (erster Schritt der Analyse) und **Regeln und Entscheidungstabelle** (zweiter Schritt, „Regeln ableiten“). Beide haben eigene Schritte, Anbieter und Prompts und werden getrennt gespeichert oder zurückgesetzt.
+
+**Prompts:** Jeder Schritt hat einen deutschen und einen englischen Prompt; verwendet wird der Prompt in der Sprache der Analyse. "Standard-Prompt einsetzen" holt den mitgelieferten Text zurück, "Standard wiederherstellen" setzt die ganze Kette zurück. Platzhalter werden beim Ausführen ersetzt:
+
+| Platzhalter | Inhalt |
+|---|---|
+| `{anforderung}` | der zu analysierende Anforderungstext (muss in mindestens einem Prompt vorkommen) |
+| `{datenklassen}` | Katalog der Datenklassen (Pfad: Werte) als Ideengeber für Fehler- und Grenzwerte, gekürzt |
+| `{entwurf}` | letzter Entwurf (Ergebnis des letzten Analysten oder Zusammenführers) |
+| `{kritik}` | Kritik seit dem letzten Entwurf |
+| `{verlauf}` | bisheriger Dialog aller Schritte |
+| `{sprache}` | Sprache der Antwort (Deutsch oder English) |
+| `{kategorien}` | geprüfte Kategorien und Werte mit Unterklassen (nur Regel-Kette; muss dort in mindestens einem Prompt vorkommen) |
+
+Unbekannte Platzhalter werden beim Speichern gemeldet. Andere geschweifte Klammern, etwa ein JSON-Beispiel im Prompt, bleiben unverändert.
+
+**Probelauf:** Führt die Kette im angezeigten Stand (auch ungespeichert) mit einem kurzen Beispieltext und einem freigegebenen Anbieter aus und zeigt die Antwort jedes Schritts, den Token-Verbrauch und das Ergebnis. Bei Cloud-Anbietern fragt G.R.E.A.T. vorher nach. Die Token-Grenze je Analyse gilt für die ganze Kette. Für die Regel-Kette geben Sie zusätzlich die Kategorien und Werte ein, je Zeile etwa „- Ziel: Inland | EU“.
+
+### 11.4 Anforderungen sammeln
+
+Unter **Anforderungs-Analyse** in der Seitenleiste sammeln Sie die Anforderungen, aus denen die KI später Testvorschläge ableitet. Admins und Editoren legen Analysen an und bearbeiten sie, Viewer sehen sie. Löschen darf eine Analyse nur, wer sie angelegt hat, oder ein Admin.
+
+**Neue Analyse:** Titel und Sprache der Analyse (Deutsch oder Englisch) festlegen. Die Sprache bestimmt später, in welcher Sprache die KI antwortet.
+
+**Anforderungen übernehmen:**
+- **Text einfügen:** als eine Anforderung, je Absatz eine Anforderung oder nach Markdown-Überschriften (`#`, `##`).
+- **Datei importieren** (höchstens 10 MB) mit der Aufteilung **Automatisch**, **Als eine Anforderung** oder **Je Absatz**:
+
+| Format | Automatisch |
+|---|---|
+| `.txt` | ganzer Text |
+| `.md` | nach Überschriften, Unterkapitel als Unterpunkte |
+| `.feature` | Feature → Regel → Szenarien (Gherkin, deutsch und englisch) |
+| `.docx` | nach Überschriften (Formatvorlagen „Überschrift 1, 2, …“); Tabellenzeilen als „Zelle \| Zelle“ |
+| `.pdf` | ganzer Text mit Seitenangabe; nur PDFs mit Text, keine eingescannten Dokumente |
+| `.csv`, `.xlsx` | je Zeile eine Anforderung; Spalten wie *ID/Schlüssel*, *Titel/Zusammenfassung*, *Beschreibung* und *Epic/Parent* werden erkannt, weitere Spalten als „Spalte: Wert“ angehängt; Zeilen mit gleichem Epic werden gruppiert |
+
+Jede Anforderung behält ihre **Herkunft** (Dateiname und Stelle, z. B. „Zeile 5“, „Seite 2“ oder „Szenario: …“).
+
+**Zusammenfassen:** Mehrere Anforderungen derselben Ebene ankreuzen, einen Titel eingeben, **Zusammenfassen**. Es entsteht eine Story mit den gewählten Anforderungen als Unterpunkten.
+
+**Zerlegen:** Schere-Symbol bei einer Anforderung ohne Unterpunkte. An jeder Trennstelle eine eigene Zeile mit `---` einsetzen oder **Nach Absätzen trennen** wählen. Die Teile werden Unterpunkte; der Text selbst bleibt unverändert (Änderungen vorher über **Bearbeiten**).
+
+**Gruppe auflösen** holt die Unterpunkte eine Ebene nach oben; eine Gruppe ohne eigenen Text entfällt dabei. Mit den Pfeilen ändern Sie die Reihenfolge, mit **Bearbeiten** Titel, Kennung und Text.
+
+### 11.5 Kategorien und Werte analysieren
+
+**KI-Analyse einer Anforderung:** Funkel-Symbol bei einer Anforderung mit Text (bei einer Gruppe werden ihre Unterpunkte mitgeschickt). Stehen zusammengehörige Teile in getrennten Anforderungen, etwa Story, Akzeptanzkriterien und Tariftabelle, kreuzen Sie diese an und wählen **KI-Analyse der Auswahl**: Alle gewählten Anforderungen gehen dann mit ihrer Überschrift in **einen** Lauf. Nur so sieht die KI z. B. die Gewichtsbereiche aus der Tariftabelle und kann dafür Grenzwerte vorschlagen. Anbieter wählen; bei einem Cloud-Anbieter bestätigen Sie vorher, dass der Text an ihn gesendet werden darf. Ist kein Anbieter für Sie freigegeben, steht dort ein Hinweis. Die Analyse läuft im Hintergrund über die Agenten-Kette (11.3); je Analyse läuft immer nur ein Lauf gleichzeitig. Die Laufseite zeigt einen **Fortschrittsbalken** je Schritt der Kette mit Laufzeit und verbrauchten Tokens und aktualisiert sich selbst; Sie können die Seite verlassen, der Lauf geht weiter. Die Dauer hängt fast nur an der Menge Text, die die KI erzeugt; die Standard-Prompts verlangen deshalb knappe Antworten und kompaktes JSON. Bricht ein Lauf mit **„an der Token-Grenze abgeschnitten“** ab, war die Antwort länger als erlaubt: Lauf neu starten oder in der Agenten-Kette die maximale Antwortlänge des Schritts erhöhen.
+
+**Laufseite in Schritten:** Oben führt eine Schrittleiste durch den Lauf: **1 Prüfen**, **2 Baum**, **3 Regeln**, **4 Übernehmen**; rechts daneben der **KI-Dialog**. Ein Haken zeigt, dass ein Schritt erledigt ist (z. B. keine offenen Vorschläge mehr). Mit den Knöpfen unten oder den Pfeiltasten in der Leiste wechseln Sie den Schritt; jeder Schritt hat eine eigene Adresse und lässt sich als Lesezeichen merken. Lange Spalten scrollen in sich, die Seite bleibt kurz. Offene Fragen der KI stehen aufklappbar über dem Ergebnis.
+
+Im Schritt **Prüfen** erscheint das Ergebnis in zwei Spalten:
+- **Links** der analysierte Text. Die Stellen, auf die sich die Vorschläge berufen, sind markiert. Ein Klick auf einen Vorschlag hebt seine Belegstelle hervor.
+- **Rechts** die vorgeschlagenen **Kategorien** mit ihren **Äquivalenzklassen** (gültig, ungültig) und **Grenzwerten** (innerhalb, außerhalb). Unterscheidet die Anforderung innerhalb eines Werts weiter, schlägt die KI **Unterklassen** vor (Verfeinerung, z. B. „bis 20 kg“ → „bis 5 kg“); sie stehen eingerückt unter ihrem Wert. Jeden Vorschlag einzeln **annehmen**, **ablehnen**, **bearbeiten** oder wieder auf offen setzen, oder alle auf einmal mit **Alle annehmen**, **Alle ablehnen** und **Zurücksetzen** über der Liste. Wer eine Kategorie oder einen Wert annimmt, nimmt die noch offenen Werte und Unterklassen darunter mit an (bereits abgelehnte bleiben abgelehnt) und alles darüber ebenfalls; wer eine Kategorie oder einen Wert ablehnt, lehnt alles darunter mit ab. Kategorien lassen sich über den Pfeil zuklappen; dann steht dort nur, wie viele Werte angenommen und offen sind. Gleichnamige Kategorien der KI sind bereits zusammengeführt, doppelte Werte entfernt.
+
+**Äquivalenzklassen und Grenzwerte getrennt:** Je Kategorie stehen zwei Gruppen untereinander, weil sie verschiedenen Zwecken dienen und nicht vermischt werden dürfen:
+- **Äquivalenzklassen** (gültige und ungültige Klassen, z. B. „über 0 bis 2 kg“, „leer“, „keine Zahl“) bilden die **fachlichen Kombinationen** („Land X mit Gewicht Y ergibt Porto Z“). Nur sie gehen in den Regel-Lauf und ins Projekt für die Kombinationen.
+- **Grenzwerte** (z. B. 0 kg, 0,01 kg, 2 kg, 2,01 kg) prüfen, ob die **Wertebereiche** im Testobjekt richtig gesetzt sind, jeweils **innerhalb** oder **außerhalb** des Bereichs. Die KI schlägt sie nur vor, wenn die Anforderung Bereiche nennt (Zahlen, Beträge, Zeiten, Datumswerte, Textlängen, Mengen). Randwerte wie -1, 0 oder zu hohe Werte gehören hierher.
+
+Liegt ein Wert in der falschen Gruppe, ändern Sie beim **Bearbeiten** die **Art** (gültige/ungültige Klasse, Grenzwert innerhalb/außerhalb). Unterklassen gehören immer zur Gruppe ihres Werts.
+
+**Textstelle nicht wörtlich gefunden** (gelb markiert) bedeutet: Das Zitat, mit dem die KI den Vorschlag begründet, steht so nicht in der Anforderung. Bei der Suche zählen Markdown-Zeichen (`**`, `|`, `#`), Anführungszeichen, ein vorangestellter Verweis wie „AK2:“ und Auslassungen („…“) nicht; steht das Zitat nicht im Text, wohl aber der Wert selbst, wird der Wert markiert. Solche Vorschläge besonders kritisch prüfen; oft hat die KI hier umschrieben oder etwas ergänzt, das nicht gefordert ist. **Offene Fragen** listen, was die KI im Text nicht eindeutig fand. Den vollständigen **KI-Dialog** öffnen Sie oben rechts in der Schrittleiste: je Agent ein aufklappbarer Abschnitt mit Tokens und Laufzeit. Antworten in Markdown erscheinen formatiert (Überschriften, Fettdruck, Listen, Tabellen), JSON eingerückt; **Rohtext** zeigt die unveränderte Antwort.
+
+Im Schritt **Baum** zeigt die **Klassifikationsbaum-Vorschau**, wie der Baum aussähe: angenommene Vorschläge durchgezogen umrandet, offene gestrichelt, ungültige Klassen rot. Ein **Klick auf einen Knoten** schaltet ihn an (annehmen) oder aus (ablehnen); ausgeschaltete Knoten sind grau und durchgestrichen und werden nicht übernommen. „Nur angenommene“ blendet offene und ausgeschaltete aus. Gibt es Grenzwerte, zeigt eine zweite Vorschau **Wertebereiche (Grenzwerte)** das spätere Grenzwert-Projekt.
+
+Jeder Lauf speichert den Text so, wie er analysiert wurde. Wird die Anforderung später geändert oder gelöscht, bleibt der Lauf nachvollziehbar. Unter **KI-Läufe** auf der Seite der Analyse stehen alle Läufe mit Status; Editoren können abgeschlossene Läufe löschen. Bricht ein Lauf ab (z. B. Token-Grenze oder Fehler beim Anbieter), nennt die Laufseite den Schritt und den Grund. Läufe, die bei einem Neustart des Servers noch arbeiteten, gelten als unterbrochen.
+
+### 11.6 Regeln und Entscheidungstabelle ableiten
+
+**Regeln ableiten (zweiter Schritt):** Sind Kategorien und Werte geprüft, startet **Regeln ableiten** auf der Laufseite die Regel-Kette. Sie erhält den Text und **nur die angenommenen** Kategorien, Äquivalenzklassen und Unterklassen (keine Grenzwerte); mindestens eine Kategorie mit einem angenommenen Wert ist nötig. Der Regel-Lauf schlägt vor:
+- **Constraints:** Verbote („NICHT (Gewicht = über 20 kg UND Ziel = EU)“) und Wenn-dann-Abhängigkeiten („WENN Versandart = Express DANN Ziel = Inland“).
+- **Entscheidungstabelle:** **Ursachen** als Ja/Nein-Bedingungen (z. B. „Paket bis 20 kg“, „Ziel Inland“) und **Wirkungen** als Ergebnisse (z. B. „Preis 6,99 EUR“), jeweils mit eigenen Namen – sie müssen nicht zu den Kategorien passen, denn die Entscheidungstabelle wird ein eigenes Projekt. Die Rolle lässt sich umstellen. Dazu die **Regelzeilen** (Ja, Nein oder „–“ = egal je Bedingung, X je eintretender Wirkung) und die **Constraints der Entscheidungstabelle**: **E** (höchstens eine Bedingung ist wahr), **O** (genau eine), **I** (mindestens eine), **R** (die erste verlangt die zweite) und **M** (die erste Wirkung maskiert die zweite).
+
+Im Schritt **Regeln** starten Sie den Regel-Lauf und sehen die bisherigen Regel-Läufe dieses Laufs; **Prüfen** öffnet einen davon. Auch hier wird jeder Vorschlag mit seiner Belegstelle im Text angezeigt; Constraints und Entscheidungstabelle haben je eigene Knöpfe **Alle annehmen**, **Alle ablehnen** und **Zurücksetzen**. Eine angenommene Regelzeile oder ein angenommener Constraint der Entscheidungstabelle nimmt die Ursachen und Wirkungen mit an, die sie verwenden; eine abgelehnte Ursache oder Wirkung lehnt die Regelzeilen und Constraints ab, die sie verwenden. Verweist die KI auf eine Kategorie oder einen Wert, die nicht unter den geprüften sind, steht der Hinweis rot am Vorschlag. Der Regel-Lauf merkt sich die Grundlage (aufklappbar unter dem Text); ändern Sie danach die Prüfung der Werte, starten Sie einfach einen neuen Regel-Lauf. In der Laufliste tragen Regel-Läufe das Kennzeichen **Regeln**.
+
+**Weiter zur Übernahme:** Ist ein Regel-Lauf fertig, steht unter dem Ergebnis die Karte **Regeln geprüft?**. **Weiter zur Übernahme** führt zum Schritt **Übernehmen** des zugehörigen Werte-Laufs, in dem dieser Regel-Lauf schon ausgewählt ist; **Zu den Kategorien und Werten** führt zurück zur Prüfung. Ein Regel-Lauf hat zwei Ziele: Die Constraints gehen mit den Äquivalenzklassen ins Projekt für die fachlichen Kombinationen, die Entscheidungstabelle in ein eigenes Projekt (11.7).
+
+### 11.7 Ins Projekt übernehmen
+
+**Ins Projekt übernehmen:** Eine Anforderung führt so zu bis zu drei Arten von Projekten. Im Schritt **Übernehmen** eines Werte-Laufs gibt es dafür drei Abschnitte, je mit eigenem Ziel (**bestehendes** oder **neues Projekt**):
+- **Äquivalenzklassen ins Projekt übernehmen** – das Projekt für die fachlichen Kombinationen.
+- **Grenzwerte ins Projekt übernehmen** – **je Wertebereich (Kategorie) ein eigenes Projekt**, z. B. Gewicht, Größe und Lieferdauer getrennt (Vorschlag für den Namen: „… – Grenzwerte Gewicht“). Jede Kategorie mit angenommenen Grenzwerten hat dafür ein eigenes Feld. Werte außerhalb des Bereichs werden nicht erlaubte Werte; Regeln gehen hier nicht mit.
+- **Entscheidungstabelle ins Projekt übernehmen** – erscheint, sobald ein Regel-Lauf fertig ist; ein eigenes Projekt (Vorschlag: „… – Entscheidungstabelle“). Jede angenommene Ursache wird eine Ursache-Kategorie mit den Werten „ja“ und „nein“, jede Wirkung eine Wirkungs-Kategorie; die Tabelle nutzt Aktionen (X). Die Regelzeilen werden angehängt, doppelte übersprungen; die Constraints E, O, I, R und M werden angelegt, sofern es sie nicht schon gibt.
+
+**Projektgruppe:** Oben im Schritt ist **„Projekte in eine Projektgruppe aufnehmen“** angekreuzt, vorbelegt mit dem Titel der Anforderung. Alle Projekte, die Sie aus diesem Lauf übernehmen, landen dann zusammen in dieser Gruppe der Projektliste (2.7); gibt es sie noch nicht, wird sie angelegt.
+
+Bei den Äquivalenzklassen gehen wahlweise die angenommenen **Constraints** eines Regel-Laufs dieses Laufs mit. Bevor etwas gespeichert wird, zeigt die **Vorschau**, was entsteht, was es schon gibt und was übersprungen wird. Dabei gilt:
+- Gleichnamige Kategorien und Werte (ohne Groß/Klein) werden weiterverwendet, nicht doppelt angelegt. Unterklassen werden Verfeinerungen ihres Werts.
+- Ungültige Klassen werden nicht erlaubte Werte. Kategorien ohne Werte der jeweiligen Gruppe werden nicht angelegt; die Herkunft von Grenzwerten vermerkt „Grenzwert“.
+- Constraints, deren Name es im Projekt schon gibt oder die auf nicht übernommene Werte verweisen, werden übersprungen.
+- Regel-Läufe aus früheren Versionen, deren Ursachen und Wirkungen Kategorien sind, hängen ihre Entscheidungstabelle weiterhin an das Projekt der Äquivalenzklassen an. Für die neue Form starten Sie einen neuen Regel-Lauf; eine in den Einstellungen angepasste Regel-Kette setzen Sie dazu mit **Standard wiederherstellen** zurück.
+- Wiederholtes Übernehmen legt nichts doppelt an. Unter dem Abschnitt stehen die Projekte, in die der Lauf schon übernommen wurde.
+
+Nötig sind Schreibrechte im Zielprojekt; archivierte Projekte sind ausgeschlossen. Ein neues Projekt wird für Sie freigegeben.
+
+### 11.8 Herkunft und Rückverfolgbarkeit
+
+**Herkunft im Projekt (Rückverfolgbarkeit):** Übernommene Kategorien, Werte und Constraints tragen im Projekt ein **Herkunfts-Symbol**. Ein Klick zeigt Anforderung, Analyse, die Textstelle und führt zurück zum Analyselauf. Die Ansicht **Herkunft** (neben Testmodell und Projektinformationen, sobald etwas übernommen ist) listet alle Elemente mit Anforderung und Textstelle, durchsuchbar. Im Projekt gelöschte Elemente bleiben durchgestrichen sichtbar; wird die Analyse gelöscht, bleiben Anforderung und Zitat erhalten.
+
+Die Rückverfolgung geht in beide Richtungen: vom Projektelement zur Textstelle (Symbol, Ansicht **Herkunft**) und vom Analyselauf zu den Projekten (Liste unter **Ins Projekt übernehmen** auf der Laufseite). Die Anforderung selbst behält ihre Herkunft aus dem Import (Datei und Stelle, 11.4).
+
+### 11.9 Datenschutz, Kosten und Grenzen
+
+- **Datenschutz:** Bei einem Cloud-Anbieter verlassen der Anforderungstext und beim Regeln-Ableiten die geprüften Kategorien und Werte die Installation; G.R.E.A.T. fragt vor jedem Lauf nach. Ein lokales Modell (z. B. Ollama im eigenen Netz) hält alle Daten im Haus. Ein Anbieter wird erst genutzt, wenn der Admin ihn freigegeben hat.
+- **Protokoll:** Jeder KI-Aufruf wird mit Benutzer, Anbieter, Modell und Tokens protokolliert, ohne Inhalte. API-Keys liegen verschlüsselt in der Datenbank.
+- **Kosten:** Jeder Lauf zeigt seinen Token-Verbrauch. Die Kostenbremse begrenzt Tokens je Analyse und je Monat.
+- **Datensicherung:** KI-Anbindung, Analysen und die Herkunft der Projektelemente sind nicht Teil der Datensicherung und der Modelldatei; **Datenbank zurücksetzen** löscht sie. Übernommene Kategorien, Werte, Constraints und die Entscheidungstabelle sind normale Projektinhalte und werden mitgesichert.
+- **Grenzen:** Ein Lauf analysiert höchstens 100.000 Zeichen; je Analyse läuft immer nur ein Lauf gleichzeitig. Eingescannte PDFs ohne Text werden nicht gelesen (keine Texterkennung). Eine direkte Anbindung an Jira oder andere ALM-Werkzeuge gibt es nicht; nutzen Sie den Excel/CSV-Export dieser Werkzeuge.
+
+### 11.10 Tipps für gute Ergebnisse
+
+- **Klein schneiden:** Kurze, klar abgegrenzte Anforderungen liefern genauere Vorschläge als lange Dokumente. Zerlegen Sie große Storys vor der Analyse (11.4).
+- **Grenzen nennen:** Stehen Grenzwerte und Ausnahmen ausdrücklich im Text („bis 20 kg“, „ab 18 Jahren“), findet die KI auch die passenden Grenz- und Fehlerwerte.
+- **Kritisch prüfen:** Vorschläge mit **Textstelle nicht wörtlich gefunden** und die **offenen Fragen** zeigen, wo die KI ergänzt oder der Text unklar ist. Klären Sie das mit dem Fachbereich, statt es einfach anzunehmen.
+- **Reihenfolge einhalten:** Erst Kategorien und Werte sorgfältig prüfen, dann Regeln ableiten; die Regel-Kette kennt nur Angenommenes.
+- **Kette anpassen:** Ein zweiter Kritiker als Fachexperte (11.3) verbessert oft die Ergebnisse. Neue Prompts zuerst mit dem **Probelauf** testen.
+- **Testentwurf bleibt Ihre Aufgabe:** Die Vorschläge ersetzen keine Testanalyse. Ergänzen Sie im Projekt fehlende Klassen und Regeln (Kapitel 3 bis 5) und wählen Sie die passende Generierungsstrategie (Kapitel 6).
+
+---
+
+## 12. Benutzer & Rollen
+
+### 12.1 Rollen
 
 | Rolle | Berechtigungen |
 |-------|---------------|
@@ -1297,7 +1484,7 @@ Unter **Einstellungen → Updates** (nur Admins) legst du fest, ob und wie G.R.E
 | **Editor** | Projekte bearbeiten, Kategorien/Werte/Regeln anlegen, generieren, exportieren |
 | **Viewer** | Nur lesen: Projekte ansehen, Testfaelle exportieren |
 
-### 11.2 Projekt-Freigabe
+### 12.2 Projekt-Freigabe
 
 ![Freigaben](./screenshots/11-02-freigaben.png)
 
@@ -1311,13 +1498,13 @@ Jeder sieht nur die Projekte, die fuer ihn freigegeben sind. **Admins sehen alle
 
 > **Umstellung:** Beim ersten Start mit dieser Version werden alle vorhandenen Projekte einmalig allen bisherigen Benutzern freigegeben (Editoren mit "Bearbeiten", alle anderen mit "Lesen"), damit niemand den Zugriff verliert. Danach steuern Sie die Freigaben gezielt.
 
-### 11.3 Benutzer verwalten
+### 12.3 Benutzer verwalten
 
 Admins koennen ueber die Einstellungen neue Benutzer anlegen, Rollen zuweisen und bestehende Benutzer bearbeiten oder deaktivieren.
 
 ---
 
-## 12. Tastaturnavigation & Shortcuts
+## 13. Tastaturnavigation & Shortcuts
 
 | Tastenkombination | Aktion |
 |------------------|--------|
@@ -1332,17 +1519,20 @@ Admins koennen ueber die Einstellungen neue Benutzer anlegen, Rollen zuweisen un
 
 ---
 
-## 13. Glossar
+## 14. Glossar
 
 | Begriff | Definition |
 |---------|-----------|
 | **Aequivalenzklasse** | Menge von Eingabewerten, die vom System gleich behandelt werden (ISTQB) |
+| **Agenten-Kette** | Folge von KI-Rollen (Analyst, Kritiker, Zusammenführer), die eine Anforderung im Dialog analysieren (11.3) |
 | **All Combinations** | Vollstaendige kartesische Produkt aller Werte |
+| **Belegstelle** | Textstelle der Anforderung, auf die sich ein KI-Vorschlag stützt (11.5) |
 | **Constraint (Entscheidungstabelle)** | Bedingung zwischen Ursachen bzw. Wirkungen der Entscheidungstabelle (E, O, I, R, M; Kapitel 4.5) |
 | **Constraint (logisch)** | Verbot oder Wenn-Dann-Bedingung ueber beliebig viele Kategorien (Kapitel 5.7) |
 | **Boundary Value Analysis (BVA)** | Testtechnik, die die Grenzen von Wertebereichen untersucht |
 | **Default-Wert** | Standardwert fuer Lineare Expansion; pro Kategorie genau einer |
 | **Fehlerwert** | Wert mit `allowed=False`; repraesentiert ungueltige Eingabe |
+| **Herkunft** | Verknüpfung eines Projektelements mit Anforderung und Textstelle, aus der es übernommen wurde (11.8) |
 | **Kategorie** | Testparameter; enthaelt eine Menge moeglicher Werte |
 | **Kombinatorisches Testing** | Testtechnik, die systematisch Kombinationen von Eingabeparametern untersucht |
 | **Lineare Expansion** | Generierungsstrategie: pro Kategorie ein Testfall, andere auf Default |
@@ -1351,15 +1541,17 @@ Admins koennen ueber die Einstellungen neue Benutzer anlegen, Rollen zuweisen un
 | **Negativtest** | Testfall mit einem Fehlerwert; prueft, dass das System ungueltige Eingaben ablehnt (6.9) |
 | **Pairwise Testing** | Testung aller moeglichen Paare von Werten (T=2) |
 | **Regel** | Beziehung zwischen genau zwei Kategorien: Verbot, Abhaengigkeit oder Kombinieren (Kapitel 5) |
+| **Regel-Lauf** | KI-Lauf, der aus den angenommenen Werten eines Werte-Laufs Constraints und eine Entscheidungstabelle ableitet (11.6) |
 | **Risiko-Gewicht** | Wert 1–10 pro Wert; hoeher = risikoreicher |
 | **Risk-Based Testing** | Teststrategie, die den Fokus auf hochriskante Bereiche legt |
 | **Testfall** | Eine konkrete Kombination von Werten aller Kategorien |
 | **T-Wise** | Verallgemeinerung von Pairwise auf T-fache Kombinationen |
 | **Wert** | Moegliche Eingabe fuer eine Kategorie |
+| **Werte-Lauf** | KI-Lauf, der aus einer Anforderung Kategorien, Werte und Unterklassen vorschlägt (11.5) |
 
 ---
 
-## 14. Haeufige Fragen (FAQ)
+## 15. Haeufige Fragen (FAQ)
 
 **Warum erscheinen bei All Combinations mehr als 1000 Testfaelle nicht?**
 Standardmaessig greift ein Limit von 1000 Testfaellen pro Generierung. Aendern Sie dies in den Einstellungen oder uebergeben Sie einen expliziten `limit`-Parameter.
@@ -1382,13 +1574,22 @@ Ergebnis-Kategorien (`is_result=True`) sind nicht an der automatischen Generieru
 **Wie wechsle ich vom Standardpasswort?**
 Nach der Erstanmeldung werden Sie automatisch zur Passwortwechsel-Seite weitergeleitet. Spaeter: Seitenleiste → "Passwort aendern".
 
+**Werden meine Anforderungen an einen Cloud-Dienst geschickt?**
+Nur, wenn Sie einen Cloud-Anbieter wählen; G.R.E.A.T. fragt vor jedem Lauf nach. Mit einem lokalen Modell bleiben alle Daten im eigenen Netz (11.9).
+
+**Warum kann ich keine KI-Analyse starten?**
+Das Funkel-Symbol erscheint nur für Editoren und Admins bei Anforderungen mit Text oder Unterpunkten. Meldet der Startdialog, dass kein KI-Anbieter für Sie freigegeben ist, muss ein Admin einen Anbieter freigeben und Ihnen zuweisen (11.2).
+
+**Ich habe einen Vorschlag versehentlich übernommen. Was nun?**
+Löschen Sie das Element im Projekt wie gewohnt. In der Ansicht **Herkunft** bleibt es durchgestrichen sichtbar, damit nachvollziehbar ist, was übernommen wurde.
+
 ---
 
-## 15. API-Einbindung (fuer Entwickler)
+## 16. API-Einbindung (fuer Entwickler)
 
 G.R.E.A.T. bietet eine **RESTful API** mit OpenAPI-Dokumentation, die es ermoelicht, das Programm in andere Werkzeuge und Prozesse zu integrieren (z. B. CI/CD-Pipelines, Testmanagement-Systeme, eigene Skripte).
 
-### 15.1 Grundlegendes
+### 16.1 Grundlegendes
 
 | Eigenschaft | Wert |
 |-------------|------|
@@ -1399,9 +1600,9 @@ G.R.E.A.T. bietet eine **RESTful API** mit OpenAPI-Dokumentation, die es ermoeli
 | **Content-Type** | `application/json` |
 | **Sprache der Meldungen** | Header `Accept-Language: de` oder `en` |
 
-Die Pfade in 15.3 sind relativ zur Basis-URL angegeben, z. B. `/projects` = `http://localhost:8000/api/v1/projects`.
+Die Pfade in 16.3 sind relativ zur Basis-URL angegeben, z. B. `/projects` = `http://localhost:8000/api/v1/projects`.
 
-### 15.2 Authentifizierung
+### 16.2 Authentifizierung
 
 **Empfohlen fuer Skripte und CI: API-Token.** Unter **Einstellungen → API-Tokens** legen Sie ein Token an (Name, Ablaufdatum, Berechtigungen). Der Klartext wird **nur einmal** angezeigt; speichern Sie ihn als Geheimnis Ihrer CI (z. B. `GREAT_TOKEN`).
 
@@ -1431,7 +1632,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 
 > **Hinweis:** Das Passwort gehoert nie in die URL. Anfragen mit `?password=` werden abgewiesen; im Zugriffslog erscheinen solche Werte nur als `***`.
 
-### 15.3 API-Endpunkte nach Kategorien
+### 16.3 API-Endpunkte nach Kategorien
 
 #### Authentifizierung (`/auth/*`)
 
@@ -1585,6 +1786,35 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/project/{project_id}/members` | Projektmitglieder | Alle |
 | `POST` | `/project/{project_id}/members` | Mitglied hinzufuegen | Admin/Owner |
 
+#### KI-Anbindung (`/ai/*`, nur in der Oberflaeche, nicht per API-Token)
+
+| Methode | Endpoint | Beschreibung | Rolle |
+|---------|----------|-------------|-------|
+| `GET` | `/ai/providers` | KI-Anbieter mit Freigaben (ohne Keys) | Admin |
+| `POST` | `/ai/providers` | KI-Anbieter anlegen | Admin |
+| `PUT` | `/ai/providers/{provider_id}` | KI-Anbieter aendern (leerer Key = unveraendert) | Admin |
+| `DELETE` | `/ai/providers/{provider_id}` | KI-Anbieter loeschen | Admin |
+| `POST` | `/ai/providers/{provider_id}/test` | Verbindung testen | Admin |
+| `GET` / `PUT` | `/ai/settings` | Kostenbremse und Monatsverbrauch | Admin |
+| `GET` | `/ai/log` | Aufrufprotokoll (ohne Inhalte) | Admin |
+| `GET` / `PUT` / `DELETE` | `/ai/chain?chain=values\|rules` | Agenten-Kette lesen, speichern, auf Standard zuruecksetzen | Admin |
+| `GET` | `/ai/chain/defaults?chain=values\|rules` | Standard-Prompts je Rolle | Admin |
+| `POST` | `/ai/chain/trial` | Probelauf der Kette mit Beispieltext | Admin |
+| `GET` / `POST` | `/ai/analyses` | Anforderungs-Analysen auflisten / anlegen | Alle / Editor |
+| `GET` / `PUT` / `DELETE` | `/ai/analyses/{analysis_id}` | Analyse mit Anforderungsbaum lesen, aendern, loeschen | Alle / Editor / Ersteller oder Admin |
+| `POST` | `/ai/analyses/{analysis_id}/import/text` | Eingefuegten Text uebernehmen | Editor |
+| `POST` | `/ai/analyses/{analysis_id}/import/file` | Datei importieren (txt, md, feature, docx, pdf, csv, xlsx) | Editor |
+| `PUT` / `DELETE` | `/ai/analyses/{analysis_id}/requirements/{req_id}` | Anforderung aendern / mit Unterpunkten loeschen | Editor |
+| `POST` | `/ai/analyses/{analysis_id}/requirements/merge` | Anforderungen zu einer Story zusammenfassen | Editor |
+| `POST` | `/ai/analyses/{analysis_id}/requirements/{req_id}/split` / `ungroup` / `move` | Zerlegen, Gruppe aufloesen, verschieben | Editor |
+| `GET` / `POST` | `/ai/analyses/{analysis_id}/runs` | KI-Laeufe auflisten / KI-Analyse einer Anforderung starten (202, laeuft im Hintergrund) | Alle / Editor |
+| `GET` / `DELETE` | `/ai/analyses/{analysis_id}/runs/{run_id}` | Lauf mit Text, Dialog, Fragen und Vorschlaegen lesen / loeschen | Alle / Editor |
+| `POST` | `/ai/analyses/{analysis_id}/runs/{run_id}/rules` | Regeln ableiten aus den angenommenen Werten eines Laufs (202, Hintergrund) | Editor |
+| `POST` | `/ai/analyses/{analysis_id}/runs/{run_id}/transfer` | Angenommene Vorschläge ins Projekt übernehmen (`dry_run`: nur Vorschau) | Editor |
+| `GET` | `/projects/{project_id}/ai-traces` | Herkunft der übernommenen Projektelemente | Projektfreigabe |
+| `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Vorschlag annehmen, ablehnen, bearbeiten (Name, Art, Rolle) | Editor |
+| `GET` | `/ai/available` | Nutzbare KI-Anbieter des angemeldeten Benutzers | Alle |
+
 #### Sonstiges
 
 | Methode | Endpoint | Beschreibung | Rolle |
@@ -1594,7 +1824,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/docs` | OpenAPI-Dokumentation (Swagger) | Admin/Editor oder gueltiges API-Token |
 | `GET` | `/redoc` | ReDoc-Dokumentation | Admin/Editor oder gueltiges API-Token |
 
-### 15.4 Rollen und Berechtigungen
+### 16.4 Rollen und Berechtigungen
 
 | Rolle | API-Zugriff |
 |-------|------------|
@@ -1605,7 +1835,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 
 **Writer = Admin + Editor** (alle Endpoints, die `require_writer` als Dependency haben)
 
-### 15.5 Beispiel: Kompletter Workflow per API
+### 16.5 Beispiel: Kompletter Workflow per API
 
 Projekt anlegen, Kategorien und Werte hinzufuegen, generieren und exportieren (Token mit `projects:read`, `projects:write`, `generate`, `export`):
 
@@ -1639,7 +1869,7 @@ curl -s "$API/generations/$GEN/export/xray-csv" -H "$AUTH" -o xray.csv
 
 Ein Projekt per Namen finden: `GET /projects?name=Browser-Matrix` (exakt, ohne Gross-/Kleinschreibung).
 
-### 15.6 Fehlerbehandlung
+### 16.6 Fehlerbehandlung
 
 Die API verwendet standardmaessige HTTP-Statuscodes:
 
@@ -1662,7 +1892,7 @@ Fehlerantworten enthalten ein `detail`-Feld mit Beschreibung und fuer feste Meld
 ```
 Mit `Accept-Language: en` ist `detail` englisch; der `code` bleibt gleich.
 
-### 15.7 Rate Limiting
+### 16.7 Rate Limiting
 
 | Endpoint | Limit |
 |----------|-------|
@@ -1673,7 +1903,7 @@ Mit `Accept-Language: en` ist `detail` englisch; der `code` bleibt gleich.
 
 Bei Uberschreitung: HTTP 429 mit `Retry-After` Header.
 
-### 15.8 OpenAPI-Spezifikation
+### 16.8 OpenAPI-Spezifikation
 
 Die vollstaendige OpenAPI-Spezifikation (Swagger) ist unter `http://localhost:8000/docs` verfuegbar (Authentifizierung erforderlich). Dort koennen Sie:
 
@@ -1690,7 +1920,7 @@ Mit **Authorize** tragen Sie ein API-Token ein (`great_pat_...`); alle `/api`-Au
 
 *Ende des Benutzerhandbuchs*
 
-### 15.9 Einbindung in CI/CD
+### 16.9 Einbindung in CI/CD
 
 Die Beispiele erzeugen bei jedem Lauf frische Testfaelle aus einem Projekt und legen sie als Artefakt ab. Hinterlegen Sie dafuer `GREAT_URL` und `GREAT_TOKEN` (Token mit `projects:read`, `generate`, `export`) als Geheimnisse.
 

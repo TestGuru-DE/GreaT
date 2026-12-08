@@ -1,3 +1,3 @@
 """G.R.E.A.T. Versionsnummer – zentrale Quelle."""
 
-__version__ = "1.15.1"
+__version__ = "2.0.0"

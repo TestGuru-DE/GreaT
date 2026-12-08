@@ -19,6 +19,7 @@ import type {
 } from "../api/client";
 import type { Category, Value } from "../types";
 import { Pencil, TriangleAlert } from "lucide-react";
+import TraceBadge from "./trace/TraceBadge";
 
 /* ------------------------------------------------------------------ */
 /*  Helper types for the builder's editable state                     */
@@ -952,6 +953,7 @@ export default function ConstraintBuilder({ projectId }: Props) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-medium truncate">{c.name}</span>
+                      <TraceBadge projectId={projectId} type="constraint" id={c.id} name={c.name} />
                       <span className={`text-xs px-1.5 py-0.5 rounded ${
                         c.kind === "forbid"
                           ? "bg-theme-danger-soft text-theme-danger border border-theme-danger-border"

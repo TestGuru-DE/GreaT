@@ -8,6 +8,18 @@ from sqlalchemy import Boolean, String
 from .auth import User  # noqa: F401
 from .project_membership import ProjectMembership  # noqa: F401
 from .seed import SeedSet, SeedCase  # noqa: F401  # REQ-6009
+from .ai import AiProvider, AiProviderUser, AiCallLog, AiAgentStep, AiAnalysis, AiRequirement, AiRun, AiSuggestion, AiTrace  # noqa: F401  # KI-Anbindung
+
+
+class ProjectGroup(Base):
+    """Projektgruppe: fasst zusammengehoerige Projekte zusammen (z. B. alle Projekte einer User Story)."""
+    __tablename__ = "project_groups"
+    id = Column(Integer, primary_key=True)
+    name = Column(String(200), unique=True, nullable=False)
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+
+    projects = relationship("Project", back_populates="group", order_by="Project.id")
 
 
 class Project(Base):
@@ -27,7 +39,10 @@ class Project(Base):
     is_example = Column(Boolean, nullable=False, default=False, server_default="0")
     # Archiviert: aus der Projektliste ausgeblendet und schreibgeschuetzt (None = aktiv)
     archived_at = Column(DateTime, nullable=True)
+    # Projektgruppe (optional; eine Gruppe aufzuloesen laesst das Projekt bestehen)
+    group_id = Column(Integer, ForeignKey("project_groups.id", ondelete="SET NULL"), nullable=True, index=True)
 
+    group = relationship("ProjectGroup", back_populates="projects")
     categories = relationship("Category", back_populates="project", cascade="all, delete-orphan")
     generations = relationship("Generation", back_populates="project", cascade="all, delete-orphan")
     memberships = relationship("ProjectMembership", back_populates="project", cascade="all, delete-orphan")  # REQ-4023

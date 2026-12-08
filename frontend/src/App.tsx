@@ -11,6 +11,9 @@ import ProjectsPage from "./pages/ProjectsPage";
 import ProjectDetailPage from "./pages/ProjectDetailPage";
 import DataClassesPage from "./pages/DataClassesPage";
 import GenerationsPage from "./pages/GenerationsPage";
+import AnalysisListPage from "./pages/AnalysisListPage";
+import AnalysisDetailPage from "./pages/AnalysisDetailPage";
+import AnalysisRunPage from "./pages/AnalysisRunPage";
 import SettingsPage from "./pages/SettingsPage";
 import LoginPage from "./pages/LoginPage";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
@@ -64,6 +67,9 @@ export default function App() {
                 <Route path="/projects/:id" element={<ProjectDetailPage />} />
                 <Route path="/dataclasses" element={<DataClassesPage />} />
                 <Route path="/generations" element={<GenerationsPage />} />
+                <Route path="/analysis" element={<AnalysisListPage />} />
+                <Route path="/analysis/:id" element={<AnalysisDetailPage />} />
+                <Route path="/analysis/:id/runs/:runId" element={<AnalysisRunPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route
                   path="/help"

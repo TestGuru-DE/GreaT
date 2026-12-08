@@ -334,6 +334,25 @@ def _migrate_db() -> None:
             conn.exec_driver_sql("ALTER TABLE testcases ADD COLUMN last_modified_by INTEGER")
         if "last_modified_at" not in tc_have:
             conn.exec_driver_sql("ALTER TABLE testcases ADD COLUMN last_modified_at DATETIME")
+        # KI-Analyse: zweite Kette (Regeln) und Regel-Laeufe
+        _add_columns(conn, "ai_agent_steps", {"chain": "VARCHAR(20) NOT NULL DEFAULT 'values'"})
+        _add_columns(conn, "ai_runs", {"kind": "VARCHAR(20) NOT NULL DEFAULT 'values'",
+                                       "source_run_id": "INTEGER", "context_json": "TEXT",
+                                       "step_started_at": "DATETIME"})
+        _add_columns(conn, "ai_suggestions", {"data_json": "TEXT", "problem": "VARCHAR(300)",
+                                              "value_group": "VARCHAR(20)"})
+        # Projektgruppen
+        _add_columns(conn, "projects", {"group_id": "INTEGER REFERENCES project_groups(id) ON DELETE SET NULL"})
+
+
+def _add_columns(conn, table: str, columns: dict) -> None:
+    """Fehlende Spalten einer vorhandenen Tabelle ergaenzen (idempotent)."""
+    have = {c[1] for c in conn.exec_driver_sql(f"PRAGMA table_info('{table}')").fetchall()}
+    if not have:
+        return
+    for name, ddl in columns.items():
+        if name not in have:
+            conn.exec_driver_sql(f"ALTER TABLE '{table}' ADD COLUMN {name} {ddl}")
 
 
 # ---------------------------------------------------------------------------
@@ -396,9 +415,19 @@ def _v1_alias(router):
 
 from .routers import api_updates  # noqa: E402
 app.include_router(api_updates.router)  # Updater (nur Admins)
+from .routers import api_ai  # noqa: E402
+from .routers import api_ai_analysis  # noqa: E402
+app.include_router(api_ai.router)  # KI-Anbindung (Einstellungen; nur in der Oberflaeche)
+app.include_router(api_ai_analysis.router)  # Anforderungs-Analyse (nur in der Oberflaeche)
+from .routers import api_ai_trace  # noqa: E402
+app.include_router(api_ai_trace.router)  # Herkunft uebernommener Elemente (nur in der Oberflaeche)
+from .routers import api_project_groups  # noqa: E402
+app.include_router(api_project_groups.router, prefix="/api")  # Projektgruppen
+app.include_router(api_project_groups.router, prefix="/api/v1")
 
 for _router in (api_backup.router, api_decision_table.router, api_sharing.router,
-                api_users.router, api_users.password_router, api_updates.router):
+                api_users.router, api_users.password_router, api_updates.router, api_ai.router,
+                api_ai_analysis.router, api_ai_trace.router):
     app.include_router(_v1_alias(_router), prefix="/api/v1")
 
 # ---------------------------------------------------------------------------
@@ -442,6 +471,8 @@ if FRONTEND_DIST.exists():
     @app.get("/projects/{path:path}", include_in_schema=False)
     @app.get("/generations", include_in_schema=False)
     @app.get("/settings", include_in_schema=False)
+    @app.get("/analysis", include_in_schema=False)
+    @app.get("/analysis/{path:path}", include_in_schema=False)
     @app.get("/help", include_in_schema=False)  # B-28: /help fuer SPA
     def serve_react(path: str = ""):
         response = FileResponse(str(FRONTEND_DIST / "index.html"))

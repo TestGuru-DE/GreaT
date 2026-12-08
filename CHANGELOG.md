@@ -4,6 +4,84 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [2.0.0] – 2026-12-08 – KI-Anforderungs-Analyse und Projektgruppen
+
+Mit 2.0 kann G.R.E.A.T. Anforderungen (User Storys, Akzeptanzkriterien, Tabellen, Dokumente) mit einer KI analysieren: Die KI schlägt Kategorien, Äquivalenzklassen, Grenzwerte, Constraints und eine Entscheidungstabelle vor, jeder Vorschlag mit Belegstelle im Text. Nach der fachlichen Prüfung werden daraus bis zu drei Arten von Projekten (fachliche Kombinationen, Grenzwerte je Wertebereich, Entscheidungstabelle), zusammengehalten durch die neuen Projektgruppen. Die KI ist optional: Ohne eingerichteten und freigegebenen Anbieter verlässt kein Text die Installation, alle bisherigen Funktionen bleiben unverändert.
+
+### 🤖 KI-Anbindung (Einstellungen)
+- **KI-Anbieter anbinden** (nur Admin): OpenAI, Azure OpenAI, Anthropic (Claude), Google Gemini, Mistral und lokale bzw. OpenAI-kompatible Server (Ollama, LM Studio, vLLM). Modell, URL und API-Key je Anbieter, **"Verbindung testen"** mit verstaendlichen Fehlermeldungen.
+- **API-Keys verschluesselt gespeichert** und nie wieder angezeigt (nur `…abcd`); Schluessel in `great_secret.key` neben der Datenbank oder in `GREAT_SECRET_KEY`. Der Updater laesst die Datei unangetastet.
+- **Datenschutz:** Ein Anbieter wird erst nach ausdruecklicher Freigabe genutzt; Hinweis, wenn Texte die Installation verlassen. **Nutzung je Benutzer** einschraenkbar.
+- **Kostenbremse** (Tokens je Analyse und je Monat) mit Monatsverbrauch und **Aufrufprotokoll** ohne Inhalte.
+- API: `/api/ai/*` (nur in der Oberflaeche, nicht per API-Token).
+
+### 🤖 Agenten-Kette und Prompts
+- **Agenten-Kette** (nur Admin): Analyst → Kritiker → Zusammenfuehrer als Standard; Schritte hinzufuegen, verschieben, entfernen, je Schritt eigener Anbieter und Antwortlaenge. Regeln: Start mit Analyst, mindestens ein Kritiker, Ende mit Zusammenfuehrer.
+- **Prompts DE/EN** je Schritt editierbar, Standard-Prompt einsetzen, ganze Kette zuruecksetzen. Platzhalter `{anforderung}`, `{datenklassen}`, `{entwurf}`, `{kritik}`, `{verlauf}`, `{sprache}`; unbekannte Platzhalter werden beim Speichern gemeldet.
+- **Probelauf** mit Beispieltext: Antwort jedes Schritts, Token-Verbrauch und JSON-Ergebnis; Token-Grenze je Analyse gilt fuer die ganze Kette.
+
+### 📄 Anforderungs-Analyse: Anforderungen sammeln
+- **Neuer Bereich „Anforderungs-Analyse“**: Analysen anlegen (Admin, Editor), Viewer lesen mit; Analysen werden dauerhaft gespeichert.
+- **Import**: Text einfügen (ganz, je Absatz, nach Überschriften) und Dateien `.txt`, `.md` (nach Überschriften), `.feature` (Feature → Regel → Szenarien), `.docx` (nach Überschriften, mit Tabellen), `.pdf` (Text-PDFs), `.csv`/`.xlsx` (je Zeile; Spalten ID, Titel, Beschreibung, Epic werden erkannt). Herkunft (Datei und Stelle) bleibt erhalten.
+- **Zusammenfassen** mehrerer Anforderungen zu einer Story, **Zerlegen** großer Storys an Trennlinien oder Absätzen, **Gruppe auflösen**, Reihenfolge und Texte bearbeiten – ohne dass Text verloren geht.
+- API: `/api/ai/analyses/*` (nur in der Oberfläche).
+- Neue Abhängigkeit **pypdf** (BSD-Lizenz) für den PDF-Import; `Start.bat` installiert sie beim nächsten Start automatisch.
+
+### 🔍 Anforderungs-Analyse: Kategorien und Werte mit der KI
+- **KI-Analyse je Anforderung** (Admin, Editor): Anbieter wählen, bei Cloud-Anbietern Datenschutz-Hinweis bestätigen; der Lauf arbeitet im Hintergrund über die Agenten-Kette und zeigt seinen Fortschritt.
+- **Zwei-Spalten-Ansicht:** links der analysierte Text mit markierten Belegstellen, rechts Kategorien und Werte (gültig, ungültig, Grenzwert) zum einzelnen **Annehmen, Ablehnen, Bearbeiten**. Vorschläge, deren Zitat nicht im Text steht, sind als **„Beleg nicht gefunden“** gekennzeichnet.
+- **Offene Fragen** der KI und der vollständige **Agenten-Dialog** je Lauf; Läufe bleiben mit dem analysierten Text gespeichert, auch wenn die Anforderung später geändert wird.
+- API: `/api/ai/analyses/{id}/runs`, `/api/ai/analyses/{id}/suggestions/{id}` (nur in der Oberfläche).
+
+### 🌳 Anforderungs-Analyse: Unterklassen, Baum, Regeln und Entscheidungstabelle
+- **Unterklassen:** Die KI schlägt Verfeinerungen eines Werts vor (z. B. „bis 20 kg“ → „bis 5 kg“); Annehmen und Ablehnen wirken über alle Ebenen.
+- **Klassifikationsbaum-Vorschau** der Vorschläge im Lauf (angenommen durchgezogen, offen gestrichelt).
+- **Regeln ableiten** als zweiter Schritt: Die KI erhält nur die angenommenen Kategorien und Werte und schlägt **Constraints** (Verbot, Wenn-dann) und eine **Entscheidungstabelle** (Ursachen, Wirkungen, Regelzeilen) vor, jeweils mit Belegstelle und einzeln prüfbar. Verweise auf nicht geprüfte Werte werden markiert.
+- **Zweite Agenten-Kette** „Regeln und Entscheidungstabelle“ mit eigenen Prompts DE/EN in den Einstellungen; neuer Platzhalter `{kategorien}`.
+- Liefert der letzte Schritt gültiges JSON, das kein Objekt ist, gilt der Lauf jetzt als fehlgeschlagen statt als leer.
+- API: `/api/ai/analyses/{id}/runs/{id}/rules`, `/api/ai/chain?chain=rules`.
+
+### 📥 Anforderungs-Analyse: Übernahme ins Projekt und Herkunft
+- **Ins Projekt übernehmen:** angenommene Kategorien, Werte und Unterklassen eines Werte-Laufs, wahlweise mit den Constraints eines Regel-Laufs, in ein bestehendes oder neues Projekt; mit Vorschau. Gleichnamige Kategorien und Werte werden weiterverwendet; eine wiederholte Übernahme legt nichts doppelt an.
+- **Herkunft (Rückverfolgbarkeit):** Symbol an übernommenen Kategorien, Werten und Constraints mit Anforderung, Textstelle und Link zum Analyselauf; neue Ansicht **Herkunft** im Projekt.
+- Die Laufseite zeigt, in welche Projekte ein Lauf schon übernommen wurde.
+- Entscheidungstabelle: Ursachen-Zellen mit einem Wert der Kategorie (Extended Entry) werden jetzt mit diesem Wert angezeigt statt als „Y“.
+- API: `/api/ai/analyses/{id}/runs/{id}/transfer`, `/api/projects/{id}/ai-traces` (nur in der Oberfläche).
+
+### 📖 Handbuch: eigenes Kapitel zur KI-Anforderungs-Analyse
+- Neues **Kapitel 11 „KI-Anforderungs-Analyse“** (DE/EN): Überblick und Ablauf, KI-Anbindung, Agenten-Kette und Prompts, Anforderungen sammeln, Kategorien und Werte, Regeln und Entscheidungstabelle, Übernahme ins Projekt, Herkunft, Datenschutz und Grenzen, Tipps für gute Ergebnisse.
+- Glossar und FAQ um die KI-Begriffe ergänzt; 10.5 verweist auf das neue Kapitel.
+- Die bisherigen Kapitel 11 bis 15 heißen jetzt 12 bis 16.
+
+### 🔧 Anforderungs-Analyse: Verbesserungen aus dem Praxistest
+- **Belegstellen robuster:** Zitate werden auch gefunden, wenn die KI Markdown-Zeichen weglässt, einen Verweis wie „AK2:“ voranstellt oder mit „…“ kürzt; sonst wird der Wert selbst markiert. Hinweis jetzt „Textstelle nicht wörtlich gefunden“.
+- **Fortschrittsbalken** je Schritt mit Laufzeit und Tokens; Laufzeit je Schritt im Agenten-Dialog.
+- **Abgeschnittene Antworten** (Token-Grenze) werden erkannt und mit eigenem Hinweis gemeldet statt als „kein gültiges JSON“; der Zusammenführer darf standardmäßig 8192 Tokens antworten.
+- **Schneller:** Die Standard-Prompts verlangen knappe Antworten und kompaktes JSON.
+- **Äquivalenzklassen und Grenzwerte getrennt:** Die KI liefert je Kategorie fachliche Äquivalenzklassen und, nur wenn die Anforderung Bereiche nennt, Grenzwerte (innerhalb/außerhalb). Beide stehen getrennt, haben je eine eigene Baum-Vorschau und werden **in getrennte Projekte** übernommen; Regeln und Entscheidungstabelle bauen nur auf den Äquivalenzklassen auf. Beim Bearbeiten lässt sich die Art eines Werts umstellen.
+
+### 🧭 Anforderungs-Analyse: Laufseite in Schritten
+- **Schrittleiste oben** (Prüfen, Baum, Regeln, Übernehmen, KI-Dialog) statt einer langen Seite; erledigte Schritte bekommen einen Haken, lange Spalten scrollen in sich.
+- **Sammel-Prüfung:** „Alle annehmen“, „Alle ablehnen“ und „Zurücksetzen“ für Kategorien und Werte sowie getrennt für Constraints und Entscheidungstabelle. Eine angenommene Kategorie nimmt ihre offenen Werte mit an. Kategorien lassen sich zuklappen.
+- **Baum zum Anklicken:** Knoten schalten per Klick an oder aus; ausgeschaltete erscheinen grau.
+- **Lesbarer KI-Dialog:** Markdown-Antworten der Agenten werden formatiert (Überschriften, Tabellen, Fettdruck), JSON eingerückt; Rohtext auf Wunsch.
+- **Von den Regeln zur Übernahme:** Ein fertiger Regel-Lauf führt mit „Weiter zur Übernahme“ direkt zum Übernehmen-Schritt, mit dem Regel-Lauf bereits ausgewählt.
+
+### 🧩 Anforderungs-Analyse: mehrere Anforderungen in einem Lauf
+- **KI-Analyse der Auswahl:** Angekreuzte Anforderungen (z. B. Story, Akzeptanzkriterien, Tariftabelle) gehen gemeinsam mit ihren Überschriften in einen Lauf. So erkennt die KI auch Bereiche und Grenzwerte, die nur in einem Teil stehen.
+
+### 🗂️ Projektgruppen
+- **Neue Ebene über Projekten:** Projekte lassen sich in der Projektliste über „In Gruppe verschieben“ einer Gruppe zuordnen (z. B. alle Projekte einer User Story). Gruppen sind aufklappbar, umbenennbar und auflösbar; Projekte und ihre Freigaben bleiben unverändert. Archivdatei und Datensicherung merken sich die Gruppe (Handbuch 2.7).
+
+### 📏 Anforderungs-Analyse: Grenzwerte je Wertebereich und Projektgruppe
+- **Ein Grenzwert-Projekt je Kategorie:** Gewicht, Größe, Lieferdauer usw. werden getrennt übernommen, jede Kategorie mit eigenem Ziel.
+- **Projektgruppe bei der Übernahme:** Alle Projekte eines Laufs kommen auf Wunsch in eine Projektgruppe (vorbelegt mit dem Titel der Anforderung).
+
+### 🧮 Anforderungs-Analyse: Entscheidungstabelle als eigenes Projekt
+- **Bedingungen mit eigenen Namen:** Ursachen sind Ja/Nein-Bedingungen, Wirkungen Ergebnisse – unabhängig von den Kategorien und Werten.
+- **Constraints E, O, I, R, M:** Der Regel-Lauf schlägt sie mit Textstelle vor; sie werden wie Regelzeilen geprüft.
+- **Eigenes Ziel bei der Übernahme:** Constraints gehen mit den Äquivalenzklassen ins Projekt, die Entscheidungstabelle mit Regelzeilen und Constraints in ein eigenes Projekt (auf Wunsch in der Projektgruppe).
+
 ## [1.15.1] – 2026-12-06 – Einheitliches Zeitlimit, Abdeckung im Projekt
 
 ### ⏱️ Zeitlimit

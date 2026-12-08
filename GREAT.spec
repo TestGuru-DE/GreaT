@@ -52,6 +52,7 @@ hiddenimports = [
     "cryptography.fernet",
     "httpx",
     "openpyxl",
+    "pypdf",
 ]
 
 a = Analysis(

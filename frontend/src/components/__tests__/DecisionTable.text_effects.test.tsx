@@ -99,3 +99,19 @@ describe("DecisionTable Text Effects & Override", () => {
     expect(inputs.length).toBeGreaterThan(0);
   });
 });
+describe("DecisionTable Extended Entry", () => {
+  it("zeigt einen gespeicherten Wert der Kategorie in der Ursachen-Zelle", () => {
+    const mocks = mockStoreWithTable({
+      rules: [{ id: 1, causes: { "1": "bis 20 kg" }, effects: { "1": null } }, { id: 2, causes: { "1": "N" }, effects: { "1": null } }],
+    });
+    (useDecisionTableStore as any).mockImplementation((selector: any) => {
+      const str = selector.toString();
+      return mocks[Object.keys(mocks).find((k) => str.includes(k)) ?? ""];
+    });
+    render(<DecisionTable projectId={1} />);
+    const cells = screen.getAllByRole("combobox").filter((c) => (c.getAttribute("aria-label") ?? "").includes("C1"));
+    expect((cells[0] as HTMLSelectElement).value).toBe("bis 20 kg");
+    expect((cells[1] as HTMLSelectElement).value).toBe("N");
+    expect(cells[1].querySelectorAll("option")).toHaveLength(3);
+  });
+});

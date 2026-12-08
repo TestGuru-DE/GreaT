@@ -164,7 +164,10 @@ describe("A-14: im Code verwendete Uebersetzungsschluessel", () => {
     for (const file of sourceFiles(srcDir)) {
       const text = fs.readFileSync(file, "utf-8");
       for (const m of text.matchAll(/\bt\(\s*["'`]([\w-]+(?:\.[\w-]+)+)["'`]/g)) {
-        if (!hasKey(translationDE, m[1]) || !hasKey(translationEN, m[1])) {
+        // i18next-Plural: t("x", { count }) nutzt x_one / x_other
+        const present = (bundle: unknown) => hasKey(bundle, m[1])
+          || (hasKey(bundle, `${m[1]}_one`) && hasKey(bundle, `${m[1]}_other`));
+        if (!present(translationDE) || !present(translationEN)) {
           missing.push(`${path.relative(srcDir, file)}: ${m[1]}`);
         }
       }

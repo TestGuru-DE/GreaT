@@ -43,6 +43,7 @@ secrets/
 
 # B-25: Persistierte JWT-Secrets (NIE ins Repo)
 jwt_secrets.json
+great_secret.key
 
 # Logs
 *.log

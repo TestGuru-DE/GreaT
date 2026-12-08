@@ -137,6 +137,7 @@ def _raw_zip(files):
     {"../boese.py": b"x"},
     {"great.db": b"x"},
     {"jwt_secrets.json": b"{}"},
+    {"great_secret.key": b"x"},
 ])
 def test_extract_rejects_dangerous_paths(tmp_path, bad):
     files = {"src/app/version.py": b'__version__ = "2.0.0"\n', **bad}
@@ -303,7 +304,8 @@ def test_apply_refuses_git_clone(installation):
 
 
 @pytest.mark.parametrize("path, protected", [
-    ("great.db", True), ("data/other.db-wal", True), ("jwt_secrets.json", True), (".env", True),
+    ("great.db", True), ("data/other.db-wal", True), ("jwt_secrets.json", True), ("great_secret.key", True),
+    (".env", True),
     (".env.example", False), ("backups/x.zip", True), ("updates/pending.json", True),
     ("frontend/node_modules/x/y.js", True), ("src/app/main.py", False), ("README.md", False),
 ])

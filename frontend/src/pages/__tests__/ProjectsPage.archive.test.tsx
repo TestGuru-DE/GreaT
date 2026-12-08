@@ -19,6 +19,7 @@ vi.mock("../../store/projectStore", () => ({
 
 vi.mock("../../api/client", async (orig) => ({
   ...(await orig<typeof import("../../api/client")>()),
+  groupsApi: { list: vi.fn().mockResolvedValue([]) },
   generateApi: { listGenerations: vi.fn().mockResolvedValue([]) },
   projectsApi: {
     listArchived: vi.fn(),

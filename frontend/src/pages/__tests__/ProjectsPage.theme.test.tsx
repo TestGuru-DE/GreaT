@@ -20,6 +20,7 @@ vi.mock("../../store/projectStore", () => ({
 }));
 
 vi.mock("../../api/client", () => ({
+  groupsApi: { list: vi.fn().mockResolvedValue([]) },
   generateApi: { listGenerations: vi.fn().mockResolvedValue([]) },
 }));
 
