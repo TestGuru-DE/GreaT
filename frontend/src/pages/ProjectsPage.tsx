@@ -2,7 +2,7 @@
 // REQ-6005: i18n
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Archive, ArchiveRestore, Check, ChevronRight, Download, FolderOpen, FolderTree, Pencil, Plus, Trash2, Ungroup, Upload, X } from "lucide-react";
+import { Archive, ArchiveRestore, Check, ChevronRight, Download, FolderOpen, FolderPlus, FolderTree, Pencil, Plus, Trash2, Ungroup, Upload, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useProjectStore } from "../store/projectStore";
 import { generateApi, groupsApi, projectsApi, type ProjectGroup } from "../api/client";
@@ -37,6 +37,10 @@ export default function ProjectsPage() {
   const [groups, setGroups] = useState<ProjectGroup[]>([]);
   const [closedGroups, setClosedGroups] = useState<Set<number>>(new Set());
   const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null);
+  // Gruppe fuer ein neues Projekt ("" = ohne Gruppe), neue leere Gruppe, Projekt direkt in einer Gruppe anlegen
+  const [newGroupId, setNewGroupId] = useState<string>("");
+  const [newGroup, setNewGroup] = useState<string | null>(null);
+  const [addingTo, setAddingTo] = useState<{ id: number; name: string } | null>(null);
   const fetchGroups = useCallback(async () => {
     try { setGroups(await groupsApi.list()); } catch { setGroups([]); }
   }, []);
@@ -91,14 +95,52 @@ export default function ProjectsPage() {
     });
   }, [projects]);
 
+  /** Projekt anlegen, wahlweise gleich in einer Projektgruppe. */
+  const createIn = async (name: string, groupId: number | null) => {
+    const project = await createProject(name);
+    if (groupId != null) {
+      await groupsApi.assign([project.id], groupId);
+      await refreshGroups();
+    }
+    useTourStore.getState().complete("create_project");
+  };
+
+  const groupError = (e: unknown) =>
+    setMsg({ text: e instanceof ApiError && e.status === 409 ? t('projects.groups.exists') : String(e instanceof Error ? e.message : e), ok: false });
+
+  const createGroup = async () => {
+    if (!newGroup?.trim()) return;
+    try {
+      const g = await groupsApi.create(newGroup.trim());
+      setNewGroup(null);
+      setMsg({ text: t('projects.groups.created', { name: g.name }), ok: true });
+      useTourStore.getState().complete("project_group");
+      await fetchGroups();
+      setAddingTo({ id: g.id, name: "" });
+    } catch (e) { groupError(e); }
+  };
+
+  const createInGroup = async () => {
+    if (!addingTo?.name.trim()) return;
+    setCreating(true);
+    try {
+      await createIn(addingTo.name.trim(), addingTo.id);
+      setAddingTo(null);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) setMsg({ text: t('projects.duplicateName'), ok: false });
+      else showError(e);
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
     setCreating(true);
     try {
-      await createProject(newName.trim());
+      await createIn(newName.trim(), newGroupId ? Number(newGroupId) : null);
       setNewName("");
-      useTourStore.getState().complete("create_project");
     } catch (e: unknown) {
       if (e instanceof ApiError) {
         if (e.status === 409) {
@@ -323,18 +365,29 @@ export default function ProjectsPage() {
           <p className="page-subtitle">{t('projects.subtitle')}</p>
         </header>
         <div className="card bg-theme-surface p-6">
-          <form onSubmit={handleCreate} className="flex gap-3 mb-6" data-tour="project-create">
+          <form onSubmit={handleCreate} className="flex flex-wrap gap-3 mb-6" data-tour="project-create">
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder={t('projects.newProject')}
               aria-label={t('projects.newProject')}
-              className="input flex-1"
+              className="input flex-1 min-w-[16rem]"
             />
+            {groups.length > 0 && (
+              <select className="input !w-56" value={newGroupId} data-testid="new-project-group"
+                aria-label={t('projects.groups.newProjectGroup')} onChange={(e) => setNewGroupId(e.target.value)}>
+                <option value="">{t('projects.groups.noGroupOption')}</option>
+                {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select>
+            )}
             <button type="submit" disabled={creating || !newName.trim()}
               className="btn-primary">
               <Plus className="w-4 h-4" aria-hidden="true" />
               {creating ? t('projects.createBtnLoading') : t('projects.createBtn')}
+            </button>
+            <button type="button" className="btn-secondary" data-testid="group-create" data-tour="group-create"
+              title={t('projects.groups.createHint')} onClick={() => setNewGroup(newGroup === null ? "" : null)}>
+              <FolderPlus className="w-4 h-4" aria-hidden="true" />{t('projects.groups.create')}
             </button>
             <button type="button" className="btn-secondary" disabled={working}
               onClick={() => importRef.current?.click()} title={t('projects.importArchiveHint')}>
@@ -344,6 +397,19 @@ export default function ProjectsPage() {
               data-testid="import-archive-input" aria-label={t('projects.importArchive')}
               onChange={(e) => importArchive(e.target.files?.[0])} />
           </form>
+
+          {newGroup !== null && (
+            <div className="flex gap-3 mb-6 items-center" data-testid="group-create-form">
+              <FolderTree className="w-4 h-4 text-theme-accent" aria-hidden="true" />
+              <input className="input flex-1" value={newGroup} maxLength={200} autoFocus data-testid="group-create-name"
+                placeholder={t('projects.groups.newGroupName')} aria-label={t('projects.groups.newGroupName')}
+                onChange={(e) => setNewGroup(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") void createGroup(); if (e.key === "Escape") setNewGroup(null); }} />
+              <button type="button" className="btn-primary" disabled={!newGroup.trim()} data-testid="group-create-save"
+                onClick={() => void createGroup()}><Check className="w-4 h-4" aria-hidden="true" />{t('projects.groups.createSave')}</button>
+              <button type="button" className="btn-ghost" onClick={() => setNewGroup(null)}>{t('projects.groups.cancel')}</button>
+            </div>
+          )}
 
           {error && (
             <div className="banner banner-danger mb-4 text-sm" role="alert">{error}</div>
@@ -399,7 +465,7 @@ export default function ProjectsPage() {
 
           {loading ? (
             <p className="text-theme-text-muted text-sm">{t('projects.loading')}</p>
-          ) : projects.length === 0 ? (
+          ) : projects.length === 0 && groups.length === 0 ? (
             <p className="text-theme-text-muted text-sm">{t('projects.empty')}</p>
           ) : (
             <table className="w-full text-sm">
@@ -447,7 +513,11 @@ export default function ProjectsPage() {
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-2">
+                      <td className="px-4 py-2 whitespace-nowrap">
+                        <button type="button" className="btn-ghost !py-1 mr-1" data-testid={`group-add-${g.id}`}
+                          title={t('projects.groups.addProjectHint', { name: g.name })}
+                          onClick={() => { setAddingTo({ id: g.id, name: "" }); setClosedGroups((prev) => { const n = new Set(prev); n.delete(g.id); return n; }); }}>
+                          <Plus className="w-4 h-4" aria-hidden="true" />{t('projects.groups.addProject')}</button>
                         <button type="button" className="btn-ghost !py-1 mr-1" data-testid={`group-rename-${g.id}`}
                           onClick={() => setRenaming({ id: g.id, name: g.name })}><Pencil className="w-4 h-4" aria-hidden="true" />{t('projects.groups.rename')}</button>
                         <button type="button" className="btn-ghost !py-1" data-testid={`group-dissolve-${g.id}`}
@@ -456,6 +526,32 @@ export default function ProjectsPage() {
                       </td>
                     </tr>
                   ) : noGroupRow(items.length),
+                  g && addingTo?.id === g.id && (
+                    <tr key={`add${g.id}`} className="border-b border-theme-border" data-testid={`group-add-form-${g.id}`}>
+                      <td />
+                      <td colSpan={3} className="px-4 py-2 pl-8">
+                        <span className="flex items-center gap-2">
+                          <input className="input !py-1 text-sm max-w-sm" value={addingTo.name} maxLength={200} autoFocus
+                            placeholder={t('projects.newProject')} aria-label={t('projects.groups.addProjectHint', { name: g.name })}
+                            data-testid={`group-add-name-${g.id}`}
+                            onChange={(e) => setAddingTo({ id: g.id, name: e.target.value })}
+                            onKeyDown={(e) => { if (e.key === "Enter") void createInGroup(); if (e.key === "Escape") setAddingTo(null); }} />
+                          <button type="button" className="btn-primary !py-1" disabled={creating || !addingTo.name.trim()}
+                            data-testid={`group-add-save-${g.id}`} onClick={() => void createInGroup()}>
+                            <Plus className="w-4 h-4" aria-hidden="true" />{t('projects.createBtn')}</button>
+                          <button type="button" className="btn-ghost !py-1" onClick={() => setAddingTo(null)}>{t('projects.groups.cancel')}</button>
+                        </span>
+                      </td>
+                    </tr>
+                  ),
+                  g && items.length === 0 && addingTo?.id !== g.id && (
+                    <tr key={`empty${g.id}`} className="border-b border-theme-border">
+                      <td />
+                      <td colSpan={3} className="px-4 py-2 pl-8 text-xs text-theme-text-muted" data-testid={`group-empty-${g.id}`}>
+                        {t('projects.groups.empty')}
+                      </td>
+                    </tr>
+                  ),
                   ...(g && closedGroups.has(g.id) ? [] : items).map((p) => (
                   <tr key={p.id}
                     className={"border-b border-theme-border hover:bg-theme-surface-hover " + (selected.has(p.id) ? "bg-theme-surface-hover" : "")}>

@@ -154,7 +154,16 @@
       "dissolved": "Gruppe „{{name}}“ aufgelöst; die Projekte bleiben erhalten.",
       "noGroup": "Ohne Gruppe",
       "expand": "Gruppe „{{name}}“ aufklappen",
-      "collapse": "Gruppe „{{name}}“ zuklappen"
+      "collapse": "Gruppe „{{name}}“ zuklappen",
+      "create": "Neue Projektgruppe",
+      "createHint": "Leere Projektgruppe anlegen und danach Projekte darin anlegen oder zuordnen",
+      "createSave": "Gruppe anlegen",
+      "created": "Projektgruppe „{{name}}“ angelegt. Legen Sie jetzt Projekte darin an.",
+      "addProject": "Projekt",
+      "addProjectHint": "Neues Projekt in der Gruppe „{{name}}“ anlegen",
+      "empty": "Noch keine Projekte – über „+ Projekt“ anlegen oder Projekte ankreuzen und „In Gruppe verschieben“.",
+      "newProjectGroup": "Projektgruppe des neuen Projekts",
+      "noGroupOption": "Ohne Gruppe"
     },
     "bulkArchive": "Archivieren",
     "archiveTitle": "Archiv ({{count}})",
@@ -1418,7 +1427,8 @@
       "model": "1. Testmodell aufbauen",
       "generate": "2. Testfälle erzeugen",
       "results": "3. Ergebnisse nutzen",
-      "advanced": "4. Für Fortgeschrittene"
+      "advanced": "4. Für Fortgeschrittene",
+      "ai": "5. KI-Anforderungs-Analyse"
     },
     "overview": {
       "projects": {
@@ -1494,6 +1504,22 @@
       "risk_weight": {
         "title": "Risikogewicht setzen",
         "hint": "Setze bei einer Kategorie oder einem Wert ein Gewicht über 1 für die risikobasierte Generierung."
+      },
+      "project_group": {
+        "title": "Projektgruppe anlegen",
+        "hint": "Lege in der Projektliste mit „Neue Projektgruppe“ eine Gruppe an, z. B. für alle Projekte einer User Story."
+      },
+      "ai_requirements": {
+        "title": "Anforderungen sammeln",
+        "hint": "Lege unter „Anforderungs-Analyse“ eine Analyse an und füge eine User Story als Text ein oder importiere eine Datei."
+      },
+      "ai_review": {
+        "title": "KI-Vorschläge prüfen",
+        "hint": "Starte eine KI-Analyse (ein Admin muss vorher einen KI-Anbieter freigeben) und nimm im Schritt „Prüfen“ Vorschläge an oder lehne sie ab."
+      },
+      "ai_transfer": {
+        "title": "Ins Projekt übernehmen",
+        "hint": "Übernimm im Schritt „Übernehmen“ die geprüften Kategorien und Werte in ein neues Projekt."
       }
     },
     "settings": {

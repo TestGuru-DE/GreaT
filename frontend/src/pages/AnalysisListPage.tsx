@@ -63,7 +63,7 @@ export default function AnalysisListPage() {
 
       {creating && (
         <form className="card bg-theme-surface p-4 mb-4 flex flex-wrap gap-3 items-end" onSubmit={(e) => void create(e)}
-          data-testid="analysis-create-form">
+          data-testid="analysis-create-form" data-tour="analysis-create">
           <label className="flex flex-col gap-1 flex-1 min-w-[16rem]">
             <span className="field-label">{t("analysis.fields.title")}</span>
             <input className="input" value={form.title} maxLength={200} autoFocus required

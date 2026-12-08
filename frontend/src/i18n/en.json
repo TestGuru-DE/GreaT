@@ -154,7 +154,16 @@
       "dissolved": "Group \"{{name}}\" dissolved; the projects are kept.",
       "noGroup": "Without group",
       "expand": "Expand group \"{{name}}\"",
-      "collapse": "Collapse group \"{{name}}\""
+      "collapse": "Collapse group \"{{name}}\"",
+      "create": "New project group",
+      "createHint": "Create an empty project group, then create or assign projects in it",
+      "createSave": "Create group",
+      "created": "Project group \"{{name}}\" created. Now create projects in it.",
+      "addProject": "Project",
+      "addProjectHint": "Create a new project in the group \"{{name}}\"",
+      "empty": "No projects yet – create one with \"+ Project\" or select projects and use \"Move to group\".",
+      "newProjectGroup": "Project group of the new project",
+      "noGroupOption": "No group"
     },
     "bulkArchive": "Archive",
     "archiveTitle": "Archive ({{count}})",
@@ -1418,7 +1427,8 @@
       "model": "1. Build the test model",
       "generate": "2. Generate test cases",
       "results": "3. Use the results",
-      "advanced": "4. Advanced"
+      "advanced": "4. Advanced",
+      "ai": "5. AI requirements analysis"
     },
     "overview": {
       "projects": {
@@ -1494,6 +1504,22 @@
       "risk_weight": {
         "title": "Set a risk weight",
         "hint": "Give a category or value a weight above 1 for risk-based generation."
+      },
+      "project_group": {
+        "title": "Create a project group",
+        "hint": "In the project list, create a group with \"New project group\", e.g. for all projects of a user story."
+      },
+      "ai_requirements": {
+        "title": "Collect requirements",
+        "hint": "Under \"Requirements analysis\", create an analysis and paste a user story as text or import a file."
+      },
+      "ai_review": {
+        "title": "Review AI suggestions",
+        "hint": "Start an AI analysis (an admin must approve an AI provider first) and accept or reject suggestions in the \"Review\" step."
+      },
+      "ai_transfer": {
+        "title": "Transfer to a project",
+        "hint": "In the \"Transfer\" step, transfer the reviewed categories and values to a new project."
       }
     },
     "settings": {

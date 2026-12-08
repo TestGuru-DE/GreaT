@@ -2,7 +2,7 @@
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner**
 
-*Version 1.8.0 | Stand November 2026*
+*Version 2.0.0 | Stand Dezember 2026*
 
 ---
 
@@ -197,11 +197,11 @@ Beim ersten Anmelden (und nach **"Datenbank zuruecksetzen"**) begruesst G.R.E.A.
 - **Spaeter:** schliesst den Dialog fuer diese Sitzung; beim naechsten Anmelden erscheint er wieder.
 - **Nicht mehr anzeigen:** blendet den Dialog dauerhaft aus. Der Lernpfad bleibt ueber die Seitenleiste erreichbar.
 
-Der **Lernpfad** (Seitenleiste, mit Punktestand wie "3/20") fuehrt in vier Kapiteln durch die Testfallerstellung: Testmodell aufbauen, Testfaelle erzeugen, Ergebnisse nutzen und Fortgeschrittenes.
+Der **Lernpfad** (Seitenleiste, mit Punktestand wie "3/27") fuehrt in fuenf Kapiteln durch die Testfallerstellung: Testmodell aufbauen, Testfaelle erzeugen, Ergebnisse nutzen, Fortgeschrittenes (u. a. Projektgruppen) und **KI-Anforderungs-Analyse** (Anforderungen sammeln, KI-Vorschlaege pruefen, ins Projekt uebernehmen; Kapitel 11). Fuer die KI-Lektionen muss ein Admin vorher einen KI-Anbieter einrichten und freigeben.
 
 ![Lernpfad](./screenshots/01-06-lernpfad.png)
 
-- **Lernpunkte** gibt es nur, wenn Sie die Aufgabe tatsaechlich ausfuehren, z. B. eine Regel anlegen oder Testfaelle generieren. Eine Meldung zeigt die erreichten Punkte ("+2 Lernpunkte ... 7 von 20").
+- **Lernpunkte** gibt es nur, wenn Sie die Aufgabe tatsaechlich ausfuehren, z. B. eine Regel anlegen oder Testfaelle generieren. Eine Meldung zeigt die erreichten Punkte ("+2 Lernpunkte ... 7 von 27").
 - **"Zeig mir wo"** wechselt zur passenden Ansicht und hebt die Stelle hervor. Ueben koennen Sie im Beispielprojekt "Portoberechnung".
 - Leser (Rolle Viewer) sehen nur Aufgaben, die ohne Schreibrechte moeglich sind.
 - Der Fortschritt wird je Benutzer gespeichert. In den **Einstellungen** unter "Einsteiger-Tour" oeffnen Sie den Lernpfad oder starten die Tour neu (der Fortschritt wird dabei zurueckgesetzt).
@@ -212,7 +212,7 @@ Der **Lernpfad** (Seitenleiste, mit Punktestand wie "3/20") fuehrt in vier Kapit
 
 ### 2.1 Projekt anlegen
 
-Geben Sie unter **Projekte** einen Namen in das Feld "Neues Projekt" ein und klicken Sie auf **"Anlegen"**. Das Projekt ist zunaechst leer.
+Geben Sie unter **Projekte** einen Namen in das Feld "Neues Projekt" ein und klicken Sie auf **"Anlegen"**. Das Projekt ist zunaechst leer. Gibt es Projektgruppen, waehlen Sie daneben auf Wunsch gleich die Gruppe des neuen Projekts (2.7).
 
 ### 2.2 Projekt loeschen
 
@@ -279,7 +279,10 @@ Archivierte Projekte stehen unter der Projektliste im aufklappbaren Bereich **"A
 
 Eine **Projektgruppe** fasst zusammengehoerige Projekte zusammen, z. B. alle Projekte, die aus einer User Story entstehen: das Projekt fuer die fachlichen Kombinationen, je ein Grenzwert-Projekt pro Wertebereich und das Projekt mit der Entscheidungstabelle (11.7).
 
-- **Zuordnen:** Projekte in der Liste ankreuzen, in der Auswahlleiste unter **"In Gruppe verschieben"** eine Gruppe oder **"Neue Gruppe …"** waehlen und **"Zuordnen"**. **"Aus der Gruppe nehmen"** loest die Zuordnung.
+- **Gruppe anlegen:** **"Neue Projektgruppe"** neben "Anlegen" oeffnet ein Feld fuer den Namen; **"Gruppe anlegen"** legt die leere Gruppe an. Darunter oeffnet sich gleich das Feld fuer ihr erstes Projekt.
+- **Projekt in einer Gruppe anlegen:** **"+ Projekt"** in der Zeile der Gruppe legt ein neues Projekt direkt in dieser Gruppe an. Alternativ beim Anlegen oben die Gruppe auswaehlen (2.1). Eine leere Gruppe zeigt einen Hinweis, wie sie gefuellt wird.
+- **Zuordnen:** Vorhandene Projekte in der Liste ankreuzen, in der Auswahlleiste unter **"In Gruppe verschieben"** eine Gruppe oder **"Neue Gruppe …"** waehlen und **"Zuordnen"**. **"Aus der Gruppe nehmen"** loest die Zuordnung.
+- **Eine Ebene:** Eine Gruppe enthaelt Projekte, aber keine weiteren Gruppen – wie die Gruppen, die die KI-Anforderungs-Analyse anlegt.
 - **Ansicht:** Die Projektliste zeigt zuerst die Gruppen (alphabetisch) mit ihren Projekten, darunter **"Ohne Gruppe"**. Der Pfeil klappt eine Gruppe zu. Die Suche findet Projekte auch ueber den Gruppennamen.
 - **Umbenennen** und **Aufloesen** stehen in der Zeile der Gruppe. Beim Aufloesen entfaellt nur die Gruppe; ihre Projekte bleiben unveraendert erhalten.
 

@@ -1,10 +1,11 @@
 # G.R.E.A.T.
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner**  
-**Version 1.9.0** – Sicherheit, Validierung & Code-Archivierung (2026-11-17)
+**Version 2.0.0** – KI-Anforderungs-Analyse und Projektgruppen (2026-12-08)
 
-Open-Source-Tool fuer strukturiertes Testfall-Design nach ISTQB-Methodik.  
-Unterstuetzt Aequivalenzklassen, Grenzwertanalyse, Pairwise und weitere Kombinatorik-Strategien.
+Open-Source-Tool fuer strukturiertes Testfall-Design nach ISTQB-Methodik – von der Anforderung bis zum exportierten Testfall.  
+Unterstuetzt Aequivalenzklassen, Grenzwertanalyse, Entscheidungstabellen, Constraints, Pairwise und weitere Kombinatorik-Strategien.
+Neu in 2.0: Eine KI (optional) analysiert Anforderungen und schlaegt Testmodelle vor, die Sie pruefen und uebernehmen.
 
 ---
 
@@ -31,7 +32,7 @@ Vollstaendige Anleitung: [QUICKSTART.md](QUICKSTART.md)
 Öffne dann: **http://localhost:8000**
 
 **Für Entwickler (mit Hot-Reload):**
-- **Windows:** Doppelklick auf `Start-Dev.bat`
+- **Windows:** Doppelklick auf `start-dev.bat`
   - Backend: http://localhost:8000
   - Frontend Dev: http://localhost:5173 (Vite Hot-Reload)
 
@@ -41,28 +42,59 @@ set PYTHONPATH=src
 python -m uvicorn src.app.main:app --reload --port 8000
 ```
 
+**Updates:** Unter *Einstellungen → Updates* (nur Admins) laedt G.R.E.A.T. neue Versionen von GitHub; die Pakete sind signiert und werden vor der Installation geprueft. Bei einer Installation per `git clone` aktualisieren Sie mit `git pull`.
+
 ---
 
 ## Features
 
+### Testmodell und Methodik
 | Feature | Beschreibung |
 |---|---|
-| Projektmanagement | Projekte anlegen, oeffnen, loeschen |
-| Kategorien & Werte | Baumstruktur mit Drag & Drop Sortierung |
-| Kombinatorik-Strategien | Each Choice, Lineare Expansion, All Combinations, Pairwise, Risikobasiert |
-| Grenzwertanalyse (BVA) | Automatische Grenzwert-Testfaelle fuer numerische Felder |
-| System-Datenklassen | Vordefinierte Kataloge typischer Äquivalenzklassen für 7 Datentypen (String, Zahl, Datum, E-Mail, ...) |
-| Regelwerk | Wenn-Dann-Abhaengigkeiten zwischen Kategorien |
-| Export | JSON, Excel (.xlsx), CSV |
-| Tastenkuerzel | STRG+N, DEL, Doppelklick, Rechtsklick-Kontextmenue |
-| React-Frontend | Moderne zweispaltige Ansicht (Kategorienbaum + Testfalltabelle) |
-| REST-API | Vollstaendige API mit Swagger-Dokumentation |
+| Projekte und Projektgruppen | Projekte anlegen, freigeben, archivieren (Archivdatei mit Import); zusammengehoerige Projekte, z. B. einer User Story, in **Projektgruppen** |
+| Kategorien & Werte | Baum mit Drag & Drop, gueltige und ungueltige Werte, Risikogewicht, Default-Werte, Projektinformationen |
+| Datenklassen | Vordefinierte und eigene Kataloge typischer Aequivalenzklassen (Text, Zahl, Datum, E-Mail, …) |
+| Grenzwertanalyse (BVA) | 2-, 3- und 4-Punkt-Methode fuer Zahlen, Datum, Uhrzeit und Textlaengen |
+| Regeln und Constraints | Verboten, Wenn-Dann, Kombinieren sowie logische Constraints mit Live-Pruefung und Widerspruchserkennung |
+| Entscheidungstabelle | Ursachen, Wirkungen, Regelzeilen, Constraints E/O/I/R/M, Ursache-Wirkungs-Graph, Testfaelle je Regel |
+| Klassifikationsbaum | SVG-Baum mit Testfallmatrix, Bearbeiten im Baum, Export SVG/PNG |
+
+### Testfaelle erzeugen und auswerten
+| Feature | Beschreibung |
+|---|---|
+| Kombinatorik | Each Choice, Pairwise, t-wise, All Combinations, Lineare Expansion, MC/DC, risikobasierte Sortierung |
+| Negativtests | Ein Fehlerwert je Testfall, gekennzeichnet in allen Exporten |
+| Pflicht-Testfaelle und Lueckenschluss | Eigene Testfaelle vorgeben, fehlende Kombinationen automatisch ergaenzen |
+| Abdeckung | Kacheln, Heatmap und Abdeckungskurve je Generierung |
+| Export | CSV, Excel, JSON, Markdown, Gherkin (de/en), pytest, Robot Framework, Xray, TestRail, Azure DevOps |
+| Testmodell als Datei | Modell als YAML/JSON exportieren und importieren, mit Aenderungsvorschau; Beispiele in [examples/](examples/) |
+
+### KI-Anforderungs-Analyse (neu in 2.0)
+| Feature | Beschreibung |
+|---|---|
+| Anforderungen sammeln | Text oder Dateien (`.txt`, `.md`, `.feature`, `.docx`, `.pdf`, `.csv`, `.xlsx`) importieren, gliedern, zusammenfassen, zerlegen |
+| KI-Analyse | Agenten-Kette Analyst → Kritiker → Zusammenfuehrer schlaegt Kategorien, Aequivalenzklassen, Grenzwerte, Constraints und eine Entscheidungstabelle vor – jeder Vorschlag mit Belegstelle im Text |
+| Pruefen | Zwei-Spalten-Ansicht (Text mit Belegstellen / Vorschlaege), einzeln oder gesammelt annehmen, ablehnen, bearbeiten; Baum-Vorschau |
+| Uebernahme | Bis zu drei Projektarten je Anforderung: fachliche Kombinationen, Grenzwerte je Wertebereich, Entscheidungstabelle – in einer Projektgruppe |
+| Herkunft | Rueckverfolgbarkeit jedes Elements bis zur Textstelle der Anforderung |
+| Anbieter | OpenAI, Azure OpenAI, Anthropic, Google Gemini, Mistral sowie lokale Server (Ollama, LM Studio, vLLM) |
+| Datenschutz und Kosten | Freigabe je Anbieter durch den Admin, Hinweis vor dem Senden, verschluesselte API-Keys, Aufrufprotokoll ohne Inhalte, Token-Grenzen |
+
+Die KI ist optional: Ohne eingerichteten und freigegebenen Anbieter verlaesst kein Text die Installation.
+
+### Betrieb und Bedienung
+| Feature | Beschreibung |
+|---|---|
+| Benutzer und Rechte | Rollen Admin, Editor, Leser; Freigaben je Projekt |
+| Oberflaeche | Deutsch und Englisch, mehrere Farbthemen, Tastenkuerzel, Einsteiger-Tour mit Lernpunkten, Handbuch in der Anwendung |
+| REST-API | Vollstaendige API mit Swagger-Dokumentation und API-Tokens (Scopes) fuer CI und Testwerkzeuge |
+| Datensicherung | Komplettsicherung und Wiederherstellung |
 
 ---
 
-## Multi-User Betrieb (NEU in 1.0.0)
+## Multi-User Betrieb
 
-G.R.E.A.T. unterstützt **Multi-User-Scenarios** ab Release 1.0.0:
+G.R.E.A.T. unterstützt den Betrieb mit mehreren Benutzern:
 
 ### SQLite (Standard, bis ~10 gleichzeitige Nutzer)
 
@@ -132,10 +164,11 @@ Alle kritischen Tabellen haben `updated_at`-Timestamps für optimistisches Sperr
 |---|---|
 | [INSTALLATION.md](INSTALLATION.md) | Schritt-fuer-Schritt Installationsanleitung |
 | [QUICKSTART.md](QUICKSTART.md) | System starten, erste Schritte, Tastenkuerzel |
-| [RELEASE_NOTES.md](RELEASE_NOTES.md) | Release-Informationen v1.0.0 und Roadmap |
 | [CHANGELOG.md](CHANGELOG.md) | Versionshistorie |
+| [Releases](https://github.com/TestGuru-DE/GreaT/releases) | Release-Notes und Update-Pakete |
+| Handbuch | In der Anwendung unter *Hilfe* (Deutsch und Englisch), Quelle in [frontend/src/docs/](frontend/src/docs/) |
 | [TESTING_GUIDE.md](TESTING_GUIDE.md) | Tests ausfuehren und Coverage messen |
-| [documentation/](documentation/) | Architektur, Entscheidungen, Risiken |
+| [documentation/](documentation/) | Architektur und Fachkonzepte |
 
 ---
 

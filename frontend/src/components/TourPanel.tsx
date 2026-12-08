@@ -67,6 +67,7 @@ export default function TourPanel() {
     closePanel();
     if (lesson.place === "projects") navigate("/projects");
     else if (lesson.place === "generations") navigate("/generations");
+    else if (lesson.place === "analysis") navigate("/analysis");
     else {
       let pid = lastProjectId;
       if (!pid) {

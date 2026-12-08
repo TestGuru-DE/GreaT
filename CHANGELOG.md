@@ -4,6 +4,16 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🗂️ Projektgruppen direkt anlegen
+- **„Neue Projektgruppe“** neben „Anlegen“ legt eine leere Gruppe an; **„+ Projekt“** in der Zeile einer Gruppe legt ein Projekt direkt darin an, und beim Anlegen eines Projekts lässt sich die Gruppe gleich wählen. Leere Gruppen zeigen einen Hinweis (Handbuch 2.7).
+
+### 🎓 Lernpfad
+- Neues Kapitel **„5. KI-Anforderungs-Analyse“** mit den Lektionen Anforderungen sammeln, KI-Vorschläge prüfen und ins Projekt übernehmen, dazu eine Lektion „Projektgruppe anlegen“ (jetzt 27 Lernpunkte).
+
+### 📚 Dokumentation
+- README auf den Stand 2.0 gebracht (Funktionsübersicht mit KI-Anforderungs-Analyse und Projektgruppen); Handbuch mit Versionsangabe 2.0.
+- Altbestände und interne Planungsunterlagen aus dem Repository genommen (Ordner `archive/`, alte Release-Notes, Planungsdateien); die Versionsgeschichte steht im CHANGELOG und unter GitHub Releases.
+
 ## [2.0.0] – 2026-12-08 – KI-Anforderungs-Analyse und Projektgruppen
 
 Mit 2.0 kann G.R.E.A.T. Anforderungen (User Storys, Akzeptanzkriterien, Tabellen, Dokumente) mit einer KI analysieren: Die KI schlägt Kategorien, Äquivalenzklassen, Grenzwerte, Constraints und eine Entscheidungstabelle vor, jeder Vorschlag mit Belegstelle im Text. Nach der fachlichen Prüfung werden daraus bis zu drei Arten von Projekten (fachliche Kombinationen, Grenzwerte je Wertebereich, Entscheidungstabelle), zusammengehalten durch die neuen Projektgruppen. Die KI ist optional: Ohne eingerichteten und freigegebenen Anbieter verlässt kein Text die Installation, alle bisherigen Funktionen bleiben unverändert.

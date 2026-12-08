@@ -21,6 +21,7 @@ import RunProgress from "../components/analysis/RunProgress";
 import StepBar, { type StepItem } from "../components/analysis/StepBar";
 import ReviewToolbar from "../components/analysis/ReviewToolbar";
 import AgentDialog from "../components/analysis/AgentDialog";
+import { useTourStore } from "../store/tourStore";
 
 export interface Segment { start: number; end: number; ids: number[] }
 
@@ -110,6 +111,7 @@ export default function AnalysisRunPage() {
     setError(null);
     try {
       setRun(await analysisApi.updateSuggestion(analysisId, s.id, data));
+      if (data.status && data.status !== "open") useTourStore.getState().complete("ai_review");
       return true;
     } catch (e) {
       setError(analysisErrorText(e, t));
@@ -123,6 +125,7 @@ export default function AnalysisRunPage() {
     setBusy(true);
     try {
       setRun(await analysisApi.reviewSuggestions(analysisId, run.id, kinds ? { status, kinds } : { status }));
+      if (status !== "open") useTourStore.getState().complete("ai_review");
     } catch (e) {
       setError(analysisErrorText(e, t));
     } finally {

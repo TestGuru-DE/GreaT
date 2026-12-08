@@ -31,8 +31,9 @@ beforeEach(async () => {
 });
 
 describe("Lektionskatalog", () => {
-  it("vergibt insgesamt 20 Lernpunkte, Leser sehen nur Lektionen ohne Schreibrechte", () => {
-    expect(pointsOf(LESSONS, []).total).toBe(20);
+  it("vergibt insgesamt 27 Lernpunkte, Leser sehen nur Lektionen ohne Schreibrechte", () => {
+    expect(pointsOf(LESSONS, []).total).toBe(27);
+    expect(LESSONS.filter((l) => l.chapter === "ai").map((l) => l.id)).toEqual(["ai_requirements", "ai_review", "ai_transfer"]);
     const viewer = lessonsFor("viewer");
     expect(viewer.every((l) => !l.write)).toBe(true);
     expect(pointsOf(viewer, []).total).toBe(5);
@@ -50,7 +51,7 @@ describe("Lernpunkte", () => {
     useTourStore.getState().complete("generate");
     expect(tourApi.complete).toHaveBeenCalledTimes(1);
     expect(useTourStore.getState().completed).toEqual(["generate"]);
-    expect(add).toHaveBeenCalledWith("+2 Lernpunkte: Testfälle generieren (2 von 20)", "success");
+    expect(add).toHaveBeenCalledWith("+2 Lernpunkte: Testfälle generieren (2 von 27)", "success");
   });
 });
 
@@ -84,7 +85,9 @@ describe("Lernpfad", () => {
   it("zeigt Fortschritt und erledigte Lektionen", async () => {
     useTourStore.setState({ loaded: true, completed: ["open_project", "create_rule"], panelOpen: true });
     render(<MemoryRouter><TourPanel /></MemoryRouter>);
-    expect(screen.getByTestId("tour-progress")).toHaveTextContent("3 von 20 Lernpunkten erreicht");
+    expect(screen.getByTestId("tour-progress")).toHaveTextContent("3 von 27 Lernpunkten erreicht");
+    expect(screen.getByText("5. KI-Anforderungs-Analyse")).toBeInTheDocument();
+    expect(screen.getByTestId("lesson-ai_review")).toHaveTextContent("KI-Vorschläge prüfen");
     expect(screen.getByTestId("lesson-open_project")).toHaveTextContent("Ein Projekt öffnen");
     expect(screen.getByTestId("lesson-open_project").querySelector('[aria-label="Erledigt"]')).not.toBeNull();
     expect(screen.getByTestId("lesson-generate")).toHaveTextContent("Zeig mir wo");
