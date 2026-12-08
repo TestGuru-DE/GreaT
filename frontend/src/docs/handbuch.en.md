@@ -61,7 +61,7 @@
 6. [Test Case Generation](#6-test-case-generation)
    - 6.1 Generation strategies overview
    - 6.2 All Combinations
-   - 6.3 Pairwise / Orthogonal
+   - 6.3 Pairwise
    - 6.4 Each Choice
    - 6.5 Linear Expansion
    - 6.6 T-Wise
@@ -859,13 +859,11 @@ In the **Rules** tab, the **rule connections** appear below the rule list: G.R.E
 
 ### 5.6 Detecting rule contradictions
 
-G.R.E.A.T. automatically checks for contradictions between rules:
+G.R.E.A.T. checks rules at these points:
 
-- **Duplicates:** The same rule already exists
-- **Contradictions:** Two rules enforce opposing values
-- **Dead values:** Because of the rules, a value can never appear in a test case
-
-Warnings appear as toast messages when you create a rule.
+- **Duplicates:** A rule that already exists is rejected when you create it. The rule is not saved, and an error message appears.
+- **Contradictions:** If a new rule enforces a different value than an existing one, saving shows the notice "Rule contradiction with rule #…". The affected rules stay marked in the list.
+- **Dead values:** Values that the rules prevent from appearing in any test case are reported after generation (6.9). When you save a logical constraint, G.R.E.A.T. lists such values right away (5.7). Creating a classic rule does not show this notice yet.
 
 ---
 
@@ -916,7 +914,6 @@ When you save, G.R.E.A.T. checks the constraint and lists values that can then n
 |-----------|-----------|-------------|----------------|
 | **All Combinations** | All | Complete Cartesian product | Small projects, reference |
 | **Pairwise** | Pair | Every pair of values at least once | Default, good coverage/effort ratio |
-| **Orthogonal** | Orth | Orthogonal arrays | Evenly distributed categories |
 | **Each Choice** | Each | Every value at least once | Minimal test set |
 | **Linear Expansion** | Linear | Base test case from defaults, one test per further value with exactly one deviation | Low effort |
 | **T-Wise** | T-Wise | T-wise combinations (t=2–5) | Configurable depth |
@@ -941,11 +938,11 @@ Generates **all possible combinations** of all values of all categories.
 - Theoretical maximum for risk coverage
 - Good as a reference for other strategies
 
-### 6.3 Pairwise / Orthogonal
+### 6.3 Pairwise
 
 **Pairwise (all pairs):** Tests every **pair combination** of values at least once. With 3 categories of 3 values each: only about 9 test cases instead of 27.
 
-**Orthogonal:** Based on **orthogonal arrays** (Sroka/Meyer algorithm). Produces minimal test sets with guaranteed pair coverage.
+**Note on "Orthogonal":** G.R.E.A.T. does not offer true orthogonal arrays. Older projects and API calls with the strategy `orthogonal` keep working. They are generated exactly like **Pairwise**.
 
 **When to use:**
 - Pairwise defects are the most common (studies: 95%+ of defects are caused by interactions of 1–2 parameters)
@@ -1574,7 +1571,7 @@ In Settings (**User Management**), admins can create new users, assign roles, an
 | **Combinatorial testing** | Test technique that systematically examines combinations of input parameters |
 | **Linear expansion** | Generation strategy (base choice): base test case from the defaults, one test case per further value with exactly one deviation |
 | **MC/DC** | Modified Condition/Decision Coverage; test criterion for safety-critical software |
-| **Orthogonal array** | Mathematical structure for minimal test sets with pair coverage |
+| **Orthogonal array** | Mathematical structure for evenly distributed test sets with pair coverage; not implemented as a separate strategy in G.R.E.A.T. (6.3) |
 | **Negative test** | Test case with one error value; checks that the system rejects invalid input (6.9) |
 | **Pairwise testing** | Testing all possible pairs of values (T=2) |
 | **Rule** | Relation between exactly two categories: prohibition, dependency or combine (chapter 5) |
