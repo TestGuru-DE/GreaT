@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [2.0.0] – 2026-12-08 – KI-Anforderungs-Analyse und Projektgruppen
+
+Mit 2.0 kann G.R.E.A.T. Anforderungen (User Storys, Akzeptanzkriterien, Tabellen, Dokumente) mit einer KI analysieren: Die KI schlägt Kategorien, Äquivalenzklassen, Grenzwerte, Constraints und eine Entscheidungstabelle vor, jeder Vorschlag mit Belegstelle im Text. Nach der fachlichen Prüfung werden daraus bis zu drei Arten von Projekten (fachliche Kombinationen, Grenzwerte je Wertebereich, Entscheidungstabelle), zusammengehalten durch die neuen Projektgruppen. Die KI ist optional: Ohne eingerichteten und freigegebenen Anbieter verlässt kein Text die Installation, alle bisherigen Funktionen bleiben unverändert.
+
 ### 🤖 KI-Anbindung (Einstellungen)
 - **KI-Anbieter anbinden** (nur Admin): OpenAI, Azure OpenAI, Anthropic (Claude), Google Gemini, Mistral und lokale bzw. OpenAI-kompatible Server (Ollama, LM Studio, vLLM). Modell, URL und API-Key je Anbieter, **"Verbindung testen"** mit verstaendlichen Fehlermeldungen.
 - **API-Keys verschluesselt gespeichert** und nie wieder angezeigt (nur `…abcd`); Schluessel in `great_secret.key` neben der Datenbank oder in `GREAT_SECRET_KEY`. Der Updater laesst die Datei unangetastet.
@@ -38,7 +42,7 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - API: `/api/ai/analyses/{id}/runs/{id}/rules`, `/api/ai/chain?chain=rules`.
 
 ### 📥 Anforderungs-Analyse: Übernahme ins Projekt und Herkunft
-- **Ins Projekt übernehmen:** angenommene Kategorien, Werte und Unterklassen eines Werte-Laufs, wahlweise mit Constraints und Entscheidungstabelle eines Regel-Laufs, in ein bestehendes oder neues Projekt; mit Vorschau. Gleichnamige Kategorien und Werte werden weiterverwendet, Grenzwerte werden gültige Werte, Regelzeilen an eine bestehende Entscheidungstabelle angehängt.
+- **Ins Projekt übernehmen:** angenommene Kategorien, Werte und Unterklassen eines Werte-Laufs, wahlweise mit den Constraints eines Regel-Laufs, in ein bestehendes oder neues Projekt; mit Vorschau. Gleichnamige Kategorien und Werte werden weiterverwendet; eine wiederholte Übernahme legt nichts doppelt an.
 - **Herkunft (Rückverfolgbarkeit):** Symbol an übernommenen Kategorien, Werten und Constraints mit Anforderung, Textstelle und Link zum Analyselauf; neue Ansicht **Herkunft** im Projekt.
 - Die Laufseite zeigt, in welche Projekte ein Lauf schon übernommen wurde.
 - Entscheidungstabelle: Ursachen-Zellen mit einem Wert der Kategorie (Extended Entry) werden jetzt mit diesem Wert angezeigt statt als „Y“.
