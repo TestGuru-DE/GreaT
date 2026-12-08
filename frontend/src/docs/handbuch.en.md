@@ -358,7 +358,9 @@ Error values (also called "invalid values") are inputs that are **not allowed** 
 
 ### 3.6 Default value (linear expansion)
 
-The **"Linear expansion"** strategy needs a **default value** for each category. This value is used in all test cases except the test case that tests the current value.
+The **"Linear expansion"** strategy needs a **default value** for each category. Together, the default values of all categories form the **base test case (TF_1)**. Every further test case deviates from it in exactly one category; all other categories keep their default value.
+
+Choose the **usual, valid normal case** as default (e.g. the most frequent input), not the riskiest value: the base test case is the reference every deviation is checked against. An **error value** is never used as base. If a category has no default, its first valid value is used; the generation points this out.
 
 ![Default value](./screenshots/03-06-default-wert.png)
 
@@ -904,7 +906,7 @@ When you save, G.R.E.A.T. checks the constraint and lists values that can then n
 | **Pairwise** | Pair | Every pair of values at least once | Default, good coverage/effort ratio |
 | **Orthogonal** | Orth | Orthogonal arrays | Evenly distributed categories |
 | **Each Choice** | Each | Every value at least once | Minimal test set |
-| **Linear Expansion** | Linear | One test per category, the rest on default | Low effort |
+| **Linear Expansion** | Linear | Base test case from defaults, one test per further value with exactly one deviation | Low effort |
 | **T-Wise** | T-Wise | T-wise combinations (t=2–5) | Configurable depth |
 | **MC/DC** | MC/DC | Modified Condition/Decision Coverage | Safety-critical (DO-178C) |
 | **Risk-Based** | Risk | Risk-weighted selection | Risk focus |
@@ -950,11 +952,17 @@ Ensures that **every value** occurs in at least one test case. Produces the **sm
 
 ### 6.5 Linear Expansion
 
-**One test case** is created per category, in which the value of the current category varies and all other categories have their **default value**.
+Linear expansion (also *base choice*) starts with a **base test case** and then creates a test case for **every further value** of each category that deviates from the base test case **in exactly this one category**. All other categories keep their default value. Result categories are not varied.
 
-**Base case:** The **default value** of each category (marked with ★, see 3.6). If a category has no default, its first value is used. When generating with seeds, linear expansion only adds the values still missing from the seeds.
+**Base test case (TF_1):** The **default value** of each category (marked with ★, see 3.6). It always comes first. Sorting by risk only orders the following test cases; test cases with error values come last.
 
-**Example:** 3 categories → 3 test cases
+**Without default:** The first valid value of the category is used; the generation lists the affected categories as a notice. An **error value** marked as default is not used as base (also with a notice); error values each appear in a test case of their own.
+
+**With rules:** If the rules forbid the default combination, TF_1 is the **closest valid** combination (as few deviations from the defaults as possible); a notice names the deviation. If a single deviation is forbidden, the value is tested in a test case that deviates as little as possible from the base test case.
+
+**Seeds:** When generating with seeds, linear expansion only adds the values still missing from the seeds (without a base test case of its own).
+
+**Count:** 1 + sum (values per category − 1). **Example:** weight (4 values), size (4), transport (3), destination (3) → 1 + 3 + 3 + 2 + 2 = **11 test cases**.
 
 **When to use:**
 - Minimal test effort
@@ -1538,7 +1546,7 @@ In Settings (**User Management**), admins can create new users, assign roles, an
 | **Error value** | Value with `allowed=False`; represents invalid input |
 | **Category** | Test parameter; contains a set of possible values |
 | **Combinatorial testing** | Test technique that systematically examines combinations of input parameters |
-| **Linear expansion** | Generation strategy: one test case per category, the others on default |
+| **Linear expansion** | Generation strategy (base choice): base test case from the defaults, one test case per further value with exactly one deviation |
 | **MC/DC** | Modified Condition/Decision Coverage; test criterion for safety-critical software |
 | **Orthogonal array** | Mathematical structure for minimal test sets with pair coverage |
 | **Negative test** | Test case with one error value; checks that the system rejects invalid input (6.9) |

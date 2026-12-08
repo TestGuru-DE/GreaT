@@ -358,7 +358,9 @@ Fehlerwerte (auch "Ungueltige Werte" genannt) sind Eingaben, die **nicht erlaubt
 
 ### 3.6 Default-Wert (Lineare Expansion)
 
-Die Strategie **"Lineare Expansion"** benoetigt pro Kategorie einen **Default-Wert**. Dieser Wert wird in allen Testfaellen verwendet, ausser in dem Testfall, der den aktuellen Wert testet.
+Die Strategie **"Lineare Expansion"** benoetigt pro Kategorie einen **Default-Wert**. Die Default-Werte aller Kategorien bilden zusammen den **Basistestfall (TF_1)**. In jedem weiteren Testfall weicht genau eine Kategorie davon ab; alle anderen Kategorien behalten ihren Default-Wert.
+
+Waehlen Sie als Default den **ueblichen, gueltigen Normalfall** (z. B. die haeufigste Eingabe), nicht den riskantesten Wert: Der Basistestfall ist die Referenz, gegen die jede Abweichung geprueft wird. Ein **Fehlerwert** wird nie als Basis verwendet. Hat eine Kategorie keinen Default, gilt ihr erster gueltiger Wert; die Generierung weist darauf hin.
 
 ![Default-Wert](./screenshots/03-06-default-wert.png)
 
@@ -902,7 +904,7 @@ Beim Speichern prueft G.R.E.A.T. den Constraint und nennt Werte, die danach in k
 | **Pairwise** | Pair | Jede Wertepaar-Kombination mindestens einmal | Standard, guter Coverage/Aufwand |
 | **Orthogonal** | Orth | Orthogonale Arrays | Gleichverteilte Kategorien |
 | **Each Choice** | Each | Jeder Wert mindestens einmal | Minimaler Testsatz |
-| **Lineare Expansion** | Linear | Pro Kategorie ein Test, Rest auf Default | Geringer Aufwand |
+| **Lineare Expansion** | Linear | Basistestfall aus Defaults, je weiterer Wert ein Test mit genau einer Abweichung | Geringer Aufwand |
 | **T-Wise** | T-Wise | T-weise Kombinationen (t=2–5) | Konfigurierbare Tiefe |
 | **MC/DC** | MC/DC | Modified Condition/Decision Coverage | Sicherheitskritisch (DO-178C) |
 | **Risk-Based** | Risk | Risikogewichtete Auswahl | Risikofokus |
@@ -948,11 +950,17 @@ Stellt sicher, dass **jeder Wert** in mindestens einem Testfall vorkommt. Liefer
 
 ### 6.5 Lineare Expansion
 
-Pro Kategorie wird **ein Testfall** erzeugt, in dem der Wert der aktuellen Kategorie variiert und alle anderen Kategorien ihren **Default-Wert** haben.
+Die Lineare Expansion (auch *Base Choice*) beginnt mit einem **Basistestfall** und erzeugt dann fuer **jeden weiteren Wert** jeder Kategorie einen Testfall, der **genau in dieser einen Kategorie** vom Basistestfall abweicht. Alle anderen Kategorien behalten ihren Default-Wert. Ergebnis-Kategorien werden nicht variiert.
 
-**Basisfall:** Der **Default-Wert** jeder Kategorie (markiert mit ★, siehe 3.6). Hat eine Kategorie keinen Default, gilt ihr erster Wert. Bei einer Generierung mit Seeds ergaenzt die Lineare Expansion nur die Werte, die in den Seeds noch fehlen.
+**Basistestfall (TF_1):** Der **Default-Wert** jeder Kategorie (markiert mit ★, siehe 3.6). Er steht immer an erster Stelle. Die Sortierung nach Risiko ordnet nur die folgenden Testfaelle, Testfaelle mit Fehlerwerten stehen am Ende.
 
-**Beispiel:** 3 Kategorien → 3 Testfaelle
+**Ohne Default:** Es gilt der erste gueltige Wert der Kategorie; die Generierung meldet die betroffenen Kategorien als Hinweis. Ein als Default markierter **Fehlerwert** wird nicht als Basis verwendet (ebenfalls mit Hinweis); Fehlerwerte erscheinen je einzeln in einem eigenen Testfall.
+
+**Mit Regeln:** Verbieten die Regeln die Default-Kombination, ist TF_1 die **naechstgelegene gueltige** Kombination (so wenige Abweichungen vom Default wie moeglich); ein Hinweis nennt die Abweichung. Ist eine einzelne Abweichung verboten, wird der Wert in einem Testfall geprueft, der so wenig wie moeglich vom Basistestfall abweicht.
+
+**Seeds:** Bei einer Generierung mit Seeds ergaenzt die Lineare Expansion nur die Werte, die in den Seeds noch fehlen (ohne eigenen Basistestfall).
+
+**Anzahl:** 1 + Summe (Werte je Kategorie − 1). **Beispiel:** Gewicht (4 Werte), Groesse (4), Transportart (3), Zielland (3) → 1 + 3 + 3 + 2 + 2 = **11 Testfaelle**.
 
 **Wann verwenden:**
 - Minimaler Testaufwand
@@ -1538,7 +1546,7 @@ Admins koennen ueber die Einstellungen neue Benutzer anlegen, Rollen zuweisen un
 | **Herkunft** | Verknüpfung eines Projektelements mit Anforderung und Textstelle, aus der es übernommen wurde (11.8) |
 | **Kategorie** | Testparameter; enthaelt eine Menge moeglicher Werte |
 | **Kombinatorisches Testing** | Testtechnik, die systematisch Kombinationen von Eingabeparametern untersucht |
-| **Lineare Expansion** | Generierungsstrategie: pro Kategorie ein Testfall, andere auf Default |
+| **Lineare Expansion** | Generierungsstrategie (Base Choice): Basistestfall aus den Defaults, je weiterer Wert ein Testfall mit genau einer Abweichung |
 | **MC/DC** | Modified Condition/Decision Coverage; Testkriterium fuer Sicherheitskritische Software |
 | **Orthogonales Array** | Mathematische Struktur fuer minimale Testsaetze mit Paar-Abdeckung |
 | **Negativtest** | Testfall mit einem Fehlerwert; prueft, dass das System ungueltige Eingaben ablehnt (6.9) |

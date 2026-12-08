@@ -128,6 +128,83 @@ def default_values_first(categories: Dict[str, List[str]], defaults: Dict[str, s
     return result
 
 
+def linear_base_values(
+    categories: Dict[str, List[str]],
+    defaults: Dict[str, str],
+    error_values: Optional[Dict[str, List[str]]] = None,
+) -> Dict[str, str]:
+    """Basiswert je Kategorie fuer die Lineare Expansion (Base Choice).
+
+    Basis ist der Default-Wert. Fehlt er oder ist er ein Fehlerwert, gilt der erste gueltige
+    Wert der Kategorie; der Basistestfall enthaelt so nie einen Fehlerwert. Nur wenn eine
+    Kategorie ausschliesslich Fehlerwerte hat, ist ihr erster Wert die Basis.
+    """
+    error_values = error_values or {}
+    base: Dict[str, str] = {}
+    for name, vals in categories.items():
+        errs = set(error_values.get(name, []))
+        d = defaults.get(name)
+        if d in vals and d not in errs:
+            base[name] = d
+        else:
+            base[name] = next((v for v in vals if v not in errs), vals[0])
+    return base
+
+
+def linear_categories(
+    categories: Dict[str, List[str]],
+    defaults: Dict[str, str],
+    error_values: Optional[Dict[str, List[str]]] = None,
+) -> Dict[str, List[str]]:
+    """Kategorien mit dem Basiswert (linear_base_values) an erster Stelle."""
+    return default_values_first(categories, linear_base_values(categories, defaults, error_values))
+
+
+def linear_base_warnings(
+    categories: Dict[str, List[str]],
+    defaults: Dict[str, str],
+    error_values: Dict[str, List[str]],
+    base_case: Optional[Dict[str, str]],
+) -> List[str]:
+    """Hinweise zum Basistestfall der Linearen Expansion (fehlende Defaults, Regelkonflikte)."""
+    warnings: List[str] = []
+    expected = linear_base_values(categories, defaults, error_values)
+    missing = [name for name, vals in categories.items() if defaults.get(name) not in vals and len(vals) > 1]
+    if missing:
+        warnings.append(
+            "Lineare Expansion: Ohne Default-Wert: " + ", ".join(missing)
+            + ". Basis ist dort jeweils der erste gueltige Wert.")
+    for name, vals in categories.items():
+        d = defaults.get(name)
+        if d in vals and d in set(error_values.get(name, [])):
+            warnings.append(
+                f"Lineare Expansion: Der Default-Wert '{d}' ({name}) ist ein Fehlerwert und "
+                "wird nicht als Basis verwendet.")
+    if base_case is None:
+        warnings.append("Lineare Expansion: Die Regeln lassen keinen gueltigen Basistestfall zu.")
+    else:
+        diffs = [f"{k}: '{base_case.get(k)}' statt '{v}'" for k, v in expected.items() if base_case.get(k) != v]
+        if diffs:
+            warnings.append(
+                "Lineare Expansion: Die Default-Kombination ist durch Regeln ausgeschlossen. "
+                "Der Basistestfall (TF_1) weicht ab in " + "; ".join(diffs) + ".")
+    return warnings
+
+
+def keep_base_first(cases: List[Dict[str, str]], base_case: Optional[Dict[str, str]]) -> List[Dict[str, str]]:
+    """Stellt den Basistestfall der Linearen Expansion an die erste Stelle (TF_1).
+
+    Die Sortierung nach Risiko (REQ-3034) und nach Fehlerwerten ordnet nur die Abweichungen;
+    der Basistestfall ist die Referenz und bleibt vorn.
+    """
+    if base_case is None:
+        return cases
+    for i, tc in enumerate(cases):
+        if tc == base_case:
+            return [tc] + cases[:i] + cases[i + 1:]
+    return cases
+
+
 def load_risk_model(db: Session, project_id: int, categories: Dict[str, List[str]] = None):
     """Gewichte fuer die risikobasierte Generierung.
 
@@ -399,8 +476,10 @@ def generate_cases(
         return ipo.generate(categories, rule_engine=rule_engine, deadline=deadline)
     if strategy == "linear":
         # Basisfall aus den markierten Default-Werten (Handbuch 3.6)
+        # (Fehlerwerte nie als Basis; ohne Default der erste gueltige Wert)
         if db is not None and project_id is not None:
-            categories = default_values_first(categories, load_default_values(db, project_id))
+            categories = linear_categories(
+                categories, load_default_values(db, project_id), load_error_values_by_category(db, project_id))
         return linear_expansion.generate(categories, rule_engine=rule_engine)
     if strategy == "t_wise":
         # REQ-3039: T-Wise mit konfigurierbarer Staerke
