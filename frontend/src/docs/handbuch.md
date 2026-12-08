@@ -975,9 +975,15 @@ Verallgemeinerung von Pairwise: Testet alle **T-fachen Kombinationen**. Standard
 
 **Einstellung:** In der Generierungs-UI waehlen Sie die T-Staerke (2–5).
 
+**Abdeckung:** Jede Wertekombination von je t Kategorien kommt mindestens einmal vor. Ist t so gross wie die Anzahl der Kategorien, entspricht das All Combinations. Mit Regeln zaehlen nur Kombinationen, die in einem gueltigen Testfall vorkommen koennen, auch wenn sie erst ueber mehrere verkettete Regeln unmoeglich werden. Gleiche Eingaben ergeben immer dieselben Testfaelle, auch bei grossen Modellen.
+
 ### 6.7 MC/DC
 
 **Modified Condition/Decision Coverage** ist ein Testkriterium aus der Luft- und Raumfahrt (DO-178C). Es stellt sicher, dass jede Bedingung in einer booleschen Formel unabhaengig von den anderen Bedingungen den Ausgang beeinflusst.
+
+In G.R.E.A.T. ist jede Kategorie eine Bedingung. Der Nachweis ist ein **Testfallpaar, das sich nur in dieser Kategorie unterscheidet** (Unique-Cause). Ausgangspunkt ist ein Basistestfall aus dem ersten Wert jeder Kategorie; je weiterem Wert entsteht ein Testfall, der nur in diesem Wert abweicht. Bei n Kategorien mit je zwei Werten sind das n+1 Testfaelle.
+
+**Mit Regeln:** Verbieten die Regeln den Basistestfall, gilt die naechstgelegene gueltige Kombination. Ist eine Abweichung verboten, bildet G.R.E.A.T. das Paar in einem Umfeld, das so wenig wie moeglich vom Basistestfall abweicht. Gibt es fuer einen Wert unter den Regeln gar kein solches Paar, wird er in einem gueltigen Testfall geprueft, und ein Hinweis nennt ihn ("MC/DC: Fuer Wert ... gibt es unter den Regeln kein Testfallpaar ...").
 
 **Wann verwenden:**
 - Sicherheitskritische Software (Avionics, Medizintechnik, Automotive)
@@ -1009,6 +1015,10 @@ In der Generierungs-UI finden Sie die Option **"Regeln anwenden"** (Checkbox). S
 5. Combine-Regeln beschraenken erlaubte Werte
 
 > **Hinweis:** Regeln koennen die Anzahl der generierten Testfaelle deutlich reduzieren. Das Abdeckungsziel der Methode (z. B. jedes Wertepaar bei Pairwise) gilt fuer alle Kombinationen, die unter den Regeln moeglich sind.
+
+**Reihenfolge:** (1) Regeln und gueltige Constraints werden zu einer Regel-Engine zusammengefasst. (2) Die Methode erzeugt die Testfaelle bereits regelkonform: Sie waehlt nur Werte, die keine Regel und keinen Constraint verletzen, setzt Abhaengigkeiten und prueft danach erneut. So bleibt die Abdeckung unter den Regeln vollstaendig (nachtraegliches Loeschen verbotener Testfaelle wuerde gueltige Kombinationen mit entfernen). (3) Testfaelle fuer Fehlerwerte werden ergaenzt. (4) Eine abschliessende Pruefung entfernt verbleibende Verstoesse (Kombinieren, Verboten, Abhaengig, Constraints) und Duplikate und meldet Werte, die in keinem gueltigen Testfall vorkommen koennen. (5) Sortierung nach Risiko und Fehlerwerten, (6) Limit. All Combinations erzeugt zuerst alle Kombinationen; Schritt 4 laesst genau die gueltigen uebrig. Widersprechen sich Regeln oder Constraints, entsteht kein Testfall.
+
+Ohne Haken werden weder Regeln noch Constraints angewendet; ein Hinweis nennt, wie viele es im Projekt gibt.
 
 
 **Hoechstens ein Fehlerwert je Testfall (Negativtests)**

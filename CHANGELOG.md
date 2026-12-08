@@ -10,6 +10,15 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - Ist eine Abweichung durch Regeln verboten, wird der Wert in einem Testfall geprüft, der so wenig wie möglich vom Basistestfall abweicht.
 - Handbuch 3.6 und 6.5 präzisiert (Base Choice, Anzahl der Testfälle, Verhalten mit Regeln und Fehlerwerten).
 
+### 🧮 Testfall-Kombinatorik geprüft und abgesichert
+- **Behoben (T-Wise):** Kombinationen, die erst über verkettete Regeln oder Constraints unmöglich werden, blieben im Abdeckungsziel. Die Generierung hängte dann Testfälle ohne Abdeckungsgewinn an (z. B. über 1000 statt rund 50 bei 2-wise) und lief bei 3-wise ins Zeitlimit. Jetzt zählen nur machbare Kombinationen, fehlende werden gezielt ergänzt.
+- **Behoben (T-Wise):** Bei großen Modellen war die Auswahl zufällig; jede Generierung lieferte andere Testfälle. Jetzt ist sie reproduzierbar, und die volle Abdeckung ist garantiert.
+- **Behoben (MC/DC):** Lag die erste gültige Kombination hinter den ersten 100, lieferte MC/DC keinen einzigen Testfall. Je Wert wird jetzt ein Testfallpaar gebildet, das sich nur in dieser Kategorie unterscheidet, notfalls in einem anderen gültigen Umfeld. Werte, für die die Regeln kein solches Paar zulassen, nennt ein Hinweis.
+- **Behoben (Lineare Expansion):** Kam ein Wert nur in einem Ersatztestfall eines anderen Werts vor, erhielt er keinen eigenen Testfall, obwohl einer mit weniger Abweichungen vom Basistestfall möglich war.
+- **Behoben:** Ohne „Regeln anwenden“ fehlte der Hinweis, wenn das Projekt nur Constraints (keine klassischen Regeln) hat; der Hinweis nennt jetzt Regeln und Constraints.
+- **Regressionstests** für alle Methoden (Each Choice, Pairwise, 3-/4-wise, All Combinations, MC/DC, Risikobasiert, Lineare Expansion) gegen die fachliche Definition: jeder erreichbare Wert, jedes gültige Paar bzw. Tupel, jedes mögliche MC/DC-Paar; dazu alle Varianten von Regeln (Verboten, Abhängig, Kombinieren) und Constraints (UND, ODER, NICHT, IN, NOT IN, Wenn-Dann mit mehreren Bedingungen, Widersprüche) und echte Generierungsläufe mit und ohne „Regeln anwenden“.
+- Handbuch 6.6, 6.7 und 6.9: Abdeckung unter Regeln, MC/DC-Paare und Reihenfolge von Methode, Regeln und Constraints beschrieben.
+
 ### 🗂️ Projektgruppen direkt anlegen
 - **„Neue Projektgruppe“** neben „Anlegen“ legt eine leere Gruppe an; **„+ Projekt“** in der Zeile einer Gruppe legt ein Projekt direkt darin an, und beim Anlegen eines Projekts lässt sich die Gruppe gleich wählen. Leere Gruppen zeigen einen Hinweis (Handbuch 2.7).
 

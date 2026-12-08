@@ -977,9 +977,15 @@ Generalization of pairwise: tests all **t-wise combinations**. Default: t=2 (ide
 
 **Setting it:** In the generation UI, you choose the **T strength** (2–5).
 
+**Coverage:** Every value combination of any t categories occurs at least once. If t equals the number of categories, this is All Combinations. With rules, only combinations that can occur in a valid test case count, including those ruled out only through several chained rules. The same input always yields the same test cases, also for large models.
+
 ### 6.7 MC/DC
 
 **Modified Condition/Decision Coverage** is a test criterion from aerospace (DO-178C). It ensures that each condition in a Boolean expression independently affects the outcome.
+
+In G.R.E.A.T. every category is a condition. The evidence is a **pair of test cases that differ only in this category** (unique cause). The starting point is a base test case made of the first value of each category; every further value gets a test case that differs only in that value. With n categories of two values each, that is n+1 test cases.
+
+**With rules:** If the rules forbid the base test case, the nearest valid combination is used. If a deviation is forbidden, G.R.E.A.T. builds the pair in a context that deviates as little as possible from the base test case. If the rules allow no such pair at all for a value, it is tested in a valid test case and a note names it ("MC/DC: Fuer Wert ... gibt es unter den Regeln kein Testfallpaar ...").
 
 **When to use:**
 - Safety-critical software (avionics, medical technology, automotive)
@@ -1011,6 +1017,10 @@ In the generation UI you find the **"Generate with rules"** option (checkbox). I
 5. Combine rules restrict the allowed values
 
 > **Note:** Rules can significantly reduce the number of generated test cases. The coverage goal of the method (e.g. every value pair for pairwise) applies to all combinations that are possible under the rules.
+
+**Order:** (1) Rules and valid constraints are combined into one rule engine. (2) The method already generates rule-compliant test cases: it only picks values that violate no rule and no constraint, sets dependencies and checks again. This keeps coverage under the rules complete (deleting forbidden test cases afterwards would also remove valid combinations). (3) Test cases for error values are added. (4) A final check removes any remaining violations (combine, forbidden, dependency, constraints) and duplicates and reports values that cannot occur in any valid test case. (5) Sorting by risk and error values, (6) limit. All Combinations first creates all combinations; step 4 leaves exactly the valid ones. If rules or constraints contradict each other, no test case is created.
+
+Without the checkbox, neither rules nor constraints are applied; a note states how many the project has.
 
 
 **At most one error value per test case (negative tests)**

@@ -415,12 +415,27 @@ def generate(
                 if payload.apply_rules:
                     cases, unreachable_warnings = apply_business_rules(pid, cases, db, catmap=catmap)
                     warnings.extend(unreachable_warnings)
-                elif rule_count > 0:
-                    rule_word = "Regeln" if rule_count > 1 else "Regel"
-                    warnings.append(f"Das Projekt hat {rule_count} {rule_word}, sie wurden nicht angewendet (apply_rules=false).")
                 else:
-                    if rule_engine is not None:
-                        cases = rule_engine.apply(cases)
+                    # Auch logische Constraints werden ohne apply_rules nicht angewendet
+                    constraint_count = db.query(models.Constraint).filter(
+                        models.Constraint.project_id == pid,
+                        models.Constraint.is_valid == True,  # noqa: E712
+                    ).count()
+                    parts = []
+                    if rule_count > 0:
+                        parts.append(f"{rule_count} {'Regeln' if rule_count > 1 else 'Regel'}")
+                    if constraint_count > 0:
+                        parts.append(f"{constraint_count} {'Constraints' if constraint_count > 1 else 'Constraint'}")
+                    if parts:
+                        warnings.append(f"Das Projekt hat {' und '.join(parts)}, sie wurden nicht angewendet (apply_rules=false).")
+
+                # MC/DC: Werte ohne Unabhaengigkeitspaar melden (Regeln verbieten jedes Umfeld)
+                if payload.strategy == "mcdc" and payload.apply_rules:
+                    from combinatorics.mcdc import values_without_pair
+                    for cat, val in values_without_pair(valid_map if single_error else catmap, cases):
+                        warnings.append(
+                            f"MC/DC: Fuer Wert '{val}' ({cat}) gibt es unter den Regeln kein Testfallpaar, "
+                            "das sich nur in dieser Kategorie unterscheidet.")
 
                 # REQ-3034: Risiko-Sortierung
                 category_risk_map = load_categories_values_weighted(db, pid)
