@@ -8,6 +8,9 @@ beim ersten Start und nach dem Zuruecksetzen der Datenbank importiert:
 - Versandkosten – Constraints: logische Constraints mit und/oder/nicht
 - Retourenabwicklung – Entscheidungstabelle: Ursachen und Wirkungen
 
+Dazu Beispiel-Analysen der KI-Anforderungs-Analyse unter examples/analysen/ (nur die Anforderungen:
+User Story mit Akzeptanzkriterien, Given/When/Then-Feature, Prosatext mit ATDD-Tabelle).
+
 Ein Merker in app_state ("examples_version") verhindert, dass Beispiele, die der
 Nutzer geloescht hat, bei jedem Neustart wiederkommen. Kommen neue Beispiele hinzu,
 wird EXAMPLES_VERSION erhoeht; dann werden nur fehlende Beispiele ergaenzt.
@@ -110,5 +113,81 @@ def seed_example_project(db: Session, force: bool = False) -> list[str]:
         db.add(state)
     else:
         state.value = EXAMPLES_VERSION
+    db.commit()
+    return created
+
+
+# ---------------------------------------------------------------------------
+# Beispiel-Analysen der KI-Anforderungs-Analyse
+# ---------------------------------------------------------------------------
+
+ANALYSES_DIR = EXAMPLES_DIR / "analysen"
+ANALYSES_VERSION = "1"
+_ANALYSES_STATE_KEY = "example_analyses_version"
+
+
+def example_analyses() -> list[dict]:
+    """Eintraege aus examples/analysen/beispiele.yaml (Titel, Beschreibung, Datei, Importmodus)."""
+    import yaml
+
+    manifest = ANALYSES_DIR / "beispiele.yaml"
+    if not manifest.is_file():
+        return []
+    return [e for e in (yaml.safe_load(manifest.read_text(encoding="utf-8")) or []) if isinstance(e, dict)]
+
+
+def seed_example_analyses(db: Session, force: bool = False) -> list[str]:
+    """Legt fehlende Beispiel-Analysen an: nur die importierten Anforderungen, keine KI-Laeufe.
+
+    Wie bei den Beispielprojekten verhindert ein Merker, dass geloeschte Beispiele wiederkommen;
+    eine Analyse mit gleichem Titel wird nicht doppelt angelegt.
+    Returns:
+        Titel der neu angelegten Analysen.
+    """
+    from app.ai import importer
+    from app.models.ai import AiAnalysis, AiRequirement
+
+    state = db.get(AppState, _ANALYSES_STATE_KEY)
+    if not force and state is not None and state.value == ANALYSES_VERSION:
+        return []
+
+    def add(analysis_id: int, item, parent_id, pos: int, source_name: str, source_kind: str) -> None:
+        r = AiRequirement(analysis_id=analysis_id, parent_id=parent_id, position=pos, key=item.key,
+                          title=(item.title or "")[:300], text=item.text, source_name=source_name[:255],
+                          source_kind=source_kind, source_ref=(item.source_ref or None) and item.source_ref[:200])
+        db.add(r)
+        db.flush()
+        for i, c in enumerate(item.children):
+            add(analysis_id, c, r.id, i, source_name, source_kind)
+
+    created: list[str] = []
+    for entry in example_analyses():
+        title = str(entry.get("title") or "").strip()[:200]
+        try:
+            if not title or db.query(AiAnalysis.id).filter(AiAnalysis.title == title).first():
+                continue
+            path = ANALYSES_DIR / str(entry["file"])
+            mode = entry.get("mode", "auto")
+            items = importer.parse_file(path.name, path.read_bytes(), mode)
+            if mode == "whole" and len(items) == 1:
+                items[0].title = str(entry.get("requirement") or items[0].title)
+                items[0].key = entry.get("key") or items[0].key
+            a = AiAnalysis(title=title, description=entry.get("description"), language="de",
+                           created_by_name="G.R.E.A.T.")
+            db.add(a)
+            db.flush()
+            for i, it in enumerate(items):
+                add(a.id, it, None, i, path.name, importer.kind_of(path.name))
+            db.commit()
+            created.append(title)
+        except Exception:  # noqa: BLE001 - ein defektes Beispiel darf den Start nicht verhindern
+            db.rollback()
+            log.exception("Beispiel-Analyse %s konnte nicht angelegt werden", entry.get("file"))
+
+    state = db.get(AppState, _ANALYSES_STATE_KEY)
+    if state is None:
+        db.add(AppState(key=_ANALYSES_STATE_KEY, value=ANALYSES_VERSION))
+    else:
+        state.value = ANALYSES_VERSION
     db.commit()
     return created

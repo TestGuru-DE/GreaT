@@ -157,7 +157,7 @@ def test_requirement_to_three_project_kinds_with_testcases_and_export(admin_clie
     # 3. Regeln ableiten (nur auf angenommenen Werten) und pruefen
     fake = ScriptedAi(["RE", "RK", json.dumps(RULES, ensure_ascii=False)])
     rules_id = _ok(ed.post(f"/api/ai/analyses/{aid}/runs/{run['id']}/rules", json={"provider_id": provider}), 202)["id"]
-    assert "- Versandart: Standard (gültig) | Express (gültig)" in fake.prompts[0]
+    assert "- Versandart: gültig: Standard | Express" in fake.prompts[0]
     assert "0,01 kg" not in fake.prompts[0]                                 # Grenzwerte gehen nicht in die Regeln
     rules = _ok(ed.get(f"/api/ai/analyses/{aid}/runs/{rules_id}"))
     kinds = sorted(s["kind"] for s in rules["suggestions"])

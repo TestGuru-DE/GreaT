@@ -187,6 +187,16 @@ Beim ersten Start und nach dem Zuruecksetzen der Datenbank legt G.R.E.A.T. fuenf
 
 Sie koennen die Beispiele bearbeiten oder loeschen. Geloeschte Beispiele kommen erst nach einem Zuruecksetzen der Datenbank wieder. Die Beispiele liegen zusaetzlich als Modelldateien im Ordner `examples/` (Kapitel 2.4).
 
+Fuer die **KI-Anforderungs-Analyse** (Kapitel 11) legt G.R.E.A.T. ausserdem drei **Beispiel-Analysen** an. Sie enthalten nur die Anforderungen, typische Formen, in denen Anforderungen vorliegen; die KI-Analyse starten Sie selbst (ein Admin muss vorher einen KI-Anbieter freigeben):
+
+| Beispiel-Analyse | Form der Anforderung |
+|------------------|----------------------|
+| **Rabattcode einlösen (Beispiel)** | User Story mit acht Akzeptanzkriterien (Wertebereiche, Grenzwerte, Verbote) |
+| **Anmeldung mit Kontosperre (Beispiel)** | Feature-Datei im Given/When/Then-Format: Szenarien und ein Szenariogrundriss mit Beispieltabelle; jedes Szenario ist eine eigene Anforderung |
+| **Eintrittspreise Freizeitbad (Beispiel)** | Fachliche Beschreibung als Prosatext mit einer ATDD-Tabelle (17 Akzeptanztests mit erwartetem Preis) |
+
+Auch die Beispiel-Analysen kommen nach dem Loeschen erst mit dem Zuruecksetzen der Datenbank wieder; sie liegen als Dateien im Ordner `examples/analysen/`.
+
 ### 1.6 Einsteiger-Tour und Lernpfad
 
 Beim ersten Anmelden (und nach **"Datenbank zuruecksetzen"**) begruesst G.R.E.A.T. Sie mit einem kurzen Dialog:
@@ -1403,6 +1413,8 @@ Unter **Anforderungs-Analyse** in der Seitenleiste sammeln Sie die Anforderungen
 
 **Neue Analyse:** Titel und Sprache der Analyse (Deutsch oder Englisch) festlegen. Die Sprache bestimmt später, in welcher Sprache die KI antwortet.
 
+**Zum Ausprobieren:** Die drei Beispiel-Analysen (1.5) zeigen eine User Story mit Akzeptanzkriterien, eine Given/When/Then-Feature-Datei und einen Prosatext mit ATDD-Tabelle. Öffnen Sie eine davon, wählen Sie die Anforderung aus und starten Sie die Analyse.
+
 **Anforderungen übernehmen:**
 - **Text einfügen:** als eine Anforderung, je Absatz eine Anforderung oder nach Markdown-Überschriften (`#`, `##`).
 - **Datei importieren** (höchstens 10 MB) mit der Aufteilung **Automatisch**, **Als eine Anforderung** oder **Je Absatz**:
@@ -1468,7 +1480,7 @@ Im Schritt **Regeln** starten Sie den Regel-Lauf und sehen die bisherigen Regel-
 Bei den Äquivalenzklassen gehen wahlweise die angenommenen **Constraints** eines Regel-Laufs dieses Laufs mit. Bevor etwas gespeichert wird, zeigt die **Vorschau**, was entsteht, was es schon gibt und was übersprungen wird. Dabei gilt:
 - Gleichnamige Kategorien und Werte (ohne Groß/Klein) werden weiterverwendet, nicht doppelt angelegt. Unterklassen werden Verfeinerungen ihres Werts.
 - Ungültige Klassen werden nicht erlaubte Werte. Kategorien ohne Werte der jeweiligen Gruppe werden nicht angelegt; die Herkunft von Grenzwerten vermerkt „Grenzwert“.
-- Constraints, deren Name es im Projekt schon gibt oder die auf nicht übernommene Werte verweisen, werden übersprungen.
+- Constraints mit gleichem Inhalt wie ein vorhandener Constraint werden übersprungen. Haben verschiedene Constraints denselben Namen, erhält der Name eine Nummer, z. B. „Kein Tarif (2)“. Constraints, die auf Kategorien oder Werte verweisen, die es im Projekt nicht gibt (etwa von der KI ergänzt), werden übersprungen und in der Vorschau genannt.
 - Regel-Läufe aus früheren Versionen, deren Ursachen und Wirkungen Kategorien sind, hängen ihre Entscheidungstabelle weiterhin an das Projekt der Äquivalenzklassen an. Für die neue Form starten Sie einen neuen Regel-Lauf; eine in den Einstellungen angepasste Regel-Kette setzen Sie dazu mit **Standard wiederherstellen** zurück.
 - Wiederholtes Übernehmen legt nichts doppelt an. Unter dem Abschnitt stehen die Projekte, in die der Lauf schon übernommen wurde.
 

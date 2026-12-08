@@ -187,6 +187,16 @@ On first start and after resetting the database, G.R.E.A.T. creates five example
 
 You can edit or delete the examples. Deleted examples only come back after you reset the database. The examples are also available as model files in the `examples/` folder (chapter 2.4).
 
+For the **AI requirements analysis** (chapter 11), G.R.E.A.T. also creates three **example analyses**. They contain only the requirements, in typical forms in which requirements come; you start the AI analysis yourself (an admin must approve an AI provider first). The examples are in German:
+
+| Example analysis | Form of the requirement |
+|------------------|-------------------------|
+| **Rabattcode einlösen (Beispiel)** (redeem a discount code) | User story with eight acceptance criteria (value ranges, boundary values, prohibitions) |
+| **Anmeldung mit Kontosperre (Beispiel)** (sign-in with account lockout) | Feature file in Given/When/Then format: scenarios and a scenario outline with an examples table; every scenario is a requirement of its own |
+| **Eintrittspreise Freizeitbad (Beispiel)** (leisure pool admission prices) | Business description as prose with an ATDD table (17 acceptance tests with expected price) |
+
+Deleted example analyses also only come back after you reset the database; they are available as files in the `examples/analysen/` folder.
+
 ### 1.6 Beginner tour and learning path
 
 On your first sign-in (and after **"Reset database"**), G.R.E.A.T. welcomes you with a short dialog:
@@ -1406,6 +1416,8 @@ Under **Requirements analysis** in the sidebar you collect the requirements from
 
 **New analysis:** Set the title and the language of the analysis (German or English). The language later determines the language of the AI's answers.
 
+**To try it out:** The three example analyses (1.5) show a user story with acceptance criteria, a Given/When/Then feature file and a prose text with an ATDD table. Open one of them, select the requirement and start the analysis.
+
 **Adding requirements:**
 - **Paste text:** as one requirement, one requirement per paragraph or by Markdown headings (`#`, `##`).
 - **Import file** (at most 10 MB) with the split **Automatic**, **As one requirement** or **Per paragraph**:
@@ -1471,7 +1483,7 @@ In the **Rules** step you start the rules run and see the earlier rules runs of 
 For the equivalence classes, optionally the accepted **constraints** of a rules run of this run go along. Before anything is saved, the **preview** shows what will be created, what already exists and what is skipped. The rules:
 - Categories and values with the same name (ignoring case) are reused, not duplicated. Sub-classes become refinements of their value.
 - Invalid classes become disallowed values. Categories without values of the respective group are not created; the source of boundary values notes "boundary value".
-- Constraints whose name already exists in the project or that refer to values not transferred are skipped.
+- Constraints with the same content as an existing constraint are skipped. If different constraints have the same name, the name gets a number, e.g. "No tariff (2)". Constraints that refer to categories or values that do not exist in the project (e.g. added by the AI) are skipped and named in the preview.
 - Rules runs from earlier versions, whose causes and effects are categories, still append their decision table to the equivalence class project. For the new form, start a new rules run; if you customised the rules chain in the settings, reset it with **Restore default** first.
 - Transferring again creates no duplicates. Below the section you see the projects the run has already been transferred to.
 

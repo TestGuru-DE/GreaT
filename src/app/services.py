@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from . import models
 from .database import Base, engine
-from .seed_example import seed_example_project
+from .seed_example import seed_example_analyses, seed_example_project
 from .system_dataclasses import seed_system_dataclasses
 from combinatorics import all_combinations, each_choice, ipo, linear_expansion, t_wise, mcdc
 from combinatorics.risk_based import generate as risk_based_generate
@@ -46,6 +46,7 @@ def reset_database_state(db: Session) -> dict:
 
     seed_system_dataclasses(db)
     seed_example_project(db, force=True)  # Beispiele nach dem Zuruecksetzen wieder anlegen
+    seed_example_analyses(db, force=True)
     # Freigaben gelten weiter: die Migration "alle Projekte fuer alle" darf nicht erneut laufen
     from .project_access import mark_migrated
     mark_migrated(db)

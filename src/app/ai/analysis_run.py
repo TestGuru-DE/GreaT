@@ -292,18 +292,30 @@ def accepted_boundaries(db: Session, run: AiRun, category_id: Optional[int] = No
 
 def catalog_text(catalog: List[dict], language: str = "de") -> str:
     """Katalog fuer den Platzhalter {kategorien}: eine Zeile je Kategorie."""
+    # Die Art steht vor den Werten, nicht als Zusatz am Namen: sonst uebernimmt die KI "Wert (gültig)" als
+    # Wertenamen in die Constraints, und die Regel laesst sich bei der Uebernahme keinem Wert zuordnen.
     labels = KIND_LABELS.get(language, KIND_LABELS["de"])
     sub = "sub-classes" if language == "en" else "Unterklassen"
     lines = []
     for c in catalog:
-        parts = []
+        by_kind: Dict[str, List[str]] = {}
         for v in c["values"]:
-            text = f"{v['name']} ({labels.get(v['kind'], v['kind'])})"
+            text = v["name"]
             if v["children"]:
                 text += f" [{sub}: " + ", ".join(ch["name"] for ch in v["children"]) + "]"
-            parts.append(text)
-        lines.append(f"- {c['name']}: " + " | ".join(parts))
+            by_kind.setdefault(v["kind"], []).append(text)
+        parts = [f"{labels.get(k, k)}: " + " | ".join(names) for k, names in by_kind.items()]
+        lines.append(f"- {c['name']}: " + "; ".join(parts))
     return "\n".join(lines) or "-"
+
+
+_KIND_SUFFIX = re.compile(r"\s*[(\[](?:g(?:ü|ue)ltig|ung(?:ü|ue)ltig|valid|invalid|grenzwert|boundary)[)\]]\s*$",
+                          re.IGNORECASE)
+
+
+def strip_kind_suffix(name: str) -> str:
+    """Wertename ohne angehaengte Art, z. B. "bis 2 kg (gültig)" -> "bis 2 kg"."""
+    return _KIND_SUFFIX.sub("", name or "").strip()
 
 
 Lookup = Dict[str, Tuple[str, Dict[str, str]]]
@@ -350,7 +362,7 @@ def _atom(raw: Any, lookup: Lookup, problems: List[str]) -> Optional[dict]:
     cat_name, vals = entry
     resolved = []
     for v in values:
-        name = vals.get(v.lower())
+        name = vals.get(v.lower()) or vals.get(strip_kind_suffix(v).lower())
         if name is None:
             problems.append(f"unknown_value:{cat_name}={v}")
             name = v
