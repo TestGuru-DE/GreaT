@@ -92,3 +92,12 @@ AGENTS.md
 updates/
 backups/
 dist-release/
+
+# Lokale Altbestaende und interne Planung (nicht im oeffentlichen Repository)
+archive/
+userstorys und basisinfos/
+documentation/themenspeicher.md
+documentation/decision-log.md
+test_gen_integration.py
+RELEASE_NOTES.md
+RELEASE_NOTES_PHASE2.md

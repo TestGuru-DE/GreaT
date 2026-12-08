@@ -78,7 +78,7 @@ Erstellt von: Chief Architect Agent
 ```
 
 **ADR-Hinweis:** Abweichung von der Zielarchitektur (Python/FastAPI statt ASP.NET Core) erfordert
-ein Architecture Decision Record (ADR-001) – siehe decision-log.md.
+ein Architecture Decision Record (ADR-001).
 
 ---
 
