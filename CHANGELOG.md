@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [2.0.2] – 2026-12-08 – KI-Regeln vollständig übernehmen, Beispiel-Analysen
+
 ### 🐛 KI-Anforderungs-Analyse: Regeln und Constraints vollständig übernehmen
 - **Behoben:** Angenommene Constraints eines Regel-Laufs kamen oft nicht im Projekt an. Die KI übernahm die Art aus der Werteliste in den Wertenamen („bis 2 kg (gültig)“), sodass der Wert bei der Übernahme nicht gefunden und der Constraint übersprungen wurde. Der Regel-Prompt listet die Werte jetzt nach gültig/ungültig gruppiert ohne Zusatz am Namen; ein angehängtes „(gültig)“, „(ungültig)“, „(valid)“ oder „(invalid)“ wird beim Auswerten und bei der Übernahme ignoriert. Bereits angenommene Vorschläge älterer Läufe lassen sich dadurch erneut übernehmen.
 - **Behoben:** Verschiedene Constraints mit gleichem Namen (z. B. je Maß „Kein Tarif Maße überschritten“) galten als doppelt; nur der erste wurde angelegt. Doppelt ist jetzt nur ein Constraint mit gleichem Inhalt; gleichnamige erhalten eine Nummer („… (2)“).
@@ -11,6 +13,9 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ### 🧪 Beispiel-Analysen
 - Beim ersten Start und nach dem Zurücksetzen der Datenbank legt G.R.E.A.T. drei Beispiel-Analysen an: eine **User Story mit Akzeptanzkriterien** („Rabattcode einlösen“), eine **Given/When/Then-Feature-Datei** („Anmeldung mit Kontosperre“) und einen **Prosatext mit ATDD-Tabelle** („Eintrittspreise Freizeitbad“). Sie enthalten nur die Anforderungen; die KI-Analyse startet der Nutzer selbst. Gelöschte Beispiele kommen erst nach dem Zurücksetzen wieder. Handbuch 1.5 und 11.4.
+
+### 🔧 Entwicklung
+- Die CI baut vor den Backend-Tests das Frontend; die Tests zur Auslieferung der Oberfläche (SPA-Fallback, Cache-Header, Weiterleitung von „/“) laufen damit auch in der CI.
 
 ## [2.0.1] – 2026-12-08 – Kombinatorik geprüft, Lineare Expansion mit Default-Testfall, Projektgruppen direkt anlegen
 
