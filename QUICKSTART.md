@@ -1,4 +1,4 @@
-﻿# G.R.E.A.T. â€“ Schnellstart
+﻿# G.R.E.A.T. – Schnellstart
 
 > **Zwei Startoptionen:** Portable EXE (Endnutzer) oder Entwickler-Modus
 
@@ -17,14 +17,14 @@
 ### Stoppen
 
 - **Task-Manager** (STRG + SHIFT + ESC)
-- Prozess **GREAT.exe** auswÃ¤hlen
+- Prozess **GREAT.exe** auswählen
 - **Aufgabe beenden** klicken
 
 ### Daten
 
 - Datenbank: `%USERPROFILE%\.great\great.db` (automatisch angelegt)
 - Die Datenbank bleibt erhalten, auch nach dem Beenden
-- Zum Loeschen: `%USERPROFILE%\.great\great.db` loeschen â€“ wird beim naechsten Start neu angelegt
+- Zum Loeschen: `%USERPROFILE%\.great\great.db` loeschen – wird beim naechsten Start neu angelegt
 
 ---
 
@@ -38,7 +38,7 @@
 Doppelklick auf die Datei **`Start.bat`** im Projektordner.
 
 Es oeffnet sich ein Terminalfenster:
-- **GREAT Backend** â€“ FastAPI auf Port 8000
+- **GREAT Backend** – FastAPI auf Port 8000
 
 Dann Browser oeffnen: **http://localhost:8000**
 
@@ -48,14 +48,14 @@ Dann Browser oeffnen: **http://localhost:8000**
 
 ### Manuell starten (2 Terminals)
 
-**Terminal 1 â€“ Backend:**
+**Terminal 1 – Backend:**
 ```cmd
 cd C:\...\GreaT
 set PYTHONPATH=src
 python -m uvicorn src.app.main:app --reload --port 8000
 ```
 
-**Terminal 2 â€“ Frontend (Entwicklermodus mit Hot-Reload):**
+**Terminal 2 – Frontend (Entwicklermodus mit Hot-Reload):**
 ```cmd
 cd C:\...\GreaT\frontend
 npm run dev
@@ -88,7 +88,6 @@ Browser: **http://localhost:8000**
 | `http://localhost:8000` | React-App (ueber FastAPI) |
 | `http://localhost:5173` | React-App (direkter Dev-Server) |
 | `http://localhost:8000/docs` | API-Dokumentation (Swagger UI) |
-| `http://localhost:8000/ui/projects` | Klassische Ansicht (HTMX) |
 
 ---
 
@@ -107,7 +106,17 @@ Browser: **http://localhost:8000**
 - Rechte Spalte: Strategie waehlen
 - **Generieren** klicken
 - Ergebnis erscheint als Tabelle
-- Export als **JSON**, **Excel** oder **CSV** moeglich
+- Export als **Excel**, **CSV**, **JSON**, **Gherkin** und weitere Formate moeglich
+
+### 4. Projekte gruppieren (optional)
+- In der Projektliste **Neue Projektgruppe** klicken, Namen eingeben
+- Mit **+ Projekt** in der Gruppenzeile Projekte direkt in der Gruppe anlegen
+
+### 5. Anforderungen mit KI analysieren (optional)
+- Ein Admin richtet unter **Einstellungen → KI-Anbindung** einen Anbieter ein und gibt ihn frei
+- **Anforderungs-Analyse** → Analyse anlegen, User Story einfuegen oder Datei importieren
+- **KI-Analyse** starten, Vorschlaege pruefen und ins Projekt uebernehmen
+- Details: Handbuch Kapitel 11 (in der App unter **Hilfe**)
 
 ---
 
@@ -144,6 +153,6 @@ Browser: **http://localhost:8000**
 | `npm` nicht gefunden | Node.js neu installieren, "Add to PATH" aktivieren |
 | Seite leer / weisser Bildschirm | `cd frontend && npm run build` erneut ausfuehren |
 | `ModuleNotFoundError` | `pip install -r requirements.txt` erneut ausfuehren. Fuer Tests: `pip install -r requirements-dev.txt` |
-| Datenbankfehler | `great.db` loeschen â€“ wird beim Neustart automatisch neu angelegt |
-| GREAT.exe startet nicht | Windows Defender/Firewall kann blockieren â€“ Ausnahme hinzufuegen |
+| Datenbankfehler | `great.db` loeschen – wird beim Neustart automatisch neu angelegt |
+| GREAT.exe startet nicht | Windows Defender/Firewall kann blockieren – Ausnahme hinzufuegen |
 | Browser oeffnet sich nicht | Manuel zu `http://localhost:8000` navigieren |
