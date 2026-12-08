@@ -1,7 +1,7 @@
 # G.R.E.A.T.
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner**  
-**Version 2.0.0** – KI-Anforderungs-Analyse und Projektgruppen (2026-12-08)
+**Version 2.0.1** – Lineare Expansion mit Default-Testfall, Projektgruppen direkt anlegen (2026-12-08)
 
 Open-Source-Tool fuer strukturiertes Testfall-Design nach ISTQB-Methodik – von der Anforderung bis zum exportierten Testfall.  
 Unterstuetzt Aequivalenzklassen, Grenzwertanalyse, Entscheidungstabellen, Constraints, Pairwise und weitere Kombinatorik-Strategien.
