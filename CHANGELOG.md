@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🐛 Lineare Expansion: TF_1 ist der Default-Testfall
+- **Behoben:** Bei der Linearen Expansion sortierte die Risiko-Sortierung auch den Basistestfall um; TF_1 war dann der Testfall mit dem höchsten Risiko statt der Default-Kombination (z. B. „Päckchen“ im Beispielprojekt Portoberechnung). Jetzt steht der Basistestfall aus den Default-Werten immer an erster Stelle, nach Risiko sortiert werden nur die Abweichungen, Testfälle mit Fehlerwerten stehen am Ende.
+- Ohne Default ist die Basis der gültige Wert mit dem höchsten Risikogewicht; haben alle gültigen Werte dasselbe Gewicht, der erste gültige Wert. Ein als Default markierter Fehlerwert wird nicht als Basis verwendet, ein Fehlerwert ist nie Basis. Fehlende Defaults (mit gewähltem Wert und Grund) und eine durch Regeln ausgeschlossene Default-Kombination werden als Hinweis gemeldet.
+- Ist eine Abweichung durch Regeln verboten, wird der Wert in einem Testfall geprüft, der so wenig wie möglich vom Basistestfall abweicht.
+- Handbuch 3.6 und 6.5 präzisiert (Base Choice, Anzahl der Testfälle, Verhalten mit Regeln und Fehlerwerten).
+
 ### 🗂️ Projektgruppen direkt anlegen
 - **„Neue Projektgruppe“** neben „Anlegen“ legt eine leere Gruppe an; **„+ Projekt“** in der Zeile einer Gruppe legt ein Projekt direkt darin an, und beim Anlegen eines Projekts lässt sich die Gruppe gleich wählen. Leere Gruppen zeigen einen Hinweis (Handbuch 2.7).
 

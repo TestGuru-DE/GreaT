@@ -391,6 +391,14 @@ def generate(
                     t_strength=t_strength, rule_engine=rule_engine, deadline=deadline,
                     risk_count=payload.testcase_count,
                 )
+                # Lineare Expansion: Basistestfall merken (bleibt nach dem Sortieren TF_1)
+                linear_base = None
+                if payload.strategy == "linear":
+                    from ..services import linear_base_warnings, load_value_risk_weights
+                    linear_base = dict(cases[0]) if cases else None
+                    warnings.extend(linear_base_warnings(
+                        catmap, load_default_values(db, pid), load_error_values_by_category(db, pid), linear_base,
+                        load_value_risk_weights(db, pid)))
                 if single_error:
                     # Je Fehlerwert ein eigener Testfall; Each Choice: zuletzt alle Fehlerwerte zusammen
                     cases, error_warnings = build_error_cases(
@@ -424,6 +432,9 @@ def generate(
                 if single_error:
                     from ..single_error import move_combined_last
                     cases = move_combined_last(cases, error_map)
+                # Base Choice: der Basistestfall ist die Referenz und bleibt vorn
+                from ..services import keep_base_first
+                cases = keep_base_first(cases, linear_base)
     except BudgetExceeded:
         raise _timeout_error(timeout)
 

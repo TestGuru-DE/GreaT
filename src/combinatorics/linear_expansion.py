@@ -1,6 +1,7 @@
 """
 Lineare Expansion ? REQ-0803
-ISTQB: Ein Basisfall (alle ersten Werte) + je ein Testfall pro abweichendem Wert.
+ISTQB/Base Choice: Ein Basistestfall (erster Wert jeder Kategorie = Default-Wert, siehe
+services.linear_categories) + je ein Testfall pro abweichendem Wert.
 Genau ein Wert weicht vom Standard ab, alle anderen Werte sind Standardwerte.
 
 REQ-3040: Constraint-aware Generierung optional via rule_engine.
@@ -37,15 +38,35 @@ def _find_valid_testcase_for_value(
     rule_engine,
     target_key: str,
     target_value: str,
+    basis: Optional[Dict[str, str]] = None,
 ):
-    """Findet deterministisch den ersten final g?ltigen Testfall f?r einen Zielwert."""
+    """Findet deterministisch einen final gueltigen Testfall fuer einen Zielwert.
+
+    Gesucht wird so nah wie moeglich am Basistestfall (Constrained Base Choice): erst mit
+    einer weiteren abweichenden Kategorie, dann mit zwei usw. Ohne Basis gilt der erste
+    Wert jeder Kategorie als Basis.
+    """
+    if basis is None:
+        basis = {k: categories[k][0] for k in keys}
+    others = [k for k in keys if k != target_key]
+    for distance in range(0, len(others) + 1):
+        checkpoint()  # BUG B-03: Zeitbudget
+        for changed in itertools.combinations(others, distance):
+            checkpoint()  # BUG B-03: Zeitbudget
+            alternatives = [[v for v in categories[k] if v != basis[k]] for k in changed]
+            for vals in itertools.product(*alternatives):
+                checkpoint()  # BUG B-03: Zeitbudget
+                raw_candidate = dict(basis)
+                raw_candidate[target_key] = target_value
+                raw_candidate.update(zip(changed, vals))
+                candidate = _finalize_if_valid(rule_engine, raw_candidate)
+                if candidate is not None and candidate.get(target_key) == target_value:
+                    return candidate
+    # Abhaengigkeitsregeln koennen den Zielwert erst ueber andere Werte erzeugen
     for combo in itertools.product(*[categories[k] for k in keys]):
         checkpoint()  # BUG B-03: Zeitbudget
-        raw_candidate = {k: v for k, v in zip(keys, combo)}
-        candidate = _finalize_if_valid(rule_engine, raw_candidate)
-        if candidate is None:
-            continue
-        if candidate.get(target_key) == target_value:
+        candidate = _finalize_if_valid(rule_engine, {k: v for k, v in zip(keys, combo)})
+        if candidate is not None and candidate.get(target_key) == target_value:
             return candidate
     return None
 
@@ -114,7 +135,7 @@ def generate(categories: Dict[str, List[str]], rule_engine=None) -> List[Dict[st
                 checkpoint()  # BUG B-03: Zeitbudget
                 if value in covered_values[key]:
                     continue
-                candidate = _find_valid_testcase_for_value(categories, keys, rule_engine, key, value)
+                candidate = _find_valid_testcase_for_value(categories, keys, rule_engine, key, value, basis)
                 if candidate is None:
                     continue
                 result.append(candidate)
