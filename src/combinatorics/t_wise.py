@@ -63,6 +63,23 @@ def generate(categories: Dict[str, List[str]], t: int = 2, rule_engine=None) -> 
     return _deduplicate(_generate_t_wise_greedy(categories, cat_names, t, rule_engine))
 
 
+def _checker(categories, rule_engine):
+    """Machbarkeitspruefung (None ohne Regeln): nur Tupel, die in einem vollstaendigen
+    gueltigen Testfall vorkommen koennen, gehoeren zum Abdeckungsziel (NIST ACTS / PICT)."""
+    if rule_engine is None:
+        return None
+    from .feasibility import FeasibilityChecker
+    return FeasibilityChecker(categories, rule_engine)
+
+
+def _finalize(tc, rule_engine):
+    """Abhaengigkeiten anwenden und danach erneut pruefen (None = ungueltig)."""
+    if rule_engine is None:
+        return tc
+    done = rule_engine.apply_dependency_rules(tc)
+    return done if rule_engine.is_combination_valid(done) else None
+
+
 def _generate_each_choice(
     categories: Dict[str, List[str]], 
     cat_names: List[str], 
@@ -96,7 +113,9 @@ def _generate_each_choice(
                 tc = _find_valid_alternative(tc, categories, cat_names, rule_engine)
                 if tc is None:
                     continue
-            tc = rule_engine.apply_dependency_rules(tc)
+            tc = _finalize(tc, rule_engine)
+            if tc is None:
+                continue
         
         # Markiere abgedeckte Werte
         for cat in cat_names:
@@ -108,6 +127,24 @@ def _generate_each_choice(
         # Abbruch: alle Werte abgedeckt
         if all(len(covered_values[cat]) == len(categories[cat]) for cat in cat_names):
             break
+
+    # Fehlende, aber erreichbare Werte gezielt nachziehen
+    checker = _checker(categories, rule_engine)
+    for cat in cat_names:
+        for val in categories[cat]:
+            checkpoint()  # BUG B-03: Zeitbudget
+            if val in covered_values[cat]:
+                continue
+            if checker is None:
+                tc = {c: (val if c == cat else categories[c][0]) for c in cat_names}
+            else:
+                tc = checker.complete({cat: val})
+                tc = _finalize(tc, rule_engine) if tc is not None else None
+            if tc is None or tc.get(cat) != val:
+                continue
+            testcases.append(tc)
+            for c in cat_names:
+                covered_values[c].add(tc[c])
     
     return testcases
 
@@ -124,11 +161,13 @@ def _generate_cartesian(
         checkpoint()  # BUG B-03: Zeitbudget
         tc = {cat: val for cat, val in zip(cat_names, values)}
         
-        # Constraint-Check
+        # Constraint-Check (Abhaengigkeiten anwenden, danach erneut pruefen)
         if rule_engine is not None:
             if not rule_engine.is_combination_valid(tc):
                 continue
-            tc = rule_engine.apply_dependency_rules(tc)
+            tc = _finalize(tc, rule_engine)
+            if tc is None:
+                continue
         
         testcases.append(tc)
     
@@ -143,45 +182,75 @@ def _generate_t_wise_greedy(
 ) -> List[Dict[str, str]]:
     """Generiert T-Wise Coverage mit Greedy-Algorithmus."""
     
-    # 1. Baue Coverage-Ziel: alle gültigen t-Tupel
-    uncovered_tuples = _build_coverage_goal(categories, cat_names, t, rule_engine)
+    checker = _checker(categories, rule_engine)
+
+    # 1. Baue Coverage-Ziel: alle machbaren t-Tupel
+    uncovered_tuples = _build_coverage_goal(categories, cat_names, t, rule_engine, checker)
     
     if not uncovered_tuples:
         return []
     
     testcases = []
-    
-    # 2. Greedy: Wähle Testfälle, die maximale Coverage bringen
-    max_iterations = len(uncovered_tuples) * 2  # Safety-Limit
-    iteration = 0
-    
-    while uncovered_tuples and iteration < max_iterations:
+    import random
+    rng = random.Random(4711)  # reproduzierbar: gleiche Eingabe, gleiche Testfaelle
+    large = _is_large_space(categories)
+    candidates = None if large else _candidates(categories, cat_names, rule_engine)
+
+    # 2. Greedy: Wähle Testfälle, die maximale Coverage bringen.
+    # Bringt kein Kandidat mehr etwas (Stichprobe bei grossen Modellen), werden die
+    # restlichen Tupel gezielt vervollstaendigt; so ist die Abdeckung garantiert und
+    # es entstehen keine Testfaelle ohne Abdeckungsgewinn.
+    while uncovered_tuples:
         checkpoint()  # BUG B-03: Zeitbudget
-        iteration += 1
-        
-        # Finde besten Testfall (maximaler Coverage-Gewinn)
-        best_tc = _find_best_testcase(
-            categories, cat_names, t, uncovered_tuples, rule_engine
-        )
-        
+        pool = candidates if not large else _candidates(categories, cat_names, rule_engine, rng)
+        best_tc = _find_best_testcase(cat_names, t, uncovered_tuples, pool)
         if best_tc is None:
-            # Keine gültigen Testfälle mehr möglich
             break
-        
         testcases.append(best_tc)
-        
-        # Entferne abgedeckte Tuples
-        covered = _extract_covered_tuples(best_tc, cat_names, t)
-        uncovered_tuples -= covered
-    
+        uncovered_tuples -= _extract_covered_tuples(best_tc, cat_names, t)
+
+    for tup in sorted(uncovered_tuples):
+        checkpoint()  # BUG B-03: Zeitbudget
+        if tup not in uncovered_tuples:
+            continue
+        partial = dict(zip(tup[:t], tup[t:]))
+        tc = _complete(categories, cat_names, t, partial, uncovered_tuples, rule_engine, checker)
+        if tc is None:
+            continue  # nur bei erschoepftem Suchbudget denkbar
+        testcases.append(tc)
+        uncovered_tuples -= _extract_covered_tuples(tc, cat_names, t)
+
     return testcases
+
+
+def _complete(categories, cat_names, t, partial, uncovered, rule_engine, checker):
+    """Ergaenzt ein Tupel zu einem gueltigen Testfall; je Kategorie der Wert, der die
+    meisten offenen Tupel mit abdeckt (AETG-Prinzip)."""
+    tc = dict(partial)
+    for cat in cat_names:
+        if cat in tc:
+            continue
+        best, best_gain = None, -1
+        for val in categories[cat]:
+            cand = {**tc, cat: val}
+            if checker is not None and not checker.is_feasible(cand):
+                continue
+            gain = sum(1 for sub in combinations([c for c in cat_names if c in cand], t)
+                       if cat in sub and (sub + tuple(cand[c] for c in sub)) in uncovered)
+            if gain > best_gain:
+                best, best_gain = val, gain
+        if best is None:
+            return None
+        tc[cat] = best
+    return _finalize({c: tc[c] for c in cat_names}, rule_engine)
 
 
 def _build_coverage_goal(
     categories: Dict[str, List[str]], 
     cat_names: List[str], 
     t: int, 
-    rule_engine
+    rule_engine,
+    checker=None,
 ) -> Set[Tuple]:
     """
     Baut Coverage-Ziel: alle gültigen t-Tupel.
@@ -203,6 +272,9 @@ def _build_coverage_goal(
             if rule_engine is not None:
                 partial = {cat: val for cat, val in zip(cat_subset, value_tuple)}
                 if not rule_engine.is_combination_valid(partial):
+                    continue
+                # Ueber verkettete Regeln unmoegliche Tupel gehoeren nicht zum Ziel
+                if checker is not None and not checker.is_feasible(partial):
                     continue
             
             # Tuple speichern: (Kategorien..., Werte...)
@@ -230,52 +302,40 @@ def _extract_covered_tuples(
     return covered
 
 
+def _candidates(categories, cat_names, rule_engine, rng=None) -> List[Dict[str, str]]:
+    """Kandidaten fuer den Greedy: alle gueltigen Testfaelle (kleine Modelle) oder eine
+    reproduzierbare Stichprobe (grosse Modelle); Abhaengigkeiten bereits angewendet."""
+    if _is_large_space(categories):
+        raw = _generate_candidate_sample(categories, cat_names, rule_engine, sample_size=1000, rng=rng)
+    else:
+        raw = [{cat: val for cat, val in zip(cat_names, vals)}
+               for vals in product(*[categories[cat] for cat in cat_names])]
+    result = []
+    for tc in raw:
+        checkpoint()  # BUG B-03: Zeitbudget
+        if rule_engine is not None and not rule_engine.is_combination_valid(tc):
+            continue
+        done = _finalize(tc, rule_engine)
+        if done is not None:
+            result.append(done)
+    return result
+
+
 def _find_best_testcase(
-    categories: Dict[str, List[str]], 
     cat_names: List[str], 
     t: int, 
     uncovered_tuples: Set[Tuple], 
-    rule_engine
+    candidates: List[Dict[str, str]],
 ) -> Optional[Dict[str, str]]:
-    """
-    Findet den Testfall mit maximalem Coverage-Gewinn.
-    
-    Strategie: Greedy – durchlaufe alle möglichen Assignments,
-    wähle den mit den meisten noch unabgedeckten Tuples.
-    """
+    """Kandidat mit dem groessten Abdeckungsgewinn; None, wenn keiner etwas beitraegt."""
     best_tc = None
-    best_gain = -1
-    
-    # Generiere Kandidaten (sample für Performance)
-    # Bei großen Categories: nutze Heuristik
-    if _is_large_space(categories):
-        candidates = _generate_candidate_sample(categories, cat_names, rule_engine, sample_size=1000)
-    else:
-        # Kleine Categories: alle Kombinationen
-        candidates = list(product(*[categories[cat] for cat in cat_names]))
-        candidates = [
-            {cat: val for cat, val in zip(cat_names, vals)}
-            for vals in candidates
-        ]
-        if rule_engine is not None:
-            candidates = [
-                tc for tc in candidates
-                if rule_engine.is_combination_valid(tc)
-            ]
-    
+    best_gain = 0
     for tc in candidates:
         checkpoint()  # BUG B-03: Zeitbudget
-        if rule_engine is not None:
-            tc = rule_engine.apply_dependency_rules(tc)
-        
-        # Zähle Coverage-Gewinn
-        covered = _extract_covered_tuples(tc, cat_names, t)
-        gain = len(covered & uncovered_tuples)
-        
+        gain = len(_extract_covered_tuples(tc, cat_names, t) & uncovered_tuples)
         if gain > best_gain:
             best_gain = gain
             best_tc = tc
-    
     return best_tc
 
 
@@ -294,11 +354,13 @@ def _generate_candidate_sample(
     categories: Dict[str, List[str]], 
     cat_names: List[str], 
     rule_engine, 
-    sample_size: int
+    sample_size: int,
+    rng=None,
 ) -> List[Dict[str, str]]:
     """Generiert Sample von Kandidaten für große Suchräume."""
     import random
-    
+
+    rng = rng or random.Random(4711)  # reproduzierbar: gleiche Eingabe, gleiche Testfaelle
     candidates = []
     max_attempts = sample_size * 5
     attempt = 0
@@ -308,7 +370,7 @@ def _generate_candidate_sample(
         attempt += 1
         
         # Random Assignment
-        tc = {cat: random.choice(categories[cat]) for cat in cat_names}
+        tc = {cat: rng.choice(categories[cat]) for cat in cat_names}
         
         # Constraint-Check
         if rule_engine is not None:
