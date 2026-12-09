@@ -71,6 +71,7 @@
    - 6.10 Mandatory test cases (seeds) and gap filling
    - 6.11 Coverage display
    - 6.12 Naming test cases
+   - 6.14 Repeating a generation
 7. [Risk Coverage](#7-risk-coverage)
    - 7.1 Risk coverage per test case
    - 7.2 Risk coverage percentage
@@ -1095,6 +1096,12 @@ New test cases are called TC_1, TC_2 and so on. You can give them meaningful nam
 - Naming all test cases numbers them in the order in which they were created and **replaces all current names** of the generation. If test cases already have custom names (not TC_n), G.R.E.A.T. asks first.
 - The names appear in **all exports** (CSV and Excel in the first column "Test case", JSON, Markdown, Gherkin, test management and automation formats). The order of the test cases in the exports remains the order of creation (descending by risk, error values last; see 7.1).
 - With **gap filling**, test cases taken over keep their names; added test cases are called TC_n.
+
+### 6.14 Repeating a generation
+
+Every new generation stores its **parameters**: strategy, "Apply rules", limit, strength t (T-Wise), requested number (Risk-Based), "At most one error value per test case" and the seeds. The list of generations (tab **"Generated test cases"**) shows them below the name, together with the user who created the generation.
+
+**"Regenerate"** creates a new generation with exactly these parameters, e.g. after you changed values or rules. The previous generation is kept so that you can compare both. Generations from older versions and gap-filling generations have no stored parameters; the button is missing for them. If a seed set used in the meantime was deleted, G.R.E.A.T. reports this when regenerating.
 
 ---
 

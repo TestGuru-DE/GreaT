@@ -41,6 +41,23 @@ log = get_logger(__name__)
 # Kryptofunktionen mit Salt
 # ---------------------------------------------------------------------------
 
+
+def _remap_params_seed_set(params_json, new_seed_set_id):
+    """Gespeicherte Generierungsparameter auf die neue Seed-Satz-ID der Wiederherstellung setzen."""
+    if not params_json:
+        return None
+    try:
+        params = json.loads(params_json)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(params, dict):
+        return None
+    if new_seed_set_id:
+        params["seed_set_id"] = new_seed_set_id
+    else:
+        params.pop("seed_set_id", None)
+    return json.dumps(params, ensure_ascii=False)
+
 def _make_key(password: str, salt: bytes) -> bytes:
     """Derive encryption key from password using PBKDF2 with custom salt."""
     kdf = PBKDF2HMAC(
@@ -179,6 +196,7 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
                 "coverage_meta": gen.coverage_meta,
                 "t_strength": gen.t_strength,
                 "single_error": bool(gen.single_error),
+                "params_json": gen.params_json,
                 "seed_set_name": seed_names.get(gen.seed_set_id),
                 "testcases": [],
             }
@@ -441,6 +459,8 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                 coverage_meta=gen_data.get("coverage_meta"),
                 t_strength=gen_data.get("t_strength"),
                 single_error=bool(gen_data.get("single_error", False)),
+                params_json=_remap_params_seed_set(
+                    gen_data.get("params_json"), seed_ids.get(gen_data.get("seed_set_name") or "")),
                 seed_set_id=seed_ids.get(gen_data.get("seed_set_name") or ""),
             )
             db.add(gen)

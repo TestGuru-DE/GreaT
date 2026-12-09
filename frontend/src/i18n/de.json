@@ -315,7 +315,20 @@
     "renameTitle": "Doppelklick zum Umbenennen",
     "deleteConfirm": "Generierung löschen?",
     "editTitle": "Umbenennen",
-    "deleteTitle": "Löschen"
+    "deleteTitle": "Löschen",
+    "rerun": "Neu generieren",
+    "rerunTitle": "Mit den gespeicherten Parametern neu generieren",
+    "rerunDone": "Neu generiert: {{count}} Testfälle.",
+    "params": {
+      "rules": "Regeln an",
+      "noRules": "Regeln aus",
+      "limit": "Limit {{n}}",
+      "t": "t = {{n}}",
+      "count": "{{n}} gewünscht",
+      "singleError": "max. 1 Fehlerwert",
+      "seeds": "mit Seeds",
+      "by": "von {{name}}"
+    }
   },
   "dataClasses": {
     "title": "Datenklassen-Bibliothek",

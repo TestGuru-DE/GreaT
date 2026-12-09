@@ -71,6 +71,7 @@
    - 6.10 Pflicht-Testfaelle (Seeds) und Lueckenschluss
    - 6.11 Abdeckungsanzeige
    - 6.12 Testfaelle benennen
+   - 6.14 Generierungen wiederholen
 7. [Risikoabdeckung](#7-risikoabdeckung)
    - 7.1 Risikoabdeckung pro Testfall
    - 7.2 Risikoabdeckungs-Prozentsatz
@@ -1092,6 +1093,12 @@ Neue Testfaelle heissen TC_1, TC_2 usw. Aussagekraeftige Namen vergeben Sie dire
 - Die Gruppenumbenennung nummeriert in der Reihenfolge der Erzeugung und **ersetzt alle bisherigen Namen** der Generierung. Haben Testfaelle bereits eigene Namen (nicht TC_n), fragt G.R.E.A.T. vorher nach.
 - Die Namen erscheinen in **allen Exporten** (CSV und Excel in der ersten Spalte "Testfall", JSON, Markdown, Gherkin, Testmanagement- und Automatisierungsformate). Die Reihenfolge der Testfaelle in den Exporten bleibt die der Erzeugung (absteigend nach Risiko, Fehlerwerte am Ende; siehe 7.1).
 - Beim **Lueckenschluss** behalten die uebernommenen Testfaelle ihre Namen; ergaenzte Testfaelle heissen TC_n.
+
+### 6.14 Generierungen wiederholen
+
+Jede neue Generierung speichert ihre **Parameter**: Strategie, "Regeln anwenden", Limit, Staerke t (T-Wise), gewuenschte Anzahl (Risk-Based), "Hoechstens ein Fehlerwert je Testfall" und die Seeds. In der Liste der Generierungen (Reiter **"Generierte Testfaelle"**) stehen sie unter dem Namen, zusammen mit dem Benutzer, der die Generierung erstellt hat.
+
+**"Neu generieren"** erzeugt mit genau diesen Parametern eine neue Generierung, z. B. nachdem Sie Werte oder Regeln geaendert haben. Die bisherige Generierung bleibt erhalten, sodass Sie beide vergleichen koennen. Generierungen aus aelteren Versionen und Lueckenschluss-Generierungen haben keine gespeicherten Parameter; bei ihnen fehlt der Knopf. Wurde ein verwendeter Seed-Satz inzwischen geloescht, meldet G.R.E.A.T. das beim Neu-Generieren.
 
 ---
 

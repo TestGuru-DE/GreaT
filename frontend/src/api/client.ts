@@ -242,6 +242,13 @@ export interface GenerationSummary {
   created_at: string;
   testcase_count: number;
   coverage_2wise_pct?: number | null;  // REQ-6008: gespeicherte 2-wise-Abdeckung (sofern berechnet)
+  params?: GenerationParams | null;    // gespeicherte Parameter (fehlt bei älteren Generierungen)
+  created_by_name?: string | null;
+}
+
+// Gespeicherte Parameter einer Generierung, genau so wieder an /generate übergebbar
+export interface GenerationParams extends GenerateRequest {
+  seeds?: Record<string, string | null>[];
 }
 
 // REQ-3051: Testcases Response mit risk_summary

@@ -121,7 +121,11 @@ class Generation(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc),
                         onupdate=lambda: datetime.now(timezone.utc), nullable=False)
-    coverage_meta = Column(Text, nullable=True)  # JSON-String (optional)ing (optional)
+    coverage_meta = Column(Text, nullable=True)  # JSON-String mit gespeicherter Abdeckung (optional)
+    # Parameter der Generierung als JSON (Strategie, Limit, Regeln, t, Seeds ...) fuer
+    # Anzeige und "mit gleichen Parametern neu generieren"; None bei aelteren Generierungen
+    params_json = Column(Text, nullable=True)
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     # REQ-6009: Referenz auf Seed-Satz (optional)
     seed_set_id = Column(Integer, ForeignKey("seed_sets.id", ondelete="SET NULL"), nullable=True)
     # Abdeckungsstaerke t der Strategie t_wise (fuer "Luecken schliessen" mit gleicher Staerke)

@@ -227,6 +227,9 @@ class GenerationSummary(BaseModel):
     created_at: str
     testcase_count: int
     coverage_2wise_pct: Optional[float] = None  # REQ-6008: 2-wise Coverage %
+    # Gespeicherte Parameter (None bei aelteren Generierungen und Lueckenschluss) und Ersteller
+    params: Optional[dict] = None
+    created_by_name: Optional[str] = None
     model_config = ConfigDict(from_attributes=True)
 
 # REQ-2002: Bulk-Delete

@@ -299,6 +299,11 @@ def _migrate_db() -> None:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN t_strength INTEGER")
         if "single_error" not in gen_have:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN single_error INTEGER NOT NULL DEFAULT 0")
+        # Parameter und Ersteller der Generierung
+        if "params_json" not in gen_have:
+            conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN params_json TEXT")
+        if "created_by" not in gen_have:
+            conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN created_by INTEGER")
         # REQ-4024: Audit-Trail fuer generations
         if "last_modified_by" not in gen_have:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN last_modified_by INTEGER")

@@ -5,12 +5,12 @@
 import { Fragment, useEffect, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { generateApi, seedApi } from "../api/client";
-import type { GenerationSummary } from "../api/client";
+import type { GenerationParams, GenerationSummary } from "../api/client";
 import { useFormattedDate } from "../hooks/useFormattedDate";
 import ExportFormatDropdown from "./ExportFormatDropdown";
 import CoverageOverviewMatrix from "./CoverageOverviewMatrix";
 import CoverageCurve from "./CoverageCurve";
-import { BarChart3, ClipboardList, Pencil, Trash2, Wand2 } from "lucide-react";
+import { BarChart3, ClipboardList, Pencil, RotateCcw, Trash2, Wand2 } from "lucide-react";
 import { useTourStore } from "../store/tourStore";
 
 interface Props { projectId: number; }
@@ -24,6 +24,7 @@ export default function GenerationsPanel({ projectId }: Props) {
   const [editName, setEditName] = useState("");
   const [coverageId, setCoverageId] = useState<number | null>(null);
   const [fillingId, setFillingId] = useState<number | null>(null);
+  const [rerunId, setRerunId] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,6 +69,38 @@ export default function GenerationsPanel({ projectId }: Props) {
     } finally {
       setFillingId(null);
     }
+  };
+
+  // Mit den gespeicherten Parametern neu generieren (nur bei Generierungen, die Parameter haben)
+  const handleRerun = async (g: GenerationSummary) => {
+    if (!g.params) return;
+    setRerunId(g.id);
+    setError(null);
+    setMsg(null);
+    try {
+      const res = await generateApi.run(projectId, g.params);
+      setMsg(t("generationsPanel.rerunDone", { count: res.count }));
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setRerunId(null);
+    }
+  };
+
+  const paramText = (g: GenerationSummary): string => {
+    const p: GenerationParams | null | undefined = g.params;
+    const parts: string[] = [];
+    if (p) {
+      parts.push(t(p.apply_rules ? "generationsPanel.params.rules" : "generationsPanel.params.noRules"));
+      if (p.t_strength != null) parts.push(t("generationsPanel.params.t", { n: p.t_strength }));
+      if (p.testcase_count != null) parts.push(t("generationsPanel.params.count", { n: p.testcase_count }));
+      if (p.limit != null) parts.push(t("generationsPanel.params.limit", { n: p.limit }));
+      if (p.single_error) parts.push(t("generationsPanel.params.singleError"));
+      if (p.seed_set_id != null || (p.seeds && p.seeds.length > 0)) parts.push(t("generationsPanel.params.seeds"));
+    }
+    if (g.created_by_name) parts.push(t("generationsPanel.params.by", { name: g.created_by_name }));
+    return parts.join(" · ");
   };
 
   const toggleCoverage = (gid: number) => {
@@ -132,6 +165,9 @@ export default function GenerationsPanel({ projectId }: Props) {
               {g.coverage_2wise_pct != null && <> · {t('generations.columns.coverage2wise')} {g.coverage_2wise_pct} %</>}
               {" "}· {formatDate(g.created_at)}
             </p>
+            {paramText(g) && (
+              <p className="text-xs text-theme-text-muted mt-0.5" data-testid={`panel-params-${g.id}`}>{paramText(g)}</p>
+            )}
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <button onClick={() => startEdit(g)} title={t('generationsPanel.editTitle')} aria-label={t('generationsPanel.editTitle')} className="btn-secondary btn-icon !p-1.5"><Pencil className="w-4 h-4" aria-hidden="true" /></button>
@@ -153,6 +189,17 @@ export default function GenerationsPanel({ projectId }: Props) {
               <Wand2 className="w-4 h-4" aria-hidden="true" />
               {fillingId === g.id ? t('generations.gapFill.running') : t('generations.actions.gapFill')}
             </button>
+            {g.params && (
+              <button
+                onClick={() => handleRerun(g)}
+                disabled={rerunId !== null || fillingId !== null}
+                title={t('generationsPanel.rerunTitle')}
+                data-testid={`panel-rerun-${g.id}`}
+                className="btn-secondary text-xs !px-2 !py-1"
+              >
+                <RotateCcw className="w-4 h-4" aria-hidden="true" />{t('generationsPanel.rerun')}
+              </button>
+            )}
             <button onClick={() => handleDelete(g.id)} title={t('generationsPanel.deleteTitle')} aria-label={t('generationsPanel.deleteTitle')} className="btn-secondary btn-icon !p-1.5 !border-theme-danger-border !text-theme-danger"><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
           </div>
         </div>

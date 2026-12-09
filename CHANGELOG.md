@@ -4,6 +4,9 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### ✨ Verbesserungen für den Projektalltag
+- **Generierungen wiederholen:** Jede Generierung speichert ihre Parameter (Strategie, Regeln, Limit, Stärke t, gewünschte Anzahl, „Höchstens ein Fehlerwert“, Seeds) und ihren Ersteller. Die Liste der Generierungen zeigt beides; **„Neu generieren“** erzeugt mit denselben Parametern eine neue Generierung. Die Parameter sind Teil der Datensicherung. Handbuch 6.14.
+
 ## [2.0.2] – 2026-12-08 – KI-Regeln vollständig übernehmen, Beispiel-Analysen
 
 ### 🐛 KI-Anforderungs-Analyse: Regeln und Constraints vollständig übernehmen

@@ -315,7 +315,20 @@
     "renameTitle": "Double-click to rename",
     "deleteConfirm": "Delete generation?",
     "editTitle": "Rename",
-    "deleteTitle": "Delete"
+    "deleteTitle": "Delete",
+    "rerun": "Regenerate",
+    "rerunTitle": "Generate again with the saved parameters",
+    "rerunDone": "Regenerated: {{count}} test cases.",
+    "params": {
+      "rules": "rules on",
+      "noRules": "rules off",
+      "limit": "limit {{n}}",
+      "t": "t = {{n}}",
+      "count": "{{n}} requested",
+      "singleError": "max. 1 error value",
+      "seeds": "with seeds",
+      "by": "by {{name}}"
+    }
   },
   "dataClasses": {
     "title": "Data Class Library",

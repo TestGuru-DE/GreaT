@@ -204,6 +204,24 @@ def check_testcase(pid: DbId, payload: TestcaseCheckRequest, db: Session = Depen
     return {"valid": not violations, "completable": completable, "violations": violations}
 
 
+def generation_params(payload: schemas.GenerateRequest) -> dict:
+    """Angeforderte Parameter einer Generierung, wie sie gespeichert und wieder abgespielt werden.
+
+    t_strength nur bei T-Wise, testcase_count nur bei Risikobasiert (sonst ohne Wirkung).
+    """
+    params = {
+        "strategy": payload.strategy,
+        "apply_rules": payload.apply_rules,
+        "single_error": payload.single_error,
+        "limit": payload.limit,
+        "t_strength": payload.t_strength if payload.strategy == "t_wise" else None,
+        "testcase_count": payload.testcase_count if payload.strategy == "risk_based" else None,
+        "seed_set_id": payload.seed_set_id,
+        "seeds": payload.seeds,
+    }
+    return {k: v for k, v in params.items() if v is not None}
+
+
 def _build_rule_engine(db: Session, pid: int) -> RuleEngine:
     """Regel-Engine ohne Bericht (siehe build_rule_engine_with_report)."""
     return build_rule_engine_with_report(db, pid)[0]
@@ -258,6 +276,7 @@ def generate(
     export: Optional[str] = Query(None, description="REQ-6012: Ergebnis direkt in diesem Exportformat liefern"),
     persist: bool = Query(True, description="REQ-6012: false = Generierung nicht dauerhaft speichern (nur mit export)"),
     lang: str = Depends(_export_lang("de")),
+    current_user=Depends(require_writer),
 ):
     import time as _time
 
@@ -488,6 +507,8 @@ def generate(
         seed_set_id=payload.seed_set_id,  # REQ-6009
         t_strength=t_strength if payload.strategy == "t_wise" else None,
         single_error=single_error,
+        params_json=json.dumps(generation_params(payload), ensure_ascii=False),
+        created_by=getattr(current_user, "id", None),
     )
     db.add(gen)
     db.flush()
