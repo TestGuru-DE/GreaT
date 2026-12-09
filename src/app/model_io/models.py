@@ -106,6 +106,24 @@ class ModelDecisionConstraint(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Orakel-Regel: WENN Bedingung DANN Ergebniskategorie = Wert (Namen statt IDs)
+# ---------------------------------------------------------------------------
+
+class ModelOracleRule(BaseModel):
+    """Orakel-Regel; condition wie Constraint-Ausdruecke, None = gilt immer (Sonst-Regel).
+
+    Die Reihenfolge der Liste ist die Prioritaet (erste passende Regel gewinnt).
+    """
+    name: str = Field(min_length=1, max_length=300)
+    condition: Optional[Dict[str, Any]] = None
+    result_category: str = Field(alias="resultCategory", min_length=1)
+    result_value: str = Field(alias="resultValue", min_length=1, max_length=500)
+    is_valid: bool = Field(default=True)
+
+    model_config = ConfigDict(frozen=False, populate_by_name=True, extra="forbid")
+
+
+# ---------------------------------------------------------------------------
 # REQ-6001 AK-10: Logischer Constraint (Referenzen ueber Namen, nicht IDs)
 # ---------------------------------------------------------------------------
 
@@ -204,6 +222,7 @@ class GreatModel(BaseModel):
         default_factory=list,
         alias="constraints",
     )
+    oracle_rules: List[ModelOracleRule] = Field(default_factory=list, alias="oracleRules")
 
     # REQ-6009 / BUG A-13: Seed-Saetze gehoeren zum Modell
     seed_sets: List[ModelSeedSet] = Field(default_factory=list, alias="seedSets")

@@ -47,13 +47,13 @@ interface BuilderNot {
   child: BuilderNode;
 }
 
-type BuilderNode = BuilderAtom | BuilderGroup | BuilderNot;
+export type BuilderNode = BuilderAtom | BuilderGroup | BuilderNot;
 
 /* ------------------------------------------------------------------ */
 /*  Conversion: Builder <-> AST                                        */
 /* ------------------------------------------------------------------ */
 
-function builderToAST(node: BuilderNode, _catValues: Record<number, Value[]>): ConstraintNode {
+export function builderToAST(node: BuilderNode, _catValues: Record<number, Value[]>): ConstraintNode {
   switch (node._type) {
     case "atom": {
       const ast: ConstraintAtom = {
@@ -89,7 +89,7 @@ function createOrGroup(): BuilderGroup {
 }
 
 // Convert AST (ConstraintNode) back to BuilderNode for editing
-function astToBuilderNode(node: ConstraintNode): BuilderNode {
+export function astToBuilderNode(node: ConstraintNode): BuilderNode {
   if (!node) {
     // Fallback: should not happen, but return a dummy atom
     return { _type: "atom", op: "eq", category_id: 0, value_id: 0, value_ids: [] };
@@ -134,7 +134,7 @@ function astToBuilderNode(node: ConstraintNode): BuilderNode {
 /*  Text rendering (AK-4)                                              */
 /* ------------------------------------------------------------------ */
 
-function nodeToText(node: ConstraintNode, categories: Category[], catValues: Record<number, Value[]>): string {
+export function nodeToText(node: ConstraintNode, categories: Category[], catValues: Record<number, Value[]>): string {
   if (!node) return "";
   switch (node.op) {
     case "eq":
@@ -466,7 +466,7 @@ interface ConditionBuilderProps {
   label: string;
 }
 
-function ConditionBuilder({ nodes, categories, catValues, onChange, label }: ConditionBuilderProps) {
+export function ConditionBuilder({ nodes, categories, catValues, onChange, label }: ConditionBuilderProps) {
   const { t } = useTranslation();
 
   function setNode(index: number, node: BuilderNode) {

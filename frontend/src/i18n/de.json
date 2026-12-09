@@ -189,7 +189,8 @@
     "tabConstraints": "Constraints",
     "projectNameLabel": "Projektname",
     "tabSeeds": "Seeds",
-    "tabClassification": "Klassifikationsbaum"
+    "tabClassification": "Klassifikationsbaum",
+    "tabOracle": "Orakel-Regeln"
   },
   "projectInfo": {
     "viewSwitch": "Ansicht",
@@ -1302,7 +1303,12 @@
       "shown": "{{shown}} von {{total}} angezeigt",
       "reset": "Filter zurücksetzen",
       "none": "Kein Testfall passt zum Filter."
-    }
+    },
+    "recalc": "Ergebnisse neu berechnen",
+    "recalcTitle": "Ergebniskategorien aus den Orakel-Regeln neu berechnen; von Hand eingetragene Ergebnisse bleiben erhalten",
+    "recalcDone": "Ergebnisse berechnet: {{filled}} aus Regeln, {{cleared}} geleert, {{manual}} von Hand belassen",
+    "fromRule": "Aus Orakel-Regel „{{name}}“",
+    "manualResult": "Von Hand eingetragen (wird beim Neuberechnen nicht überschrieben)"
   },
   "bvaValidation": {
     "outside": "außerhalb",
@@ -2183,5 +2189,39 @@
     "byAt": "Zuletzt geändert von {{name}} am {{date}}",
     "by": "Zuletzt geändert von {{name}}",
     "at": "Zuletzt geändert am {{date}}"
+  },
+  "oracleRules": {
+    "title": "Orakel-Regeln",
+    "intro": "Orakel-Regeln füllen die Ergebniskategorien jedes Testfalls automatisch: WENN die Eingaben passen, DANN steht dieses Ergebnis im Testfall. Je Ergebniskategorie gilt die erste passende Regel von oben. Die Exporte übernehmen die Ergebnisse (z. B. Gherkin-„Dann“, pytest-Prüfung, Expected Result).",
+    "noResultCategories": "Orakel-Regeln brauchen mindestens eine Ergebniskategorie. Legen Sie im Klassifikationsbaum eine Kategorie mit der Art „Ergebnis“ an, z. B. „Porto“.",
+    "loading": "Lade Orakel-Regeln...",
+    "add": "Neue Orakel-Regel",
+    "name": "Name",
+    "alwaysLabel": "Ohne Bedingung (gilt immer, z. B. als letzte Regel für „Sonst“)",
+    "ifLabel": "WENN",
+    "thenCategory": "DANN Ergebniskategorie",
+    "thenValue": "= Wert (aus der Liste oder frei)",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "saved": "Orakel-Regel gespeichert",
+    "incomplete": "Bitte Name, Bedingung (oder „Ohne Bedingung“) und Ergebniswert angeben.",
+    "empty": "Noch keine Orakel-Regeln.",
+    "always": "Immer",
+    "if": "WENN",
+    "then": "DANN",
+    "invalid": "Ungültig: Eine Kategorie oder ein Wert der Bedingung wurde gelöscht. Bitte bearbeiten.",
+    "up": "Nach oben (höhere Priorität)",
+    "down": "Nach unten",
+    "upNamed": "„{{name}}“ nach oben",
+    "downNamed": "„{{name}}“ nach unten",
+    "edit": "Bearbeiten",
+    "editNamed": "„{{name}}“ bearbeiten",
+    "delete": "Löschen",
+    "deleteNamed": "„{{name}}“ löschen",
+    "deleteConfirm": "Orakel-Regel „{{name}}“ löschen? Bereits berechnete Ergebnisse bleiben stehen, bis Sie sie neu berechnen.",
+    "recalcHint": "Neue Generierungen werden automatisch gefüllt. Für bestehende Generierungen: „Ergebnisse neu berechnen“ über der Testfalltabelle.",
+    "legacyIntro": "Diese klassischen Abhängigkeitsregeln setzen ebenfalls ein Ergebnis, aber nur mit „Regeln anwenden“. Als Orakel-Regel wirken sie immer:",
+    "convert": "In Orakel-Regel umwandeln",
+    "converted": "Regel umgewandelt"
   }
 }

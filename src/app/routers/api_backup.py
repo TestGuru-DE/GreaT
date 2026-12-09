@@ -135,6 +135,7 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
             "data_nodes": [],
             "decision_constraints": [],
             "constraints": [],
+            "oracle_rules": [],
         }
 
         # Kategorien
@@ -188,6 +189,8 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
             })
 
         # Generierungen + TestCases
+        oracle_names = {r.id: r.name for r in db.query(models.OracleRule.id, models.OracleRule.name)
+                        .filter(models.OracleRule.project_id == p.id)}
         for gen in p.generations:
             gen_data: dict = {
                 "strategy": gen.strategy,
@@ -210,6 +213,11 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
                     # Geloeschte Kategorie: gespeicherter Name (B-18) statt Platzhalter
                     cat_name = cat_id_to_name.get(tcval.category_id) or tcval.category_name or f"unknown_{tcval.category_id}"
                     tc_data["assignments"][cat_name] = tcval.value
+                    if tcval.source:  # Orakel-Regeln: Herkunft des Ergebniswerts
+                        tc_data.setdefault("result_sources", {})[cat_name] = {
+                            "source": tcval.source,
+                            "rule": oracle_names.get(tcval.oracle_rule_id),
+                        }
                 gen_data["testcases"].append(tc_data)
             proj_data["generations"].append(gen_data)
 
@@ -307,6 +315,18 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
                 "is_valid": c.is_valid,
             }
             proj_data["constraints"].append(c_data)
+
+        for r in db.query(models.OracleRule).filter(models.OracleRule.project_id == p.id).order_by(
+                models.OracleRule.order_index, models.OracleRule.id):
+            cond = json_mod.loads(r.condition_json) if r.condition_json else None
+            proj_data["oracle_rules"].append({
+                "name": r.name,
+                "order_index": r.order_index,
+                "condition": _resolve_expr(cond) if cond else None,
+                "result_category": cat_id_to_name.get(r.result_category_id, f"unknown_{r.result_category_id}"),
+                "result_value": r.result_value,
+                "is_valid": r.is_valid,
+            })
 
         # Projektinformationen und Dateianhaenge (Inhalt als eigener ZIP-Eintrag)
         from app.project_info import load_info
@@ -451,6 +471,7 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                                        assignment_json=json.dumps(case, ensure_ascii=False)))
 
         # Generierungen + TestCases
+        pending_sources: list = []  # Orakel-Regeln: (TestCaseValue, Regelname) nach dem Anlegen der Regeln
         for gen_data in proj_data.generations:
             gen = models.Generation(
                 project_id=project.id,
@@ -486,6 +507,10 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                             value=val_value,
                         )
                         db.add(tcval)
+                        src = (tc_data.get("result_sources") or {}).get(cat_name)
+                        if isinstance(src, dict) and src.get("source") in ("oracle", "manual"):
+                            tcval.source = src["source"]
+                            pending_sources.append((tcval, src.get("rule")))
 
         # Datenklassen (benutzerdefinierte)
         for dc_data in proj_data.dataclasses:
@@ -635,6 +660,28 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                 is_valid=c_data.is_valid and not has_invalid,
             )
             db.add(c)
+
+        # Orakel-Regeln (nach den Generierungen, damit die Herkunft der Ergebnisse verknuepft werden kann)
+        oracle_ids: dict[str, int] = {}
+        for r_data in proj_data.oracle_rules:
+            result_cat_id = cat_name_to_id.get(r_data.result_category)
+            if result_cat_id is None:
+                continue  # Ergebniskategorie fehlt: Regel waere wirkungslos
+            cond = _resolve_expr_backup(r_data.condition) if isinstance(r_data.condition, dict) else None
+            rule = models.OracleRule(
+                project_id=project.id,
+                name=r_data.name,
+                order_index=r_data.order_index,
+                condition_json=json.dumps(cond, ensure_ascii=False) if cond is not None else None,
+                result_category_id=result_cat_id,
+                result_value=r_data.result_value,
+                is_valid=r_data.is_valid and not (cond is not None and _has_none_ids(cond)),
+            )
+            db.add(rule)
+            db.flush()
+            oracle_ids.setdefault(r_data.name, rule.id)
+        for tcval, rule_name in pending_sources:
+            tcval.oracle_rule_id = oracle_ids.get(rule_name) if rule_name else None
 
         restored += 1
 

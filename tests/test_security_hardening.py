@@ -68,7 +68,8 @@ def owned():
         cons, dtcons = c.id, dtc.id
     finally:
         db.close()
-    ids = {"pid": pid, "project_id": pid, "cid": cid, "vid": vid, "gid": gid, "gen_id": gid, "tcid": tcid,
+    ids = {"pid": pid, "project_id": pid, "cid": cid, "vid": vid, "gid": gid, "gen_id": gid, "generation_id": gid,
+           "tcid": tcid,
            "rid": rid, "rule_id": rid, "ssid": ssid, "aid": aid, "user_id": _user_id("besitzerin")}
     return {"owner": owner, "ids": ids, "constraint": cons, "dt_constraint": dtcons}
 

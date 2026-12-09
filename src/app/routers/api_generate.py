@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from ..oracle import SOURCE_MANUAL, apply_to_generation
 from ..database import get_db
 from ..project_access import project_access
 from ..auth_deps import require_api_capable, require_writer, require_scope
@@ -549,6 +550,11 @@ def generate(
                 )
             )
 
+    # Orakel-Regeln: Ergebniskategorien aus den Regeln fuellen (unabhaengig von apply_rules)
+    db.flush()
+    db.refresh(gen)
+    apply_to_generation(db, gen)
+
     if export is not None:
         # BUG A-09: Export aus derselben Sitzung; bei persist=false wird alles verworfen.
         db.flush()
@@ -624,9 +630,16 @@ def get_testcases(gid: int, db: Session = Depends(get_db)):
     ):
         values_by_tc.setdefault(value_row.testcase_id, []).append(value_row)
 
+    # Orakel-Regeln: Herkunft der Ergebniswerte (Regelname fuer die Anzeige)
+    oracle_names = {
+        r.id: r.name for r in db.query(models.OracleRule.id, models.OracleRule.name)
+        .filter(models.OracleRule.project_id == gen.project_id)
+    }
+
     out: List[dict] = []
     for tc in testcases:
         vals = values_by_tc.get(tc.id, [])
+        result_sources: dict = {}
         assignments = {category.name: "" for category in categories}
         # B-18: Der gespeicherte Name zaehlt nur fuer GELOESCHTE Kategorien. Eine umbenannte
         # Kategorie ist ueber category_id weiter zugeordnet und erhaelt keine zweite Spalte
@@ -642,6 +655,11 @@ def get_testcases(gid: int, db: Session = Depends(get_db)):
             elif cat_name is None:
                 cat_name = f"cat#{value_row.category_id}"  # Fallback wenn beides NULL
             assignments[cat_name] = value_row.value
+            if value_row.source and value_row.value:
+                result_sources[cat_name] = {
+                    "source": value_row.source,
+                    "rule_name": oracle_names.get(value_row.oracle_rule_id),
+                }
         has_error = any(v in error_values for v in assignments.values() if v)  # REQ-4016: Ignoriere leere Werte
         
         # REQ-3050: Risikoabdeckung berechnen (Summe der risk_weight, leere Werte = 0)
@@ -657,6 +675,7 @@ def get_testcases(gid: int, db: Session = Depends(get_db)):
             "filled_categories": [],
             "last_modified_at": tc.last_modified_at,  # REQ-4024
             "last_modified_by_name": tc.last_modified_by_name,
+            "result_sources": result_sources,
         })
 
     # Restbefund 9c: Aufgefuellte Felder von Seeds kennzeichnen. Jeder Seed-Testfall wird dem
@@ -771,6 +790,12 @@ def update_testcase_assignment(
         # B-18: category_name aktualisieren falls Kategorie umbenannt wurde
         if testcase_value.category_name != category.name:
             testcase_value.category_name = category.name
+
+    # Orakel-Regeln: von Hand gesetzte Ergebnisse werden beim Neuberechnen nicht ueberschrieben;
+    # eine geleerte Zelle darf wieder aus den Regeln gefuellt werden.
+    if category.is_result:
+        testcase_value.source = SOURCE_MANUAL if payload.value.strip() else None
+        testcase_value.oracle_rule_id = None
 
     # REQ-4024: Audit-Trail
     testcase.last_modified_by = getattr(current_user, "id", None)

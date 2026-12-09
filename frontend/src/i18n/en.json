@@ -189,7 +189,8 @@
     "tabConstraints": "Constraints",
     "projectNameLabel": "Project name",
     "tabSeeds": "Seeds",
-    "tabClassification": "Classification tree"
+    "tabClassification": "Classification tree",
+    "tabOracle": "Oracle rules"
   },
   "projectInfo": {
     "viewSwitch": "View",
@@ -1302,7 +1303,12 @@
       "shown": "{{shown}} of {{total}} shown",
       "reset": "Reset filter",
       "none": "No test case matches the filter."
-    }
+    },
+    "recalc": "Recalculate results",
+    "recalcTitle": "Recalculate the result categories from the oracle rules; results entered by hand are kept",
+    "recalcDone": "Results calculated: {{filled}} from rules, {{cleared}} cleared, {{manual}} entered by hand kept",
+    "fromRule": "From oracle rule \"{{name}}\"",
+    "manualResult": "Entered by hand (not overwritten when recalculating)"
   },
   "bvaValidation": {
     "outside": "outside",
@@ -2183,5 +2189,39 @@
     "byAt": "Last changed by {{name}} on {{date}}",
     "by": "Last changed by {{name}}",
     "at": "Last changed on {{date}}"
+  },
+  "oracleRules": {
+    "title": "Oracle rules",
+    "intro": "Oracle rules fill the result categories of every test case automatically: IF the inputs match, THEN the test case gets this result. For each result category the first matching rule from the top applies. The exports use the results (e.g. Gherkin \"Then\", pytest check, Expected Result).",
+    "noResultCategories": "Oracle rules need at least one result category. Create a category of the kind \"Result\" in the classification tree, e.g. \"Postage\".",
+    "loading": "Loading oracle rules...",
+    "add": "New oracle rule",
+    "name": "Name",
+    "alwaysLabel": "Without condition (always applies, e.g. as the last rule for \"otherwise\")",
+    "ifLabel": "IF",
+    "thenCategory": "THEN result category",
+    "thenValue": "= value (from the list or free text)",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Oracle rule saved",
+    "incomplete": "Please enter a name, a condition (or \"Without condition\") and a result value.",
+    "empty": "No oracle rules yet.",
+    "always": "Always",
+    "if": "IF",
+    "then": "THEN",
+    "invalid": "Invalid: a category or value of the condition was deleted. Please edit.",
+    "up": "Move up (higher priority)",
+    "down": "Move down",
+    "upNamed": "Move \"{{name}}\" up",
+    "downNamed": "Move \"{{name}}\" down",
+    "edit": "Edit",
+    "editNamed": "Edit \"{{name}}\"",
+    "delete": "Delete",
+    "deleteNamed": "Delete \"{{name}}\"",
+    "deleteConfirm": "Delete oracle rule \"{{name}}\"? Results already calculated stay until you recalculate.",
+    "recalcHint": "New generations are filled automatically. For existing generations: \"Recalculate results\" above the test case table.",
+    "legacyIntro": "These classic dependency rules also set a result, but only with \"Apply rules\". As oracle rules they always apply:",
+    "convert": "Convert to oracle rule",
+    "converted": "Rule converted"
   }
 }

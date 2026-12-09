@@ -2,15 +2,15 @@
 // REQ-6005 Slice 3: i18n Datums-/Zahlenformate, Export-Spaltenkoepfe
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { generateApi, logicalConstraintsApi, rulesApi, seedApi } from "../api/client";
+import { generateApi, logicalConstraintsApi, oracleRulesApi, rulesApi, seedApi } from "../api/client";
 import type { RiskDistribution } from "../api/client";
-import type { SeedSetList } from "../types";
+import type { ResultSource, SeedSetList } from "../types";
 import { useGenerateStore } from "../store/generateStore";
 import { useDecisionTableStore } from "../store/decisionTableStore";
 import { useSortableTable } from "../hooks/useSortableTable";
 import { useFormattedNumber } from "../hooks/useFormattedNumber";
 import type { Strategy } from "../types";
-import { Download, ListOrdered, Pencil, Search, TriangleAlert } from "lucide-react";
+import { Download, Hand, ListOrdered, Pencil, RefreshCw, Search, TriangleAlert, Wand2 } from "lucide-react";
 import { useToastStore } from "./Toast";
 import { ApiError } from "../api/ApiError";
 import { useTourStore } from "../store/tourStore";
@@ -51,6 +51,23 @@ export default function TestCasePanel({ projectId }: Props) {
   // Alle Testfaelle der Generierung benennen ("Portotestfall 1, 2, ...")
   const [bulk, setBulk] = useState<{ prefix: string; start: number } | null>(null);
   const showError = (e: unknown) => toast.add(e instanceof ApiError ? e.message : String(e), "error");
+  // Orakel-Regeln: Ergebnisse der angezeigten Generierung neu berechnen (Handeintraege bleiben)
+  const [recalculating, setRecalculating] = useState(false);
+  const currentStrategy = generations.find((g) => g.id === generationId)?.strategy;
+  const canRecalculate = resultCategories.length > 0 && generationId !== null && currentStrategy !== "decision_table";
+  const recalculateResults = async () => {
+    if (generationId === null) return;
+    setRecalculating(true);
+    try {
+      const stats = await oracleRulesApi.apply(projectId, generationId);
+      await loadGeneration(generationId);
+      toast.add(t('testCasePanel.recalcDone', { filled: stats.filled, cleared: stats.cleared, manual: stats.manual_kept }), "success");
+    } catch (e) {
+      showError(e);
+    } finally {
+      setRecalculating(false);
+    }
+  };
   const commitTestcaseName = async () => {
     if (!editingTc) return;
     const { id, text } = editingTc;
@@ -154,6 +171,7 @@ export default function TestCasePanel({ projectId }: Props) {
     "__hasError": tc.has_error_value ?? false,  // REQ-3063
     "__filled": tc.filled_categories ?? [],  // Restbefund 9c
     "__origin": tc.origin ?? null,
+    "__sources": tc.result_sources ?? {},  // Orakel-Regeln: Herkunft der Ergebniswerte
     ...tc.assignments,
   } as Record<string, unknown>));
   const { sorted, sortCol, sortDir, toggleSort } = useSortableTable(rows);
@@ -410,6 +428,14 @@ export default function TestCasePanel({ projectId }: Props) {
               aria-expanded={bulk !== null}>
               <ListOrdered className="w-4 h-4" aria-hidden="true" />{t('testCasePanel.bulkRename')}
             </button>
+            {canRecalculate && (
+              <button onClick={() => void recalculateResults()} disabled={recalculating}
+                data-testid="recalc-results"
+                className="px-3 py-1.5 text-xs border border-theme-border rounded-lg hover:bg-theme-surface-hover inline-flex items-center gap-1 disabled:opacity-50"
+                title={t('testCasePanel.recalcTitle')}>
+                <RefreshCw className="w-4 h-4" aria-hidden="true" />{t('testCasePanel.recalc')}
+              </button>
+            )}
             {/* REQ-3052: Client-seitiger CSV-Export */}
             <button onClick={exportTableAsCSV}
               className="px-3 py-1.5 text-xs bg-theme-success-fill text-white rounded-lg hover:bg-theme-success-fill font-medium"
@@ -672,6 +698,7 @@ export default function TestCasePanel({ projectId }: Props) {
                       const draftValue = getDraftValue(testcaseId, col, currentValue);
                       return (
                         <td key={col} className="px-3 py-1.5">
+                          <div className="flex items-center">
                           <input
                             aria-label={`${testcaseName} – ${col}`}
                             list={`result-options-${resultCategory.id}`}
@@ -707,6 +734,9 @@ export default function TestCasePanel({ projectId }: Props) {
                               </option>
                             ))}
                           </datalist>
+                          <ResultSourceMark source={(row["__sources"] as Record<string, ResultSource>)[col]}
+                            value={currentValue} draft={draftValue} />
+                          </div>
                         </td>
                       );
                     })}
@@ -737,4 +767,20 @@ export function filterTestcaseRows<T extends Record<string, unknown>>(
     const haystack = [String(row["__testcaseName"] ?? ""), ...columns.map((c) => String(row[c] ?? ""))];
     return haystack.some((v) => v.toLocaleLowerCase().includes(needle));
   });
+}
+
+/** Herkunft einer Ergebniszelle: aus einer Orakel-Regel oder von Hand. Solange ungespeichert, kein Zeichen. */
+function ResultSourceMark({ source, value, draft }: { source?: ResultSource; value: string; draft: string }) {
+  const { t } = useTranslation();
+  if (!source || !value || draft !== value) return null;
+  const label = source.source === "oracle"
+    ? t('testCasePanel.fromRule', { name: source.rule_name ?? "?" })
+    : t('testCasePanel.manualResult');
+  const Icon = source.source === "oracle" ? Wand2 : Hand;
+  return (
+    <span role="img" aria-label={label} title={label} data-testid={`result-source-${source.source}`}
+      className="inline-flex align-middle ml-1 text-theme-text-muted">
+      <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+    </span>
+  );
 }

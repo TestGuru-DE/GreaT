@@ -18,6 +18,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Form
 from sqlalchemy.orm import Session
 
+from ..oracle import apply_to_generation
 from ..database import get_db
 from ..project_access import project_access
 from ..auth_deps import require_api_capable, require_writer
@@ -349,6 +350,14 @@ def api_gap_fill(
         used.add(candidate.lower())
         return candidate
 
+    # Orakel-Regeln: Herkunft der Ergebniswerte uebernommener Testfaelle (nach Name) mitnehmen,
+    # damit von Hand eingetragene Ergebnisse geschuetzt bleiben.
+    old_sources = {}
+    for old_tc in db.query(models.TestCase).filter(models.TestCase.generation_id == gid):
+        for v in old_tc.values:
+            if v.source:
+                old_sources[(old_tc.name, v.category_id)] = (v.value, v.source, v.oracle_rule_id)
+
     for idx, tc_data in enumerate(new_tcs, start=1):
         tc = models.TestCase(
             generation_id=new_gen.id,
@@ -360,15 +369,19 @@ def api_gap_fill(
 
         for cat in categories:
             if cat.name in tc_data:
-                db.add(
-                    models.TestCaseValue(
-                        testcase_id=tc.id,
-                        category_id=cat.id,
-                        category_name=cat.name,
-                        value=tc_data[cat.name],
-                    )
+                row = models.TestCaseValue(
+                    testcase_id=tc.id,
+                    category_id=cat.id,
+                    category_name=cat.name,
+                    value=tc_data[cat.name],
                 )
+                old = old_sources.get((tc.name, cat.id))
+                if old is not None and old[0] == row.value:
+                    row.source, row.oracle_rule_id = old[1], old[2]
+                db.add(row)
 
+    db.flush()
+    apply_to_generation(db, new_gen)
     db.commit()
 
     return {

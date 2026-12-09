@@ -30,6 +30,7 @@ from .routers import (
     api_users,
     api_model,
     api_constraints,  # REQ-6001: Logische Constraints
+    api_oracle,  # Orakel-Regeln
     api_coverage,     # REQ-6008: Abdeckungsanzeige
     api_seed,         # REQ-6009: Seeds und Lueckenschluss
     api_project_info,  # Projektinformationen und Dateianhaenge
@@ -340,6 +341,8 @@ def _migrate_db() -> None:
             conn.exec_driver_sql("ALTER TABLE testcases ADD COLUMN last_modified_by INTEGER")
         if "last_modified_at" not in tc_have:
             conn.exec_driver_sql("ALTER TABLE testcases ADD COLUMN last_modified_at DATETIME")
+        # Orakel-Regeln: Herkunft der Ergebniswerte
+        _add_columns(conn, "testcase_values", {"source": "VARCHAR(10)", "oracle_rule_id": "INTEGER"})
         # KI-Analyse: zweite Kette (Regeln) und Regel-Laeufe
         _add_columns(conn, "ai_agent_steps", {"chain": "VARCHAR(20) NOT NULL DEFAULT 'values'"})
         _add_columns(conn, "ai_runs", {"kind": "VARCHAR(20) NOT NULL DEFAULT 'values'",
@@ -377,6 +380,7 @@ app.include_router(api_users.router)  # REQ-4025: Benutzerverwaltung (Prefix /ap
 app.include_router(api_users.password_router)  # REQ-4025: Passwort-Reset (PUT /api/users/{id}/password)
 app.include_router(api_model.router)  # REQ-6013: Modell-Export/Import (Prefix /api/v1/projects)
 app.include_router(api_constraints.router, prefix="/api/v1")  # REQ-6001: Logische Constraints (Prefix /api/v1/projects)
+app.include_router(api_oracle.router, prefix="/api/v1")  # Orakel-Regeln (Prefix /api/v1/projects)
 app.include_router(api_coverage.router, prefix="/api")          # REQ-6008: Abdeckungsanzeige
 app.include_router(api_seed.router, prefix="/api")              # REQ-6009: Seeds + Lueckenschluss
 app.include_router(api_project_info.router, prefix="/api")      # Projektinformationen
