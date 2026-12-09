@@ -17,7 +17,8 @@
     "toggleSidebar": "Collapse or expand sidebar",
     "homeTitle": "Home",
     "tour": "Learning path",
-    "analysis": "Requirements analysis"
+    "analysis": "Requirements analysis",
+    "reviews": "Reviews (static testing)"
   },
   "login": {
     "title": "G.R.E.A.T. – Login",
@@ -2249,5 +2250,60 @@
     },
     "invalidRules": "Invalid rules are not applied: {{names}}",
     "recalcHint": "\"Recalculate results\" updates missing and outdated values; manual entries are kept."
+  },
+  "reviews": {
+    "title": "Reviews (static testing)",
+    "intro": "Check requirements before testing: find ambiguous words and spot typical weaknesses. The lists apply to all projects and will also be used by the AI review agents.",
+    "tabs": {
+      "label": "Choose section",
+      "quickCheck": "Quick check",
+      "badwords": "Bad word list",
+      "checklist": "Checklist"
+    },
+    "language": "Language",
+    "languages": {
+      "de": "German",
+      "en": "English"
+    },
+    "quick": {
+      "intro": "Paste the text of a requirement. G.R.E.A.T. marks words and phrases from the bad word list, without AI and without the text leaving the installation.",
+      "textLabel": "Requirement text",
+      "placeholder": "e.g. \"The search should be fast and user-friendly, like before.\"",
+      "run": "Check text",
+      "none": "No words from the bad word list found.",
+      "summary": "{{count}} occurrences of {{terms}} bad word list entries. Hover over a marked word to see the hint."
+    },
+    "badwords": {
+      "intro": "Words and phrases that are often misunderstood, with a hint on how to do better. A * at the end matches any word ending (\"usual*\" finds \"usually\").",
+      "add": "New word",
+      "term": "Word or phrase",
+      "hint": "Hint",
+      "wildcardHint": "Tip: a * at the end matches any word ending. Upper and lower case do not matter."
+    },
+    "checklist": {
+      "intro": "Typical weaknesses in requirements. The items serve as a review guide and are part of the prompts of the AI review agents.",
+      "add": "New check item",
+      "term": "Check item",
+      "hint": "What to look for?"
+    },
+    "active": "Active",
+    "activeNamed": "\"{{term}}\" active",
+    "actions": "Actions",
+    "origin": {
+      "label": "Origin",
+      "default": "built in",
+      "user": "own entry",
+      "ai": "AI suggestion"
+    },
+    "save": "Save",
+    "cancel": "Cancel",
+    "loading": "Loading list …",
+    "empty": "The list is empty.",
+    "editNamed": "Edit \"{{term}}\"",
+    "deleteNamed": "Delete \"{{term}}\"",
+    "deleteConfirm": "Delete \"{{term}}\" from the list?",
+    "restore": "Add built-in entries",
+    "restoreTitle": "Add built-in entries that are missing from this list again. Your own entries are kept.",
+    "restored": "{{count}} built-in entries added"
   }
 }

@@ -106,15 +106,20 @@
    - 11.8 Source and traceability
    - 11.9 Data protection, costs and limits
    - 11.10 Tips for good results
-12. [Users & Roles](#12-users-roles)
-   - 12.1 Roles: Admin, Editor, Viewer
-   - 12.2 Project sharing
-   - 12.3 Managing users
-   - 12.4 Who changed it last?
-13. [Keyboard Navigation & Shortcuts](#13-keyboard-navigation-shortcuts)
-14. [Glossary](#14-glossary)
-15. [Frequently Asked Questions (FAQ)](#15-frequently-asked-questions-faq)
-16. [API Integration](#16-api-integration-for-developers)
+12. [Reviews (Static Testing)](#12-reviews-static-testing)
+   - 12.1 Overview
+   - 12.2 Quick check without AI
+   - 12.3 Bad word list
+   - 12.4 Checklist of typical weaknesses
+13. [Users & Roles](#13-users-roles)
+   - 13.1 Roles: Admin, Editor, Viewer
+   - 13.2 Project sharing
+   - 13.3 Managing users
+   - 13.4 Who changed it last?
+14. [Keyboard Navigation & Shortcuts](#14-keyboard-navigation-shortcuts)
+15. [Glossary](#15-glossary)
+16. [Frequently Asked Questions (FAQ)](#16-frequently-asked-questions-faq)
+17. [API Integration](#17-api-integration-for-developers)
 
 ---
 
@@ -1578,9 +1583,51 @@ Traceability works in both directions: from the project element to the text pass
 
 ---
 
-## 12. Users & Roles
+## 12. Reviews (Static Testing)
 
-### 12.1 Roles
+### 12.1 Overview
+
+A **review** checks a requirement before test cases are derived from it (static testing). Defects found here are the cheapest to fix. The **"Reviews (static testing)"** area in the sidebar is independent of projects and of the AI requirements analysis.
+
+It has three tabs:
+
+| Tab | Purpose |
+|-----|---------|
+| **Quick check** | Paste a text, ambiguous words are marked (without AI) |
+| **Bad word list** | Words and phrases that are often misunderstood, with a hint |
+| **Checklist** | Typical weaknesses in requirements as a review guide |
+
+Both lists exist in German and English. They apply to the whole installation. Every logged-in user may read them and use the quick check; admins and editors may change them. In a later version, AI review agents will use both lists too.
+
+### 12.2 Quick check without AI
+
+1. Open the **"Quick check"** tab and paste the text of a requirement.
+2. Choose the language and click **"Check text"**.
+3. Words found are marked in the text. Hover over them to see the hint. Below, each entry shows how often it occurs and what would be better.
+
+The check runs entirely in G.R.E.A.T.; the text does not leave the installation and is not stored. A hit is a hint, not an error: "fast" in "breakfast" is not matched, and "fast loading" deserves a number.
+
+### 12.3 Bad word list
+
+The list contains words and phrases such as "usual", "similar", "like before", "relatively", "modern", "user-friendly", "if necessary" or "etc.", each with a hint on how to do better.
+
+- A **\*** at the end matches any word ending: "usual\*" finds "usually". Without \* only the whole word counts, so "good" does not match "goodwill".
+- Upper and lower case do not matter; phrases of several words are possible.
+- Switching off **Active** removes an entry from the check without deleting it.
+- **Origin** shows whether an entry is built in, your own or (later) suggested by an AI agent.
+- **"Add built-in entries"** adds built-in entries that are missing from the list again. Your own entries are kept.
+
+### 12.4 Checklist of typical weaknesses
+
+The checklist names typical weaknesses, for example missing error and exception cases, unclear limits and units, an incomplete case distinction, missing roles and permissions, untestable wording or open points such as "TBD". Each item has a hint on what to look for.
+
+Use the checklist as a guide for team reviews. Add items that keep coming up in your projects; it is maintained like the bad word list.
+
+---
+
+## 13. Users & Roles
+
+### 13.1 Roles
 
 | Role | Permissions |
 |-------|---------------|
@@ -1588,7 +1635,7 @@ Traceability works in both directions: from the project element to the text pass
 | **Editor** | Edit projects, create categories/values/rules, generate, export |
 | **Viewer** | Read only: view projects, export test cases |
 
-### 12.2 Project sharing
+### 13.2 Project sharing
 
 ![Sharing](./screenshots/11-02-freigaben.png)
 
@@ -1602,17 +1649,17 @@ Everyone only sees the projects shared with them. **Administrators see all proje
 
 > **Switch-over:** on the first start with this version, all existing projects are shared once with all existing users (editors with "Edit", everyone else with "Read") so that nobody loses access. Afterwards you control sharing deliberately.
 
-### 12.3 Managing users
+### 13.3 Managing users
 
 In Settings (**User Management**), admins can create new users, assign roles, and edit or deactivate existing users.
 
-### 12.4 Who changed it last?
+### 13.4 Who changed it last?
 
 If a category, a value or a test case was changed (e.g. renamed, risk or error value changed, value adjusted in a test case), G.R.E.A.T. shows a small **clock icon** next to it. Hovering over it (or using a screen reader) tells you **who** changed it last and **when**. Elements not changed since they were created have no icon. The list of generations also shows who created each generation (6.14). If a user is deleted, their changes are kept; the icon then only shows the time.
 
 ---
 
-## 13. Keyboard Navigation & Shortcuts
+## 14. Keyboard Navigation & Shortcuts
 
 | Key combination | Action |
 |------------------|--------|
@@ -1627,10 +1674,11 @@ If a category, a value or a test case was changed (e.g. renamed, risk or error v
 
 ---
 
-## 14. Glossary
+## 15. Glossary
 
 | Term | Definition |
 |---------|-----------|
+| **Bad word** | Word or phrase that is often misunderstood, e.g. "usual" or "like before" (12.3) |
 | **Equivalence class** | Set of input values that the system treats the same way (ISTQB) |
 | **All Combinations** | Complete Cartesian product of all values |
 | **Constraint (decision table)** | Condition between causes or effects of the decision table (E, O, I, R, M; chapter 4.5) |
@@ -1647,6 +1695,7 @@ If a category, a value or a test case was changed (e.g. renamed, risk or error v
 | **Oracle rule** | Rule "IF inputs … THEN result = value" that fills the expected result of every test case automatically (5.8) |
 | **Pairwise testing** | Testing all possible pairs of values (T=2) |
 | **Rule** | Relation between exactly two categories: prohibition, dependency or combine (chapter 5) |
+| **Review (static testing)** | Checking a requirement without execution before test cases are derived from it (chapter 12) |
 | **Risk weight** | Value 1–10 per value; higher = riskier |
 | **Risk-based testing** | Test strategy that focuses on high-risk areas |
 | **Test case** | A concrete combination of values of all categories |
@@ -1660,7 +1709,7 @@ If a category, a value or a test case was changed (e.g. renamed, risk or error v
 | **Values run** | AI run that suggests categories, values and sub-classes from a requirement (11.5) |
 ---
 
-## 15. Frequently Asked Questions (FAQ)
+## 16. Frequently Asked Questions (FAQ)
 
 **Why don't more than 1000 test cases appear with All Combinations?**
 By default, a limit of 1000 test cases per generation applies. Change it in Settings or pass an explicit `limit` parameter.
@@ -1694,11 +1743,11 @@ Delete the element in the project as usual. In the **Source** view it stays visi
 
 ---
 
-## 16. API Integration (for Developers)
+## 17. API Integration (for Developers)
 
 G.R.E.A.T. offers a **RESTful API** with OpenAPI documentation that lets you integrate the program into other tools and processes (e.g. CI/CD pipelines, test management systems, your own scripts).
 
-### 16.1 Basics
+### 17.1 Basics
 
 | Property | Value |
 |-------------|------|
@@ -1711,7 +1760,7 @@ G.R.E.A.T. offers a **RESTful API** with OpenAPI documentation that lets you int
 
 The paths in 16.3 are relative to the base URL, e.g. `/projects` = `http://localhost:8000/api/v1/projects`.
 
-### 16.2 Authentication
+### 17.2 Authentication
 
 **Recommended for scripts and CI: API tokens.** Under **Settings → API Tokens** you create a token (name, expiry date, scopes). The plain-text token is shown **only once**; store it as a secret in your CI (e.g. `GREAT_TOKEN`).
 
@@ -1741,7 +1790,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 
 > **Note:** Never put the password in the URL. Requests with `?password=` are rejected; in the access log such values only appear as `***`.
 
-### 16.3 API endpoints by category
+### 17.3 API endpoints by category
 
 #### Authentication (`/auth/*`)
 
@@ -1937,6 +1986,17 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Accept, reject, edit a suggestion (name, kind, role) | Editor |
 | `GET` | `/ai/available` | AI providers usable by the signed-in user | All |
 
+#### Reviews (`/reviews/*`, chapter 12)
+
+| Method | Endpoint | Description | Role |
+|---------|----------|-------------|-------|
+| `GET` | `/reviews/lists?kind=badword\|check&language=de\|en` | Bad word list or checklist | All |
+| `POST` | `/reviews/lists` | Create an entry (`kind`, `language`, `term`, `hint`, `active`) | Writer |
+| `PUT` | `/reviews/lists/{entry_id}` | Change an entry (`term`, `hint`, `active`) | Writer |
+| `DELETE` | `/reviews/lists/{entry_id}` | Delete an entry | Writer |
+| `POST` | `/reviews/lists/defaults` | Add missing built-in entries (`kind`, `language`) | Writer |
+| `POST` | `/reviews/scan` | Find bad words in a text (`text`, `language`); returns occurrences with position and hint | All |
+
 #### Miscellaneous
 
 | Method | Endpoint | Description | Role |
@@ -1946,7 +2006,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/docs` | OpenAPI documentation (Swagger) | Admin/Editor or valid API token |
 | `GET` | `/redoc` | ReDoc documentation | Admin/Editor or valid API token |
 
-### 16.4 Roles and permissions
+### 17.4 Roles and permissions
 
 | Role | API access |
 |-------|------------|
@@ -1957,7 +2017,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 
 **Writer = Admin + Editor** (all endpoints that have `require_writer` as a dependency)
 
-### 16.5 Example: complete workflow via the API
+### 17.5 Example: complete workflow via the API
 
 Create a project, add categories and values, generate and export (token with `projects:read`, `projects:write`, `generate`, `export`):
 
@@ -1991,7 +2051,7 @@ curl -s "$API/generations/$GEN/export/xray-csv" -H "$AUTH" -o xray.csv
 
 To find a project by name: `GET /projects?name=Browser-Matrix` (exact match, case-insensitive).
 
-### 16.6 Error handling
+### 17.6 Error handling
 
 The API uses standard HTTP status codes:
 
@@ -2014,7 +2074,7 @@ Error responses contain a `detail` field with a description and, for fixed messa
 ```
 With `Accept-Language: en`, `detail` is in English (here: "Project not found"); the `code` stays the same.
 
-### 16.7 Rate limiting
+### 17.7 Rate limiting
 
 | Endpoint | Limit |
 |----------|-------|
@@ -2025,7 +2085,7 @@ With `Accept-Language: en`, `detail` is in English (here: "Project not found"); 
 
 When the limit is exceeded: HTTP 429 with a `Retry-After` header.
 
-### 16.8 OpenAPI specification
+### 17.8 OpenAPI specification
 
 The complete OpenAPI specification (Swagger) is available at `http://localhost:8000/docs` (authentication required). There you can:
 
@@ -2042,7 +2102,7 @@ With **Authorize** you enter an API token (`great_pat_...`); all `/api` calls fr
 
 *End of the user manual*
 
-### 16.9 Integration into CI/CD
+### 17.9 Integration into CI/CD
 
 The examples create fresh test cases from a project on every run and store them as an artifact. To do this, store `GREAT_URL` and `GREAT_TOKEN` (token with `projects:read`, `generate`, `export`) as secrets.
 

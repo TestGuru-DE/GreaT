@@ -66,6 +66,8 @@ async def lifespan(app: FastAPI):
         seed_system_dataclasses(db)
         seed_example_project(db)  # REQ-4017: Beispielprojekt Portoberechnung
         seed_example_analyses(db)  # Beispiel-Analysen der KI-Anforderungs-Analyse
+        from .review.lists import seed_review_lists
+        seed_review_lists(db)  # Statischer Test: Bad-Word-Liste und Checkliste
         # REQ-4020/REQ-4027: Erst-Admin beim Start sicherstellen, Flag-Bestandsmigration
         ensure_first_admin(db)
         backfill_default_password_flags(db)
@@ -431,13 +433,15 @@ app.include_router(api_ai.router)  # KI-Anbindung (Einstellungen; nur in der Obe
 app.include_router(api_ai_analysis.router)  # Anforderungs-Analyse (nur in der Oberflaeche)
 from .routers import api_ai_trace  # noqa: E402
 app.include_router(api_ai_trace.router)  # Herkunft uebernommener Elemente (nur in der Oberflaeche)
+from .routers import api_reviews  # noqa: E402
+app.include_router(api_reviews.router)  # Statischer Test (Reviews)
 from .routers import api_project_groups  # noqa: E402
 app.include_router(api_project_groups.router, prefix="/api")  # Projektgruppen
 app.include_router(api_project_groups.router, prefix="/api/v1")
 
 for _router in (api_backup.router, api_decision_table.router, api_sharing.router,
                 api_users.router, api_users.password_router, api_updates.router, api_ai.router,
-                api_ai_analysis.router, api_ai_trace.router):
+                api_ai_analysis.router, api_ai_trace.router, api_reviews.router):
     app.include_router(_v1_alias(_router), prefix="/api/v1")
 
 # ---------------------------------------------------------------------------
@@ -483,6 +487,8 @@ if FRONTEND_DIST.exists():
     @app.get("/settings", include_in_schema=False)
     @app.get("/analysis", include_in_schema=False)
     @app.get("/analysis/{path:path}", include_in_schema=False)
+    @app.get("/reviews", include_in_schema=False)
+    @app.get("/reviews/{path:path}", include_in_schema=False)
     @app.get("/help", include_in_schema=False)  # B-28: /help fuer SPA
     def serve_react(path: str = ""):
         response = FileResponse(str(FRONTEND_DIST / "index.html"))

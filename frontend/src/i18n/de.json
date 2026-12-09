@@ -17,7 +17,8 @@
     "toggleSidebar": "Seitenleiste ein- oder ausklappen",
     "homeTitle": "Startseite",
     "tour": "Lernpfad",
-    "analysis": "Anforderungs-Analyse"
+    "analysis": "Anforderungs-Analyse",
+    "reviews": "Reviews (statischer Test)"
   },
   "login": {
     "title": "G.R.E.A.T. – Anmelden",
@@ -2249,5 +2250,60 @@
     },
     "invalidRules": "Ungültige Regeln werden nicht angewendet: {{names}}",
     "recalcHint": "Fehlende und veraltete Werte aktualisiert „Ergebnisse neu berechnen“; Handeinträge bleiben."
+  },
+  "reviews": {
+    "title": "Reviews (statischer Test)",
+    "intro": "Anforderungen prüfen, bevor getestet wird: missverständliche Wörter finden und typische Schwachstellen erkennen. Die Listen gelten für alle Projekte und werden später auch von den KI-Review-Agenten genutzt.",
+    "tabs": {
+      "label": "Bereich wählen",
+      "quickCheck": "Schnellprüfung",
+      "badwords": "Bad-Word-Liste",
+      "checklist": "Checkliste"
+    },
+    "language": "Sprache",
+    "languages": {
+      "de": "Deutsch",
+      "en": "Englisch"
+    },
+    "quick": {
+      "intro": "Text einer Anforderung einfügen. G.R.E.A.T. markiert Wörter und Wendungen aus der Bad-Word-Liste, ohne KI und ohne dass der Text die Installation verlässt.",
+      "textLabel": "Anforderungstext",
+      "placeholder": "z. B. „Die Suche soll schnell und benutzerfreundlich sein, so wie bisher.“",
+      "run": "Text prüfen",
+      "none": "Keine Wörter aus der Bad-Word-Liste gefunden.",
+      "summary": "{{count}} Fundstellen zu {{terms}} Einträgen der Bad-Word-Liste. Fahren Sie über ein markiertes Wort, um den Hinweis zu sehen."
+    },
+    "badwords": {
+      "intro": "Wörter und Wendungen, die oft missverstanden werden, mit einem Hinweis, wie es besser geht. Ein * am Ende trifft jede Wortendung („üblich*“ findet „übliche“ und „üblichen“).",
+      "add": "Neues Wort",
+      "term": "Wort oder Wendung",
+      "hint": "Hinweis",
+      "wildcardHint": "Tipp: * am Ende trifft jede Wortendung. Groß- und Kleinschreibung spielt keine Rolle."
+    },
+    "checklist": {
+      "intro": "Typische Schwachstellen in Anforderungen. Die Punkte dienen als Prüfleitfaden für Reviews und gehen in die Prompts der KI-Review-Agenten ein.",
+      "add": "Neuer Prüfpunkt",
+      "term": "Prüfpunkt",
+      "hint": "Worauf achten?"
+    },
+    "active": "Aktiv",
+    "activeNamed": "„{{term}}“ aktiv",
+    "actions": "Aktionen",
+    "origin": {
+      "label": "Herkunft",
+      "default": "mitgeliefert",
+      "user": "eigener Eintrag",
+      "ai": "KI-Vorschlag"
+    },
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "loading": "Lade Liste …",
+    "empty": "Die Liste ist leer.",
+    "editNamed": "„{{term}}“ bearbeiten",
+    "deleteNamed": "„{{term}}“ löschen",
+    "deleteConfirm": "„{{term}}“ aus der Liste löschen?",
+    "restore": "Standard ergänzen",
+    "restoreTitle": "Mitgelieferte Einträge wieder hinzufügen, die in dieser Liste fehlen. Eigene Einträge bleiben erhalten.",
+    "restored": "{{count}} mitgelieferte Einträge ergänzt"
   }
 }

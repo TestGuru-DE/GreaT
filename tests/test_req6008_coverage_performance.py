@@ -169,9 +169,6 @@ class TestCoveragePerformance:
         """
         from combinatorics.coverage import calculate_coverage
 
-        categories_10, _ = _generate_large_model(10, 5, 1000)
-        categories_20, _ = _generate_large_model(10, 5, 2000)
-
         # Gleiche Kategorien, verschiedene TC-Anzahl (gleicher Seed)
         rng = random.Random(42)
         tcs_1000 = []
@@ -184,13 +181,27 @@ class TestCoveragePerformance:
 
         cats = {f"Cat{i}": [f"v{j}" for j in range(5)] for i in range(10)}
 
-        start = time.perf_counter()
-        calculate_coverage(testcases=tcs_1000, categories=cats, t=2)
-        t1 = time.perf_counter() - start
+        # Minimum aus mehreren Laeufen ohne GC: einzelne Ausreisser auf geteilten
+        # CI-Rechnern (Scheduler, Garbage Collection) verfaelschen sonst das Verhaeltnis.
+        import gc
 
-        start = time.perf_counter()
-        calculate_coverage(testcases=tcs_2000, categories=cats, t=2)
-        t2 = time.perf_counter() - start
+        def best_of(tcs, runs=5):
+            times = []
+            gc_was_enabled = gc.isenabled()
+            gc.disable()
+            try:
+                for _ in range(runs):
+                    start = time.perf_counter()
+                    calculate_coverage(testcases=tcs, categories=cats, t=2)
+                    times.append(time.perf_counter() - start)
+            finally:
+                if gc_was_enabled:
+                    gc.enable()
+            return min(times)
+
+        calculate_coverage(testcases=tcs_1000, categories=cats, t=2)  # Aufwaermen
+        t1 = best_of(tcs_1000)
+        t2 = best_of(tcs_2000)
 
         # 2000 TCs sollte nicht mehr als 3x so lange dauern wie 1000
         ratio = t2 / t1 if t1 > 0 else 0
