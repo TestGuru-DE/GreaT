@@ -352,6 +352,29 @@ describe("ConstraintBuilder - User Workflows", () => {
       });
     });
 
+    it("behaelt eine ODER-Bedingung beim Bearbeiten als ODER", async () => {
+      const orCondition = {
+        op: "or",
+        args: [
+          { op: "eq", category_id: 1, value_id: 10 },
+          { op: "eq", category_id: 2, value_id: 20 },
+        ],
+      } as ConstraintNode;
+      const existingConstraint = makeMockConstraint(
+        1, "Leicht oder Brief", "implies", orCondition, { op: "eq", category_id: 3, value_id: 30 });
+      vi.mocked(logicalConstraintsApi.list).mockResolvedValue([existingConstraint]);
+
+      render(<ConstraintBuilder projectId={1} />);
+      await waitFor(() => expect(screen.getByText("Leicht oder Brief")).toBeInTheDocument());
+      fireEvent.click(screen.getAllByTitle("Bearbeiten")[0]);
+      await waitFor(() => expect(screen.getByText("Bearbeiten")).toBeInTheDocument());
+      fireEvent.click(screen.getByText("Constraint speichern"));
+
+      await waitFor(() => expect(logicalConstraintsApi.update).toHaveBeenCalled());
+      const payload = vi.mocked(logicalConstraintsApi.update).mock.calls[0][2] as Record<string, unknown>;
+      expect(payload.expression).toEqual(orCondition);
+    });
+
     it("sollte AND-Gruppe 2+2 korrekt laden und anzeigen (Postbeispiel)", async () => {
       const existingConstraint = makeMockConstraint(
         1,

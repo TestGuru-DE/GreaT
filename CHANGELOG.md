@@ -21,6 +21,9 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **pytest-Export mit Prüfung:** Ergebniskategorien werden zu `expected_…`-Parametern, die der Test mit den tatsächlichen Ergebnissen vergleicht. Anzubinden ist nur noch die Funktion `run_system_under_test`. Negativtests tragen den Marker `negative`. Statt `pytest.skip("TODO")` wird erst übersprungen, solange die Anbindung fehlt. Handbuch 8.6.
 - **KI-Läufe nachvollziehbar:** Jeder Lauf speichert einen Fingerabdruck der Agenten-Kette, jeder Schritt einen Fingerabdruck seines Prompts. Die Laufseite zeigt die Kette und meldet, wenn sie seit dem Lauf geändert wurde. Handbuch 11.5.
 
+### 🐛 Logische Constraints: ODER-Bedingung beim Bearbeiten
+- **Behoben:** Wurde ein Constraint bearbeitet, dessen Bedingung oben eine ODER-Gruppe war, speicherte der Editor sie als UND-Verknüpfung. Die ODER-Gruppe bleibt jetzt erhalten.
+
 ### 🐛 Benutzer löschen
 - **Behoben:** Benutzer, die schon etwas geändert, eine Generierung erstellt oder ein API-Token hatten, ließen sich nicht löschen (Serverfehler). Jetzt bleiben ihre Änderungen erhalten, nur der Verweis auf den Benutzer wird geleert; seine Tokens, Projektfreigaben und KI-Freigaben werden entfernt.
 
