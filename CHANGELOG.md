@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [2.1.0] – 2026-12-09 – Orakel-Regeln, Ergebnisprüfung, Generierungen wiederholen
+
 ### 🔍 Ergebnisprüfung für Orakel-Regeln
 - Neuer Knopf **„Ergebnisse prüfen“** über der Testfalltabelle: findet Testfälle ohne Ergebnis, widersprüchliche Regeln (mehrere passende Regeln mit verschiedenen Werten), Handeinträge, die von den Regeln abweichen, und veraltete Werte nach Regeländerungen. Ungültige Regeln werden mit genannt.
 - Befunde erscheinen als Übersicht, als Markierung in der Zelle und als Tabellenfilter. Die Prüfung ändert nichts. Handbuch 5.8.
@@ -23,6 +25,9 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ### 🐛 Logische Constraints: ODER-Bedingung beim Bearbeiten
 - **Behoben:** Wurde ein Constraint bearbeitet, dessen Bedingung oben eine ODER-Gruppe war, speicherte der Editor sie als UND-Verknüpfung. Die ODER-Gruppe bleibt jetzt erhalten.
+
+### 🐛 Passwortänderung beim ersten Anmelden
+- **Behoben:** Musste das Passwort nach der Anmeldung geändert werden, lud die Passwortseite ununterbrochen neu, weil nebenbei geladene Daten dort ebenfalls abgewiesen wurden. Die Seite bleibt jetzt stehen.
 
 ### 🐛 Benutzer löschen
 - **Behoben:** Benutzer, die schon etwas geändert, eine Generierung erstellt oder ein API-Token hatten, ließen sich nicht löschen (Serverfehler). Jetzt bleiben ihre Änderungen erhalten, nur der Verweis auf den Benutzer wird geleert; seine Tokens, Projektfreigaben und KI-Freigaben werden entfernt.
