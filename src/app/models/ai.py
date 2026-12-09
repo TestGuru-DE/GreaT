@@ -147,6 +147,7 @@ class AiRun(Base):
     error_code = Column(String(50), nullable=True)
     failed_step = Column(Integer, nullable=True)
     step_count = Column(Integer, nullable=False, default=0)          # Schritte der Kette
+    chain_version = Column(String(40), nullable=True)                # Fingerabdruck der Kette (Wiederholbarkeit)
     steps_json = Column(Text, nullable=False, default="[]")          # Dialog: Antwort je Schritt
     questions_json = Column(Text, nullable=False, default="[]")      # offene Fragen der KI
     total_tokens = Column(Integer, nullable=False, default=0)

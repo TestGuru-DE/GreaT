@@ -816,6 +816,9 @@ export interface AiTrialStep {
   output_tokens: number;
   truncated?: boolean;
   seconds?: number;
+  /** Fingerabdruck der Prompt-Vorlage dieses Schritts (nur in gespeicherten Läufen) */
+  prompt_hash?: string;
+  max_tokens?: number;
 }
 
 export interface AiTrialResult {
@@ -916,6 +919,8 @@ export interface AiRunSummary {
   finished_at: string | null;
   step_started_at?: string | null;
   suggestion_count: number;
+  /** Fingerabdruck der Agenten-Kette ("standard:<hash>" | "custom:<hash>"); fehlt bei älteren Läufen */
+  chain_version?: string | null;
 }
 
 export type AiSuggestionKind = "category" | "value" | "constraint" | "dt_role" | "dt_rule" | "dt_constraint";
@@ -978,6 +983,8 @@ export interface AiRun extends AiRunSummary {
   accepted_boundaries?: number;
   /** Werte-Lauf: Projekte, in die Vorschlaege uebernommen wurden */
   transfers?: AiTransferInfo[];
+  /** Kette seit dem Lauf geändert? null bei Läufen ohne Fingerabdruck */
+  chain_changed?: boolean | null;
 }
 
 export interface AiTransferInfo {

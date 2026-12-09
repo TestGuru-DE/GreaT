@@ -14,6 +14,7 @@ Die Token-Grenze je Analyse gilt fuer die ganze Kette.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import time
@@ -46,6 +47,27 @@ def load_chain(db: Session, chain: str = "values") -> tuple[List[StepSpec], bool
         return default_chain(chain), True
     return [StepSpec(role=r.role, prompt_de=r.prompt_de, prompt_en=r.prompt_en, name=r.name or "",
                      provider_id=r.provider_id, max_tokens=r.max_tokens) for r in rows], False
+
+
+def _digest(data: Any) -> str:
+    return hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:12]
+
+
+def prompt_hash(template: str) -> str:
+    """Kurzer Fingerabdruck einer Prompt-Vorlage (vor dem Einsetzen der Platzhalter)."""
+    return _digest(template)
+
+
+def chain_version(steps: List[StepSpec], is_default: bool, language: str) -> str:
+    """Fingerabdruck der Kette in der Sprache des Laufs: "standard:<hash>" oder "custom:<hash>".
+
+    Erfasst Reihenfolge, Rolle, Name, Anbieter, Token-Grenze und Prompt je Schritt. Gleiche Kette
+    und gleiche Sprache ergeben denselben Wert; so laesst sich spaeter erkennen, ob ein Lauf mit
+    der heutigen Kette wiederholbar ist.
+    """
+    language = language if language in LANGUAGE_NAMES else "de"
+    data = [[s.role, s.name or "", s.provider_id, s.max_tokens, s.prompt(language)] for s in steps]
+    return ("standard:" if is_default else "custom:") + _digest(data)
 
 
 def save_chain(db: Session, steps: List[StepSpec], chain: str = "values") -> None:
@@ -119,6 +141,8 @@ class StepResult:
     output_tokens: int
     truncated: bool = False
     seconds: float = 0.0
+    prompt_hash: str = ""      # Fingerabdruck der Prompt-Vorlage dieses Schritts (Wiederholbarkeit)
+    max_tokens: int = 0
 
 
 @dataclass
@@ -208,7 +232,8 @@ def run_chain(db: Session, user: User, provider: AiProvider, requirement: str, l
         sr = StepResult(index=i, role=step.role, name=step.name, provider_name=step_provider.name,
                         model=step_provider.model, output=res.text, input_tokens=res.input_tokens,
                         output_tokens=res.output_tokens, truncated=bool(getattr(res, "truncated", False)),
-                        seconds=round(time.monotonic() - started, 1))
+                        seconds=round(time.monotonic() - started, 1), prompt_hash=prompt_hash(template),
+                        max_tokens=step.max_tokens)
         run.steps.append(sr)
         if on_step:
             on_step(sr)

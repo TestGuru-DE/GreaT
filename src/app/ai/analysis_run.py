@@ -526,7 +526,8 @@ def _execute(run_id: int, user_id: int) -> None:
         def on_step(sr: ai_chain.StepResult) -> None:
             steps.append({"index": sr.index, "role": sr.role, "name": sr.name, "provider_name": sr.provider_name,
                           "model": sr.model, "output": sr.output, "input_tokens": sr.input_tokens,
-                          "output_tokens": sr.output_tokens, "truncated": sr.truncated, "seconds": sr.seconds})
+                          "output_tokens": sr.output_tokens, "truncated": sr.truncated, "seconds": sr.seconds,
+                          "prompt_hash": sr.prompt_hash, "max_tokens": sr.max_tokens})
             run.steps_json = json.dumps(steps, ensure_ascii=False)
             run.step_started_at = None
             run.total_tokens = sum(s["input_tokens"] + s["output_tokens"] for s in steps)

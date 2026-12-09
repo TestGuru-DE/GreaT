@@ -1976,7 +1976,11 @@
       "collapse": "Collapse {{name}}",
       "collapsedSummary": "{{count}} values · {{accepted}} accepted · {{open}} open",
       "showRaw": "Raw text",
-      "dialogEmpty": "No answers yet."
+      "dialogEmpty": "No answers yet.",
+      "chainStandard": "Chain: default ({{hash}})",
+      "chainCustom": "Chain: customized ({{hash}})",
+      "chainTitle": "Fingerprint of the agent chain that produced this run. Same fingerprint = same steps, providers, token limits and prompts.",
+      "chainChanged": "· changed since, a new run may turn out differently"
     },
     "preview": {
       "title": "Classification tree (preview)",

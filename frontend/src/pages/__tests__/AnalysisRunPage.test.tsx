@@ -259,3 +259,36 @@ describe("KI-Analyse einer Anforderung", () => {
   });
 });
 
+
+describe("KI-Lauf: Fingerabdruck der Agenten-Kette", () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await i18n.changeLanguage("de");
+    asRole("editor");
+    vi.mocked(analysisApi.get).mockResolvedValue(structuredClone(ANALYSIS));
+    vi.mocked(analysisApi.formats).mockResolvedValue({ pdf: true });
+    vi.mocked(analysisApi.runs).mockResolvedValue([]);
+  });
+
+  it("zeigt Standard-Kette mit Fingerabdruck ohne Änderungshinweis", async () => {
+    vi.mocked(analysisApi.getRun).mockResolvedValue({ ...structuredClone(RUN), chain_version: "standard:a1b2c3d4e5f6", chain_changed: false });
+    renderRun();
+    const info = await screen.findByTestId("run-chain-version");
+    expect(info).toHaveTextContent("Kette: Standard (a1b2c3d4e5f6)");
+    expect(screen.queryByTestId("run-chain-changed")).not.toBeInTheDocument();
+  });
+
+  it("meldet eine seit dem Lauf geänderte angepasste Kette", async () => {
+    vi.mocked(analysisApi.getRun).mockResolvedValue({ ...structuredClone(RUN), chain_version: "custom:0123456789ab", chain_changed: true });
+    renderRun();
+    expect(await screen.findByTestId("run-chain-version")).toHaveTextContent("Kette: angepasst (0123456789ab)");
+    expect(screen.getByTestId("run-chain-changed")).toHaveTextContent("seitdem geändert");
+  });
+
+  it("zeigt bei älteren Läufen ohne Fingerabdruck nichts an", async () => {
+    vi.mocked(analysisApi.getRun).mockResolvedValue(structuredClone(RUN));
+    renderRun();
+    await screen.findByTestId("run-text");
+    expect(screen.queryByTestId("run-chain-version")).not.toBeInTheDocument();
+  });
+});

@@ -1480,6 +1480,8 @@ Im Schritt **Baum** zeigt die **Klassifikationsbaum-Vorschau**, wie der Baum aus
 
 Jeder Lauf speichert den Text so, wie er analysiert wurde. Wird die Anforderung später geändert oder gelöscht, bleibt der Lauf nachvollziehbar. Unter **KI-Läufe** auf der Seite der Analyse stehen alle Läufe mit Status; Editoren können abgeschlossene Läufe löschen. Bricht ein Lauf ab (z. B. Token-Grenze oder Fehler beim Anbieter), nennt die Laufseite den Schritt und den Grund. Läufe, die bei einem Neustart des Servers noch arbeiteten, gelten als unterbrochen.
 
+**Wiederholbarkeit:** Im Kopf der Laufseite steht, mit welcher Agenten-Kette der Lauf erstellt wurde, z. B. „Kette: Standard (3f9a…)“ oder „Kette: angepasst (…)“. Der Fingerabdruck fasst Schritte, Anbieter, Token-Grenzen und Prompts in der Sprache des Laufs zusammen; gleicher Fingerabdruck heißt gleiche Kette. Wurde die Kette seit dem Lauf geändert, steht dort **„seitdem geändert“**: Ein neuer Lauf kann dann anders ausfallen. Zusätzlich speichert jeder Schritt einen Fingerabdruck seines Prompts. Auch mit gleicher Kette können KI-Antworten von Lauf zu Lauf leicht abweichen. Läufe aus älteren Versionen haben keinen Fingerabdruck.
+
 ### 11.6 Regeln und Entscheidungstabelle ableiten
 
 **Regeln ableiten (zweiter Schritt):** Sind Kategorien und Werte geprüft, startet **Regeln ableiten** auf der Laufseite die Regel-Kette. Sie erhält den Text und **nur die angenommenen** Kategorien, Äquivalenzklassen und Unterklassen (keine Grenzwerte); mindestens eine Kategorie mit einem angenommenen Wert ist nötig. Der Regel-Lauf schlägt vor:

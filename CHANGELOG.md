@@ -9,6 +9,7 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Wer hat zuletzt geändert:** Kategorien, Werte und Testfälle zeigen ein Uhr-Symbol mit Bearbeiter und Zeitpunkt der letzten Änderung. Auch das Ändern eines Werts in einem Testfall wird jetzt erfasst. Handbuch 12.4.
 - **Testfalltabelle filtern:** nur Negativ- oder Positivtests, nur Seeds oder ergänzte Testfälle, Suche nach Name oder Wert. „CSV (Tabelle)“ exportiert die gefilterte Ansicht. Handbuch 6.13.
 - **pytest-Export mit Prüfung:** Ergebniskategorien werden zu `expected_…`-Parametern, die der Test mit den tatsächlichen Ergebnissen vergleicht. Anzubinden ist nur noch die Funktion `run_system_under_test`. Negativtests tragen den Marker `negative`. Statt `pytest.skip("TODO")` wird erst übersprungen, solange die Anbindung fehlt. Handbuch 8.6.
+- **KI-Läufe nachvollziehbar:** Jeder Lauf speichert einen Fingerabdruck der Agenten-Kette, jeder Schritt einen Fingerabdruck seines Prompts. Die Laufseite zeigt die Kette und meldet, wenn sie seit dem Lauf geändert wurde. Handbuch 11.5.
 
 ## [2.0.2] – 2026-12-08 – KI-Regeln vollständig übernehmen, Beispiel-Analysen
 

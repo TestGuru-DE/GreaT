@@ -1976,7 +1976,11 @@
       "collapse": "{{name}} zuklappen",
       "collapsedSummary": "{{count}} Werte · {{accepted}} angenommen · {{open}} offen",
       "showRaw": "Rohtext",
-      "dialogEmpty": "Noch keine Antworten."
+      "dialogEmpty": "Noch keine Antworten.",
+      "chainStandard": "Kette: Standard ({{hash}})",
+      "chainCustom": "Kette: angepasst ({{hash}})",
+      "chainTitle": "Fingerabdruck der Agenten-Kette, mit der dieser Lauf erstellt wurde. Gleicher Fingerabdruck = gleiche Schritte, Anbieter, Token-Grenzen und Prompts.",
+      "chainChanged": "· seitdem geändert, ein neuer Lauf kann anders ausfallen"
     },
     "preview": {
       "title": "Klassifikationsbaum (Vorschau)",

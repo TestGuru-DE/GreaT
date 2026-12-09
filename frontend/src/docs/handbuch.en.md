@@ -1483,6 +1483,8 @@ In the **Tree** step the **classification tree preview** shows what the tree wou
 
 Every run stores the text as it was analysed. If the requirement is changed or deleted later, the run stays traceable. **AI runs** on the analysis page lists all runs with their status; editors can delete finished runs. If a run stops (e.g. token limit or provider error), the run page names the step and the reason. Runs that were still working when the server restarted count as interrupted.
 
+**Repeatability:** The header of the run page shows which agent chain produced the run, e.g. "Chain: default (3f9a…)" or "Chain: customized (…)". The fingerprint covers steps, providers, token limits and prompts in the language of the run; the same fingerprint means the same chain. If the chain was changed since the run, it says **"changed since"**: a new run may then turn out differently. In addition, every step stores a fingerprint of its prompt. Even with the same chain, AI answers can differ slightly from run to run. Runs from older versions have no fingerprint.
+
 ### 11.6 Deriving rules and a decision table
 
 **Derive rules (second step):** Once categories and values are reviewed, **Derive rules** on the run page starts the rules chain. It receives the text and **only the accepted** categories, equivalence classes and sub-classes (no boundary values); at least one category with an accepted value is required. The rules run suggests:
