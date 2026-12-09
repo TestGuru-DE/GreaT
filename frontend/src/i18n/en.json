@@ -2161,5 +2161,10 @@
       "dt_rule": "Rule row",
       "dt_constraint": "Decision table constraint"
     }
+  },
+  "audit": {
+    "byAt": "Last changed by {{name}} on {{date}}",
+    "by": "Last changed by {{name}}",
+    "at": "Last changed on {{date}}"
   }
 }

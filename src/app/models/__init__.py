@@ -84,6 +84,12 @@ class Category(Base):
     # REQ-4024: Audit-Trail
     last_modified_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     last_modified_at = Column(DateTime, nullable=True)
+    # REQ-4024: Name des letzten Bearbeiters fuer die Anzeige (gesammelt nachgeladen)
+    last_modifier = relationship("User", foreign_keys=[last_modified_by], lazy="selectin", viewonly=True)
+
+    @property
+    def last_modified_by_name(self):
+        return self.last_modifier.username if self.last_modifier is not None else None
 
     project = relationship("Project", back_populates="categories")
     values = relationship("Value", back_populates="category", cascade="all, delete-orphan")
@@ -105,6 +111,12 @@ class Value(Base):
     # REQ-4024: Audit-Trail
     last_modified_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     last_modified_at = Column(DateTime, nullable=True)
+    # REQ-4024: Name des letzten Bearbeiters fuer die Anzeige (gesammelt nachgeladen)
+    last_modifier = relationship("User", foreign_keys=[last_modified_by], lazy="selectin", viewonly=True)
+
+    @property
+    def last_modified_by_name(self):
+        return self.last_modifier.username if self.last_modifier is not None else None
     # REQ-6016: Hierarchische Klassen (Verfeinerung)
     parent_value_id = Column(Integer, ForeignKey("values.id", ondelete="CASCADE"), nullable=True)
 
@@ -150,6 +162,12 @@ class TestCase(Base):
     # REQ-4024: Audit-Trail
     last_modified_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     last_modified_at = Column(DateTime, nullable=True)
+    # REQ-4024: Name des letzten Bearbeiters fuer die Anzeige (gesammelt nachgeladen)
+    last_modifier = relationship("User", foreign_keys=[last_modified_by], lazy="selectin", viewonly=True)
+
+    @property
+    def last_modified_by_name(self):
+        return self.last_modifier.username if self.last_modifier is not None else None
 
     generation = relationship("Generation", back_populates="testcases")
     values = relationship("TestCaseValue", back_populates="testcase", cascade="all, delete-orphan")

@@ -108,6 +108,7 @@
    - 12.1 Roles: Admin, Editor, Viewer
    - 12.2 Project sharing
    - 12.3 Managing users
+   - 12.4 Who changed it last?
 13. [Keyboard Navigation & Shortcuts](#13-keyboard-navigation-shortcuts)
 14. [Glossary](#14-glossary)
 15. [Frequently Asked Questions (FAQ)](#15-frequently-asked-questions-faq)
@@ -1545,6 +1546,10 @@ Everyone only sees the projects shared with them. **Administrators see all proje
 ### 12.3 Managing users
 
 In Settings (**User Management**), admins can create new users, assign roles, and edit or deactivate existing users.
+
+### 12.4 Who changed it last?
+
+If a category, a value or a test case was changed (e.g. renamed, risk or error value changed, value adjusted in a test case), G.R.E.A.T. shows a small **clock icon** next to it. Hovering over it (or using a screen reader) tells you **who** changed it last and **when**. Elements not changed since they were created have no icon. The list of generations also shows who created each generation (6.14).
 
 ---
 

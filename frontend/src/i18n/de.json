@@ -2161,5 +2161,10 @@
       "dt_rule": "Regelzeile",
       "dt_constraint": "Constraint der Entscheidungstabelle"
     }
+  },
+  "audit": {
+    "byAt": "Zuletzt geändert von {{name}} am {{date}}",
+    "by": "Zuletzt geändert von {{name}}",
+    "at": "Zuletzt geändert am {{date}}"
   }
 }

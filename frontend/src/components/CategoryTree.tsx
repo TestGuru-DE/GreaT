@@ -17,6 +17,7 @@ import UndoRedoToolbar from "./ui/UndoRedoToolbar";
 import { deleteWithConstraintCheck } from "../lib/constraintReference";
 import { useTourStore } from "../store/tourStore";
 import TraceBadge from "./trace/TraceBadge";
+import AuditTooltip from "./AuditTooltip";
 
 interface Props { projectId: number; }
 
@@ -399,6 +400,7 @@ export default function CategoryTree({ projectId }: Props) {
                       className="truncate">{cat.name}</span>
                   )}
                   <TraceBadge projectId={projectId} type="category" id={cat.id} name={cat.name} />
+                  <AuditTooltip lastModifiedBy={cat.last_modified_by_name} lastModifiedAt={cat.last_modified_at} />
                   {/* REQ-5002/REQ-4016: Kategorie-Typ visuell anzeigen */}
                   {cat.category_type === "cause" && (
                     <span className="ml-1 flex-shrink-0 text-xs bg-theme-accent-soft text-theme-link rounded-full px-1.5 py-0.5" title={t('categoryTree.categoryType.ursache')}>U</span>
@@ -509,6 +511,7 @@ export default function CategoryTree({ projectId }: Props) {
                                 )}
                               </span>
                               <TraceBadge projectId={projectId} type="value" id={v.id} name={v.value} />
+                              <AuditTooltip lastModifiedBy={v.last_modified_by_name} lastModifiedAt={v.last_modified_at} />
                               <div className="flex items-center gap-1 transition-opacity">
                                 {/* REQ-3007: Inline-Eigenschaften - BUG-2 Fix: immer sichtbar */}
                                 <input

@@ -14,6 +14,7 @@ import { Download, ListOrdered, Pencil, TriangleAlert } from "lucide-react";
 import { useToastStore } from "./Toast";
 import { ApiError } from "../api/ApiError";
 import { useTourStore } from "../store/tourStore";
+import AuditTooltip from "./AuditTooltip";
 
 // Bezeichnungen kommen aus den Uebersetzungen (testCasePanel.strategies.*)
 const STRATEGIES: { value: Strategy }[] = [
@@ -599,6 +600,7 @@ export default function TestCasePanel({ projectId }: Props) {
                           {testcaseName}
                         </span>
                       )}
+                      <AuditTooltip className="ml-1 align-middle" lastModifiedBy={tc?.last_modified_by_name} lastModifiedAt={tc?.last_modified_at} />
                     </td>
                     {/* REQ-3050: Risiko-Zelle */}
                     <td className="px-3 py-1.5 text-theme-text font-medium text-xs">{formatNumber(risk)}</td>

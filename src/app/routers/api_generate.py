@@ -655,6 +655,8 @@ def get_testcases(gid: int, db: Session = Depends(get_db)):
             "risk_coverage": float(risk_coverage),
             "origin": tc.origin,  # REQ-6009
             "filled_categories": [],
+            "last_modified_at": tc.last_modified_at,  # REQ-4024
+            "last_modified_by_name": tc.last_modified_by_name,
         })
 
     # Restbefund 9c: Aufgefuellte Felder von Seeds kennzeichnen. Jeder Seed-Testfall wird dem
@@ -727,6 +729,7 @@ def update_testcase_assignment(
     tcid: DbId,
     payload: schemas.TestCaseAssignmentUpdate,
     db: Session = Depends(get_db),
+    current_user=Depends(require_writer),
 ):
     testcase = db.get(models.TestCase, tcid)
     if testcase is None:
@@ -769,6 +772,9 @@ def update_testcase_assignment(
         if testcase_value.category_name != category.name:
             testcase_value.category_name = category.name
 
+    # REQ-4024: Audit-Trail
+    testcase.last_modified_by = getattr(current_user, "id", None)
+    testcase.last_modified_at = datetime.now(timezone.utc)
     db.commit()
 
     return {

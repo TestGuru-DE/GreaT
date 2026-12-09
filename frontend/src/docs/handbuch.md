@@ -108,6 +108,7 @@
    - 12.1 Rollen: Admin, Editor, Viewer
    - 12.2 Projekt-Freigabe
    - 12.3 Benutzer verwalten
+   - 12.4 Wer hat zuletzt geaendert?
 13. [Tastaturnavigation & Shortcuts](#13-tastaturnavigation-shortcuts)
 14. [Glossar](#14-glossar)
 15. [Haeufige Fragen (FAQ)](#15-haeufige-fragen-faq)
@@ -1542,6 +1543,10 @@ Jeder sieht nur die Projekte, die fuer ihn freigegeben sind. **Admins sehen alle
 ### 12.3 Benutzer verwalten
 
 Admins koennen ueber die Einstellungen neue Benutzer anlegen, Rollen zuweisen und bestehende Benutzer bearbeiten oder deaktivieren.
+
+### 12.4 Wer hat zuletzt geaendert?
+
+Wurde eine Kategorie, ein Wert oder ein Testfall geaendert (z. B. umbenannt, Risiko oder Fehlerwert geaendert, Wert in einem Testfall angepasst), zeigt G.R.E.A.T. daneben ein kleines **Uhr-Symbol**. Mit dem Mauszeiger darueber (oder per Screenreader) steht dort, **wer** zuletzt geaendert hat und **wann**. Elemente, die seit dem Anlegen nicht geaendert wurden, haben kein Symbol. In der Liste der Generierungen steht zusaetzlich, wer die Generierung erstellt hat (6.14).
 
 ---
 

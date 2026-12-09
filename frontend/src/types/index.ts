@@ -22,6 +22,8 @@ export interface Category {
   is_result?: boolean;  // REQ-4016: Ergebnis-Kategorie (Expected Result)
   category_type?: CategoryType; // REQ-5002
   risk_weight?: number; // Kategoriegewicht 1-10 (risikobasierte Generierung)
+  last_modified_at?: string | null;      // REQ-4024
+  last_modified_by_name?: string | null;
 }
 
 export interface CategoryCreate {
@@ -66,6 +68,8 @@ export interface Value {
   allowed: boolean;    // REQ-3007 (Fehlerwert = !allowed)
   is_default: boolean; // REQ-3008
   parent_value_id?: number | null; // REQ-6016
+  last_modified_at?: string | null;      // REQ-4024
+  last_modified_by_name?: string | null;
 }
 
 export interface ValueCreate {
@@ -100,6 +104,8 @@ export interface TestCaseOut {
   risk_coverage?: number;      // REQ-3050: Risikoabdeckung (Summe risk_weight)
   origin?: string | null;      // REQ-6009: "seed" | "supplemented" | "generated"
   filled_categories?: string[]; // Restbefund 9c: von der Generierung aufgefuellte Seed-Felder
+  last_modified_at?: string | null;      // REQ-4024
+  last_modified_by_name?: string | null;
 }
 
 export interface ResultCategoryValue {
