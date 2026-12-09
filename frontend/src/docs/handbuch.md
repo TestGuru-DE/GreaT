@@ -61,7 +61,7 @@
 6. [Testfall-Generierung](#6-testfall-generierung)
    - 6.1 Generierungsstrategien ueberblick
    - 6.2 All Combinations
-   - 6.3 Pairwise / Orthogonal
+   - 6.3 Pairwise
    - 6.4 Each Choice
    - 6.5 Lineare Expansion
    - 6.6 T-Wise
@@ -859,13 +859,11 @@ Im Reiter **Regeln** stehen unter der Regel-Liste die **Regel-Verbindungen**: G.
 
 ### 5.6 Regelwidersprueche erkennen
 
-G.R.E.A.T. prueft automatisch auf Widersprueche zwischen Regeln:
+G.R.E.A.T. prueft Regeln an diesen Stellen:
 
-- **Duplikate:** Gleiche Regel existiert bereits
-- **Widersprueche:** Zwei Regeln erzwingen gegensatzliche Werte
-- **Tote Werte:** Ein Wert kann durch Regeln nie in einem Testfall erscheinen
-
-Warnungen erscheinen als Toast-Nachrichten bei Regelanlage.
+- **Duplikate:** Beim Anlegen wird eine Regel, die es schon gibt, abgelehnt. Die Regel wird nicht gespeichert, und es erscheint eine Fehlermeldung.
+- **Widersprueche:** Erzwingt eine neue Regel einen anderen Wert als eine bestehende, erscheint beim Speichern der Hinweis „Regelwiderspruch mit Regel #…“. Die betroffenen Regeln bleiben in der Liste markiert.
+- **Tote Werte:** Werte, die durch die Regeln in keinem Testfall vorkommen koennen, meldet G.R.E.A.T. nach der Generierung (6.9). Beim Speichern eines logischen Constraints nennt G.R.E.A.T. solche Werte sofort (5.7). Beim Anlegen einer klassischen Regel gibt es dazu noch keinen Hinweis.
 
 ---
 
@@ -914,7 +912,6 @@ Beim Speichern prueft G.R.E.A.T. den Constraint und nennt Werte, die danach in k
 |-----------|-----------|-------------|----------------|
 | **All Combinations** | All | Vollstaendige kartesische Produkt | Kleine Projekte, Referenz |
 | **Pairwise** | Pair | Jede Wertepaar-Kombination mindestens einmal | Standard, guter Coverage/Aufwand |
-| **Orthogonal** | Orth | Orthogonale Arrays | Gleichverteilte Kategorien |
 | **Each Choice** | Each | Jeder Wert mindestens einmal | Minimaler Testsatz |
 | **Lineare Expansion** | Linear | Basistestfall aus Defaults, je weiterer Wert ein Test mit genau einer Abweichung | Geringer Aufwand |
 | **T-Wise** | T-Wise | T-weise Kombinationen (t=2–5) | Konfigurierbare Tiefe |
@@ -939,11 +936,11 @@ Generiert **alle moeglichen Kombinationen** aller Werte aller Kategorien.
 - Theoretisches Maximum fuer Risikoabdeckung
 - Gut als Referenz fuer andere Strategien
 
-### 6.3 Pairwise / Orthogonal
+### 6.3 Pairwise
 
 **Pairwise (All Pairs):** Testet jede **Paar-Kombination** von Werten mindestens einmal. Bei 3 Kategorien mit je 3 Werten: statt 27 nur ca. 9 Testfaelle.
 
-**Orthogonal:** Basiert auf **orthogonalen Arrays** (Sroka/Meyer-Algorithmus). Liefert minimale Testsaetze mit garantierter Paar-Abdeckung.
+**Hinweis zu „Orthogonal“:** Echte orthogonale Arrays bietet G.R.E.A.T. nicht an. Aeltere Projekte und API-Aufrufe mit der Strategie `orthogonal` funktionieren weiter. Sie werden genauso wie **Pairwise** erzeugt.
 
 **Wann verwenden:**
 - Paarweise Fehler sind am haeufigsten (Studien: 95%+ der Fehler entstehen durch Interaktionen von 1–2 Parametern)
@@ -1574,7 +1571,7 @@ Admins koennen ueber die Einstellungen neue Benutzer anlegen, Rollen zuweisen un
 | **Kombinatorisches Testing** | Testtechnik, die systematisch Kombinationen von Eingabeparametern untersucht |
 | **Lineare Expansion** | Generierungsstrategie (Base Choice): Basistestfall aus den Defaults, je weiterer Wert ein Testfall mit genau einer Abweichung |
 | **MC/DC** | Modified Condition/Decision Coverage; Testkriterium fuer Sicherheitskritische Software |
-| **Orthogonales Array** | Mathematische Struktur fuer minimale Testsaetze mit Paar-Abdeckung |
+| **Orthogonales Array** | Mathematische Struktur fuer gleichverteilte Testsaetze mit Paar-Abdeckung; in G.R.E.A.T. nicht als eigene Strategie umgesetzt (6.3) |
 | **Negativtest** | Testfall mit einem Fehlerwert; prueft, dass das System ungueltige Eingaben ablehnt (6.9) |
 | **Pairwise Testing** | Testung aller moeglichen Paare von Werten (T=2) |
 | **Regel** | Beziehung zwischen genau zwei Kategorien: Verbot, Abhaengigkeit oder Kombinieren (Kapitel 5) |
