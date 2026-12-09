@@ -1224,7 +1224,7 @@ Ueber **"Export"** in der Generierungsuebersicht stehen neben CSV, Excel und JSO
 | Gruppe | Format | Inhalt |
 |---|---|---|
 | Automatisierung | **Gherkin (DE/EN)** | `.feature`-Datei mit Szenariogrundriss und Beispieltabelle; Schritte mit Platzhaltern, Ergebniskategorien als "Dann"-Schritte |
-| Automatisierung | **pytest** | `.py`-Datei mit `@pytest.mark.parametrize` ueber alle Kategorien |
+| Automatisierung | **pytest** | `.py`-Datei mit `@pytest.mark.parametrize`; Ergebniskategorien als `expected_...` mit Pruefung, Negativtests mit Marker `negative` (siehe unten) |
 | Automatisierung | **Robot Framework** | `.robot`-Datei als datengetriebener Test (`Test Template`, eine Zeile je Testfall) |
 | Automatisierung | **JSON (data-driven)** | Liste von Objekten, eins je Testfall, z. B. fuer `test.each` oder JUnit 5 |
 | Testmanagement | **Xray (Jira)** | CSV nach dem Xray-Testimport, ein Testfall je Zeile |
@@ -1233,6 +1233,8 @@ Ueber **"Export"** in der Generierungsuebersicht stehen neben CSV, Excel und JSO
 | Dokumentation | **Markdown** | Tabelle fuer Wikis und Pull Requests |
 
 Alle Formate verwenden die Testfallnamen (6.12), kennzeichnen Fehlerwerte (8.4) und schuetzen Tabellenformate gegen Formel-Injektion.
+
+**pytest-Datei:** Eingabekategorien werden zu Parametern, Ergebniskategorien zu `expected_<Kategorie>`. Die einzige Stelle zum Ausfuellen ist die Funktion `run_system_under_test(...)`: Sie ruft das System unter Test mit den Eingaben auf und gibt die tatsaechlichen Ergebnisse als Dictionary `{Ergebniskategorie: Wert}` zurueck. Der Test vergleicht jedes Ergebnis mit dem erwarteten Wert; ist fuer einen Testfall kein Ergebnis eingetragen, entfaellt dieser Vergleich. Solange die Funktion nicht ausgefuellt ist, werden die Tests uebersprungen. Testfaelle mit Fehlerwert tragen den Marker `negative`: `pytest -m negative` fuehrt nur die Negativtests aus, `pytest -m "not negative"` nur die positiven. Registrieren Sie den Marker in der `pytest.ini` (`markers = negative: Test mit Fehlerwert`), sonst gibt pytest eine Warnung aus.
 
 ---
 

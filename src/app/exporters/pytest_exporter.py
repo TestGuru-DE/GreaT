@@ -43,32 +43,67 @@ class PytestExporter(BaseExporter):
         ]
 
         categories = generation_view.get("categories", [])
+        result_set = set(generation_view.get("result_categories", []))
+        inputs = [c for c in categories if c not in result_set]
+        results = [c for c in categories if c in result_set]
         testcases = sorted_testcases(generation_view.get("testcases", []))  # BUG A-12
 
-        # BUG A-12: eindeutige Bezeichner ("a b" und "a-b" -> a_b, a_b_2)
-        var_names = unique_names(categories, to_python_identifier)
+        # BUG A-12: eindeutige Bezeichner ("a b" und "a-b" -> a_b, a_b_2); erwartete Ergebnisse
+        # heissen expected_<Kategorie> und kollidieren nicht mit den Eingaben
+        all_names = unique_names(
+            inputs + results,
+            lambda c: ("expected_" if c in result_set else "") + to_python_identifier(c),
+        )
+        input_vars, expected_vars = all_names[:len(inputs)], all_names[len(inputs):]
 
         # Mapping-Kommentar
-        mapping_parts = [f"{vn} -> {single_line(cn)}" for vn, cn in zip(var_names, categories)]
+        mapping_parts = [f"{vn} -> {single_line(cn)}" for vn, cn in zip(all_names, inputs + results)]
         lines.append(f"# Mapping: {', '.join(mapping_parts)}")
+        if any(tc.get("has_error_value") for tc in testcases):
+            lines.append('# Negative tests (with an error value) carry the marker "negative":')
+            lines.append('#   pytest -m negative  /  pytest -m "not negative"')
+            lines.append("# Register it to avoid warnings, e.g. in pytest.ini: markers = negative: test with an error value")
         lines.append("")
 
-        if not var_names:
+        if not all_names:
             lines.append("def test_generated():")
-            lines.append('    pytest.skip("TODO")')
+            lines.append('    pytest.skip("Model has no categories")')
             lines.append("")
             return "\n".join(lines).encode("utf-8")
 
-        lines.append(f'@pytest.mark.parametrize("{", ".join(var_names)}", [')
-        ids: list[str] = []
-        for tc in testcases:
-            values = [f"'{escape_python_string(tc['assignments'].get(cat, ''))}'" for cat in categories]
-            lines.append(f"    ({', '.join(values)}),")
-            ids.append(f"'{escape_python_string(tc.get('name', ''))}'")
-        lines.append("], ids=[" + ", ".join(ids) + "])")
+        # Anbindung an das System unter Test: einzige Stelle, die der Nutzer ausfuellt
+        lines.append(f"def run_system_under_test({', '.join(input_vars)}):")
+        lines.append('    """Call the system under test with the inputs.')
+        if results:
+            lines.append("")
+            lines.append("    Return the actual results as a dict {result category: value}, e.g.")
+            # Im Docstring zusaetzlich " escapen, damit ein Name den Docstring nicht beendet (BUG A-02)
+            example = ", ".join(
+                f"'{escape_python_string(single_line(r)).replace(chr(34), chr(92) + chr(34))}': ..." for r in results)
+            lines.append(f"    {{{example}}}")
+        lines.append('    """')
+        lines.append('    pytest.skip("run_system_under_test() is not implemented yet")')
+        lines.append("")
+        lines.append("")
 
-        lines.append(f"def test_generated({', '.join(var_names)}):")
-        lines.append('    pytest.skip("TODO")')
+        lines.append(f'@pytest.mark.parametrize("{", ".join(all_names)}", [')
+        for tc in testcases:
+            values = [f"'{escape_python_string(tc['assignments'].get(cat, ''))}'" for cat in inputs + results]
+            extra = ", marks=pytest.mark.negative" if tc.get("has_error_value") else ""
+            tc_id = escape_python_string(tc.get("name", ""))
+            lines.append(f"    pytest.param({', '.join(values)}{extra}, id='{tc_id}'),")
+        lines.append("])")
+
+        lines.append(f"def test_generated({', '.join(all_names)}):")
+        call = f"run_system_under_test({', '.join(input_vars)})"
+        if results:
+            lines.append(f"    actual = {call}")
+            for cat, var in zip(results, expected_vars):
+                key = escape_python_string(cat)
+                lines.append(f"    if {var}:  # empty = no expected result for this test case")
+                lines.append(f"        assert actual['{key}'] == {var}")
+        else:
+            lines.append(f"    {call}  # no result categories in the model: nothing to compare")
         lines.append("")
 
         return "\n".join(lines).encode("utf-8")

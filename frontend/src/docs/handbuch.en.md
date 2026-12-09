@@ -1227,7 +1227,7 @@ Besides CSV, Excel and JSON, **"Export"** in the generations overview offers fur
 | Group | Format | Content |
 |---|---|---|
 | Automation | **Gherkin (DE/EN)** | `.feature` file with scenario outline and examples table; steps with placeholders, result categories as "Then" steps |
-| Automation | **pytest** | `.py` file with `@pytest.mark.parametrize` over all categories |
+| Automation | **pytest** | `.py` file with `@pytest.mark.parametrize`; result categories as `expected_...` with a check, negative tests with the marker `negative` (see below) |
 | Automation | **Robot Framework** | `.robot` file as data-driven test (`Test Template`, one row per test case) |
 | Automation | **JSON (data-driven)** | List of objects, one per test case, e.g. for `test.each` or JUnit 5 |
 | Test management | **Xray (Jira)** | CSV according to the Xray test import, one test case per row |
@@ -1236,6 +1236,8 @@ Besides CSV, Excel and JSON, **"Export"** in the generations overview offers fur
 | Documentation | **Markdown** | Table for wikis and pull requests |
 
 All formats use the test case names (6.12), mark error values (8.4) and protect spreadsheet formats against formula injection.
+
+**pytest file:** Input categories become parameters, result categories become `expected_<category>`. The only place to fill in is the function `run_system_under_test(...)`: it calls the system under test with the inputs and returns the actual results as a dictionary `{result category: value}`. The test compares each result with the expected value; if a test case has no result entered, that comparison is skipped. As long as the function is not filled in, the tests are skipped. Test cases with an error value carry the marker `negative`: `pytest -m negative` runs only the negative tests, `pytest -m "not negative"` only the positive ones. Register the marker in `pytest.ini` (`markers = negative: test with an error value`), otherwise pytest prints a warning.
 
 ---
 

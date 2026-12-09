@@ -116,7 +116,8 @@ class TestExportFormats:
         text = r.text
         assert "import pytest" in text
         assert "@pytest.mark.parametrize" in text
-        assert 'pytest.skip("TODO")' in text
+        assert "def run_system_under_test(" in text
+        assert 'pytest.skip("TODO")' not in text
 
         # Kompilierbar?
         import py_compile

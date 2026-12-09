@@ -7,6 +7,7 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 ### ✨ Verbesserungen für den Projektalltag
 - **Generierungen wiederholen:** Jede Generierung speichert ihre Parameter (Strategie, Regeln, Limit, Stärke t, gewünschte Anzahl, „Höchstens ein Fehlerwert“, Seeds) und ihren Ersteller. Die Liste der Generierungen zeigt beides; **„Neu generieren“** erzeugt mit denselben Parametern eine neue Generierung. Die Parameter sind Teil der Datensicherung. Handbuch 6.14.
 - **Wer hat zuletzt geändert:** Kategorien, Werte und Testfälle zeigen ein Uhr-Symbol mit Bearbeiter und Zeitpunkt der letzten Änderung. Auch das Ändern eines Werts in einem Testfall wird jetzt erfasst. Handbuch 12.4.
+- **pytest-Export mit Prüfung:** Ergebniskategorien werden zu `expected_…`-Parametern, die der Test mit den tatsächlichen Ergebnissen vergleicht. Anzubinden ist nur noch die Funktion `run_system_under_test`. Negativtests tragen den Marker `negative`. Statt `pytest.skip("TODO")` wird erst übersprungen, solange die Anbindung fehlt. Handbuch 8.6.
 
 ## [2.0.2] – 2026-12-08 – KI-Regeln vollständig übernehmen, Beispiel-Analysen
 
