@@ -1,19 +1,29 @@
 // Pruef-Schaltflaechen eines KI-Vorschlags: annehmen, ablehnen, wieder offen, bearbeiten.
 import { useTranslation } from "react-i18next";
 import { Check, Pencil, RotateCcw, X } from "lucide-react";
-import type { AiSuggestion, AiSuggestionStatus } from "../../api/client";
+import type { AiRejectReason, AiSuggestion, AiSuggestionStatus } from "../../api/client";
+import { useFormattedDate } from "../../hooks/useFormattedDate";
+import RejectReason from "./RejectReason";
 
 interface Props {
   s: AiSuggestion;
   label: string;
   onStatus: (status: AiSuggestionStatus) => void;
   onEdit?: () => void;
+  /** Optionaler Ablehnungsgrund (nur bei abgelehnten Vorschlaegen sichtbar) */
+  onReason?: (reason: AiRejectReason | "", note: string) => void;
 }
 
-export default function ReviewButtons({ s, label, onStatus, onEdit }: Props) {
+export default function ReviewButtons({ s, label, onStatus, onEdit, onReason }: Props) {
   const { t } = useTranslation();
+  const { formatDate } = useFormattedDate();
+  const reviewed = s.status !== "open" && s.reviewed_by_name
+    ? t("analysis.review.reviewedBy", { user: s.reviewed_by_name, date: s.reviewed_at ? formatDate(s.reviewed_at) : "–" })
+    : undefined;
   return (
-    <div className="flex items-center gap-0.5 shrink-0">
+    <div className="flex items-center gap-0.5 shrink-0" title={reviewed} data-testid={`sugg-buttons-${s.id}`}>
+      {reviewed && <span className="sr-only">{reviewed}</span>}
+      {s.status === "rejected" && onReason && <RejectReason s={s} label={label} onSave={onReason} />}
       {s.status !== "accepted" && (
         <button type="button" className="btn-ghost btn-icon !p-1 !text-theme-success" onClick={() => onStatus("accepted")}
           title={t("analysis.run.accept")} aria-label={t("analysis.run.acceptName", { name: label })}

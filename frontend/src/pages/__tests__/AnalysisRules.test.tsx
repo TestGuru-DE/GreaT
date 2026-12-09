@@ -218,7 +218,9 @@ describe("Regel-Lauf", () => {
     vi.mocked(analysisApi.reviewSuggestions).mockResolvedValue(structuredClone(RULES_RUN));
     renderRun("/analysis/5/runs/9");
     fireEvent.click(await screen.findByTestId("review-constraints-accept"));
-    await waitFor(() => expect(analysisApi.reviewSuggestions).toHaveBeenCalledWith(5, 9, { status: "accepted", kinds: ["constraint"] }));
+    fireEvent.click(await screen.findByTestId("review-constraints-accept-quoted"));   // ohne Beleg: nur belegte annehmen
+    await waitFor(() => expect(analysisApi.reviewSuggestions).toHaveBeenCalledWith(5, 9,
+      { status: "accepted", kinds: ["constraint"], only_quoted: true }));
     fireEvent.click(screen.getByTestId("review-dt-reject"));
     await waitFor(() => expect(analysisApi.reviewSuggestions).toHaveBeenCalledWith(5, 9, { status: "rejected", kinds: ["dt_role", "dt_rule", "dt_constraint"] }));
     expect(screen.getByTestId("rules-to-transfer")).toHaveAttribute("href", "/analysis/5/runs/7?step=transfer&rules=9");

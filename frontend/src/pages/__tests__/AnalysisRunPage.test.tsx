@@ -225,6 +225,10 @@ describe("KI-Analyse einer Anforderung", () => {
     vi.mocked(analysisApi.reviewSuggestions).mockResolvedValue({ ...after, accepted_categories: 1 });
     renderRun();
     fireEvent.click(await screen.findByTestId("review-all-accept"));
+    // Vorschlaege ohne Beleg: erst nachfragen, nichts wird sofort angenommen
+    expect(await screen.findByTestId("review-all-unquoted")).toHaveTextContent("keinen Beleg im Anforderungstext");
+    expect(analysisApi.reviewSuggestions).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("review-all-accept-anyway"));
     await waitFor(() => expect(analysisApi.reviewSuggestions).toHaveBeenCalledWith(5, 7, { status: "accepted" }));
     await waitFor(() => expect(screen.getByTestId("step-review").textContent).toContain("✓"));
     fireEvent.click(screen.getByTestId("sugg-toggle-10"));

@@ -514,11 +514,19 @@ class SuggestionIn(BaseModel):
     value_kind: Optional[Literal["valid", "invalid", "boundary"]] = None
     value_group: Optional[Literal["ec", "boundary"]] = None    # Aequivalenzklasse oder Grenzwert
     role: Optional[Literal["cause", "effect"]] = None          # nur Ursache/Wirkung der Entscheidungstabelle
+    # Ablehnungsgrund (optional, nur bei abgelehnten Vorschlaegen); "" entfernt Grund bzw. Notiz
+    reject_reason: Optional[Literal["", "wrong", "duplicate", "irrelevant", "no_source"]] = None
+    reject_note: Optional[str] = Field(default=None, max_length=500)
 
     @field_validator("name")
     @classmethod
     def _name(cls, v: Optional[str]) -> Optional[str]:
         return None if v is None else _clean_title(v)
+
+    @field_validator("reject_note")
+    @classmethod
+    def _note(cls, v: Optional[str]) -> Optional[str]:
+        return None if v is None else reject_control_chars(v).strip()
 
 
 def _run_summary(db: Session, r: AiRun) -> dict:
@@ -540,7 +548,9 @@ def _suggestion_out(x: AiSuggestion) -> dict:
             "value_kind": x.value_kind,
             "value_group": analysis_run.group_of(x) if x.kind == "value" else None, "source_quote": x.source_quote, "quote_start": x.quote_start,
             "quote_end": x.quote_end, "status": x.status, "edited": x.edited,
-            "data": json.loads(x.data_json) if x.data_json else None, "problem": x.problem}
+            "data": json.loads(x.data_json) if x.data_json else None, "problem": x.problem,
+            "reviewed_by_name": x.reviewed_by_name, "reviewed_at": _iso(x.reviewed_at),
+            "reject_reason": x.reject_reason, "reject_note": x.reject_note}
 
 
 def _transfers(db: Session, r: AiRun, user: Optional[User]) -> list:
@@ -754,35 +764,63 @@ def update_suggestion(analysis_id: int, suggestion_id: int, payload: SuggestionI
             data["role"] = payload.role
             x.data_json, x.edited = json.dumps(data), True
     if payload.status is not None:
-        _apply_status(db, run, x, payload.status)
+        _apply_status(db, run, x, payload.status, user.username)
+    if payload.reject_reason is not None or payload.reject_note is not None:
+        if x.status != "rejected":
+            raise _err(422, "reason_requires_rejected")
+        if payload.reject_reason is not None:
+            x.reject_reason = payload.reject_reason or None
+        if payload.reject_note is not None:
+            x.reject_note = payload.reject_note or None
     db.commit()
     return _run_full(db, run, user)
 
 
-def _apply_status(db: Session, run: AiRun, x: AiSuggestion, status: str) -> None:
-    """Status setzen und die Folgen fuer abhaengige Vorschlaege mitziehen (siehe update_suggestion)."""
+def _set_status(x: AiSuggestion, status: str, reviewer: str) -> None:
+    """Status mit Pruefnachweis setzen; "open" loescht Nachweis und Ablehnungsgrund."""
+    if x.status == status:
+        return
     x.status = status
+    if status == "open":
+        x.reviewed_by_name = x.reviewed_at = None
+    else:
+        x.reviewed_by_name, x.reviewed_at = reviewer, datetime.now(timezone.utc).replace(tzinfo=None)
+    if status != "rejected":
+        x.reject_reason = x.reject_note = None
+
+
+def _is_quoted(x: AiSuggestion) -> bool:
+    return x.quote_start is not None
+
+
+def _apply_status(db: Session, run: AiRun, x: AiSuggestion, status: str, reviewer: str,
+                  only_quoted: bool = False) -> None:
+    """Status setzen und die Folgen fuer abhaengige Vorschlaege mitziehen (siehe update_suggestion).
+
+    only_quoted: beim Annehmen nur belegte Vorschlaege darunter mitnehmen ("Nur belegte annehmen").
+    """
+    _set_status(x, status, reviewer)
     if status == "rejected":
         for d in _descendants(db, x):
-            d.status = "rejected"
+            _set_status(d, "rejected", reviewer)
     if status == "accepted":
         for d in _descendants(db, x):       # Kategorie/Wert annehmen: offene Werte darunter mit annehmen
-            if d.status == "open":
-                d.status = "accepted"
+            if d.status == "open" and (not only_quoted or _is_quoted(d)):
+                _set_status(d, "accepted", reviewer)
         parent = db.get(AiSuggestion, x.parent_id) if x.parent_id else None
         while parent is not None:
-            parent.status = "accepted"
+            _set_status(parent, "accepted", reviewer)
             parent = db.get(AiSuggestion, parent.parent_id) if parent.parent_id else None
     if x.kind in ("dt_rule", "dt_constraint") and status == "accepted":
         used = set(_dt_categories(x))
         for role in db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id, AiSuggestion.kind == "dt_role"):
             if role.name in used:
-                role.status = "accepted"
+                _set_status(role, "accepted", reviewer)
     if x.kind == "dt_role" and status == "rejected":
         for row in db.query(AiSuggestion).filter(AiSuggestion.run_id == run.id,
                                                  AiSuggestion.kind.in_(("dt_rule", "dt_constraint"))):
             if x.name in _dt_categories(row):
-                row.status = "rejected"
+                _set_status(row, "rejected", reviewer)
 
 
 class ReviewIn(BaseModel):
@@ -790,6 +828,7 @@ class ReviewIn(BaseModel):
     ids: Optional[List[int]] = Field(default=None, max_length=2000)    # nur diese Vorschlaege ...
     kinds: Optional[List[Literal["category", "value", "constraint", "dt_role", "dt_rule", "dt_constraint"]]] = None   # ... oder Arten
     only_open: bool = False                                            # nur noch offene aendern
+    only_quoted: bool = False                                          # nur Vorschlaege mit Beleg im Text
 
 
 @router.post("/{analysis_id}/runs/{run_id}/suggestions/review")
@@ -804,13 +843,15 @@ def review_suggestions(analysis_id: int, run_id: int, payload: ReviewIn, db: Ses
         q = q.filter(AiSuggestion.kind.in_(payload.kinds))
     if payload.only_open:
         q = q.filter(AiSuggestion.status == "open")
+    if payload.only_quoted:
+        q = q.filter(AiSuggestion.quote_start.isnot(None))
     rows = q.order_by(AiSuggestion.id).all()
     if payload.status == "open":
         for x in rows:
-            x.status = "open"
+            _set_status(x, "open", user.username)
     else:
         for x in rows:
-            _apply_status(db, run, x, payload.status)
+            _apply_status(db, run, x, payload.status, user.username, only_quoted=payload.only_quoted)
     db.commit()
     return _run_full(db, run, user)
 

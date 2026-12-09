@@ -180,6 +180,11 @@ class AiSuggestion(Base):
     quote_end = Column(Integer, nullable=True)
     status = Column(String(20), nullable=False, default="open")      # open, accepted, rejected
     edited = Column(Boolean, nullable=False, default=False)
+    # Nachweis der Pruefung: wer hat wann angenommen/abgelehnt, bei Ablehnung optional mit Grund
+    reviewed_by_name = Column(String(50), nullable=True)
+    reviewed_at = Column(DateTime, nullable=True)
+    reject_reason = Column(String(20), nullable=True)                # wrong, duplicate, irrelevant, no_source
+    reject_note = Column(String(500), nullable=True)
     updated_at = Column(DateTime, default=_now, onupdate=_now, nullable=False)
 
 

@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### ✅ Prüfung der KI-Vorschläge nachvollziehbar
+- Jeder angenommene oder abgelehnte Vorschlag merkt sich, **wer ihn wann geprüft** hat.
+- **Optionaler Ablehnungsgrund** mit Schnellwahl (falsch, doppelt, nicht relevant, Quelle fehlt) und Notiz.
+- **„Alle annehmen“ fragt nach**, wenn Vorschläge keinen Beleg im Anforderungstext haben: nur belegte annehmen oder trotzdem alle.
+- **Annahmequote** und Häufigkeit der Ablehnungsgründe je Lauf.
+
 ### 📋 Neuer Bereich: Reviews (statischer Test)
 - Eigener Bereich **„Reviews (statischer Test)“** in der Seitenleiste, um Anforderungen zu prüfen, bevor daraus Testfälle entstehen.
 - **Schnellprüfung ohne KI:** Text einfügen, Wörter und Wendungen aus der Bad-Word-Liste werden markiert und mit einem Hinweis erklärt. Der Text verlässt die Installation nicht.

@@ -1039,7 +1039,16 @@ export interface AiSuggestion {
   quote_end: number | null;
   status: AiSuggestionStatus;
   edited: boolean;
+  /** Pruefnachweis: wer hat wann angenommen/abgelehnt */
+  reviewed_by_name?: string | null;
+  reviewed_at?: string | null;
+  /** Optionaler Ablehnungsgrund (nur bei abgelehnten Vorschlaegen) */
+  reject_reason?: AiRejectReason | null;
+  reject_note?: string | null;
 }
+
+/** Schnellwahl beim Ablehnen; Reihenfolge der Anzeige in components/analysis/rejectReasons.ts */
+export type AiRejectReason = "wrong" | "duplicate" | "irrelevant" | "no_source";
 
 export interface AiRun extends AiRunSummary {
   input_text: string;
@@ -1169,11 +1178,12 @@ export const analysisApi = {
   transfer: (id: number, runId: number, data: AiTransferInput) =>
     api.post<AiTransferResult>(`/ai/analyses/${id}/runs/${runId}/transfer`, data).then((r) => r.data),
   updateSuggestion: (id: number, suggestionId: number,
-    data: { status?: AiSuggestionStatus; name?: string; value_kind?: AiValueKind; value_group?: AiValueGroup; role?: "cause" | "effect" }) =>
+    data: { status?: AiSuggestionStatus; name?: string; value_kind?: AiValueKind; value_group?: AiValueGroup; role?: "cause" | "effect";
+      reject_reason?: AiRejectReason | ""; reject_note?: string }) =>
     api.put<AiRun>(`/ai/analyses/${id}/suggestions/${suggestionId}`, data).then((r) => r.data),
   /** Mehrere Vorschlaege eines Laufs auf einmal pruefen (ids oder Arten; ohne beides: alle). */
   reviewSuggestions: (id: number, runId: number,
-    data: { status: AiSuggestionStatus; ids?: number[]; kinds?: AiSuggestionKind[]; only_open?: boolean }) =>
+    data: { status: AiSuggestionStatus; ids?: number[]; kinds?: AiSuggestionKind[]; only_open?: boolean; only_quoted?: boolean }) =>
     api.post<AiRun>(`/ai/analyses/${id}/runs/${runId}/suggestions/review`, data).then((r) => r.data),
 };
 

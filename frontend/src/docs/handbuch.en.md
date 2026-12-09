@@ -1516,6 +1516,12 @@ In the **Review** step the result is shown in two columns:
 - **Left** the analysed text. The passages the suggestions refer to are highlighted. Clicking a suggestion emphasises its source.
 - **Right** the suggested **categories** with their **equivalence classes** (valid, invalid) and **boundary values** (inside, outside). If the requirement distinguishes further within a value, the AI suggests **sub-classes** (refinement, e.g. "up to 20 kg" → "up to 5 kg"); they are indented below their value. **Accept**, **reject**, **edit** or reopen each suggestion individually, or all at once with **Accept all**, **Reject all** and **Reset** above the list. Accepting a category or value also accepts the still open values and sub-classes below it (already rejected ones stay rejected) and everything above it; rejecting a category or value rejects everything below it. Categories can be collapsed with the arrow; they then only show how many values are accepted and open. Categories with the same name are already merged and duplicate values removed.
 
+**Making the review traceable:**
+- **Who reviewed it?** Hover over the buttons of an accepted or rejected suggestion to see who reviewed it and when. Suggestions reset to "open" lose this record.
+- **Reason for rejecting (optional):** Rejected suggestions get a **Reason** button. Pick **wrong**, **duplicate**, **not relevant** or **source missing** and add a note if needed. The reason can be changed or removed at any time; if the suggestion is accepted later, the reason is dropped.
+- **Accept all with a check:** If some suggestions have no evidence in the requirement text, G.R.E.A.T. asks first. **Accept quoted only** leaves the unquoted ones open so you can review them one by one; **Accept all anyway** accepts all of them.
+- **Acceptance rate:** Below the heading of the suggestions you see the percentage of reviewed suggestions that were accepted and how often each reason for rejecting occurred. A low rate or frequent reasons like "wrong" show where the prompts of the agent chain should be sharpened.
+
 **Equivalence classes and boundary values kept apart:** Each category shows two groups one below the other, because they serve different purposes and must not be mixed:
 - **Equivalence classes** (valid and invalid classes, e.g. "over 0 up to 2 kg", "empty", "not a number") form the **business combinations** ("country X with weight Y gives postage Z"). Only they go into the rules run and into the project for the combinations.
 - **Boundary values** (e.g. 0 kg, 0.01 kg, 2 kg, 2.01 kg) check whether the **value ranges** in the test object are set correctly, each **inside** or **outside** the range. The AI only suggests them if the requirement names ranges (numbers, amounts, times, dates, text lengths, quantities). Edge values such as -1, 0 or values that are too high belong here.
@@ -1983,7 +1989,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/ai/analyses/{analysis_id}/runs/{run_id}/rules` | Derive rules from the accepted values of a run (202, background) | Editor |
 | `POST` | `/ai/analyses/{analysis_id}/runs/{run_id}/transfer` | Transfer accepted suggestions to a project (`dry_run`: preview only) | Editor |
 | `GET` | `/projects/{project_id}/ai-traces` | Source of the transferred project elements | Project share |
-| `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Accept, reject, edit a suggestion (name, kind, role) | Editor |
+| `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Accept, reject, edit a suggestion (name, kind, role); for rejected ones optionally `reject_reason` (`wrong`, `duplicate`, `irrelevant`, `no_source`) and `reject_note`. The response contains `reviewed_by_name` and `reviewed_at` | Editor |
 | `GET` | `/ai/available` | AI providers usable by the signed-in user | All |
 
 #### Reviews (`/reviews/*`, chapter 12)

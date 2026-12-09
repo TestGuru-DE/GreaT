@@ -1857,7 +1857,8 @@
       "truncated": "Die Antwort wurde an der Token-Grenze abgeschnitten. Lauf neu starten oder in der Agenten-Kette „Max. Tokens der Antwort“ des Schritts erhöhen.",
       "no_accepted_boundaries": "Es gibt keine angenommenen Grenzwerte.",
       "group_not_allowed": "Unterklassen gehören immer zur Gruppe ihres Werts.",
-      "no_accepted_decision_table": "Im Regel-Lauf ist noch keine Bedingung (Ursache) der Entscheidungstabelle angenommen."
+      "no_accepted_decision_table": "Im Regel-Lauf ist noch keine Bedingung (Ursache) der Entscheidungstabelle angenommen.",
+      "reason_requires_rejected": "Einen Grund gibt es nur für abgelehnte Vorschläge."
     },
     "tree": {
       "title": "Anforderungen ({{count}})",
@@ -2158,7 +2159,30 @@
       "group": "Alle auf einmal prüfen",
       "acceptAll": "Alle annehmen",
       "rejectAll": "Alle ablehnen",
-      "reset": "Zurücksetzen"
+      "reset": "Zurücksetzen",
+      "reviewedBy": "Geprüft von {{user}} am {{date}}",
+      "reason": "Grund",
+      "reasonTitle": "Ablehnungsgrund angeben (optional)",
+      "reasonFor": "Ablehnungsgrund für „{{name}}“",
+      "reasonHint": "Optional: Warum passt der Vorschlag nicht? Die Gründe zeigen, wo die KI-Kette nachgeschärft werden sollte.",
+      "reasons": {
+        "wrong": "falsch",
+        "duplicate": "doppelt",
+        "irrelevant": "nicht relevant",
+        "no_source": "Quelle fehlt"
+      },
+      "note": "Notiz",
+      "reasonSave": "Übernehmen",
+      "reasonClear": "Grund entfernen",
+      "noReason": "ohne Grund",
+      "rate": "Annahmequote {{rate}} %",
+      "reasonsList": "Ablehnungsgründe: {{list}}",
+      "unquotedTitle": "Vorschläge ohne Beleg",
+      "unquotedWarn_one": "{{count}} Vorschlag hat keinen Beleg im Anforderungstext. Prüfen Sie unbelegte Vorschläge besser einzeln.",
+      "unquotedWarn_other": "{{count}} Vorschläge haben keinen Beleg im Anforderungstext. Prüfen Sie unbelegte Vorschläge besser einzeln.",
+      "acceptQuoted": "Nur belegte annehmen",
+      "acceptAnyway": "Trotzdem alle annehmen",
+      "cancel": "Abbrechen"
     }
   },
   "trace": {

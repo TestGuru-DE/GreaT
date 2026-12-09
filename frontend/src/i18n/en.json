@@ -1857,7 +1857,8 @@
       "truncated": "The answer was cut off at the token limit. Start the run again or raise \"Max. tokens of the answer\" of the step in the agent chain.",
       "no_accepted_boundaries": "There are no accepted boundary values.",
       "group_not_allowed": "Sub-classes always belong to the group of their value.",
-      "no_accepted_decision_table": "No condition (cause) of the decision table has been accepted in the rules run yet."
+      "no_accepted_decision_table": "No condition (cause) of the decision table has been accepted in the rules run yet.",
+      "reason_requires_rejected": "A reason can only be given for rejected suggestions."
     },
     "tree": {
       "title": "Requirements ({{count}})",
@@ -2158,7 +2159,30 @@
       "group": "Review all at once",
       "acceptAll": "Accept all",
       "rejectAll": "Reject all",
-      "reset": "Reset"
+      "reset": "Reset",
+      "reviewedBy": "Reviewed by {{user}} on {{date}}",
+      "reason": "Reason",
+      "reasonTitle": "Give a reason for rejecting (optional)",
+      "reasonFor": "Reason for rejecting \"{{name}}\"",
+      "reasonHint": "Optional: why does the suggestion not fit? The reasons show where the AI chain should be sharpened.",
+      "reasons": {
+        "wrong": "wrong",
+        "duplicate": "duplicate",
+        "irrelevant": "not relevant",
+        "no_source": "source missing"
+      },
+      "note": "Note",
+      "reasonSave": "Apply",
+      "reasonClear": "Remove reason",
+      "noReason": "no reason",
+      "rate": "Acceptance rate {{rate}} %",
+      "reasonsList": "Reasons for rejecting: {{list}}",
+      "unquotedTitle": "Suggestions without evidence",
+      "unquotedWarn_one": "{{count}} suggestion has no evidence in the requirement text. Better review unquoted suggestions one by one.",
+      "unquotedWarn_other": "{{count}} suggestions have no evidence in the requirement text. Better review unquoted suggestions one by one.",
+      "acceptQuoted": "Accept quoted only",
+      "acceptAnyway": "Accept all anyway",
+      "cancel": "Cancel"
     }
   },
   "trace": {
