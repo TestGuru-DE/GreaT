@@ -134,6 +134,16 @@ export function astToBuilderNode(node: ConstraintNode): BuilderNode {
 /*  Text rendering (AK-4)                                              */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Builder-Knoten einer gespeicherten Bedingung. Mehrere Knoten oben sind UND-verknuepft,
+ * deshalb wird nur eine UND-Gruppe in ihre Teile zerlegt; ODER und NICHT bleiben Gruppen.
+ */
+export function conditionToNodes(node: ConstraintNode | undefined | null): BuilderNode[] {
+  if (!node) return [];
+  const builder = astToBuilderNode(node);
+  return builder._type === "group" && builder.op === "and" ? builder.children : [builder];
+}
+
 export function nodeToText(node: ConstraintNode, categories: Category[], catValues: Record<number, Value[]>): string {
   if (!node) return "";
   switch (node.op) {
@@ -656,21 +666,10 @@ export default function ConstraintBuilder({ projectId }: Props) {
     // Extract condition/consequence, handling both correct and nested backend formats
     const { condition, consequence } = extractConstraintAST(c);
 
-    // Convert AST back to builder nodes for editing
-    // Key: buildAST wraps multiple nodes in an AND-group, so we unwrap it
-    const unwrapAST = (node: ConstraintNode | undefined | null): BuilderNode[] => {
-      if (!node) return [];
-      const builder = astToBuilderNode(node);
-      // If the top-level is an AND/OR group, use its children directly
-      // (mirrors how buildAST wraps multiple nodes)
-      if (builder._type === "group" && (builder.op === "and" || builder.op === "or")) {
-        return builder.children;
-      }
-      return [builder];
-    };
-
-    setConditionNodes(unwrapAST(condition));
-    setConsequenceNodes(unwrapAST(consequence));
+    // Gegenstueck zu buildAST: nur eine UND-Gruppe oben wird in ihre Teile zerlegt,
+    // eine ODER-Gruppe bleibt als Gruppe erhalten (sonst wuerde sie beim Speichern zu UND)
+    setConditionNodes(conditionToNodes(condition));
+    setConsequenceNodes(conditionToNodes(consequence));
     setMsg(null);
   }, []);
 

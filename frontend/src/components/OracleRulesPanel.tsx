@@ -16,7 +16,7 @@ import { useToastStore } from "./Toast";
 import AuditTooltip from "./AuditTooltip";
 import {
   ConditionBuilder,
-  astToBuilderNode,
+  conditionToNodes,
   builderToAST,
   nodeToText,
 } from "./ConstraintBuilder";
@@ -40,13 +40,6 @@ function conditionOf(nodes: BuilderNode[], catValues: Record<number, Value[]>): 
   if (nodes.length === 0) return null;
   if (nodes.length === 1) return builderToAST(nodes[0], catValues);
   return builderToAST({ _type: "group", op: "and", children: nodes }, catValues);
-}
-
-/** Gegenstueck zu conditionOf: nur eine UND-Gruppe oben wird in ihre Teile zerlegt. */
-function nodesOf(condition: ConstraintNode | null): BuilderNode[] {
-  if (!condition) return [];
-  const node = astToBuilderNode(condition);
-  return node._type === "group" && node.op === "and" ? node.children : [node];
 }
 
 export default function OracleRulesPanel({ projectId }: Props) {
@@ -102,7 +95,7 @@ export default function OracleRulesPanel({ projectId }: Props) {
     resultCategoryId: rule.result_category_id,
     resultValue: rule.result_value,
     always: rule.condition === null,
-    nodes: nodesOf(rule.condition),
+    nodes: conditionToNodes(rule.condition),
   });
 
   const save = async () => {
