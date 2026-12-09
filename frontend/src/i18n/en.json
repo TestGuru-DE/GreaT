@@ -1252,7 +1252,7 @@
     "loadPrevious": "Load previous generation",
     "chooseGeneration": "-- Choose generation --",
     "editName": "Edit name",
-    "exportCsvTitle": "Export the current table view as CSV (incl. sorting)",
+    "exportCsvTitle": "Export the current table view as CSV (incl. sorting and filter)",
     "riskTitle": "Absolute risk coverage: {{percent}} % – 100 % = maximum of all combinations under valid rules.",
     "emptyTitle": "No test cases yet",
     "emptyHintWithHistory": "Choose a strategy and generate, or load a previous generation",
@@ -1289,7 +1289,20 @@
     "riskDistFocus": "Focus test cases (of {{count}})",
     "bulkRenameConfirm": "{{count}} test cases already have custom names. These names will be replaced. Continue?",
     "singleError": "At most one error value per test case",
-    "singleErrorHint": "Each error value gets its own test case with otherwise valid values so that errors do not mask each other. With Each Choice, a final test case contains all error values."
+    "singleErrorHint": "Each error value gets its own test case with otherwise valid values so that errors do not mask each other. With Each Choice, a final test case contains all error values.",
+    "filter": {
+      "label": "Show:",
+      "all": "All test cases",
+      "negative": "Negative tests only",
+      "positive": "Positive tests only",
+      "seed": "Mandatory test cases (seeds) only",
+      "supplemented": "Supplemented test cases only",
+      "searchPlaceholder": "Search name or value …",
+      "searchLabel": "Filter test cases by name or value",
+      "shown": "{{shown}} of {{total}} shown",
+      "reset": "Reset filter",
+      "none": "No test case matches the filter."
+    }
   },
   "bvaValidation": {
     "outside": "outside",

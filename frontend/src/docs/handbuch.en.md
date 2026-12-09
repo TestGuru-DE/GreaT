@@ -71,6 +71,7 @@
    - 6.10 Mandatory test cases (seeds) and gap filling
    - 6.11 Coverage display
    - 6.12 Naming test cases
+   - 6.13 Filtering the test case table
    - 6.14 Repeating a generation
 7. [Risk Coverage](#7-risk-coverage)
    - 7.1 Risk coverage per test case
@@ -1097,6 +1098,20 @@ New test cases are called TC_1, TC_2 and so on. You can give them meaningful nam
 - Naming all test cases numbers them in the order in which they were created and **replaces all current names** of the generation. If test cases already have custom names (not TC_n), G.R.E.A.T. asks first.
 - The names appear in **all exports** (CSV and Excel in the first column "Test case", JSON, Markdown, Gherkin, test management and automation formats). The order of the test cases in the exports remains the order of creation (descending by risk, error values last; see 7.1).
 - With **gap filling**, test cases taken over keep their names; added test cases are called TC_n.
+
+### 6.13 Filtering the test case table
+
+Above the test case table there is a **"Show"** selection and a search field:
+
+| Filter | Shows |
+|--------|-------|
+| All test cases | all (default) |
+| Negative tests only | test cases with an error value (8.4) |
+| Positive tests only | test cases without an error value |
+| Mandatory test cases (seeds) only | test cases taken over from a seed set (only if there are any; 6.10) |
+| Supplemented test cases only | test cases added by gap filling (only if there are any) |
+
+The **search field** finds test cases whose name or one of whose values contains the text (case-insensitive) and applies in addition to the selection. While a filter is active, "x of y shown" and **"Reset filter"** appear next to it. The filter only applies to the view and to the **"CSV (table)"** button: it exports exactly the rows shown, in the order shown. The other exports (JSON, Excel, CSV (API) and the formats under "Export") always contain all test cases of the generation.
 
 ### 6.14 Repeating a generation
 

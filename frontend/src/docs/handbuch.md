@@ -71,6 +71,7 @@
    - 6.10 Pflicht-Testfaelle (Seeds) und Lueckenschluss
    - 6.11 Abdeckungsanzeige
    - 6.12 Testfaelle benennen
+   - 6.13 Testfalltabelle filtern
    - 6.14 Generierungen wiederholen
 7. [Risikoabdeckung](#7-risikoabdeckung)
    - 7.1 Risikoabdeckung pro Testfall
@@ -1094,6 +1095,20 @@ Neue Testfaelle heissen TC_1, TC_2 usw. Aussagekraeftige Namen vergeben Sie dire
 - Die Gruppenumbenennung nummeriert in der Reihenfolge der Erzeugung und **ersetzt alle bisherigen Namen** der Generierung. Haben Testfaelle bereits eigene Namen (nicht TC_n), fragt G.R.E.A.T. vorher nach.
 - Die Namen erscheinen in **allen Exporten** (CSV und Excel in der ersten Spalte "Testfall", JSON, Markdown, Gherkin, Testmanagement- und Automatisierungsformate). Die Reihenfolge der Testfaelle in den Exporten bleibt die der Erzeugung (absteigend nach Risiko, Fehlerwerte am Ende; siehe 7.1).
 - Beim **Lueckenschluss** behalten die uebernommenen Testfaelle ihre Namen; ergaenzte Testfaelle heissen TC_n.
+
+### 6.13 Testfalltabelle filtern
+
+Ueber der Testfalltabelle stehen ein Auswahlfeld **"Anzeigen"** und ein Suchfeld:
+
+| Filter | Zeigt |
+|--------|-------|
+| Alle Testfaelle | alle (Standard) |
+| Nur Negativtests | Testfaelle mit einem Fehlerwert (8.4) |
+| Nur Positivtests | Testfaelle ohne Fehlerwert |
+| Nur Pflicht-Testfaelle (Seeds) | aus einem Seed-Satz uebernommene Testfaelle (nur wenn es welche gibt; 6.10) |
+| Nur ergaenzte Testfaelle | beim Lueckenschluss ergaenzte Testfaelle (nur wenn es welche gibt) |
+
+Das **Suchfeld** findet Testfaelle, deren Name oder einer ihrer Werte den Text enthaelt (Gross-/Kleinschreibung egal) und wirkt zusaetzlich zur Auswahl. Bei aktivem Filter steht daneben "x von y angezeigt" und **"Filter zuruecksetzen"**. Der Filter gilt nur fuer die Ansicht und den Knopf **"CSV (Tabelle)"**: Dieser exportiert genau die angezeigten Zeilen in der angezeigten Sortierung. Die uebrigen Exporte (JSON, Excel, CSV (API) und die Formate unter "Export") enthalten immer alle Testfaelle der Generierung.
 
 ### 6.14 Generierungen wiederholen
 
