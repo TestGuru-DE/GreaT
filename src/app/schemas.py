@@ -56,6 +56,9 @@ class CategoryRead(BaseModel):
     is_result: bool = False  # REQ-4016: Ergebnis-Typ (Expected Result)
     category_type: str = "standard"  # REQ-5002
     risk_weight: int = 1  # Kategoriegewicht (risikobasierte Generierung)
+    # REQ-4024: zuletzt geaendert (None, solange nie geaendert)
+    last_modified_at: Optional[datetime] = None
+    last_modified_by_name: Optional[str] = None
     model_config = ConfigDict(from_attributes=True)
 
 class ValueCreate(BaseModel):
@@ -90,6 +93,9 @@ class ValueRead(BaseModel):
     allowed: bool = True
     is_error: bool = False  # REQ-4015: Fehlerwert-Flag für BVA
     is_default: bool = False
+    # REQ-4024: zuletzt geaendert (None, solange nie geaendert)
+    last_modified_at: Optional[datetime] = None
+    last_modified_by_name: Optional[str] = None
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -158,6 +164,9 @@ class TestCaseOut(BaseModel):
     origin: Optional[str] = None  # REQ-6009: "seed" | "supplemented" | "generated"
     # Restbefund 9c: Bei Seeds mit Luecken die Kategorien, die die Generierung aufgefuellt hat
     filled_categories: List[str] = []
+    # REQ-4024: zuletzt geaendert (None, solange nie geaendert)
+    last_modified_at: Optional[datetime] = None
+    last_modified_by_name: Optional[str] = None
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -227,6 +236,9 @@ class GenerationSummary(BaseModel):
     created_at: str
     testcase_count: int
     coverage_2wise_pct: Optional[float] = None  # REQ-6008: 2-wise Coverage %
+    # Gespeicherte Parameter (None bei aelteren Generierungen und Lueckenschluss) und Ersteller
+    params: Optional[dict] = None
+    created_by_name: Optional[str] = None
     model_config = ConfigDict(from_attributes=True)
 
 # REQ-2002: Bulk-Delete

@@ -1,48 +1,48 @@
-// REQ-4024: Audit-Trail-Tooltip (wer hat zuletzt geaendert)
-// Teil von EPIC-18 (Multi-User) / Sprint 13
-// REQ-6005 Slice 3: i18n Datumsformate
-//
-// Zeigt dezent ein Tooltip mit "Zuletzt geaendert von X am Y"
-// wenn der Mauszeiger ueber dem Element schwebt.
+// REQ-4024: Audit-Trail – wer hat zuletzt geändert und wann
+// Kleines Uhr-Symbol neben Kategorie, Wert oder Testfall; Tooltip und Screenreader-Text
+// "Zuletzt geändert von X am Y". Ohne Änderung (beide Angaben leer) wird nichts angezeigt.
 
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import { History } from "lucide-react";
 import { useFormattedDate } from "../hooks/useFormattedDate";
 
 interface AuditTooltipProps {
-  /** Username des letzten Aenderers (optional) */
-  lastModifiedBy?: string;
-  /** ISO-Datum der letzten Aenderung (optional) */
-  lastModifiedAt?: string;
-  /** Art der Entitaet (z.B. "Kategorie", "Testfall", "Wert") */
-  entityType: string;
+  /** Benutzername des letzten Bearbeiters (optional) */
+  lastModifiedBy?: string | null;
+  /** ISO-Zeitpunkt der letzten Änderung (optional) */
+  lastModifiedAt?: string | null;
+  /** Zusätzliche CSS-Klassen, z. B. Abstand */
+  className?: string;
 }
 
-export default function AuditTooltip({
-  lastModifiedBy,
-  lastModifiedAt,
-  entityType,
-}: AuditTooltipProps) {
+export function auditText(
+  t: TFunction,
+  by: string | null | undefined,
+  at: string | null,
+): string {
+  if (by && at) return t("audit.byAt", { name: by, date: at });
+  if (by) return t("audit.by", { name: by });
+  return t("audit.at", { date: at ?? "" });
+}
+
+export default function AuditTooltip({ lastModifiedBy, lastModifiedAt, className = "" }: AuditTooltipProps) {
+  const { t } = useTranslation();
   const { formatDate } = useFormattedDate({ style: "datetime" });
 
   if (!lastModifiedBy && !lastModifiedAt) return null;
 
-  const formattedDate = lastModifiedAt ? formatDate(lastModifiedAt) : null;
-
-  const tooltipText = [
-    lastModifiedBy ? `Geaendert von: ${lastModifiedBy}` : null,
-    formattedDate ? `Am: ${formattedDate}` : null,
-  ]
-    .filter(Boolean)
-    .join(" | ");
+  const text = auditText(t, lastModifiedBy, lastModifiedAt ? formatDate(lastModifiedAt) : null);
 
   return (
-    <div className="relative group inline-block">
-      <span className="text-xs text-theme-text-secondary cursor-help border-b border-dotted border-theme-text-secondary">
-        {entityType}
-      </span>
-      <div className="invisible group-hover:visible absolute z-10 bottom-full left-0 mb-2 px-3 py-2 text-xs text-theme-bg bg-theme-text rounded shadow-lg whitespace-nowrap">
-        {tooltipText}
-        <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-theme-text" />
-      </div>
-    </div>
+    <span
+      role="img"
+      aria-label={text}
+      title={text}
+      data-testid="audit-info"
+      className={"inline-flex flex-shrink-0 items-center text-theme-text-muted cursor-help " + className}
+    >
+      <History className="w-3.5 h-3.5" aria-hidden="true" />
+    </span>
   );
 }

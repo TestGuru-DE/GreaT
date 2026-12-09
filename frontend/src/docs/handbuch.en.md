@@ -71,6 +71,8 @@
    - 6.10 Mandatory test cases (seeds) and gap filling
    - 6.11 Coverage display
    - 6.12 Naming test cases
+   - 6.13 Filtering the test case table
+   - 6.14 Repeating a generation
 7. [Risk Coverage](#7-risk-coverage)
    - 7.1 Risk coverage per test case
    - 7.2 Risk coverage percentage
@@ -107,6 +109,7 @@
    - 12.1 Roles: Admin, Editor, Viewer
    - 12.2 Project sharing
    - 12.3 Managing users
+   - 12.4 Who changed it last?
 13. [Keyboard Navigation & Shortcuts](#13-keyboard-navigation-shortcuts)
 14. [Glossary](#14-glossary)
 15. [Frequently Asked Questions (FAQ)](#15-frequently-asked-questions-faq)
@@ -1096,6 +1099,26 @@ New test cases are called TC_1, TC_2 and so on. You can give them meaningful nam
 - The names appear in **all exports** (CSV and Excel in the first column "Test case", JSON, Markdown, Gherkin, test management and automation formats). The order of the test cases in the exports remains the order of creation (descending by risk, error values last; see 7.1).
 - With **gap filling**, test cases taken over keep their names; added test cases are called TC_n.
 
+### 6.13 Filtering the test case table
+
+Above the test case table there is a **"Show"** selection and a search field:
+
+| Filter | Shows |
+|--------|-------|
+| All test cases | all (default) |
+| Negative tests only | test cases with an error value (8.4) |
+| Positive tests only | test cases without an error value |
+| Mandatory test cases (seeds) only | test cases taken over from a seed set (only if there are any; 6.10) |
+| Supplemented test cases only | test cases added by gap filling (only if there are any) |
+
+The **search field** finds test cases whose name or one of whose values contains the text (case-insensitive) and applies in addition to the selection. While a filter is active, "x of y shown" and **"Reset filter"** appear next to it. The filter only applies to the view and to the **"CSV (table)"** button: it exports exactly the rows shown, in the order shown. The other exports (JSON, Excel, CSV (API) and the formats under "Export") always contain all test cases of the generation.
+
+### 6.14 Repeating a generation
+
+Every new generation stores its **parameters**: strategy, "Apply rules", limit, strength t (T-Wise), requested number (Risk-Based), "At most one error value per test case" and the seeds. The list of generations (tab **"Generated test cases"**) shows them below the name, together with the user who created the generation.
+
+**"Regenerate"** creates a new generation with exactly these parameters, e.g. after you changed values or rules. The previous generation is kept so that you can compare both. Generations from older versions and gap-filling generations have no stored parameters; the button is missing for them. If a seed set used in the meantime was deleted, G.R.E.A.T. reports this when regenerating.
+
 ---
 
 ## 7. Risk Coverage
@@ -1219,7 +1242,7 @@ Besides CSV, Excel and JSON, **"Export"** in the generations overview offers fur
 | Group | Format | Content |
 |---|---|---|
 | Automation | **Gherkin (DE/EN)** | `.feature` file with scenario outline and examples table; steps with placeholders, result categories as "Then" steps |
-| Automation | **pytest** | `.py` file with `@pytest.mark.parametrize` over all categories |
+| Automation | **pytest** | `.py` file with `@pytest.mark.parametrize`; result categories as `expected_...` with a check, negative tests with the marker `negative` (see below) |
 | Automation | **Robot Framework** | `.robot` file as data-driven test (`Test Template`, one row per test case) |
 | Automation | **JSON (data-driven)** | List of objects, one per test case, e.g. for `test.each` or JUnit 5 |
 | Test management | **Xray (Jira)** | CSV according to the Xray test import, one test case per row |
@@ -1228,6 +1251,8 @@ Besides CSV, Excel and JSON, **"Export"** in the generations overview offers fur
 | Documentation | **Markdown** | Table for wikis and pull requests |
 
 All formats use the test case names (6.12), mark error values (8.4) and protect spreadsheet formats against formula injection.
+
+**pytest file:** Input categories become parameters, result categories become `expected_<category>`. The only place to fill in is the function `run_system_under_test(...)`: it calls the system under test with the inputs and returns the actual results as a dictionary `{result category: value}`. The test compares each result with the expected value; if a test case has no result entered, that comparison is skipped. As long as the function is not filled in, the tests are skipped. Test cases with an error value carry the marker `negative`: `pytest -m negative` runs only the negative tests, `pytest -m "not negative"` only the positive ones. Register the marker in `pytest.ini` (`markers = negative: test with an error value`), otherwise pytest prints a warning.
 
 ---
 
@@ -1458,6 +1483,8 @@ In the **Tree** step the **classification tree preview** shows what the tree wou
 
 Every run stores the text as it was analysed. If the requirement is changed or deleted later, the run stays traceable. **AI runs** on the analysis page lists all runs with their status; editors can delete finished runs. If a run stops (e.g. token limit or provider error), the run page names the step and the reason. Runs that were still working when the server restarted count as interrupted.
 
+**Repeatability:** The header of the run page shows which agent chain produced the run, e.g. "Chain: default (3f9a…)" or "Chain: customized (…)". The fingerprint covers steps, providers, token limits and prompts in the language of the run; the same fingerprint means the same chain. If the chain was changed since the run, it says **"changed since"**: a new run may then turn out differently. In addition, every step stores a fingerprint of its prompt. Even with the same chain, AI answers can differ slightly from run to run. Runs from older versions have no fingerprint.
+
 ### 11.6 Deriving rules and a decision table
 
 **Derive rules (second step):** Once categories and values are reviewed, **Derive rules** on the run page starts the rules chain. It receives the text and **only the accepted** categories, equivalence classes and sub-classes (no boundary values); at least one category with an accepted value is required. The rules run suggests:
@@ -1538,6 +1565,10 @@ Everyone only sees the projects shared with them. **Administrators see all proje
 ### 12.3 Managing users
 
 In Settings (**User Management**), admins can create new users, assign roles, and edit or deactivate existing users.
+
+### 12.4 Who changed it last?
+
+If a category, a value or a test case was changed (e.g. renamed, risk or error value changed, value adjusted in a test case), G.R.E.A.T. shows a small **clock icon** next to it. Hovering over it (or using a screen reader) tells you **who** changed it last and **when**. Elements not changed since they were created have no icon. The list of generations also shows who created each generation (6.14). If a user is deleted, their changes are kept; the icon then only shows the time.
 
 ---
 

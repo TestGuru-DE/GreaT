@@ -315,7 +315,20 @@
     "renameTitle": "Doppelklick zum Umbenennen",
     "deleteConfirm": "Generierung löschen?",
     "editTitle": "Umbenennen",
-    "deleteTitle": "Löschen"
+    "deleteTitle": "Löschen",
+    "rerun": "Neu generieren",
+    "rerunTitle": "Mit den gespeicherten Parametern neu generieren",
+    "rerunDone": "Neu generiert: {{count}} Testfälle.",
+    "params": {
+      "rules": "Regeln an",
+      "noRules": "Regeln aus",
+      "limit": "Limit {{n}}",
+      "t": "t = {{n}}",
+      "count": "{{n}} gewünscht",
+      "singleError": "max. 1 Fehlerwert",
+      "seeds": "mit Seeds",
+      "by": "von {{name}}"
+    }
   },
   "dataClasses": {
     "title": "Datenklassen-Bibliothek",
@@ -1239,7 +1252,7 @@
     "loadPrevious": "Vorherige Generierung laden",
     "chooseGeneration": "-- Generierung wählen --",
     "editName": "Name bearbeiten",
-    "exportCsvTitle": "Aktuelle Tabellenansicht als CSV exportieren (inkl. Sortierung)",
+    "exportCsvTitle": "Aktuelle Tabellenansicht als CSV exportieren (inkl. Sortierung und Filter)",
     "riskTitle": "Absolute Risikoabdeckung: {{percent}} % – 100 % = Maximum aller Kombinationen nach gültigen Regeln.",
     "emptyTitle": "Noch keine Testfälle",
     "emptyHintWithHistory": "Strategie wählen und neu generieren oder vorherige Generierung laden",
@@ -1276,7 +1289,20 @@
     "riskDistFocus": "Fokus-Testfälle (von {{count}})",
     "bulkRenameConfirm": "{{count}} Testfälle haben bereits eigene Namen. Diese Namen werden ersetzt. Fortfahren?",
     "singleError": "Höchstens ein Fehlerwert je Testfall",
-    "singleErrorHint": "Jeder Fehlerwert erhält einen eigenen Testfall mit sonst gültigen Werten, damit sich Fehler nicht gegenseitig verdecken. Bei Each Choice folgt zuletzt ein Testfall mit allen Fehlerwerten."
+    "singleErrorHint": "Jeder Fehlerwert erhält einen eigenen Testfall mit sonst gültigen Werten, damit sich Fehler nicht gegenseitig verdecken. Bei Each Choice folgt zuletzt ein Testfall mit allen Fehlerwerten.",
+    "filter": {
+      "label": "Anzeigen:",
+      "all": "Alle Testfälle",
+      "negative": "Nur Negativtests",
+      "positive": "Nur Positivtests",
+      "seed": "Nur Pflicht-Testfälle (Seeds)",
+      "supplemented": "Nur ergänzte Testfälle",
+      "searchPlaceholder": "Name oder Wert suchen …",
+      "searchLabel": "Testfälle nach Name oder Wert filtern",
+      "shown": "{{shown}} von {{total}} angezeigt",
+      "reset": "Filter zurücksetzen",
+      "none": "Kein Testfall passt zum Filter."
+    }
   },
   "bvaValidation": {
     "outside": "außerhalb",
@@ -1950,7 +1976,11 @@
       "collapse": "{{name}} zuklappen",
       "collapsedSummary": "{{count}} Werte · {{accepted}} angenommen · {{open}} offen",
       "showRaw": "Rohtext",
-      "dialogEmpty": "Noch keine Antworten."
+      "dialogEmpty": "Noch keine Antworten.",
+      "chainStandard": "Kette: Standard ({{hash}})",
+      "chainCustom": "Kette: angepasst ({{hash}})",
+      "chainTitle": "Fingerabdruck der Agenten-Kette, mit der dieser Lauf erstellt wurde. Gleicher Fingerabdruck = gleiche Schritte, Anbieter, Token-Grenzen und Prompts.",
+      "chainChanged": "· seitdem geändert, ein neuer Lauf kann anders ausfallen"
     },
     "preview": {
       "title": "Klassifikationsbaum (Vorschau)",
@@ -2148,5 +2178,10 @@
       "dt_rule": "Regelzeile",
       "dt_constraint": "Constraint der Entscheidungstabelle"
     }
+  },
+  "audit": {
+    "byAt": "Zuletzt geändert von {{name}} am {{date}}",
+    "by": "Zuletzt geändert von {{name}}",
+    "at": "Zuletzt geändert am {{date}}"
   }
 }

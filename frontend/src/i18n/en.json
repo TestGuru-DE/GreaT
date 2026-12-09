@@ -315,7 +315,20 @@
     "renameTitle": "Double-click to rename",
     "deleteConfirm": "Delete generation?",
     "editTitle": "Rename",
-    "deleteTitle": "Delete"
+    "deleteTitle": "Delete",
+    "rerun": "Regenerate",
+    "rerunTitle": "Generate again with the saved parameters",
+    "rerunDone": "Regenerated: {{count}} test cases.",
+    "params": {
+      "rules": "rules on",
+      "noRules": "rules off",
+      "limit": "limit {{n}}",
+      "t": "t = {{n}}",
+      "count": "{{n}} requested",
+      "singleError": "max. 1 error value",
+      "seeds": "with seeds",
+      "by": "by {{name}}"
+    }
   },
   "dataClasses": {
     "title": "Data Class Library",
@@ -1239,7 +1252,7 @@
     "loadPrevious": "Load previous generation",
     "chooseGeneration": "-- Choose generation --",
     "editName": "Edit name",
-    "exportCsvTitle": "Export the current table view as CSV (incl. sorting)",
+    "exportCsvTitle": "Export the current table view as CSV (incl. sorting and filter)",
     "riskTitle": "Absolute risk coverage: {{percent}} % – 100 % = maximum of all combinations under valid rules.",
     "emptyTitle": "No test cases yet",
     "emptyHintWithHistory": "Choose a strategy and generate, or load a previous generation",
@@ -1276,7 +1289,20 @@
     "riskDistFocus": "Focus test cases (of {{count}})",
     "bulkRenameConfirm": "{{count}} test cases already have custom names. These names will be replaced. Continue?",
     "singleError": "At most one error value per test case",
-    "singleErrorHint": "Each error value gets its own test case with otherwise valid values so that errors do not mask each other. With Each Choice, a final test case contains all error values."
+    "singleErrorHint": "Each error value gets its own test case with otherwise valid values so that errors do not mask each other. With Each Choice, a final test case contains all error values.",
+    "filter": {
+      "label": "Show:",
+      "all": "All test cases",
+      "negative": "Negative tests only",
+      "positive": "Positive tests only",
+      "seed": "Mandatory test cases (seeds) only",
+      "supplemented": "Supplemented test cases only",
+      "searchPlaceholder": "Search name or value …",
+      "searchLabel": "Filter test cases by name or value",
+      "shown": "{{shown}} of {{total}} shown",
+      "reset": "Reset filter",
+      "none": "No test case matches the filter."
+    }
   },
   "bvaValidation": {
     "outside": "outside",
@@ -1950,7 +1976,11 @@
       "collapse": "Collapse {{name}}",
       "collapsedSummary": "{{count}} values · {{accepted}} accepted · {{open}} open",
       "showRaw": "Raw text",
-      "dialogEmpty": "No answers yet."
+      "dialogEmpty": "No answers yet.",
+      "chainStandard": "Chain: default ({{hash}})",
+      "chainCustom": "Chain: customized ({{hash}})",
+      "chainTitle": "Fingerprint of the agent chain that produced this run. Same fingerprint = same steps, providers, token limits and prompts.",
+      "chainChanged": "· changed since, a new run may turn out differently"
     },
     "preview": {
       "title": "Classification tree (preview)",
@@ -2148,5 +2178,10 @@
       "dt_rule": "Rule row",
       "dt_constraint": "Decision table constraint"
     }
+  },
+  "audit": {
+    "byAt": "Last changed by {{name}} on {{date}}",
+    "by": "Last changed by {{name}}",
+    "at": "Last changed on {{date}}"
   }
 }

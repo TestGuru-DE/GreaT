@@ -530,7 +530,7 @@ def _run_summary(db: Session, r: AiRun) -> dict:
         "error_code": r.error_code, "failed_step": r.failed_step, "step_count": r.step_count,
         "steps_done": len(json.loads(r.steps_json or "[]")), "total_tokens": r.total_tokens,
         "created_by_name": r.created_by_name, "created_at": _iso(r.created_at), "finished_at": _iso(r.finished_at),
-        "step_started_at": _iso(r.step_started_at),
+        "step_started_at": _iso(r.step_started_at), "chain_version": r.chain_version,
         "suggestion_count": db.query(func.count(AiSuggestion.id)).filter(AiSuggestion.run_id == r.id).scalar() or 0,
     }
 
@@ -557,6 +557,14 @@ def _transfers(db: Session, r: AiRun, user: Optional[User]) -> list:
     return sorted(out, key=lambda x: x["last_at"] or "", reverse=True)
 
 
+def _chain_changed(db: Session, r: AiRun) -> Optional[bool]:
+    """Ist die Kette seit dem Lauf geaendert worden? None bei Laeufen ohne gespeicherten Fingerabdruck."""
+    if not r.chain_version:
+        return None
+    steps, is_default = ai_chain.load_chain(db, r.kind)
+    return ai_chain.chain_version(steps, is_default, r.language) != r.chain_version
+
+
 def _run_full(db: Session, r: AiRun, user: Optional[User] = None) -> dict:
     out = _run_summary(db, r)
     sugg = (db.query(AiSuggestion).filter(AiSuggestion.run_id == r.id)
@@ -565,7 +573,8 @@ def _run_full(db: Session, r: AiRun, user: Optional[User] = None) -> dict:
     out.update({"input_text": r.input_text, "steps": json.loads(r.steps_json or "[]"),
                 "questions": json.loads(r.questions_json or "[]"),
                 "suggestions": [_suggestion_out(x) for x in sugg],
-                "context": json.loads(r.context_json) if r.context_json else None})
+                "context": json.loads(r.context_json) if r.context_json else None,
+                "chain_changed": _chain_changed(db, r)})
     if r.kind == "values":
         rule_runs = (db.query(AiRun).filter(AiRun.source_run_id == r.id).order_by(AiRun.id.desc()).all())
         out["rule_runs"] = [_run_summary(db, x) for x in rule_runs]
@@ -602,8 +611,9 @@ def _ensure_idle(db: Session, analysis_id: int) -> None:
 
 
 def _launch(db: Session, a: AiAnalysis, user: User, run: AiRun) -> dict:
-    steps, _ = ai_chain.load_chain(db, run.kind)
+    steps, is_default = ai_chain.load_chain(db, run.kind)
     run.step_count = len(steps)
+    run.chain_version = ai_chain.chain_version(steps, is_default, run.language)
     db.add(run)
     _touch(a)
     db.commit()

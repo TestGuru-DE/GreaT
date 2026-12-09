@@ -177,10 +177,12 @@ def test_pytest_export_collects_and_roundtrips(auth_client, nasty_generation, tm
     mark = module.test_generated.pytestmark[0]
     argnames = [a.strip() for a in mark.args[0].split(",")]
     assert len(set(argnames)) == len(CATEGORIES), argnames  # a b / a-b kollidieren nicht mehr
-    ids = mark.kwargs["ids"]
-    assert ids == [f"TC_{i}" for i in range(1, 13)]
-    for tc_id, values in zip(ids, mark.args[1]):
-        assert list(values) == [truth[tc_id][c] for c in CATEGORIES]
+    assert argnames[-1] == "expected_Ergebnis"  # Ergebnis-Kategorie als erwarteter Wert
+    params = mark.args[1]
+    assert [p.id for p in params] == [f"TC_{i}" for i in range(1, 13)]
+    for p in params:
+        # Eingaben in Modellreihenfolge, Ergebnis-Kategorien am Ende (hier ist Ergebnis ohnehin die letzte)
+        assert list(p.values) == [truth[p.id][c] for c in CATEGORIES]
 
 
 # ===========================================================================

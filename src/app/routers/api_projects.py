@@ -4,6 +4,7 @@ REQ-1206: DELETE-Endpunkte
 REQ-1209: Reorder-Endpunkt fuer Kategorien
 REQ-1213: Rename-Endpunkte
 """
+import json
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -19,9 +20,21 @@ from ..name_validation import reject_control_chars  # BUG A-02
 from ..auth_deps import require_api_capable, require_writer
 from ..api_types import DbId
 from .. import models, schemas
+from ..models.auth import User
 from combinatorics.boundary_value import generate_bva_values, BVAError
 
 router = APIRouter(tags=["API"], dependencies=[Depends(require_api_capable), Depends(project_access)])
+
+
+def _generation_params(g: "models.Generation") -> Optional[dict]:
+    """Gespeicherte Generierungsparameter; None bei aelteren oder unlesbaren Eintraegen."""
+    if not g.params_json:
+        return None
+    try:
+        data = json.loads(g.params_json)
+    except (TypeError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def _generation_display_name(g: "models.Generation") -> str:
@@ -718,6 +731,10 @@ def list_generations(pid: DbId, db: Session = Depends(get_db)):
         .all()
     )
     fingerprint = project_fingerprint(db, pid)  # BUG K-08
+    creator_ids = {g.created_by for g in gens if g.created_by}
+    user_names = dict(
+        db.query(User.id, User.username).filter(User.id.in_(creator_ids)).all()
+    ) if creator_ids else {}
     result = []
     for g in gens:
         tc_count = (
@@ -738,6 +755,8 @@ def list_generations(pid: DbId, db: Session = Depends(get_db)):
             created_at=g.created_at.isoformat(),
             testcase_count=tc_count,
             coverage_2wise_pct=coverage_pct,
+            params=_generation_params(g),
+            created_by_name=user_names.get(g.created_by),
         ))
     return result
 

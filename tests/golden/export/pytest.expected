@@ -3,21 +3,32 @@
 """Auto-generated test file by G.R.E.A.T."""
 import pytest
 
-# Mapping: Browser -> Browser, OS -> OS, Eingabe -> Eingabe, Ergebnis -> Ergebnis
+# Mapping: Browser -> Browser, OS -> OS, Eingabe -> Eingabe, expected_Ergebnis -> Ergebnis
 
-@pytest.mark.parametrize("Browser, OS, Eingabe, Ergebnis", [
-    ('Chrome', 'Windows', 'mit|Pipe', ''),
-    ('Chrome', 'Windows', 'mit"Quote', ''),
-    ('Chrome', 'Windows', 'Normal', ''),
-    ('Chrome', 'macOS', 'mit|Pipe', ''),
-    ('Chrome', 'macOS', 'mit"Quote', ''),
-    ('Chrome', 'macOS', 'Normal', ''),
-    ('Firefox', 'Windows', 'mit|Pipe', ''),
-    ('Firefox', 'Windows', 'mit"Quote', ''),
-    ('Firefox', 'Windows', 'Normal', ''),
-    ('Firefox', 'macOS', 'mit|Pipe', ''),
-    ('Firefox', 'macOS', 'mit"Quote', ''),
-    ('Firefox', 'macOS', 'Normal', ''),
-], ids=['TC_1', 'TC_2', 'TC_3', 'TC_4', 'TC_5', 'TC_6', 'TC_7', 'TC_8', 'TC_9', 'TC_10', 'TC_11', 'TC_12'])
-def test_generated(Browser, OS, Eingabe, Ergebnis):
-    pytest.skip("TODO")
+def run_system_under_test(Browser, OS, Eingabe):
+    """Call the system under test with the inputs.
+
+    Return the actual results as a dict {result category: value}, e.g.
+    {'Ergebnis': ...}
+    """
+    pytest.skip("run_system_under_test() is not implemented yet")
+
+
+@pytest.mark.parametrize("Browser, OS, Eingabe, expected_Ergebnis", [
+    pytest.param('Chrome', 'Windows', 'mit|Pipe', '', id='TC_1'),
+    pytest.param('Chrome', 'Windows', 'mit"Quote', '', id='TC_2'),
+    pytest.param('Chrome', 'Windows', 'Normal', '', id='TC_3'),
+    pytest.param('Chrome', 'macOS', 'mit|Pipe', '', id='TC_4'),
+    pytest.param('Chrome', 'macOS', 'mit"Quote', '', id='TC_5'),
+    pytest.param('Chrome', 'macOS', 'Normal', '', id='TC_6'),
+    pytest.param('Firefox', 'Windows', 'mit|Pipe', '', id='TC_7'),
+    pytest.param('Firefox', 'Windows', 'mit"Quote', '', id='TC_8'),
+    pytest.param('Firefox', 'Windows', 'Normal', '', id='TC_9'),
+    pytest.param('Firefox', 'macOS', 'mit|Pipe', '', id='TC_10'),
+    pytest.param('Firefox', 'macOS', 'mit"Quote', '', id='TC_11'),
+    pytest.param('Firefox', 'macOS', 'Normal', '', id='TC_12'),
+])
+def test_generated(Browser, OS, Eingabe, expected_Ergebnis):
+    actual = run_system_under_test(Browser, OS, Eingabe)
+    if expected_Ergebnis:  # empty = no expected result for this test case
+        assert actual['Ergebnis'] == expected_Ergebnis

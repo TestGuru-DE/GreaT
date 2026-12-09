@@ -10,10 +10,11 @@ import { useDecisionTableStore } from "../store/decisionTableStore";
 import { useSortableTable } from "../hooks/useSortableTable";
 import { useFormattedNumber } from "../hooks/useFormattedNumber";
 import type { Strategy } from "../types";
-import { Download, ListOrdered, Pencil, TriangleAlert } from "lucide-react";
+import { Download, ListOrdered, Pencil, Search, TriangleAlert } from "lucide-react";
 import { useToastStore } from "./Toast";
 import { ApiError } from "../api/ApiError";
 import { useTourStore } from "../store/tourStore";
+import AuditTooltip from "./AuditTooltip";
 
 // Bezeichnungen kommen aus den Uebersetzungen (testCasePanel.strategies.*)
 const STRATEGIES: { value: Strategy }[] = [
@@ -93,6 +94,9 @@ export default function TestCasePanel({ projectId }: Props) {
     return () => { cancelled = true; };
   }, [strategy, projectId, riskCountNumber]);
   const [draftAssignments, setDraftAssignments] = useState<Record<string, string>>({});
+  // Filter der Testfalltabelle (wirkt auch auf den CSV-Export der Tabelle)
+  const [filterKind, setFilterKind] = useState<TestcaseFilterKind>("all");
+  const [filterText, setFilterText] = useState("");
   // REQ-3041/REQ-5010: Entscheidungstabellen-Modus sperrt die Generierung in dieser Ansicht
   const dtMode = useDecisionTableStore((s) => s.mode);
 
@@ -137,6 +141,11 @@ export default function TestCasePanel({ projectId }: Props) {
     setDraftAssignments({});
   }, [generationId, testcases]);
 
+  useEffect(() => {
+    setFilterKind("all");
+    setFilterText("");
+  }, [generationId]);
+
   const rows = testcases.map((tc, i) => ({
     "#": i + 1,
     "Risiko": tc.risk_coverage ?? 0,
@@ -144,9 +153,14 @@ export default function TestCasePanel({ projectId }: Props) {
     "__testcaseName": tc.name,
     "__hasError": tc.has_error_value ?? false,  // REQ-3063
     "__filled": tc.filled_categories ?? [],  // Restbefund 9c
+    "__origin": tc.origin ?? null,
     ...tc.assignments,
   } as Record<string, unknown>));
   const { sorted, sortCol, sortDir, toggleSort } = useSortableTable(rows);
+  const visible = filterTestcaseRows(sorted, filterKind, filterText, testcases.length > 0 ? Object.keys(testcases[0].assignments) : []);
+  const filterActive = filterKind !== "all" || filterText.trim() !== "";
+  const hasSeeds = testcases.some((tc) => tc.origin === "seed");
+  const hasSupplemented = testcases.some((tc) => tc.origin === "supplemented");
   const columns = testcases.length > 0 ? Object.keys(testcases[0].assignments) : [];
   const resultCategoryByName = Object.fromEntries(resultCategories.map((category) => [category.name, category]));
 
@@ -193,7 +207,7 @@ export default function TestCasePanel({ projectId }: Props) {
     const csvHeader = colHeaders.map(h => `"${h}"`).join(";");
 
     // Datenzeilen erstellen
-    const csvRows = sorted.map((row) => {
+    const csvRows = visible.map((row) => {
       const hasError = row["__hasError"] ?? false;
       const values = [
         String(row["#"] ?? ""),
@@ -532,6 +546,35 @@ export default function TestCasePanel({ projectId }: Props) {
           {t('testCasePanel.loading')}
         </div>
       ) : (
+        <>
+        <div className="flex flex-wrap items-center gap-2" data-testid="testcase-filter">
+          <label className="text-xs text-theme-text-secondary" htmlFor="tc-filter-kind">{t('testCasePanel.filter.label')}</label>
+          <select id="tc-filter-kind" value={filterKind}
+            onChange={(e) => setFilterKind(e.target.value as TestcaseFilterKind)}
+            className="px-2 py-1 text-xs border border-theme-border rounded-lg bg-theme-surface text-theme-text">
+            <option value="all">{t('testCasePanel.filter.all')}</option>
+            <option value="negative">{t('testCasePanel.filter.negative')}</option>
+            <option value="positive">{t('testCasePanel.filter.positive')}</option>
+            {hasSeeds && <option value="seed">{t('testCasePanel.filter.seed')}</option>}
+            {hasSupplemented && <option value="supplemented">{t('testCasePanel.filter.supplemented')}</option>}
+          </select>
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-theme-text-muted" aria-hidden="true" />
+            <input type="search" value={filterText} onChange={(e) => setFilterText(e.target.value)}
+              placeholder={t('testCasePanel.filter.searchPlaceholder')}
+              aria-label={t('testCasePanel.filter.searchLabel')}
+              className="pl-7 pr-2 py-1 text-xs border border-theme-border rounded-lg bg-theme-surface text-theme-text w-56" />
+          </div>
+          {filterActive && (
+            <>
+              <span className="text-xs text-theme-text-muted" data-testid="filter-count" aria-live="polite">
+                {t('testCasePanel.filter.shown', { shown: visible.length, total: testcases.length })}
+              </span>
+              <button onClick={() => { setFilterKind("all"); setFilterText(""); }}
+                className="text-xs text-theme-link underline">{t('testCasePanel.filter.reset')}</button>
+            </>
+          )}
+        </div>
         <div className="flex-1 overflow-auto rounded-xl border border-theme-border shadow-sm">
           <table className="w-full text-sm border-collapse">
             {/* REQ-3052: Sticky Header mit Schatten beim Scrollen */}
@@ -563,7 +606,14 @@ export default function TestCasePanel({ projectId }: Props) {
               </tr>
             </thead>
             <tbody>
-              {sorted.map((row, i) => {
+              {visible.length === 0 && (
+                <tr>
+                  <td colSpan={columns.length + 3} className="px-3 py-6 text-center text-sm text-theme-text-muted" data-testid="filter-empty">
+                    {t('testCasePanel.filter.none')}
+                  </td>
+                </tr>
+              )}
+              {visible.map((row, i) => {
                 const testcaseId = Number(row["__testcaseId"] ?? 0);
                 const testcaseName = String(row["__testcaseName"] ?? `TC_${row["#"]}`);
                 const tc = testcases.find((testcase) => testcase.id === testcaseId);
@@ -599,6 +649,7 @@ export default function TestCasePanel({ projectId }: Props) {
                           {testcaseName}
                         </span>
                       )}
+                      <AuditTooltip className="ml-1 align-middle" lastModifiedBy={tc?.last_modified_by_name} lastModifiedAt={tc?.last_modified_at} />
                     </td>
                     {/* REQ-3050: Risiko-Zelle */}
                     <td className="px-3 py-1.5 text-theme-text font-medium text-xs">{formatNumber(risk)}</td>
@@ -665,7 +716,25 @@ export default function TestCasePanel({ projectId }: Props) {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );
+}
+export type TestcaseFilterKind = "all" | "negative" | "positive" | "seed" | "supplemented";
+
+/** Zeilen der Testfalltabelle nach Art (Negativ/Positiv/Herkunft) und Suchtext (Name oder Wert) filtern. */
+export function filterTestcaseRows<T extends Record<string, unknown>>(
+  rows: T[], kind: TestcaseFilterKind, text: string, columns: string[],
+): T[] {
+  const needle = text.trim().toLocaleLowerCase();
+  return rows.filter((row) => {
+    const hasError = Boolean(row["__hasError"]);
+    if (kind === "negative" && !hasError) return false;
+    if (kind === "positive" && hasError) return false;
+    if ((kind === "seed" || kind === "supplemented") && row["__origin"] !== kind) return false;
+    if (!needle) return true;
+    const haystack = [String(row["__testcaseName"] ?? ""), ...columns.map((c) => String(row[c] ?? ""))];
+    return haystack.some((v) => v.toLocaleLowerCase().includes(needle));
+  });
 }

@@ -71,6 +71,8 @@
    - 6.10 Pflicht-Testfaelle (Seeds) und Lueckenschluss
    - 6.11 Abdeckungsanzeige
    - 6.12 Testfaelle benennen
+   - 6.13 Testfalltabelle filtern
+   - 6.14 Generierungen wiederholen
 7. [Risikoabdeckung](#7-risikoabdeckung)
    - 7.1 Risikoabdeckung pro Testfall
    - 7.2 Risikoabdeckungs-Prozentsatz
@@ -107,6 +109,7 @@
    - 12.1 Rollen: Admin, Editor, Viewer
    - 12.2 Projekt-Freigabe
    - 12.3 Benutzer verwalten
+   - 12.4 Wer hat zuletzt geaendert?
 13. [Tastaturnavigation & Shortcuts](#13-tastaturnavigation-shortcuts)
 14. [Glossar](#14-glossar)
 15. [Haeufige Fragen (FAQ)](#15-haeufige-fragen-faq)
@@ -1093,6 +1096,26 @@ Neue Testfaelle heissen TC_1, TC_2 usw. Aussagekraeftige Namen vergeben Sie dire
 - Die Namen erscheinen in **allen Exporten** (CSV und Excel in der ersten Spalte "Testfall", JSON, Markdown, Gherkin, Testmanagement- und Automatisierungsformate). Die Reihenfolge der Testfaelle in den Exporten bleibt die der Erzeugung (absteigend nach Risiko, Fehlerwerte am Ende; siehe 7.1).
 - Beim **Lueckenschluss** behalten die uebernommenen Testfaelle ihre Namen; ergaenzte Testfaelle heissen TC_n.
 
+### 6.13 Testfalltabelle filtern
+
+Ueber der Testfalltabelle stehen ein Auswahlfeld **"Anzeigen"** und ein Suchfeld:
+
+| Filter | Zeigt |
+|--------|-------|
+| Alle Testfaelle | alle (Standard) |
+| Nur Negativtests | Testfaelle mit einem Fehlerwert (8.4) |
+| Nur Positivtests | Testfaelle ohne Fehlerwert |
+| Nur Pflicht-Testfaelle (Seeds) | aus einem Seed-Satz uebernommene Testfaelle (nur wenn es welche gibt; 6.10) |
+| Nur ergaenzte Testfaelle | beim Lueckenschluss ergaenzte Testfaelle (nur wenn es welche gibt) |
+
+Das **Suchfeld** findet Testfaelle, deren Name oder einer ihrer Werte den Text enthaelt (Gross-/Kleinschreibung egal) und wirkt zusaetzlich zur Auswahl. Bei aktivem Filter steht daneben "x von y angezeigt" und **"Filter zuruecksetzen"**. Der Filter gilt nur fuer die Ansicht und den Knopf **"CSV (Tabelle)"**: Dieser exportiert genau die angezeigten Zeilen in der angezeigten Sortierung. Die uebrigen Exporte (JSON, Excel, CSV (API) und die Formate unter "Export") enthalten immer alle Testfaelle der Generierung.
+
+### 6.14 Generierungen wiederholen
+
+Jede neue Generierung speichert ihre **Parameter**: Strategie, "Regeln anwenden", Limit, Staerke t (T-Wise), gewuenschte Anzahl (Risk-Based), "Hoechstens ein Fehlerwert je Testfall" und die Seeds. In der Liste der Generierungen (Reiter **"Generierte Testfaelle"**) stehen sie unter dem Namen, zusammen mit dem Benutzer, der die Generierung erstellt hat.
+
+**"Neu generieren"** erzeugt mit genau diesen Parametern eine neue Generierung, z. B. nachdem Sie Werte oder Regeln geaendert haben. Die bisherige Generierung bleibt erhalten, sodass Sie beide vergleichen koennen. Generierungen aus aelteren Versionen und Lueckenschluss-Generierungen haben keine gespeicherten Parameter; bei ihnen fehlt der Knopf. Wurde ein verwendeter Seed-Satz inzwischen geloescht, meldet G.R.E.A.T. das beim Neu-Generieren.
+
 ---
 
 ## 7. Risikoabdeckung
@@ -1216,7 +1239,7 @@ Ueber **"Export"** in der Generierungsuebersicht stehen neben CSV, Excel und JSO
 | Gruppe | Format | Inhalt |
 |---|---|---|
 | Automatisierung | **Gherkin (DE/EN)** | `.feature`-Datei mit Szenariogrundriss und Beispieltabelle; Schritte mit Platzhaltern, Ergebniskategorien als "Dann"-Schritte |
-| Automatisierung | **pytest** | `.py`-Datei mit `@pytest.mark.parametrize` ueber alle Kategorien |
+| Automatisierung | **pytest** | `.py`-Datei mit `@pytest.mark.parametrize`; Ergebniskategorien als `expected_...` mit Pruefung, Negativtests mit Marker `negative` (siehe unten) |
 | Automatisierung | **Robot Framework** | `.robot`-Datei als datengetriebener Test (`Test Template`, eine Zeile je Testfall) |
 | Automatisierung | **JSON (data-driven)** | Liste von Objekten, eins je Testfall, z. B. fuer `test.each` oder JUnit 5 |
 | Testmanagement | **Xray (Jira)** | CSV nach dem Xray-Testimport, ein Testfall je Zeile |
@@ -1225,6 +1248,8 @@ Ueber **"Export"** in der Generierungsuebersicht stehen neben CSV, Excel und JSO
 | Dokumentation | **Markdown** | Tabelle fuer Wikis und Pull Requests |
 
 Alle Formate verwenden die Testfallnamen (6.12), kennzeichnen Fehlerwerte (8.4) und schuetzen Tabellenformate gegen Formel-Injektion.
+
+**pytest-Datei:** Eingabekategorien werden zu Parametern, Ergebniskategorien zu `expected_<Kategorie>`. Die einzige Stelle zum Ausfuellen ist die Funktion `run_system_under_test(...)`: Sie ruft das System unter Test mit den Eingaben auf und gibt die tatsaechlichen Ergebnisse als Dictionary `{Ergebniskategorie: Wert}` zurueck. Der Test vergleicht jedes Ergebnis mit dem erwarteten Wert; ist fuer einen Testfall kein Ergebnis eingetragen, entfaellt dieser Vergleich. Solange die Funktion nicht ausgefuellt ist, werden die Tests uebersprungen. Testfaelle mit Fehlerwert tragen den Marker `negative`: `pytest -m negative` fuehrt nur die Negativtests aus, `pytest -m "not negative"` nur die positiven. Registrieren Sie den Marker in der `pytest.ini` (`markers = negative: Test mit Fehlerwert`), sonst gibt pytest eine Warnung aus.
 
 ---
 
@@ -1455,6 +1480,8 @@ Im Schritt **Baum** zeigt die **Klassifikationsbaum-Vorschau**, wie der Baum aus
 
 Jeder Lauf speichert den Text so, wie er analysiert wurde. Wird die Anforderung später geändert oder gelöscht, bleibt der Lauf nachvollziehbar. Unter **KI-Läufe** auf der Seite der Analyse stehen alle Läufe mit Status; Editoren können abgeschlossene Läufe löschen. Bricht ein Lauf ab (z. B. Token-Grenze oder Fehler beim Anbieter), nennt die Laufseite den Schritt und den Grund. Läufe, die bei einem Neustart des Servers noch arbeiteten, gelten als unterbrochen.
 
+**Wiederholbarkeit:** Im Kopf der Laufseite steht, mit welcher Agenten-Kette der Lauf erstellt wurde, z. B. „Kette: Standard (3f9a…)“ oder „Kette: angepasst (…)“. Der Fingerabdruck fasst Schritte, Anbieter, Token-Grenzen und Prompts in der Sprache des Laufs zusammen; gleicher Fingerabdruck heißt gleiche Kette. Wurde die Kette seit dem Lauf geändert, steht dort **„seitdem geändert“**: Ein neuer Lauf kann dann anders ausfallen. Zusätzlich speichert jeder Schritt einen Fingerabdruck seines Prompts. Auch mit gleicher Kette können KI-Antworten von Lauf zu Lauf leicht abweichen. Läufe aus älteren Versionen haben keinen Fingerabdruck.
+
 ### 11.6 Regeln und Entscheidungstabelle ableiten
 
 **Regeln ableiten (zweiter Schritt):** Sind Kategorien und Werte geprüft, startet **Regeln ableiten** auf der Laufseite die Regel-Kette. Sie erhält den Text und **nur die angenommenen** Kategorien, Äquivalenzklassen und Unterklassen (keine Grenzwerte); mindestens eine Kategorie mit einem angenommenen Wert ist nötig. Der Regel-Lauf schlägt vor:
@@ -1535,6 +1562,10 @@ Jeder sieht nur die Projekte, die fuer ihn freigegeben sind. **Admins sehen alle
 ### 12.3 Benutzer verwalten
 
 Admins koennen ueber die Einstellungen neue Benutzer anlegen, Rollen zuweisen und bestehende Benutzer bearbeiten oder deaktivieren.
+
+### 12.4 Wer hat zuletzt geaendert?
+
+Wurde eine Kategorie, ein Wert oder ein Testfall geaendert (z. B. umbenannt, Risiko oder Fehlerwert geaendert, Wert in einem Testfall angepasst), zeigt G.R.E.A.T. daneben ein kleines **Uhr-Symbol**. Mit dem Mauszeiger darueber (oder per Screenreader) steht dort, **wer** zuletzt geaendert hat und **wann**. Elemente, die seit dem Anlegen nicht geaendert wurden, haben kein Symbol. In der Liste der Generierungen steht zusaetzlich, wer die Generierung erstellt hat (6.14). Wird ein Benutzer geloescht, bleiben seine Aenderungen erhalten; das Symbol nennt dann nur noch den Zeitpunkt.
 
 ---
 

@@ -4,13 +4,12 @@ Admin kann Nutzer verwalten (CRUD), Passwort aendern.
 Alle Endpunkte erfordern Admin-Rolle (außer Passwort-aendern fuer sich selbst).
 """
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import func
+from sqlalchemy import delete, func, update
 from sqlalchemy.orm import Session
 
-from ..database import get_db
+from ..database import Base, get_db
 from ..api_types import DbId
-from ..models.auth import User, RefreshToken
-from ..models.project_membership import ProjectMembership
+from ..models.auth import User
 from ..auth_deps import get_current_user, require_admin, require_writer
 from ..password_policy import PasswordError
 from ..auth_service import admin_set_password, increment_token_version
@@ -113,6 +112,29 @@ def update_user(
     return target
 
 
+def _release_user_references(db: Session, user_id: int) -> None:
+    """Loest alle Verweise auf den Nutzer, damit er geloescht werden kann.
+
+    Optionale Verweise (z. B. last_modified_by, created_by) werden geleert,
+    die Datensaetze bleiben erhalten. Zeilen, die ohne den Nutzer keinen Sinn
+    haben (Projektmitgliedschaften, Refresh- und API-Tokens, KI-Freigaben),
+    werden entfernt. Nicht jede Spalte hat in jeder Datenbank ein passendes
+    ON DELETE (aeltere Datenbanken, Spalten ohne Regel), daher explizit.
+    """
+    users_table = User.__table__
+    for table in Base.metadata.sorted_tables:
+        if table is users_table:
+            continue
+        for column in table.c:
+            if not any(fk.column.table is users_table for fk in column.foreign_keys):
+                continue
+            where = column == user_id
+            if column.nullable:
+                db.execute(update(table).where(where).values({column.name: None}))
+            else:
+                db.execute(delete(table).where(where))
+
+
 @router.delete("/{user_id}")
 def delete_user(
     user_id: DbId,
@@ -121,7 +143,7 @@ def delete_user(
 ):
     """REQ-4025: Loescht einen Nutzer (Admin nur, nicht sich selbst).
 
-    Cascade: Projektmitgliedschaften werden entfernt.
+    Verweise auf den Nutzer werden vorher geloest (siehe _release_user_references).
     """
     target = db.query(User).filter(User.id == user_id).first()
     if not target:
@@ -134,16 +156,7 @@ def delete_user(
             detail="Du kannst dich selbst nicht loeschen",
         )
 
-    # Projektmitgliedschaften entfernen
-    db.query(ProjectMembership).filter(
-        ProjectMembership.user_id == user_id
-    ).delete(synchronize_session=False)
-
-    # Refresh-Tokens entfernen
-    db.query(RefreshToken).filter(
-        RefreshToken.user_id == user_id
-    ).delete(synchronize_session=False)
-
+    _release_user_references(db, user_id)
     db.delete(target)
     db.commit()
     return {"message": f"Nutzer '{target.username}' geloescht"}

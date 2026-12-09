@@ -294,6 +294,48 @@ class TestDeleteUser:
         finally:
             db.close()
 
+    def test_delete_user_who_changed_data_keeps_the_data(self, _user_mgmt_db, admin_cookies):
+        """Nutzer mit Aenderungen, Generierungen und API-Token laesst sich loeschen.
+
+        Die geaenderten Daten bleiben erhalten, nur der Verweis auf den Nutzer
+        wird geleert; sein API-Token wird entfernt.
+        """
+        from app.models import Category, Generation
+        from datetime import datetime, timedelta, timezone
+        from app.models.auth import ApiToken
+
+        _, admin, editor, _ = _user_mgmt_db
+        editor_id = editor.id
+        db = SessionLocal()
+        try:
+            project = Project(name="Geaendert", last_modified_by=editor_id)
+            db.add(project)
+            db.commit()
+            category = Category(project_id=project.id, name="Ziel", last_modified_by=editor_id)
+            generation = Generation(project_id=project.id, name="G1", strategy="each_choice",
+                                    created_by=editor_id)
+            token = ApiToken(user_id=editor_id, name="pipeline", prefix="gr_test", salt="s" * 16,
+                             token_hash="h" * 64,
+                             expires_at=datetime.now(timezone.utc) + timedelta(days=30))
+            db.add_all([category, generation, token])
+            db.commit()
+            ids = (project.id, category.id, generation.id)
+        finally:
+            db.close()
+
+        response = client.delete(f"/api/users/{editor_id}", cookies=admin_cookies)
+        assert response.status_code == 200, response.text
+
+        db = SessionLocal()
+        try:
+            assert db.get(User, editor_id) is None
+            assert db.get(Project, ids[0]).last_modified_by is None
+            assert db.get(Category, ids[1]).last_modified_by is None
+            assert db.get(Generation, ids[2]).created_by is None
+            assert db.query(ApiToken).filter(ApiToken.user_id == editor_id).count() == 0
+        finally:
+            db.close()
+
     def test_admin_cannot_delete_self(self, _user_mgmt_db, admin_cookies):
         """Admin kann sich selbst nicht loeschen."""
         _, admin, _, _ = _user_mgmt_db

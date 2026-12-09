@@ -194,6 +194,7 @@ export default function AnalysisRunPage() {
               <span>{[run.provider_name, run.model].filter(Boolean).join(" · ")}</span>
               <span>{t("analysis.createdBy", { user: run.created_by_name ?? "–", date: formatDate(run.created_at) })}</span>
               <span>{t("analysis.run.tokens", { tokens: run.total_tokens })}</span>
+              {run.chain_version && <ChainVersionInfo version={run.chain_version} changed={run.chain_changed ?? null} />}
             </p>
           </header>
 
@@ -438,5 +439,22 @@ export default function AnalysisRunPage() {
         </>
       )}
     </main>
+  );
+}
+
+/** Welche Agenten-Kette den Lauf erzeugt hat; Hinweis, wenn sie seitdem geändert wurde. */
+function ChainVersionInfo({ version, changed }: { version: string; changed: boolean | null }) {
+  const { t } = useTranslation();
+  const [kind, hash] = version.split(":");
+  const label = t(kind === "custom" ? "analysis.run.chainCustom" : "analysis.run.chainStandard", { hash: hash ?? "" });
+  return (
+    <span data-testid="run-chain-version" title={t("analysis.run.chainTitle")}>
+      {label}
+      {changed && (
+        <span className="ml-1 text-theme-warning" data-testid="run-chain-changed">
+          {t("analysis.run.chainChanged")}
+        </span>
+      )}
+    </span>
   );
 }
