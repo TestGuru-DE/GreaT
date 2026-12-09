@@ -1565,7 +1565,7 @@ Admins koennen ueber die Einstellungen neue Benutzer anlegen, Rollen zuweisen un
 
 ### 12.4 Wer hat zuletzt geaendert?
 
-Wurde eine Kategorie, ein Wert oder ein Testfall geaendert (z. B. umbenannt, Risiko oder Fehlerwert geaendert, Wert in einem Testfall angepasst), zeigt G.R.E.A.T. daneben ein kleines **Uhr-Symbol**. Mit dem Mauszeiger darueber (oder per Screenreader) steht dort, **wer** zuletzt geaendert hat und **wann**. Elemente, die seit dem Anlegen nicht geaendert wurden, haben kein Symbol. In der Liste der Generierungen steht zusaetzlich, wer die Generierung erstellt hat (6.14).
+Wurde eine Kategorie, ein Wert oder ein Testfall geaendert (z. B. umbenannt, Risiko oder Fehlerwert geaendert, Wert in einem Testfall angepasst), zeigt G.R.E.A.T. daneben ein kleines **Uhr-Symbol**. Mit dem Mauszeiger darueber (oder per Screenreader) steht dort, **wer** zuletzt geaendert hat und **wann**. Elemente, die seit dem Anlegen nicht geaendert wurden, haben kein Symbol. In der Liste der Generierungen steht zusaetzlich, wer die Generierung erstellt hat (6.14). Wird ein Benutzer geloescht, bleiben seine Aenderungen erhalten; das Symbol nennt dann nur noch den Zeitpunkt.
 
 ---
 

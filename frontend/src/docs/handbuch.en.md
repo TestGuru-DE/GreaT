@@ -1568,7 +1568,7 @@ In Settings (**User Management**), admins can create new users, assign roles, an
 
 ### 12.4 Who changed it last?
 
-If a category, a value or a test case was changed (e.g. renamed, risk or error value changed, value adjusted in a test case), G.R.E.A.T. shows a small **clock icon** next to it. Hovering over it (or using a screen reader) tells you **who** changed it last and **when**. Elements not changed since they were created have no icon. The list of generations also shows who created each generation (6.14).
+If a category, a value or a test case was changed (e.g. renamed, risk or error value changed, value adjusted in a test case), G.R.E.A.T. shows a small **clock icon** next to it. Hovering over it (or using a screen reader) tells you **who** changed it last and **when**. Elements not changed since they were created have no icon. The list of generations also shows who created each generation (6.14). If a user is deleted, their changes are kept; the icon then only shows the time.
 
 ---
 
