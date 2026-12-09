@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 📋 Neuer Bereich: Reviews (statischer Test)
+- Eigener Bereich **„Reviews (statischer Test)“** in der Seitenleiste, um Anforderungen zu prüfen, bevor daraus Testfälle entstehen.
+- **Schnellprüfung ohne KI:** Text einfügen, Wörter und Wendungen aus der Bad-Word-Liste werden markiert und mit einem Hinweis erklärt. Der Text verlässt die Installation nicht.
+- **Bad-Word-Liste** missverständlicher Wörter („üblich“, „ähnlich“, „so wie bisher“, „vergleichsweise“, „modern“ …) und **Checkliste typischer Schwachstellen** (fehlende Fehlerfälle, unklare Grenzen, nicht prüfbare Formulierungen …), je auf Deutsch und Englisch, mitgeliefert und pflegbar. Ein * am Ende trifft jede Wortendung.
+- Handbuch Kapitel 12; die folgenden Kapitel rücken um eins nach hinten.
+
 ## [2.1.0] – 2026-12-09 – Orakel-Regeln, Ergebnisprüfung, Generierungen wiederholen
 
 ### 🔍 Ergebnisprüfung für Orakel-Regeln

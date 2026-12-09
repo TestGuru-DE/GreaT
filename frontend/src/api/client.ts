@@ -1195,3 +1195,43 @@ export const projectInfoApi = {
   remove: (projectId: number, attachmentId: number) =>
     api.delete(`/projects/${projectId}/attachments/${attachmentId}`),
 };
+
+// Statischer Test (Reviews): Bad-Word-Liste, Checkliste, Schnellpruefung ohne KI
+export type ReviewListKind = "badword" | "check";
+export type ReviewLanguage = "de" | "en";
+
+export interface ReviewListEntry {
+  id: number;
+  kind: ReviewListKind;
+  language: ReviewLanguage;
+  term: string;
+  hint: string;
+  active: boolean;
+  origin: "default" | "user" | "ai";
+  position: number;
+  updated_at: string | null;
+  updated_by_name: string | null;
+}
+
+export interface ReviewScanHit {
+  start: number;
+  end: number;
+  text: string;
+  entry_id: number;
+  term: string;
+  hint: string;
+}
+
+export const reviewsApi = {
+  list: (kind: ReviewListKind, language: ReviewLanguage) =>
+    api.get<ReviewListEntry[]>("/reviews/lists", { params: { kind, language } }).then((r) => r.data),
+  create: (data: { kind: ReviewListKind; language: ReviewLanguage; term: string; hint: string; active?: boolean }) =>
+    api.post<ReviewListEntry>("/reviews/lists", data).then((r) => r.data),
+  update: (id: number, data: { term: string; hint: string; active: boolean }) =>
+    api.put<ReviewListEntry>(`/reviews/lists/${id}`, data).then((r) => r.data),
+  remove: (id: number) => api.delete(`/reviews/lists/${id}`),
+  restoreDefaults: (kind: ReviewListKind, language: ReviewLanguage) =>
+    api.post<{ added: number }>("/reviews/lists/defaults", { kind, language }).then((r) => r.data),
+  scan: (text: string, language: ReviewLanguage) =>
+    api.post<{ hits: ReviewScanHit[] }>("/reviews/scan", { text, language }).then((r) => r.data.hits),
+};

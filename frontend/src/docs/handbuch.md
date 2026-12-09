@@ -106,15 +106,20 @@
    - 11.8 Herkunft und Rückverfolgbarkeit
    - 11.9 Datenschutz, Kosten und Grenzen
    - 11.10 Tipps für gute Ergebnisse
-12. [Benutzer & Rollen](#12-benutzer-rollen)
-   - 12.1 Rollen: Admin, Editor, Viewer
-   - 12.2 Projekt-Freigabe
-   - 12.3 Benutzer verwalten
-   - 12.4 Wer hat zuletzt geaendert?
-13. [Tastaturnavigation & Shortcuts](#13-tastaturnavigation-shortcuts)
-14. [Glossar](#14-glossar)
-15. [Haeufige Fragen (FAQ)](#15-haeufige-fragen-faq)
-16. [API-Einbindung](#16-api-einbindung-fuer-entwickler)
+12. [Reviews (statischer Test)](#12-reviews-statischer-test)
+   - 12.1 Überblick
+   - 12.2 Schnellprüfung ohne KI
+   - 12.3 Bad-Word-Liste
+   - 12.4 Checkliste typischer Schwachstellen
+13. [Benutzer & Rollen](#13-benutzer-rollen)
+   - 13.1 Rollen: Admin, Editor, Viewer
+   - 13.2 Projekt-Freigabe
+   - 13.3 Benutzer verwalten
+   - 13.4 Wer hat zuletzt geaendert?
+14. [Tastaturnavigation & Shortcuts](#14-tastaturnavigation-shortcuts)
+15. [Glossar](#15-glossar)
+16. [Haeufige Fragen (FAQ)](#16-haeufige-fragen-faq)
+17. [API-Einbindung](#17-api-einbindung-fuer-entwickler)
 
 ---
 
@@ -1575,9 +1580,51 @@ Die Rückverfolgung geht in beide Richtungen: vom Projektelement zur Textstelle 
 
 ---
 
-## 12. Benutzer & Rollen
+## 12. Reviews (statischer Test)
 
-### 12.1 Rollen
+### 12.1 Überblick
+
+Ein **Review** prüft eine Anforderung, bevor daraus Testfälle entstehen (statischer Test). Fehler, die hier auffallen, kosten am wenigsten. Der Bereich **„Reviews (statischer Test)“** in der Seitenleiste ist unabhängig von Projekten und von der KI-Anforderungs-Analyse.
+
+Er enthält drei Reiter:
+
+| Reiter | Zweck |
+|--------|-------|
+| **Schnellprüfung** | Text einfügen, missverständliche Wörter werden markiert (ohne KI) |
+| **Bad-Word-Liste** | Wörter und Wendungen, die oft missverstanden werden, mit Hinweis |
+| **Checkliste** | Typische Schwachstellen in Anforderungen als Prüfleitfaden |
+
+Beide Listen gibt es je auf Deutsch und Englisch. Sie gelten für die ganze Installation. Lesen und die Schnellprüfung darf jeder angemeldete Nutzer; ändern dürfen Admins und Editoren. In einer späteren Version nutzen auch KI-Review-Agenten beide Listen.
+
+### 12.2 Schnellprüfung ohne KI
+
+1. Reiter **„Schnellprüfung“** öffnen und den Text einer Anforderung einfügen.
+2. Sprache wählen und **„Text prüfen“** klicken.
+3. Gefundene Wörter sind im Text markiert. Fahren Sie mit der Maus darüber, um den Hinweis zu sehen. Darunter steht je Eintrag, wie oft er vorkommt und was besser wäre.
+
+Die Prüfung läuft vollständig in G.R.E.A.T.; der Text verlässt die Installation nicht und wird nicht gespeichert. Ein Treffer ist ein Hinweis, kein Fehler: „schnell“ in „Schnellstart“ ist harmlos, „schnell laden“ ist es nicht.
+
+### 12.3 Bad-Word-Liste
+
+Die Liste enthält Wörter und Wendungen wie „üblich“, „ähnlich“, „so wie bisher“, „vergleichsweise“, „modern“, „benutzerfreundlich“, „ggf.“ oder „usw.“, jeweils mit einem Hinweis, wie es besser geht.
+
+- **\*** am Ende trifft jede Wortendung: „üblich\*“ findet „übliche“ und „üblichen“. Ohne \* zählt nur das ganze Wort, deshalb trifft „gut“ nicht „Gutschein“.
+- Groß- und Kleinschreibung spielt keine Rolle; Wendungen aus mehreren Wörtern sind möglich.
+- **Aktiv** abschalten nimmt einen Eintrag aus der Prüfung, ohne ihn zu löschen.
+- **Herkunft** zeigt, ob ein Eintrag mitgeliefert, selbst angelegt oder (später) von einem KI-Agenten vorgeschlagen wurde.
+- **„Standard ergänzen“** fügt mitgelieferte Einträge wieder hinzu, die in der Liste fehlen. Eigene Einträge bleiben erhalten.
+
+### 12.4 Checkliste typischer Schwachstellen
+
+Die Checkliste nennt typische Schwachstellen, zum Beispiel fehlende Fehler- und Ausnahmefälle, unklare Grenzen und Einheiten, eine unvollständige Fallunterscheidung, fehlende Rollen und Rechte, nicht prüfbare Formulierungen oder offene Punkte wie „TBD“. Jeder Punkt hat einen Hinweis, worauf zu achten ist.
+
+Nutzen Sie die Checkliste als Leitfaden für Reviews im Team. Ergänzen Sie Punkte, die in Ihren Projekten immer wieder auffallen; gepflegt wird sie wie die Bad-Word-Liste.
+
+---
+
+## 13. Benutzer & Rollen
+
+### 13.1 Rollen
 
 | Rolle | Berechtigungen |
 |-------|---------------|
@@ -1585,7 +1632,7 @@ Die Rückverfolgung geht in beide Richtungen: vom Projektelement zur Textstelle 
 | **Editor** | Projekte bearbeiten, Kategorien/Werte/Regeln anlegen, generieren, exportieren |
 | **Viewer** | Nur lesen: Projekte ansehen, Testfaelle exportieren |
 
-### 12.2 Projekt-Freigabe
+### 13.2 Projekt-Freigabe
 
 ![Freigaben](./screenshots/11-02-freigaben.png)
 
@@ -1599,17 +1646,17 @@ Jeder sieht nur die Projekte, die fuer ihn freigegeben sind. **Admins sehen alle
 
 > **Umstellung:** Beim ersten Start mit dieser Version werden alle vorhandenen Projekte einmalig allen bisherigen Benutzern freigegeben (Editoren mit "Bearbeiten", alle anderen mit "Lesen"), damit niemand den Zugriff verliert. Danach steuern Sie die Freigaben gezielt.
 
-### 12.3 Benutzer verwalten
+### 13.3 Benutzer verwalten
 
 Admins koennen ueber die Einstellungen neue Benutzer anlegen, Rollen zuweisen und bestehende Benutzer bearbeiten oder deaktivieren.
 
-### 12.4 Wer hat zuletzt geaendert?
+### 13.4 Wer hat zuletzt geaendert?
 
 Wurde eine Kategorie, ein Wert oder ein Testfall geaendert (z. B. umbenannt, Risiko oder Fehlerwert geaendert, Wert in einem Testfall angepasst), zeigt G.R.E.A.T. daneben ein kleines **Uhr-Symbol**. Mit dem Mauszeiger darueber (oder per Screenreader) steht dort, **wer** zuletzt geaendert hat und **wann**. Elemente, die seit dem Anlegen nicht geaendert wurden, haben kein Symbol. In der Liste der Generierungen steht zusaetzlich, wer die Generierung erstellt hat (6.14). Wird ein Benutzer geloescht, bleiben seine Aenderungen erhalten; das Symbol nennt dann nur noch den Zeitpunkt.
 
 ---
 
-## 13. Tastaturnavigation & Shortcuts
+## 14. Tastaturnavigation & Shortcuts
 
 | Tastenkombination | Aktion |
 |------------------|--------|
@@ -1624,10 +1671,11 @@ Wurde eine Kategorie, ein Wert oder ein Testfall geaendert (z. B. umbenannt, Ris
 
 ---
 
-## 14. Glossar
+## 15. Glossar
 
 | Begriff | Definition |
 |---------|-----------|
+| **Bad-Word** | Wort oder Wendung, die oft missverstanden wird, z. B. „üblich“ oder „so wie bisher“ (12.3) |
 | **Aequivalenzklasse** | Menge von Eingabewerten, die vom System gleich behandelt werden (ISTQB) |
 | **Agenten-Kette** | Folge von KI-Rollen (Analyst, Kritiker, Zusammenführer), die eine Anforderung im Dialog analysieren (11.3) |
 | **All Combinations** | Vollstaendige kartesische Produkt aller Werte |
@@ -1648,6 +1696,7 @@ Wurde eine Kategorie, ein Wert oder ein Testfall geaendert (z. B. umbenannt, Ris
 | **Pairwise Testing** | Testung aller moeglichen Paare von Werten (T=2) |
 | **Regel** | Beziehung zwischen genau zwei Kategorien: Verbot, Abhaengigkeit oder Kombinieren (Kapitel 5) |
 | **Regel-Lauf** | KI-Lauf, der aus den angenommenen Werten eines Werte-Laufs Constraints und eine Entscheidungstabelle ableitet (11.6) |
+| **Review (statischer Test)** | Prüfung einer Anforderung ohne Ausführung, bevor daraus Testfälle entstehen (Kapitel 12) |
 | **Risiko-Gewicht** | Wert 1–10 pro Wert; hoeher = risikoreicher |
 | **Risk-Based Testing** | Teststrategie, die den Fokus auf hochriskante Bereiche legt |
 | **Testfall** | Eine konkrete Kombination von Werten aller Kategorien |
@@ -1657,7 +1706,7 @@ Wurde eine Kategorie, ein Wert oder ein Testfall geaendert (z. B. umbenannt, Ris
 
 ---
 
-## 15. Haeufige Fragen (FAQ)
+## 16. Haeufige Fragen (FAQ)
 
 **Warum erscheinen bei All Combinations mehr als 1000 Testfaelle nicht?**
 Standardmaessig greift ein Limit von 1000 Testfaellen pro Generierung. Aendern Sie dies in den Einstellungen oder uebergeben Sie einen expliziten `limit`-Parameter.
@@ -1691,11 +1740,11 @@ Löschen Sie das Element im Projekt wie gewohnt. In der Ansicht **Herkunft** ble
 
 ---
 
-## 16. API-Einbindung (fuer Entwickler)
+## 17. API-Einbindung (fuer Entwickler)
 
 G.R.E.A.T. bietet eine **RESTful API** mit OpenAPI-Dokumentation, die es ermoelicht, das Programm in andere Werkzeuge und Prozesse zu integrieren (z. B. CI/CD-Pipelines, Testmanagement-Systeme, eigene Skripte).
 
-### 16.1 Grundlegendes
+### 17.1 Grundlegendes
 
 | Eigenschaft | Wert |
 |-------------|------|
@@ -1708,7 +1757,7 @@ G.R.E.A.T. bietet eine **RESTful API** mit OpenAPI-Dokumentation, die es ermoeli
 
 Die Pfade in 16.3 sind relativ zur Basis-URL angegeben, z. B. `/projects` = `http://localhost:8000/api/v1/projects`.
 
-### 16.2 Authentifizierung
+### 17.2 Authentifizierung
 
 **Empfohlen fuer Skripte und CI: API-Token.** Unter **Einstellungen → API-Tokens** legen Sie ein Token an (Name, Ablaufdatum, Berechtigungen). Der Klartext wird **nur einmal** angezeigt; speichern Sie ihn als Geheimnis Ihrer CI (z. B. `GREAT_TOKEN`).
 
@@ -1738,7 +1787,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 
 > **Hinweis:** Das Passwort gehoert nie in die URL. Anfragen mit `?password=` werden abgewiesen; im Zugriffslog erscheinen solche Werte nur als `***`.
 
-### 16.3 API-Endpunkte nach Kategorien
+### 17.3 API-Endpunkte nach Kategorien
 
 #### Authentifizierung (`/auth/*`)
 
@@ -1934,6 +1983,17 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Vorschlag annehmen, ablehnen, bearbeiten (Name, Art, Rolle) | Editor |
 | `GET` | `/ai/available` | Nutzbare KI-Anbieter des angemeldeten Benutzers | Alle |
 
+#### Reviews (`/reviews/*`, Kapitel 12)
+
+| Methode | Endpoint | Beschreibung | Rolle |
+|---------|----------|-------------|-------|
+| `GET` | `/reviews/lists?kind=badword\|check&language=de\|en` | Bad-Word-Liste oder Checkliste | Alle |
+| `POST` | `/reviews/lists` | Eintrag anlegen (`kind`, `language`, `term`, `hint`, `active`) | Writer |
+| `PUT` | `/reviews/lists/{entry_id}` | Eintrag ändern (`term`, `hint`, `active`) | Writer |
+| `DELETE` | `/reviews/lists/{entry_id}` | Eintrag löschen | Writer |
+| `POST` | `/reviews/lists/defaults` | Fehlende mitgelieferte Einträge ergänzen (`kind`, `language`) | Writer |
+| `POST` | `/reviews/scan` | Bad-Words in einem Text finden (`text`, `language`); liefert Fundstellen mit Position und Hinweis | Alle |
+
 #### Sonstiges
 
 | Methode | Endpoint | Beschreibung | Rolle |
@@ -1943,7 +2003,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/docs` | OpenAPI-Dokumentation (Swagger) | Admin/Editor oder gueltiges API-Token |
 | `GET` | `/redoc` | ReDoc-Dokumentation | Admin/Editor oder gueltiges API-Token |
 
-### 16.4 Rollen und Berechtigungen
+### 17.4 Rollen und Berechtigungen
 
 | Rolle | API-Zugriff |
 |-------|------------|
@@ -1954,7 +2014,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 
 **Writer = Admin + Editor** (alle Endpoints, die `require_writer` als Dependency haben)
 
-### 16.5 Beispiel: Kompletter Workflow per API
+### 17.5 Beispiel: Kompletter Workflow per API
 
 Projekt anlegen, Kategorien und Werte hinzufuegen, generieren und exportieren (Token mit `projects:read`, `projects:write`, `generate`, `export`):
 
@@ -1988,7 +2048,7 @@ curl -s "$API/generations/$GEN/export/xray-csv" -H "$AUTH" -o xray.csv
 
 Ein Projekt per Namen finden: `GET /projects?name=Browser-Matrix` (exakt, ohne Gross-/Kleinschreibung).
 
-### 16.6 Fehlerbehandlung
+### 17.6 Fehlerbehandlung
 
 Die API verwendet standardmaessige HTTP-Statuscodes:
 
@@ -2011,7 +2071,7 @@ Fehlerantworten enthalten ein `detail`-Feld mit Beschreibung und fuer feste Meld
 ```
 Mit `Accept-Language: en` ist `detail` englisch; der `code` bleibt gleich.
 
-### 16.7 Rate Limiting
+### 17.7 Rate Limiting
 
 | Endpoint | Limit |
 |----------|-------|
@@ -2022,7 +2082,7 @@ Mit `Accept-Language: en` ist `detail` englisch; der `code` bleibt gleich.
 
 Bei Uberschreitung: HTTP 429 mit `Retry-After` Header.
 
-### 16.8 OpenAPI-Spezifikation
+### 17.8 OpenAPI-Spezifikation
 
 Die vollstaendige OpenAPI-Spezifikation (Swagger) ist unter `http://localhost:8000/docs` verfuegbar (Authentifizierung erforderlich). Dort koennen Sie:
 
@@ -2039,7 +2099,7 @@ Mit **Authorize** tragen Sie ein API-Token ein (`great_pat_...`); alle `/api`-Au
 
 *Ende des Benutzerhandbuchs*
 
-### 16.9 Einbindung in CI/CD
+### 17.9 Einbindung in CI/CD
 
 Die Beispiele erzeugen bei jedem Lauf frische Testfaelle aus einem Projekt und legen sie als Artefakt ab. Hinterlegen Sie dafuer `GREAT_URL` und `GREAT_TOKEN` (Token mit `projects:read`, `generate`, `export`) als Geheimnisse.
 

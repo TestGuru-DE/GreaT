@@ -23,7 +23,7 @@ from tests.conftest import _make_token_client
 # Routen ohne Projektbezug (global oder mit eigener Rechtepruefung)
 GLOBAL_ROUTES = re.compile(
     r"^/api(/v1)?/("
-    r"dataclasses|datanodes|users|api-tokens|admin/api-tokens|backup|updates|ai|strategies|project-groups|"
+    r"dataclasses|datanodes|users|api-tokens|admin/api-tokens|backup|updates|ai|reviews|strategies|project-groups|"
     r"projects$|projects/bulk-delete|projects/import-model|projects/import-archive|sharing/users"
     r")"
 )

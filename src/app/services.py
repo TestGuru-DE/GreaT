@@ -47,6 +47,8 @@ def reset_database_state(db: Session) -> dict:
     seed_system_dataclasses(db)
     seed_example_project(db, force=True)  # Beispiele nach dem Zuruecksetzen wieder anlegen
     seed_example_analyses(db, force=True)
+    from .review.lists import seed_review_lists
+    seed_review_lists(db, force=True)
     # Freigaben gelten weiter: die Migration "alle Projekte fuer alle" darf nicht erneut laufen
     from .project_access import mark_migrated
     mark_migrated(db)
