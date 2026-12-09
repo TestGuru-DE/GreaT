@@ -1302,13 +1302,16 @@
       "searchLabel": "Testfälle nach Name oder Wert filtern",
       "shown": "{{shown}} von {{total}} angezeigt",
       "reset": "Filter zurücksetzen",
-      "none": "Kein Testfall passt zum Filter."
+      "none": "Kein Testfall passt zum Filter.",
+      "issues": "Mit Befund der Ergebnisprüfung"
     },
     "recalc": "Ergebnisse neu berechnen",
     "recalcTitle": "Ergebniskategorien aus den Orakel-Regeln neu berechnen; von Hand eingetragene Ergebnisse bleiben erhalten",
     "recalcDone": "Ergebnisse berechnet: {{filled}} aus Regeln, {{cleared}} geleert, {{manual}} von Hand belassen",
     "fromRule": "Aus Orakel-Regel „{{name}}“",
-    "manualResult": "Von Hand eingetragen (wird beim Neuberechnen nicht überschrieben)"
+    "manualResult": "Von Hand eingetragen (wird beim Neuberechnen nicht überschrieben)",
+    "check": "Ergebnisse prüfen",
+    "checkTitle": "Testfälle ohne Ergebnis, widersprüchliche Orakel-Regeln, abweichende Handeinträge und veraltete Werte finden"
   },
   "bvaValidation": {
     "outside": "außerhalb",
@@ -2223,5 +2226,28 @@
     "legacyIntro": "Diese klassischen Abhängigkeitsregeln setzen ebenfalls ein Ergebnis, aber nur mit „Regeln anwenden“. Als Orakel-Regel wirken sie immer:",
     "convert": "In Orakel-Regel umwandeln",
     "converted": "Regel umgewandelt"
+  },
+  "oracleCheck": {
+    "title": "Ergebnisprüfung",
+    "loading": "Prüfe Ergebnisse …",
+    "close": "Ergebnisprüfung schließen",
+    "showOnly": "Nur betroffene Testfälle zeigen",
+    "ok": "Alle {{count}} Testfälle haben ein eindeutiges Ergebnis.",
+    "kind": {
+      "missing": "ohne Ergebnis",
+      "conflict": "mit widersprüchlichen Regeln",
+      "manual_differs": "Handeinträge weichen von den Regeln ab",
+      "stale": "veraltet (Regeln geändert)"
+    },
+    "issue": {
+      "missing": "Kein Ergebnis, keine Orakel-Regel passt",
+      "missingFillable": "Kein Ergebnis; Regel „{{rule}}“ passt, „Ergebnisse neu berechnen“ füllt es",
+      "conflict": "Regeln widersprechen sich: {{rules}} (die erste gilt)",
+      "manualDiffers": "Von Hand „{{value}}“, die Regel ergibt {{rules}}",
+      "stale": "„{{value}}“ ist veraltet, die Regel ergibt jetzt {{rules}}",
+      "staleNoRule": "„{{value}}“ ist veraltet, keine Regel passt mehr"
+    },
+    "invalidRules": "Ungültige Regeln werden nicht angewendet: {{names}}",
+    "recalcHint": "Fehlende und veraltete Werte aktualisiert „Ergebnisse neu berechnen“; Handeinträge bleiben."
   }
 }

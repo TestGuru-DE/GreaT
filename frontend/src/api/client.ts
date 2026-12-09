@@ -591,6 +591,25 @@ export interface OracleApplyResult {
   testcases: number;
 }
 
+export type OracleIssueKind = "missing" | "conflict" | "manual_differs" | "stale";
+
+export interface OracleCheckIssue {
+  testcase_id: number;
+  testcase_name: string | null;
+  category_id: number;
+  category_name: string;
+  kind: OracleIssueKind;
+  value: string;
+  rules: { id: number; name: string; value: string }[];
+}
+
+export interface OracleCheckResult {
+  testcases: number;
+  counts: Record<OracleIssueKind, number>;
+  issues: OracleCheckIssue[];
+  invalid_rules: { id: number; name: string }[];
+}
+
 export const oracleRulesApi = {
   list: (projectId: number) =>
     api.get<OracleRule[]>(`/v1/projects/${projectId}/oracle-rules`).then((r) => r.data),
@@ -606,6 +625,8 @@ export const oracleRulesApi = {
     api.post<OracleRule>(`/v1/projects/${projectId}/oracle-rules/from-rule/${ruleId}`).then((r) => r.data),
   apply: (projectId: number, generationId: number) =>
     api.post<OracleApplyResult>(`/v1/projects/${projectId}/generations/${generationId}/apply-oracle`).then((r) => r.data),
+  check: (projectId: number, generationId: number) =>
+    api.get<OracleCheckResult>(`/v1/projects/${projectId}/generations/${generationId}/oracle-check`).then((r) => r.data),
 };
 
 export const logicalConstraintsApi = {

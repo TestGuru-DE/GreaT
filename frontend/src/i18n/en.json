@@ -1302,13 +1302,16 @@
       "searchLabel": "Filter test cases by name or value",
       "shown": "{{shown}} of {{total}} shown",
       "reset": "Reset filter",
-      "none": "No test case matches the filter."
+      "none": "No test case matches the filter.",
+      "issues": "With result check findings"
     },
     "recalc": "Recalculate results",
     "recalcTitle": "Recalculate the result categories from the oracle rules; results entered by hand are kept",
     "recalcDone": "Results calculated: {{filled}} from rules, {{cleared}} cleared, {{manual}} entered by hand kept",
     "fromRule": "From oracle rule \"{{name}}\"",
-    "manualResult": "Entered by hand (not overwritten when recalculating)"
+    "manualResult": "Entered by hand (not overwritten when recalculating)",
+    "check": "Check results",
+    "checkTitle": "Find test cases without a result, conflicting oracle rules, differing manual entries and outdated values"
   },
   "bvaValidation": {
     "outside": "outside",
@@ -2223,5 +2226,28 @@
     "legacyIntro": "These classic dependency rules also set a result, but only with \"Apply rules\". As oracle rules they always apply:",
     "convert": "Convert to oracle rule",
     "converted": "Rule converted"
+  },
+  "oracleCheck": {
+    "title": "Result check",
+    "loading": "Checking results …",
+    "close": "Close result check",
+    "showOnly": "Show affected test cases only",
+    "ok": "All {{count}} test cases have an unambiguous result.",
+    "kind": {
+      "missing": "without a result",
+      "conflict": "with conflicting rules",
+      "manual_differs": "manual entries differ from the rules",
+      "stale": "outdated (rules changed)"
+    },
+    "issue": {
+      "missing": "No result, no oracle rule matches",
+      "missingFillable": "No result; rule \"{{rule}}\" matches, \"Recalculate results\" fills it",
+      "conflict": "Rules conflict: {{rules}} (the first one applies)",
+      "manualDiffers": "Entered by hand \"{{value}}\", the rule gives {{rules}}",
+      "stale": "\"{{value}}\" is outdated, the rule now gives {{rules}}",
+      "staleNoRule": "\"{{value}}\" is outdated, no rule matches any more"
+    },
+    "invalidRules": "Invalid rules are not applied: {{names}}",
+    "recalcHint": "\"Recalculate results\" updates missing and outdated values; manual entries are kept."
   }
 }

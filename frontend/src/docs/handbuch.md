@@ -928,6 +928,17 @@ Sie stehen im Reiter **„Orakel-Regeln“** der Projektansicht. Voraussetzung i
 - **Von Hand eingetragene Ergebnisse werden nie ueberschrieben.** Ein Zauberstab-Symbol in der Zelle zeigt einen Wert aus einer Regel (Tooltip mit dem Regelnamen), eine Hand einen Handeintrag. Leeren Sie eine Zelle, darf sie beim naechsten Neuberechnen wieder aus den Regeln gefuellt werden.
 - Generierungen aus der **Entscheidungstabelle** haben eigene Wirkungen und werden nicht veraendert.
 
+**Ergebnisse pruefen:** Der Knopf **„Ergebnisse pruefen“** ueber der Testfalltabelle prueft die angezeigte Generierung, ohne etwas zu aendern. Die Uebersicht zaehlt die Befunde, ein Ausrufezeichen in der Zelle nennt sie im Tooltip, und der Filter **„Mit Befund der Ergebnispruefung“** zeigt nur die betroffenen Testfaelle:
+
+| Befund | Bedeutung | Was tun? |
+|--------|-----------|----------|
+| **Ohne Ergebnis** | Die Ergebniszelle ist leer. Der Tooltip sagt, ob eine Regel passt. | Regel ergaenzen oder „Ergebnisse neu berechnen“ |
+| **Widerspruechliche Regeln** | Mehrere Regeln **mit Bedingung** passen und liefern verschiedene Werte; es gilt die erste. Die Regel ohne Bedingung zaehlt nicht mit, sie ist bewusst der Rest-Fall. | Bedingungen schaerfer fassen oder Reihenfolge pruefen |
+| **Handeintrag weicht ab** | Von Hand eingetragen, die erste passende Regel ergibt etwas anderes. | Handeintrag oder Regel korrigieren |
+| **Veraltet** | Der Wert stammt aus einer Regel, die Regeln ergeben inzwischen etwas anderes. | „Ergebnisse neu berechnen“ |
+
+Ungueltige Regeln (siehe unten) nennt die Pruefung ebenfalls. Die Uebersicht aktualisiert sich, solange sie offen ist, nach jeder Aenderung in der Tabelle.
+
 **Exporte:** Alle Formate uebernehmen die Ergebnisse: Gherkin als „Dann“-Schritte, pytest als `expected_...` mit Pruefung (8.6), Robot Framework als „Expected …“, Xray, TestRail und Azure DevOps als „Expected Result“.
 
 **Klassische Abhaengigkeitsregeln** mit einer Ergebniskategorie im DANN setzen ebenfalls ein Ergebnis, aber nur mit „Regeln anwenden“ und nur mit einer Bedingung. Sie wirken weiter wie bisher; der Reiter „Orakel-Regeln“ listet sie und wandelt sie per **„In Orakel-Regel umwandeln“** um (die klassische Regel entfaellt dabei).
@@ -1807,6 +1818,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `PUT` | `/oracle-rules/order` | Reihenfolge setzen (`ids`: alle Regel-IDs) | Writer |
 | `POST` | `/oracle-rules/from-rule/{rule_id}` | Abhaengigkeitsregel mit Ergebnis umwandeln | Writer |
 | `POST` | `/generations/{generation_id}/apply-oracle` | Ergebnisse einer Generierung neu berechnen (Handeintraege bleiben) | Writer |
+| `GET` | `/generations/{generation_id}/oracle-check` | Ergebnisse pruefen: `missing`, `conflict`, `manual_differs`, `stale` je Testfall und Ergebniskategorie, dazu ungueltige Regeln | Alle |
 
 #### Generierung (`/projects/{pid}/generate`, `/generations/*`)
 
