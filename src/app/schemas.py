@@ -167,6 +167,8 @@ class TestCaseOut(BaseModel):
     # REQ-4024: zuletzt geaendert (None, solange nie geaendert)
     last_modified_at: Optional[datetime] = None
     last_modified_by_name: Optional[str] = None
+    # Orakel-Regeln: Herkunft je Ergebniszelle {Kategorie: {source: oracle|manual, rule_name}}
+    result_sources: Dict[str, Dict[str, Optional[str]]] = {}
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -607,6 +609,21 @@ class BackupConstraintSchema(BaseModel):
         return v if v is None else check_expression_size(v)
 
 
+class BackupOracleRuleSchema(BaseModel):
+    """Orakel-Regel im Backup-Format (Namen statt IDs; condition None = gilt immer)."""
+    name: str = Field(min_length=1, max_length=300)
+    order_index: int = 0
+    condition: Optional[dict] = None
+    result_category: str
+    result_value: str = Field(max_length=500)
+    is_valid: bool = True
+
+    @field_validator("condition")
+    @classmethod
+    def _limit_condition_size(cls, v):
+        return v if v is None else check_expression_size(v)
+
+
 class BackupAttachmentSchema(BaseModel):
     """Dateianhang; der Inhalt liegt als eigener Eintrag (file) im ZIP."""
     filename: str = Field(min_length=1, max_length=255)
@@ -631,6 +648,7 @@ class BackupProjectSchema(BaseModel):
     data_nodes: list[BackupDataNodeSchema] = []
     decision_constraints: list[BackupDecisionConstraintSchema] = []
     constraints: list[BackupConstraintSchema] = []
+    oracle_rules: list[BackupOracleRuleSchema] = []
     # Gespeicherte Entscheidungstabelle (namensbasiert, siehe services_decision_table_state)
     decision_table: Optional[dict] = None
     # Projektinformationen und Dateianhaenge
@@ -712,6 +730,53 @@ class ConstraintUpdate(BaseModel):
     @classmethod
     def _limit_expression_size(cls, v):
         return v if v is None else check_expression_size(v)
+
+
+class OracleRuleWrite(BaseModel):
+    """Orakel-Regel anlegen oder aendern. condition=None heisst: gilt immer (Sonst-Regel)."""
+    name: str = Field(min_length=1, max_length=300)
+    condition: Optional[dict] = None
+    result_category_id: int
+    result_value: str = Field(min_length=1, max_length=500)
+
+    @field_validator("condition")
+    @classmethod
+    def _limit_condition_size(cls, v):
+        return v if v is None else check_expression_size(v)
+
+    @field_validator("name", "result_value")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("darf nicht leer sein")
+        return v
+
+
+class OracleRuleRead(BaseModel):
+    id: int
+    project_id: int
+    name: str
+    order_index: int
+    condition: Optional[dict] = None
+    result_category_id: int
+    result_category_name: Optional[str] = None
+    result_value: str
+    is_valid: bool
+    last_modified_at: Optional[datetime] = None
+    last_modified_by_name: Optional[str] = None
+
+
+class OracleRuleOrder(BaseModel):
+    ids: List[int]
+
+
+class OracleApplyResult(BaseModel):
+    """Ergebnis einer Neuberechnung: gesetzte, geleerte und von Hand belassene Ergebniszellen."""
+    filled: int = 0
+    cleared: int = 0
+    manual_kept: int = 0
+    testcases: int = 0
 
 
 class ConstraintRead(BaseModel):

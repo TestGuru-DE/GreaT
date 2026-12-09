@@ -557,6 +557,53 @@ export interface ConstraintValidateResponse {
   errors: string[];
 }
 
+// Orakel-Regeln: WENN Bedingung ueber Eingaben DANN Ergebniskategorie = Wert
+export interface OracleRule {
+  id: number;
+  project_id: number;
+  name: string;
+  order_index: number;
+  /** null = gilt immer (Sonst-Regel) */
+  condition: ConstraintNode | null;
+  result_category_id: number;
+  result_category_name?: string | null;
+  result_value: string;
+  is_valid: boolean;
+  last_modified_at?: string | null;
+  last_modified_by_name?: string | null;
+}
+
+export interface OracleRulePayload {
+  name: string;
+  condition: ConstraintNode | null;
+  result_category_id: number;
+  result_value: string;
+}
+
+export interface OracleApplyResult {
+  filled: number;
+  cleared: number;
+  manual_kept: number;
+  testcases: number;
+}
+
+export const oracleRulesApi = {
+  list: (projectId: number) =>
+    api.get<OracleRule[]>(`/v1/projects/${projectId}/oracle-rules`).then((r) => r.data),
+  create: (projectId: number, data: OracleRulePayload) =>
+    api.post<OracleRule>(`/v1/projects/${projectId}/oracle-rules`, data).then((r) => r.data),
+  update: (projectId: number, ruleId: number, data: OracleRulePayload) =>
+    api.put<OracleRule>(`/v1/projects/${projectId}/oracle-rules/${ruleId}`, data).then((r) => r.data),
+  remove: (projectId: number, ruleId: number) =>
+    api.delete(`/v1/projects/${projectId}/oracle-rules/${ruleId}`).then(() => undefined),
+  reorder: (projectId: number, ids: number[]) =>
+    api.put<OracleRule[]>(`/v1/projects/${projectId}/oracle-rules/order`, { ids }).then((r) => r.data),
+  fromRule: (projectId: number, ruleId: number) =>
+    api.post<OracleRule>(`/v1/projects/${projectId}/oracle-rules/from-rule/${ruleId}`).then((r) => r.data),
+  apply: (projectId: number, generationId: number) =>
+    api.post<OracleApplyResult>(`/v1/projects/${projectId}/generations/${generationId}/apply-oracle`).then((r) => r.data),
+};
+
 export const logicalConstraintsApi = {
   list: (projectId: number) =>
     api.get<LogicalConstraint[]>(`/v1/projects/${projectId}/constraints`).then((r) => r.data),

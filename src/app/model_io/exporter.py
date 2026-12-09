@@ -147,6 +147,20 @@ def export_model(db: Session, project_id: int) -> GreatModel:
             is_valid=c.is_valid,
         ))
 
+    # Orakel-Regeln in Prioritaetsreihenfolge (IDs -> Namen)
+    from .models import ModelOracleRule
+    oracle_rule_models = []
+    for r in (db.query(models.OracleRule).filter(models.OracleRule.project_id == project_id)
+              .order_by(models.OracleRule.order_index, models.OracleRule.id)):
+        cond = json_mod.loads(r.condition_json) if r.condition_json else None
+        oracle_rule_models.append(ModelOracleRule(
+            name=r.name,
+            condition=_resolve_expression(cond) if cond else None,
+            result_category=cat_id_to_name.get(r.result_category_id, f"unknown_{r.result_category_id}"),
+            result_value=r.result_value,
+            is_valid=r.is_valid,
+        ))
+
     # BUG A-13 / REQ-6009: Seed-Saetze (Belegung ueber Kategorienamen)
     import json as _json
     from .models import ModelSeedSet
@@ -165,6 +179,7 @@ def export_model(db: Session, project_id: int) -> GreatModel:
         rules=rules,
         decision_constraints=decision_constraints,
         constraints=constraint_models,
+        oracle_rules=oracle_rule_models,
         project_info=_project_info(project),
         attachments=[AttachmentRef(filename=a.filename, content_type=a.content_type, size=a.size)
                      for a in project.attachments],

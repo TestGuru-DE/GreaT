@@ -48,6 +48,8 @@ class Project(Base):
     memberships = relationship("ProjectMembership", back_populates="project", cascade="all, delete-orphan")  # REQ-4023
     rules = relationship("Rule", back_populates="project", cascade="all, delete-orphan")
     constraints = relationship("Constraint", back_populates="project", cascade="all, delete-orphan")  # REQ-6001
+    oracle_rules = relationship("OracleRule", back_populates="project", cascade="all, delete-orphan",
+                                order_by="OracleRule.order_index")  # Orakel-Regeln
     seed_sets = relationship("SeedSet", back_populates="project", cascade="all, delete-orphan")  # REQ-6009
     attachments = relationship("ProjectAttachment", back_populates="project", cascade="all, delete-orphan",
                                order_by="ProjectAttachment.id")
@@ -183,6 +185,9 @@ class TestCaseValue(Base):
     # REQ-4024: Audit-Trail
     last_modified_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     last_modified_at = Column(DateTime, nullable=True)
+    # Orakel-Regeln: Herkunft eines Ergebniswerts ("oracle" = aus Regel, "manual" = von Hand, None = sonst)
+    source = Column(String(10), nullable=True)
+    oracle_rule_id = Column(Integer, ForeignKey("oracle_rules.id", ondelete="SET NULL"), nullable=True)
 
     testcase = relationship("TestCase", back_populates="values")
 
@@ -246,6 +251,38 @@ class Constraint(Base):
 
     project = relationship("Project", back_populates="constraints")
 
+
+
+
+class OracleRule(Base):
+    """Orakel-Regel: WENN Bedingung ueber Eingaben DANN Ergebniskategorie = Wert.
+
+    - condition_json: Bedingungs-AST wie bei logischen Constraints (ADR-020); NULL = immer
+      (Sonst-Regel, wirkt am Ende der Liste als Vorgabe).
+    - Je Ergebniskategorie gewinnt die erste passende Regel in order_index-Reihenfolge.
+    - is_valid: False, wenn eine referenzierte Kategorie oder ein Wert geloescht wurde.
+    """
+    __tablename__ = "oracle_rules"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(300), nullable=False)
+    order_index = Column(Integer, default=0, nullable=False)
+    condition_json = Column(Text, nullable=True)
+    result_category_id = Column(Integer, ForeignKey("categories.id", ondelete="CASCADE"), nullable=False)
+    result_value = Column(String(500), nullable=False)
+    is_valid = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    last_modified_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    last_modified_at = Column(DateTime, nullable=True)
+
+    project = relationship("Project", back_populates="oracle_rules")
+    result_category = relationship("Category", lazy="joined")
+    last_modifier = relationship("User", foreign_keys=[last_modified_by], lazy="selectin", viewonly=True)
+
+    @property
+    def last_modified_by_name(self):
+        return self.last_modifier.username if self.last_modifier is not None else None
 
 # ---------------------------------------------------------------------------
 # Datenklassen (REQ-2003) – Wiederverwendbare Äquivalenzklassen-Bibliothek

@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field as PydanticField, field_valida
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from ..oracle import invalidate_referencing as invalidate_oracle_rules
 from ..database import get_db
 from ..project_access import accessible_project_ids, can_write, grant, project_access
 from ..name_validation import find_project_by_name
@@ -255,6 +256,11 @@ def delete_category(cid: DbId, force: bool = False, db: Session = Depends(get_db
         raise HTTPException(status_code=404, detail="Kategorie nicht gefunden")
     invalidated = _invalidate_referencing_constraints(
         db, cat.project_id, force, category_id=cid, value_ids=[v.id for v in cat.values])
+    # Orakel-Regeln, deren Bedingung die Kategorie prueft, werden ungueltig; Regeln mit dieser
+    # Ergebniskategorie entfallen mit ihr (ON DELETE CASCADE).
+    invalidate_oracle_rules(db, cat.project_id, category_id=cid, value_ids=[v.id for v in cat.values])
+    db.query(models.OracleRule).filter(models.OracleRule.result_category_id == cid).delete(
+        synchronize_session=False)
     # B-18: TestCaseValue-Referenzen auf NULL setzen (nicht CASCADE-Loeschen)
     db.query(models.TestCaseValue).filter(
         models.TestCaseValue.category_id == cid
@@ -421,6 +427,7 @@ def delete_value(vid: int, force: bool = False, db: Session = Depends(get_db)):
     cid = val.category_id
     invalidated = _invalidate_referencing_constraints(
         db, val.category.project_id, force, value_ids=[vid])
+    invalidate_oracle_rules(db, val.category.project_id, value_ids=[vid])  # Orakel-Regeln
     # B-19: Regeln die diesen Wert referenzieren (als if_value oder then_value) mitloeschen
     rules_to_delete = db.query(models.Rule).filter(
         models.Rule.project_id == val.category.project_id,

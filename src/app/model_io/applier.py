@@ -179,6 +179,10 @@ def _update_existing_project(
         DecisionTableConstraint.project_id == project_id
     ).delete(synchronize_session=False)
 
+    # Orakel-Regeln werden aus dem Modell neu angelegt
+    db.query(models.OracleRule).filter(models.OracleRule.project_id == project_id).delete(
+        synchronize_session=False)
+
     # REQ-6001 AK-10: Bestehende Constraints loeschen
     db.query(models.Constraint).filter(
         models.Constraint.project_id == project_id
@@ -479,3 +483,43 @@ def _apply_constraints(
                 is_valid=c_data.is_valid,
             )
         db.add(c)
+
+    # Orakel-Regeln (gleiche Namensaufloesung wie bei den Constraints)
+    import json as json_oracle
+
+    def _unresolved(e: Any) -> bool:
+        if not isinstance(e, dict):
+            return False
+        if e.get("category_id", 0) is None or e.get("value_id", 0) is None:
+            return True
+        if isinstance(e.get("value_ids"), list) and None in e["value_ids"]:
+            return True
+        return any(_unresolved(v) for v in e.values() if isinstance(v, dict)) or any(
+            _unresolved(item) for v in e.values() if isinstance(v, list) for item in v)
+
+    result_names = {c.name for c in model.categories if c.is_result}
+    for index, r_data in enumerate(model.oracle_rules):
+        result_cat_id = cat_name_to_id.get(r_data.result_category)
+        if result_cat_id is None or r_data.result_category not in result_names:
+            warnings.append(f"Orakel-Regel '{r_data.name}' wurde nicht importiert: "
+                            f"'{r_data.result_category}' ist keine Ergebniskategorie des Modells.")
+            continue
+        cond = None
+        valid = r_data.is_valid
+        if isinstance(r_data.condition, dict):
+            cond = _resolve_value_ids(r_data.condition)
+            errors = constraint_reference_errors(r_data.condition, values_by_cat, "condition")
+            if errors or _unresolved(cond):
+                if valid:
+                    detail = "; ".join(e.message for e in errors) or "Verweis nicht gefunden"
+                    warnings.append(f"Orakel-Regel '{r_data.name}' wurde als ungueltig importiert: {detail}")
+                valid = False
+        db.add(models.OracleRule(
+            project_id=project.id,
+            name=r_data.name,
+            order_index=index,
+            condition_json=json_oracle.dumps(cond, ensure_ascii=False) if cond is not None else None,
+            result_category_id=result_cat_id,
+            result_value=r_data.result_value,
+            is_valid=valid,
+        ))

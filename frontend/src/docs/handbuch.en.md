@@ -58,6 +58,7 @@
    - 5.5 Rule visualization
    - 5.6 Detecting rule contradictions
    - 5.7 Logical constraints (multiple conditions)
+   - 5.8 Oracle rules (expected results)
 6. [Test Case Generation](#6-test-case-generation)
    - 6.1 Generation strategies overview
    - 6.2 All Combinations
@@ -321,7 +322,7 @@ Categories are the building blocks of a test project. Each category corresponds 
 | **Normal** | Standard category | — |
 | **Cause** | Cause in cause-effect diagrams | U |
 | **Effect** | Effect in cause-effect diagrams | W |
-| **Result** | Not part of generation, entered manually | E |
+| **Result** | Not part of generation; expected result, entered by hand or by an oracle rule (5.8) | E |
 
 ### 3.2 Renaming & deleting categories
 
@@ -335,7 +336,7 @@ Categories are the building blocks of a test project. Each category corresponds 
 
 **Result categories (`is_result=True`):**
 - Are **not** used in automatic test case generation
-- Can be filled in manually in the test case table after generation
+- Are filled automatically from the **oracle rules** (5.8) or entered by hand in the test case table after generation
 - Recognizable by the **E** badge in the category tree
 
 ### 3.4 Managing values
@@ -906,6 +907,34 @@ When you save, G.R.E.A.T. checks the constraint and lists values that can then n
 | Typical for | simple prohibitions, dependencies, allowed value sets | business conditions across several parameters | E, O, I, R, M according to the cause-effect graph method |
 
 > **Tip:** Start with classic rules. If a rule with two categories is not enough (e.g. "freight forwarder only for weight over 10 kg **and** destination Germany"), write a logical constraint.
+
+### 5.8 Oracle rules (expected results)
+
+A test case is only complete once its **expected result** is known (the "test oracle"). Oracle rules fill the result categories (3.3) of every test case automatically instead of entering them row by row:
+
+> **IF** Weight = "over 10 kg" **AND** Destination = "EU" **THEN** Postage = "16.49"
+
+They are in the **"Oracle rules"** tab of the project view. At least one result category is required.
+
+**Creating a rule:**
+1. **"New oracle rule"**, enter a name.
+2. Build the **IF** condition as for logical constraints (5.7): conditions and groups with AND/OR/NOT, over input categories only. Several conditions below each other are combined with AND. Conditions with parent values also apply to their subclasses.
+3. **"Without condition"** makes a rule that always applies, typically as the last rule for "otherwise".
+4. **THEN**: choose the result category and take the value from the list or type it freely (e.g. an amount or an error message).
+
+**Order:** For each test case and result category the **first matching rule from the top** applies. Use the arrows to change the order; specific rules belong at the top, the "otherwise" rule at the end. If no rule matches, the cell stays empty.
+
+**When are results filled?**
+- With **every new generation** automatically, regardless of "Apply rules". Gap filling also fills the added test cases.
+- For **existing generations**: **"Recalculate results"** above the test case table, e.g. after you changed rules. Values set by a rule that no rule matches any more are cleared.
+- **Results entered by hand are never overwritten.** A magic wand icon in the cell marks a value from a rule (tooltip with the rule name), a hand marks a manual entry. If you clear a cell, the next recalculation may fill it from the rules again.
+- Generations from the **decision table** have their own effects and are not changed.
+
+**Exports:** All formats use the results: Gherkin as "Then" steps, pytest as `expected_...` with a check (8.6), Robot Framework as "Expected …", Xray, TestRail and Azure DevOps as "Expected Result".
+
+**Classic dependency rules** with a result category in the THEN part also set a result, but only with "Apply rules" and only with one condition. They keep working as before; the "Oracle rules" tab lists them and converts them with **"Convert to oracle rule"** (the classic rule is removed).
+
+**Deleting:** If a category or value named in a condition is deleted, the rule is marked **invalid** and no longer applied until you edit it. If the result category is deleted, its rules are removed. Oracle rules are part of the backup and the model file.
 
 ---
 
@@ -1604,6 +1633,7 @@ If a category, a value or a test case was changed (e.g. renamed, risk or error v
 | **MC/DC** | Modified Condition/Decision Coverage; test criterion for safety-critical software |
 | **Orthogonal array** | Mathematical structure for evenly distributed test sets with pair coverage; not implemented as a separate strategy in G.R.E.A.T. (6.3) |
 | **Negative test** | Test case with one error value; checks that the system rejects invalid input (6.9) |
+| **Oracle rule** | Rule "IF inputs … THEN result = value" that fills the expected result of every test case automatically (5.8) |
 | **Pairwise testing** | Testing all possible pairs of values (T=2) |
 | **Rule** | Relation between exactly two categories: prohibition, dependency or combine (chapter 5) |
 | **Risk weight** | Value 1–10 per value; higher = riskier |
@@ -1768,6 +1798,18 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `DELETE` | `/api/v1/projects/{project_id}/constraints/{constraint_id}` | Delete a constraint | Writer |
 | `POST` | `/api/v1/projects/{project_id}/constraints/validate` | Check a constraint without saving | All |
 | `POST` | `/api/v1/projects/{project_id}/constraints/convert-from-rule/{rule_id}` | Convert a classic rule into a logical constraint | Writer |
+
+**Oracle rules** (prefix `/api/v1/projects/{project_id}`, chapter 5.8):
+
+| Method | Endpoint | Description | Role |
+|---------|----------|-------------|-------|
+| `GET` | `/oracle-rules` | Oracle rules in priority order | All |
+| `POST` | `/oracle-rules` | Create a rule (`name`, `condition` like `expression` or `null` = always, `result_category_id`, `result_value`) | Writer |
+| `PUT` | `/oracle-rules/{rule_id}` | Change a rule | Writer |
+| `DELETE` | `/oracle-rules/{rule_id}` | Delete a rule | Writer |
+| `PUT` | `/oracle-rules/order` | Set the order (`ids`: all rule IDs) | Writer |
+| `POST` | `/oracle-rules/from-rule/{rule_id}` | Convert a dependency rule with a result | Writer |
+| `POST` | `/generations/{generation_id}/apply-oracle` | Recalculate the results of a generation (manual entries are kept) | Writer |
 
 #### Generation (`/projects/{pid}/generate`, `/generations/*`)
 

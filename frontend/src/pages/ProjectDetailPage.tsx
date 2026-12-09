@@ -9,6 +9,7 @@ import CategoryTree from "../components/CategoryTree";
 import TestCasePanel from "../components/TestCasePanel";
 import RulesPanel from "../components/RulesPanel";
 import ConstraintBuilder from "../components/ConstraintBuilder";
+import OracleRulesPanel from "../components/OracleRulesPanel";
 import GenerationsPanel from "../components/GenerationsPanel";
 import StaleDataWarning from "../components/StaleDataWarning";
 import DecisionTable from "../components/DecisionTable";
@@ -28,7 +29,7 @@ import ProjectTracePanel from "../components/trace/ProjectTracePanel";
 import { useProjectTraces, useTraceStore } from "../store/traceStore";
 import { useTourStore } from "../store/tourStore";
 
-type RightTab = "generate" | "rules" | "constraints" | "generations" | "seeds" | "decision" | "classification";
+type RightTab = "generate" | "rules" | "constraints" | "oracle" | "generations" | "seeds" | "decision" | "classification";
 
 export default function ProjectDetailPage() {
   const { t } = useTranslation();
@@ -227,6 +228,9 @@ export default function ProjectDetailPage() {
             <button onClick={() => setRightTab("constraints")} className={tabClass("constraints")}>
               {t('projectDetail.tabConstraints')}
             </button>
+            <button onClick={() => setRightTab("oracle")} className={tabClass("oracle")} data-testid="tab-oracle">
+              {t('projectDetail.tabOracle')}
+            </button>
             <button onClick={() => setRightTab("generations")} className={tabClass("generations")}>
               {t('projectDetail.tabGenerations')}
             </button>
@@ -247,6 +251,7 @@ export default function ProjectDetailPage() {
             {rightTab === "generate" && <TestCasePanel projectId={projectId} />}
             {rightTab === "rules" && <RulesPanel projectId={projectId} />}
             {rightTab === "constraints" && <ConstraintBuilder projectId={projectId} />}
+            {rightTab === "oracle" && <OracleRulesPanel projectId={projectId} />}
             {rightTab === "generations" && <GenerationsPanel projectId={projectId} />}
             {rightTab === "seeds" && <SeedManager projectId={projectId} />}
             {rightTab === "decision" && (

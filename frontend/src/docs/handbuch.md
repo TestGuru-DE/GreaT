@@ -58,6 +58,7 @@
    - 5.5 Regelvisualisierung
    - 5.6 Regelwidersprueche erkennen
    - 5.7 Logische Constraints (mehrere Bedingungen)
+   - 5.8 Orakel-Regeln (erwartete Ergebnisse)
 6. [Testfall-Generierung](#6-testfall-generierung)
    - 6.1 Generierungsstrategien ueberblick
    - 6.2 All Combinations
@@ -321,7 +322,7 @@ Kategorien sind die Grundbausteine eines Testprojekts. Jede Kategorie entspricht
 | **Normal** | Standard-Kategorie | — |
 | **Ursache** | Ursache in Ursache-Wirkung-Diagrammen | U |
 | **Wirkung** | Wirkung in Ursache-Wirkung-Diagrammen | W |
-| **Ergebnis** | Nicht an Generierung beteiligt, manuelle Eingabe | E |
+| **Ergebnis** | Nicht an Generierung beteiligt; erwartetes Ergebnis, von Hand oder per Orakel-Regel (5.8) | E |
 
 ### 3.2 Kategorien umbenennen & loeschen
 
@@ -335,7 +336,7 @@ Kategorien sind die Grundbausteine eines Testprojekts. Jede Kategorie entspricht
 
 **Ergebnis-Kategorien (`is_result=True`):**
 - Werden **nicht** bei der automatischen Testfall-Generierung beruecksichtigt
-- Konnen nach der Generierung manuell in der Testfalltabelle befuellt werden
+- Werden aus den **Orakel-Regeln** automatisch gefuellt (5.8) oder nach der Generierung von Hand in der Testfalltabelle eingetragen
 - Erkennbar am **E**-Badge im Kategoriebaum
 
 ### 3.4 Werte verwalten
@@ -904,6 +905,34 @@ Beim Speichern prueft G.R.E.A.T. den Constraint und nennt Werte, die danach in k
 | Typisch fuer | einfache Verbote, Abhaengigkeiten, erlaubte Wertemengen | fachliche Bedingungen ueber mehrere Parameter | E, O, I, R, M nach der Ursache-Wirkungs-Graph-Methode |
 
 > **Tipp:** Beginnen Sie mit klassischen Regeln. Reicht eine Regel mit zwei Kategorien nicht aus (z. B. "Spedition nur bei Gewicht ueber 10 kg **und** Zielland Deutschland"), formulieren Sie einen logischen Constraint.
+
+### 5.8 Orakel-Regeln (erwartete Ergebnisse)
+
+Ein Testfall ist erst vollstaendig, wenn sein **erwartetes Ergebnis** feststeht (das „Testorakel“). Orakel-Regeln fuellen die Ergebniskategorien (3.3) jedes Testfalls automatisch, statt sie Zeile fuer Zeile von Hand einzutragen:
+
+> **WENN** Gewicht = "ueber 10 kg" **UND** Ziel = "EU" **DANN** Porto = "16,49"
+
+Sie stehen im Reiter **„Orakel-Regeln“** der Projektansicht. Voraussetzung ist mindestens eine Ergebniskategorie.
+
+**Regel anlegen:**
+1. **„Neue Orakel-Regel“**, Namen eingeben.
+2. Die **WENN**-Bedingung bauen Sie wie bei den logischen Constraints (5.7): Bedingungen und Gruppen mit UND/ODER/NICHT, nur ueber Eingabekategorien. Mehrere Bedingungen untereinander sind UND-verknuepft. Bedingungen mit Oberwerten gelten auch fuer deren Unterklassen.
+3. **„Ohne Bedingung“** macht eine Regel, die immer gilt, typischerweise als letzte Regel fuer „sonst“.
+4. **DANN**: Ergebniskategorie waehlen und den Wert aus der Liste nehmen oder frei eingeben (z. B. ein Betrag oder eine Fehlermeldung).
+
+**Reihenfolge:** Je Testfall und Ergebniskategorie gilt die **erste passende Regel von oben**. Mit den Pfeilen aendern Sie die Reihenfolge; spezielle Regeln gehoeren nach oben, die „Sonst“-Regel ans Ende. Passt keine Regel, bleibt die Zelle leer.
+
+**Wann wird gefuellt?**
+- Bei **jeder neuen Generierung** automatisch, unabhaengig von „Regeln anwenden“. Auch der Lueckenschluss fuellt die ergaenzten Testfaelle.
+- Fuer **bestehende Generierungen**: **„Ergebnisse neu berechnen“** ueber der Testfalltabelle, z. B. nachdem Sie Regeln geaendert haben. Werte, die eine Regel gesetzt hat und zu denen keine Regel mehr passt, werden dabei geleert.
+- **Von Hand eingetragene Ergebnisse werden nie ueberschrieben.** Ein Zauberstab-Symbol in der Zelle zeigt einen Wert aus einer Regel (Tooltip mit dem Regelnamen), eine Hand einen Handeintrag. Leeren Sie eine Zelle, darf sie beim naechsten Neuberechnen wieder aus den Regeln gefuellt werden.
+- Generierungen aus der **Entscheidungstabelle** haben eigene Wirkungen und werden nicht veraendert.
+
+**Exporte:** Alle Formate uebernehmen die Ergebnisse: Gherkin als „Dann“-Schritte, pytest als `expected_...` mit Pruefung (8.6), Robot Framework als „Expected …“, Xray, TestRail und Azure DevOps als „Expected Result“.
+
+**Klassische Abhaengigkeitsregeln** mit einer Ergebniskategorie im DANN setzen ebenfalls ein Ergebnis, aber nur mit „Regeln anwenden“ und nur mit einer Bedingung. Sie wirken weiter wie bisher; der Reiter „Orakel-Regeln“ listet sie und wandelt sie per **„In Orakel-Regel umwandeln“** um (die klassische Regel entfaellt dabei).
+
+**Loeschen:** Wird eine Kategorie oder ein Wert geloescht, den eine Bedingung nennt, wird die Regel als **ungueltig** markiert und nicht mehr angewendet, bis Sie sie bearbeiten. Wird die Ergebniskategorie geloescht, entfallen ihre Regeln. Orakel-Regeln sind Teil der Datensicherung und der Modelldatei.
 
 ---
 
@@ -1602,6 +1631,7 @@ Wurde eine Kategorie, ein Wert oder ein Testfall geaendert (z. B. umbenannt, Ris
 | **Kombinatorisches Testing** | Testtechnik, die systematisch Kombinationen von Eingabeparametern untersucht |
 | **Lineare Expansion** | Generierungsstrategie (Base Choice): Basistestfall aus den Defaults, je weiterer Wert ein Testfall mit genau einer Abweichung |
 | **MC/DC** | Modified Condition/Decision Coverage; Testkriterium fuer Sicherheitskritische Software |
+| **Orakel-Regel** | Regel „WENN Eingaben … DANN Ergebnis = Wert“, die das erwartete Ergebnis jedes Testfalls automatisch fuellt (5.8) |
 | **Orthogonales Array** | Mathematische Struktur fuer gleichverteilte Testsaetze mit Paar-Abdeckung; in G.R.E.A.T. nicht als eigene Strategie umgesetzt (6.3) |
 | **Negativtest** | Testfall mit einem Fehlerwert; prueft, dass das System ungueltige Eingaben ablehnt (6.9) |
 | **Pairwise Testing** | Testung aller moeglichen Paare von Werten (T=2) |
@@ -1765,6 +1795,18 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `DELETE` | `/api/v1/projects/{project_id}/constraints/{constraint_id}` | Constraint loeschen | Writer |
 | `POST` | `/api/v1/projects/{project_id}/constraints/validate` | Constraint pruefen, ohne zu speichern | Alle |
 | `POST` | `/api/v1/projects/{project_id}/constraints/convert-from-rule/{rule_id}` | Klassische Regel in einen logischen Constraint umwandeln | Writer |
+
+**Orakel-Regeln** (Prefix `/api/v1/projects/{project_id}`, Kapitel 5.8):
+
+| Methode | Endpoint | Beschreibung | Rolle |
+|---------|----------|-------------|-------|
+| `GET` | `/oracle-rules` | Orakel-Regeln in Prioritaetsreihenfolge | Alle |
+| `POST` | `/oracle-rules` | Regel anlegen (`name`, `condition` wie `expression` oder `null` = immer, `result_category_id`, `result_value`) | Writer |
+| `PUT` | `/oracle-rules/{rule_id}` | Regel aendern | Writer |
+| `DELETE` | `/oracle-rules/{rule_id}` | Regel loeschen | Writer |
+| `PUT` | `/oracle-rules/order` | Reihenfolge setzen (`ids`: alle Regel-IDs) | Writer |
+| `POST` | `/oracle-rules/from-rule/{rule_id}` | Abhaengigkeitsregel mit Ergebnis umwandeln | Writer |
+| `POST` | `/generations/{generation_id}/apply-oracle` | Ergebnisse einer Generierung neu berechnen (Handeintraege bleiben) | Writer |
 
 #### Generierung (`/projects/{pid}/generate`, `/generations/*`)
 

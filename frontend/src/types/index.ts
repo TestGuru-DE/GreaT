@@ -106,6 +106,13 @@ export interface TestCaseOut {
   filled_categories?: string[]; // Restbefund 9c: von der Generierung aufgefuellte Seed-Felder
   last_modified_at?: string | null;      // REQ-4024
   last_modified_by_name?: string | null;
+  /** Orakel-Regeln: Herkunft je Ergebniszelle (fehlt bei leeren Zellen) */
+  result_sources?: Record<string, ResultSource>;
+}
+
+export interface ResultSource {
+  source: "oracle" | "manual";
+  rule_name?: string | null;
 }
 
 export interface ResultCategoryValue {
