@@ -293,3 +293,92 @@ def test_generate_with_inline_export_contains_results(auth_client, project):
                          json={"strategy": "all"})
     assert r.status_code == 200, r.text
     assert "1,00" in r.text
+
+
+# --- A2: Luecken und Widersprueche -----------------------------------------------------------
+
+def _check(client, ids, gid):
+    r = client.get(f"/api/v1/projects/{ids['pid']}/generations/{gid}/oracle-check")
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _issues(body, kind):
+    return sorted((i["testcase_name"], i["category_name"], tuple(r["name"] for r in i["rules"]))
+                  for i in body["issues"] if i["kind"] == kind)
+
+
+def test_check_reports_missing_results(auth_client, project):
+    _rule(auth_client, project, "Schwer", _eq(project, "Gewicht", "schwer"), "5,00")
+    gid = _generate(auth_client, project)
+    body = _check(auth_client, project, gid)
+    assert body["testcases"] == 4
+    assert body["counts"] == {"missing": 2, "conflict": 0, "manual_differs": 0, "stale": 0}
+    cases = _cases(auth_client, gid)
+    light = {cases[("leicht", "Inland")]["id"], cases[("leicht", "EU")]["id"]}
+    assert {i["testcase_id"] for i in body["issues"]} == light
+    assert all(i["rules"] == [] for i in body["issues"])
+
+
+def test_check_reports_conflicting_rules_but_not_the_fallback(auth_client, project):
+    _rule(auth_client, project, "Schwer", _eq(project, "Gewicht", "schwer"), "5,00")
+    _rule(auth_client, project, "EU", _eq(project, "Ziel", "EU"), "3,00")
+    _rule(auth_client, project, "EU gleich", _eq(project, "Ziel", "EU"), "3,00")
+    _rule(auth_client, project, "Sonst", None, "1,00")
+    gid = _generate(auth_client, project)
+    body = _check(auth_client, project, gid)
+    assert body["counts"]["conflict"] == 1
+    assert body["counts"]["missing"] == 0
+    [conflict] = [i for i in body["issues"] if i["kind"] == "conflict"]
+    assert conflict["testcase_id"] == _cases(auth_client, gid)[("schwer", "EU")]["id"]
+    assert [(r["name"], r["value"]) for r in conflict["rules"]] == [
+        ("Schwer", "5,00"), ("EU", "3,00"), ("EU gleich", "3,00")]
+
+
+def test_check_reports_differing_manual_entry_and_stale_values(auth_client, project):
+    rule = _rule(auth_client, project, "Sonst", None, "1,00")
+    gid = _generate(auth_client, project)
+    cases = _cases(auth_client, gid)
+    tc = cases[("leicht", "Inland")]
+    auth_client.patch(f"/api/testcases/{tc['id']}/assignments", json={"category_name": "Porto", "value": "2,50"})
+    r = auth_client.put(f"/api/v1/projects/{project['pid']}/oracle-rules/{rule['id']}", json={
+        "name": "Sonst", "condition": None, "result_category_id": project["Porto"], "result_value": "1,10"})
+    assert r.status_code == 200, r.text
+
+    body = _check(auth_client, project, gid)
+    assert body["counts"] == {"missing": 0, "conflict": 0, "manual_differs": 1, "stale": 3}
+    [manual] = [i for i in body["issues"] if i["kind"] == "manual_differs"]
+    assert manual["testcase_id"] == tc["id"] and manual["value"] == "2,50"
+    assert manual["rules"] == [{"id": rule["id"], "name": "Sonst", "value": "1,10"}]
+
+    # Nach dem Neuberechnen ist nur noch der Handeintrag auffaellig; die Pruefung aendert nichts
+    auth_client.post(f"/api/v1/projects/{project['pid']}/generations/{gid}/apply-oracle")
+    assert _check(auth_client, project, gid)["counts"] == {
+        "missing": 0, "conflict": 0, "manual_differs": 1, "stale": 0}
+
+
+def test_check_lists_invalid_rules_and_rejects_decision_tables(auth_client, project):
+    _rule(auth_client, project, "EU", _eq(project, "Ziel", "EU"), "3,00")
+    auth_client.delete(f"/api/values/{project['EU']}")
+    gid = _generate(auth_client, project)
+    body = _check(auth_client, project, gid)
+    assert [r["name"] for r in body["invalid_rules"]] == ["EU"]
+    assert body["counts"]["missing"] == 2
+
+    db = SessionLocal()
+    try:
+        gen = models.Generation(project_id=project["pid"], strategy="decision_table")
+        db.add(gen)
+        db.commit()
+        dt_id = gen.id
+    finally:
+        db.close()
+    r = auth_client.get(f"/api/v1/projects/{project['pid']}/generations/{dt_id}/oracle-check")
+    assert r.status_code == 422
+
+
+def test_check_without_rules_reports_every_cell_missing(auth_client, project):
+    gid = _generate(auth_client, project)
+    r = auth_client.get(f"/api/v1/projects/{project['pid']}/generations/{gid}/oracle-check")
+    assert r.status_code == 200
+    assert r.json()["counts"]["missing"] == 4

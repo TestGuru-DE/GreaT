@@ -3,14 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { generateApi, logicalConstraintsApi, oracleRulesApi, rulesApi, seedApi } from "../api/client";
-import type { RiskDistribution } from "../api/client";
+import type { OracleCheckIssue, OracleCheckResult, RiskDistribution } from "../api/client";
+import OracleCheckPanel, { describeIssue } from "./OracleCheckPanel";
 import type { ResultSource, SeedSetList } from "../types";
 import { useGenerateStore } from "../store/generateStore";
 import { useDecisionTableStore } from "../store/decisionTableStore";
 import { useSortableTable } from "../hooks/useSortableTable";
 import { useFormattedNumber } from "../hooks/useFormattedNumber";
 import type { Strategy } from "../types";
-import { Download, Hand, ListOrdered, Pencil, RefreshCw, Search, TriangleAlert, Wand2 } from "lucide-react";
+import { CircleAlert, Download, Hand, ListChecks, ListOrdered, Pencil, RefreshCw, Search, TriangleAlert, Wand2 } from "lucide-react";
 import { useToastStore } from "./Toast";
 import { ApiError } from "../api/ApiError";
 import { useTourStore } from "../store/tourStore";
@@ -68,6 +69,29 @@ export default function TestCasePanel({ projectId }: Props) {
       setRecalculating(false);
     }
   };
+  // Orakel-Pruefung: Luecken und Widersprueche; wird bei jeder Aenderung der Tabelle neu geholt
+  const [checkOpen, setCheckOpen] = useState(false);
+  const [check, setCheck] = useState<OracleCheckResult | null>(null);
+  const [checkLoading, setCheckLoading] = useState(false);
+  useEffect(() => {
+    if (!checkOpen || !canRecalculate || generationId === null) {
+      setCheck(null);
+      return;
+    }
+    let cancelled = false;
+    setCheckLoading(true);
+    oracleRulesApi.check(projectId, generationId)
+      .then((r) => { if (!cancelled) setCheck(r); })
+      .catch((e) => { if (!cancelled) { showError(e); setCheckOpen(false); } })
+      .finally(() => { if (!cancelled) setCheckLoading(false); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- showError ist eine stabile Hilfsfunktion
+  }, [checkOpen, canRecalculate, projectId, generationId, testcases]);
+  const issuesByCell = new Map<string, OracleCheckIssue[]>();
+  for (const issue of check?.issues ?? []) {
+    const key = `${issue.testcase_id}:${issue.category_name}`;
+    issuesByCell.set(key, [...(issuesByCell.get(key) ?? []), issue]);
+  }
   const commitTestcaseName = async () => {
     if (!editingTc) return;
     const { id, text } = editingTc;
@@ -172,6 +196,7 @@ export default function TestCasePanel({ projectId }: Props) {
     "__filled": tc.filled_categories ?? [],  // Restbefund 9c
     "__origin": tc.origin ?? null,
     "__sources": tc.result_sources ?? {},  // Orakel-Regeln: Herkunft der Ergebniswerte
+    "__issues": check ? check.issues.filter((i) => i.testcase_id === tc.id).length : 0,  // Orakel-Pruefung
     ...tc.assignments,
   } as Record<string, unknown>));
   const { sorted, sortCol, sortDir, toggleSort } = useSortableTable(rows);
@@ -429,6 +454,14 @@ export default function TestCasePanel({ projectId }: Props) {
               <ListOrdered className="w-4 h-4" aria-hidden="true" />{t('testCasePanel.bulkRename')}
             </button>
             {canRecalculate && (
+              <button onClick={() => setCheckOpen(!checkOpen)} aria-expanded={checkOpen}
+                data-testid="oracle-check"
+                className="px-3 py-1.5 text-xs border border-theme-border rounded-lg hover:bg-theme-surface-hover inline-flex items-center gap-1"
+                title={t('testCasePanel.checkTitle')}>
+                <ListChecks className="w-4 h-4" aria-hidden="true" />{t('testCasePanel.check')}
+              </button>
+            )}
+            {canRecalculate && (
               <button onClick={() => void recalculateResults()} disabled={recalculating}
                 data-testid="recalc-results"
                 className="px-3 py-1.5 text-xs border border-theme-border rounded-lg hover:bg-theme-surface-hover inline-flex items-center gap-1 disabled:opacity-50"
@@ -573,6 +606,11 @@ export default function TestCasePanel({ projectId }: Props) {
         </div>
       ) : (
         <>
+        {checkOpen && canRecalculate && (
+          <OracleCheckPanel result={check} loading={checkLoading}
+            onClose={() => { setCheckOpen(false); if (filterKind === "issues") setFilterKind("all"); }}
+            onShowIssues={() => setFilterKind("issues")} />
+        )}
         <div className="flex flex-wrap items-center gap-2" data-testid="testcase-filter">
           <label className="text-xs text-theme-text-secondary" htmlFor="tc-filter-kind">{t('testCasePanel.filter.label')}</label>
           <select id="tc-filter-kind" value={filterKind}
@@ -583,6 +621,7 @@ export default function TestCasePanel({ projectId }: Props) {
             <option value="positive">{t('testCasePanel.filter.positive')}</option>
             {hasSeeds && <option value="seed">{t('testCasePanel.filter.seed')}</option>}
             {hasSupplemented && <option value="supplemented">{t('testCasePanel.filter.supplemented')}</option>}
+            {check && <option value="issues">{t('testCasePanel.filter.issues')}</option>}
           </select>
           <div className="relative">
             <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-theme-text-muted" aria-hidden="true" />
@@ -736,6 +775,7 @@ export default function TestCasePanel({ projectId }: Props) {
                           </datalist>
                           <ResultSourceMark source={(row["__sources"] as Record<string, ResultSource>)[col]}
                             value={currentValue} draft={draftValue} />
+                          <OracleIssueMark issues={issuesByCell.get(`${testcaseId}:${col}`)} />
                           </div>
                         </td>
                       );
@@ -751,7 +791,7 @@ export default function TestCasePanel({ projectId }: Props) {
     </div>
   );
 }
-export type TestcaseFilterKind = "all" | "negative" | "positive" | "seed" | "supplemented";
+export type TestcaseFilterKind = "all" | "negative" | "positive" | "seed" | "supplemented" | "issues";
 
 /** Zeilen der Testfalltabelle nach Art (Negativ/Positiv/Herkunft) und Suchtext (Name oder Wert) filtern. */
 export function filterTestcaseRows<T extends Record<string, unknown>>(
@@ -763,6 +803,7 @@ export function filterTestcaseRows<T extends Record<string, unknown>>(
     if (kind === "negative" && !hasError) return false;
     if (kind === "positive" && hasError) return false;
     if ((kind === "seed" || kind === "supplemented") && row["__origin"] !== kind) return false;
+    if (kind === "issues" && !row["__issues"]) return false;
     if (!needle) return true;
     const haystack = [String(row["__testcaseName"] ?? ""), ...columns.map((c) => String(row[c] ?? ""))];
     return haystack.some((v) => v.toLocaleLowerCase().includes(needle));
@@ -781,6 +822,20 @@ function ResultSourceMark({ source, value, draft }: { source?: ResultSource; val
     <span role="img" aria-label={label} title={label} data-testid={`result-source-${source.source}`}
       className="inline-flex align-middle ml-1 text-theme-text-muted">
       <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+    </span>
+  );
+}
+
+/** Befund der Orakel-Pruefung an einer Ergebniszelle (Tooltip mit allen Befunden). */
+function OracleIssueMark({ issues }: { issues?: OracleCheckIssue[] }) {
+  const { t } = useTranslation();
+  if (!issues || issues.length === 0) return null;
+  const label = issues.map((i) => describeIssue(i, t)).join(" · ");
+  const severe = issues.some((i) => i.kind === "conflict" || i.kind === "missing");
+  return (
+    <span role="img" aria-label={label} title={label} data-testid={`result-issue-${issues[0].kind}`}
+      className={"inline-flex align-middle ml-1 " + (severe ? "text-theme-warning" : "text-theme-text-muted")}>
+      <CircleAlert className="w-3.5 h-3.5" aria-hidden="true" />
     </span>
   );
 }

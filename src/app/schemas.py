@@ -779,6 +779,36 @@ class OracleApplyResult(BaseModel):
     testcases: int = 0
 
 
+class OracleCheckRule(BaseModel):
+    id: int
+    name: str
+    value: str
+
+
+class OracleCheckIssue(BaseModel):
+    """Befund einer Ergebniszelle: missing, conflict, manual_differs oder stale."""
+    testcase_id: int
+    testcase_name: Optional[str] = None
+    category_id: int
+    category_name: str
+    kind: str
+    value: str = ""
+    rules: List[OracleCheckRule] = []
+
+
+class OracleCheckInvalidRule(BaseModel):
+    id: int
+    name: str
+
+
+class OracleCheckResult(BaseModel):
+    """Pruefung einer Generierung gegen die Orakel-Regeln (aendert nichts)."""
+    testcases: int = 0
+    counts: Dict[str, int] = {}
+    issues: List[OracleCheckIssue] = []
+    invalid_rules: List[OracleCheckInvalidRule] = []
+
+
 class ConstraintRead(BaseModel):
     """Response-Schema fuer ein Constraint.
 

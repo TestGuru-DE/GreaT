@@ -8,6 +8,7 @@ Endpunkte unter /api/v1/projects/{project_id}/:
 - DELETE oracle-rules/{rule_id}          – Regel loeschen
 - POST   oracle-rules/from-rule/{rule_id} – Abhaengigkeitsregel mit Ergebnis umwandeln
 - POST   generations/{generation_id}/apply-oracle – Ergebnisse einer Generierung neu berechnen
+- GET    generations/{generation_id}/oracle-check – Luecken und Widersprueche einer Generierung
 """
 from __future__ import annotations
 
@@ -22,7 +23,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas
 from ..auth_deps import require_api_capable, require_writer
 from ..database import get_db
-from ..oracle import apply_to_generation, condition_errors, rule_condition
+from ..oracle import apply_to_generation, check_generation, condition_errors, rule_condition
 from ..project_access import project_access
 
 router = APIRouter(tags=["Orakel-Regeln"], dependencies=[Depends(require_api_capable), Depends(project_access)])
@@ -195,3 +196,17 @@ def apply_oracle(project_id: int, generation_id: int, db: Session = Depends(get_
     stats = apply_to_generation(db, gen)
     db.commit()
     return schemas.OracleApplyResult(**stats.__dict__)
+
+
+@router.get("/projects/{project_id}/generations/{generation_id}/oracle-check",
+            response_model=schemas.OracleCheckResult)
+def check_oracle(project_id: int, generation_id: int, db: Session = Depends(get_db)):
+    """Testfaelle ohne Ergebnis, widerspruechliche Regeln, abweichende Handeintraege und veraltete Werte."""
+    gen = db.get(models.Generation, generation_id)
+    if gen is None or gen.project_id != project_id:
+        raise HTTPException(status_code=404, detail="Generierung nicht gefunden")
+    if gen.strategy == "decision_table":
+        raise HTTPException(status_code=422, detail="Generierungen aus der Entscheidungstabelle haben eigene Wirkungen.")
+    res = check_generation(db, gen)
+    return schemas.OracleCheckResult(testcases=res.testcases, counts=res.counts(),
+                                     issues=res.issues, invalid_rules=res.invalid_rules)

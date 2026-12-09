@@ -14,7 +14,7 @@ Herkunft je Ergebniszelle (TestCaseValue.source):
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 from sqlalchemy.orm import Session
@@ -182,3 +182,83 @@ def apply_to_generation(db: Session, generation: models.Generation) -> ApplyStat
 
 def project_has_rules(db: Session, project_id: int) -> bool:
     return db.query(models.OracleRule.id).filter(models.OracleRule.project_id == project_id).first() is not None
+
+
+# --- Pruefung: Luecken und Widersprueche (A2) -------------------------------------------------
+
+ISSUE_MISSING = "missing"            # Ergebniszelle leer
+ISSUE_CONFLICT = "conflict"          # mehrere Regeln mit Bedingung passen und liefern verschiedene Werte
+ISSUE_MANUAL_DIFFERS = "manual_differs"  # Handeintrag weicht vom Wert der ersten passenden Regel ab
+ISSUE_STALE = "stale"                # Wert aus einer Regel, die Regeln liefern inzwischen etwas anderes
+
+
+@dataclass
+class CheckResult:
+    testcases: int = 0
+    issues: List[dict] = field(default_factory=list)
+    invalid_rules: List[dict] = field(default_factory=list)
+
+    def counts(self) -> Dict[str, int]:
+        out = {k: 0 for k in (ISSUE_MISSING, ISSUE_CONFLICT, ISSUE_MANUAL_DIFFERS, ISSUE_STALE)}
+        for issue in self.issues:
+            out[issue["kind"]] += 1
+        return out
+
+
+def _matching(ev: "_Evaluator", result_category_id: int, assignment: Dict[int, int]):
+    return [rule for rule, cond in ev.rules.get(result_category_id, [])
+            if cond is None or evaluate_3vl(cond, assignment) is True]
+
+
+def check_generation(db: Session, generation: models.Generation) -> CheckResult:
+    """Ergebniszellen einer Generierung gegen die Orakel-Regeln pruefen, ohne etwas zu aendern.
+
+    Eine Regel ohne Bedingung ("sonst") passt immer und zaehlt deshalb nicht als Widerspruch.
+    """
+    result = CheckResult()
+    result.invalid_rules = [
+        {"id": r.id, "name": r.name}
+        for r in (db.query(models.OracleRule)
+                  .filter(models.OracleRule.project_id == generation.project_id,
+                          models.OracleRule.is_valid == False)  # noqa: E712
+                  .order_by(models.OracleRule.order_index, models.OracleRule.id))
+    ]
+    ev = _Evaluator(db, generation.project_id)
+    if not ev.result_ids:
+        return result
+    testcases = (db.query(models.TestCase)
+                 .filter(models.TestCase.generation_id == generation.id)
+                 .order_by(models.TestCase.id).all())
+    for tc in testcases:
+        result.testcases += 1
+        rows = list(tc.values)
+        assignment = ev.assignment(rows)
+        by_cat = {r.category_id: r for r in rows if r.category_id in ev.result_ids}
+        for cid in sorted(ev.result_ids):
+            row = by_cat.get(cid)
+            value = (row.value or "").strip() if row is not None else ""
+            source = row.source if row is not None and value else None
+            matching = _matching(ev, cid, assignment)
+            first = matching[0] if matching else None
+
+            def issue(kind: str, rules=()) -> None:
+                result.issues.append({
+                    "testcase_id": tc.id, "testcase_name": tc.name,
+                    "category_id": cid, "category_name": ev.category_names[cid],
+                    "kind": kind, "value": value,
+                    "rules": [{"id": r.id, "name": r.name, "value": r.result_value} for r in rules],
+                })
+
+            if not value:
+                issue(ISSUE_MISSING, [first] if first else [])
+            conditional = [r for r in matching if r.condition_json]
+            if len({r.result_value.strip() for r in conditional}) > 1:
+                issue(ISSUE_CONFLICT, conditional)
+            if value and first is not None and value != first.result_value.strip():
+                if source == SOURCE_MANUAL:
+                    issue(ISSUE_MANUAL_DIFFERS, [first])
+                elif source == SOURCE_ORACLE:
+                    issue(ISSUE_STALE, [first])
+            elif value and first is None and source == SOURCE_ORACLE:
+                issue(ISSUE_STALE)
+    return result

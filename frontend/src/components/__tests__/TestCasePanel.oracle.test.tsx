@@ -13,7 +13,7 @@ vi.mock("../../api/client", () => ({
   logicalConstraintsApi: { list: vi.fn(() => Promise.resolve([])) },
   seedApi: { list: vi.fn(() => Promise.resolve([])) },
   generateApi: { listGenerations: vi.fn(), getTestcases: vi.fn() },
-  oracleRulesApi: { apply: vi.fn() },
+  oracleRulesApi: { apply: vi.fn(), check: vi.fn() },
 }));
 
 const TESTCASES = [
@@ -64,5 +64,51 @@ describe("TestCasePanel – Orakel-Regeln", () => {
     vi.mocked(useGenerateStore).mockReturnValue(store("decision_table"));
     render(<TestCasePanel projectId={5} />);
     expect(screen.queryByTestId("recalc-results")).not.toBeInTheDocument();
+  });
+});
+
+describe("TestCasePanel – Ergebnisprüfung", () => {
+  const CHECK = {
+    testcases: 3,
+    counts: { missing: 1, conflict: 1, manual_differs: 0, stale: 0 },
+    issues: [
+      { testcase_id: 3, testcase_name: "TC_3", category_id: 9, category_name: "Porto", kind: "missing", value: "", rules: [] },
+      { testcase_id: 1, testcase_name: "TC_1", category_id: 9, category_name: "Porto", kind: "conflict", value: "1,00",
+        rules: [{ id: 1, name: "Schwer", value: "5,00" }, { id: 2, name: "EU", value: "3,00" }] },
+    ],
+    invalid_rules: [{ id: 7, name: "Alt" }],
+  };
+
+  it("zeigt Befunde in Übersicht und Zelle und filtert auf betroffene Testfälle", async () => {
+    vi.mocked(oracleRulesApi.check).mockResolvedValue(CHECK as never);
+    render(<TestCasePanel projectId={5} />);
+    fireEvent.click(screen.getByTestId("oracle-check"));
+    await waitFor(() => expect(screen.getByTestId("oracle-check-counts")).toBeInTheDocument());
+    expect(oracleRulesApi.check).toHaveBeenCalledWith(5, 3);
+    expect(screen.getByTestId("oracle-check-counts")).toHaveTextContent("1 ohne Ergebnis");
+    expect(screen.getByTestId("oracle-check-invalid")).toHaveTextContent("Alt");
+    expect(screen.getByTestId("result-issue-conflict")).toHaveAccessibleName(
+      "Regeln widersprechen sich: Schwer = 5,00, EU = 3,00 (die erste gilt)");
+    expect(screen.getByTestId("result-issue-missing")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("oracle-check-filter"));
+    expect(screen.getAllByTestId("testcase-name").map((c) => c.textContent)).toEqual(["TC_1", "TC_3"]);
+  });
+
+  it("meldet eine saubere Generierung und schließt wieder", async () => {
+    vi.mocked(oracleRulesApi.check).mockResolvedValue({
+      testcases: 3, counts: { missing: 0, conflict: 0, manual_differs: 0, stale: 0 }, issues: [], invalid_rules: [],
+    } as never);
+    render(<TestCasePanel projectId={5} />);
+    fireEvent.click(screen.getByTestId("oracle-check"));
+    expect(await screen.findByTestId("oracle-check-ok")).toHaveTextContent("Alle 3 Testfälle");
+    fireEvent.click(screen.getByRole("button", { name: "Ergebnisprüfung schließen" }));
+    expect(screen.queryByTestId("oracle-check-panel")).not.toBeInTheDocument();
+  });
+
+  it("bietet die Prüfung bei der Entscheidungstabelle nicht an", () => {
+    vi.mocked(useGenerateStore).mockReturnValue(store("decision_table"));
+    render(<TestCasePanel projectId={5} />);
+    expect(screen.queryByTestId("oracle-check")).not.toBeInTheDocument();
   });
 });

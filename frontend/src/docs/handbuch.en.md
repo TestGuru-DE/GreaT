@@ -930,6 +930,17 @@ They are in the **"Oracle rules"** tab of the project view. At least one result 
 - **Results entered by hand are never overwritten.** A magic wand icon in the cell marks a value from a rule (tooltip with the rule name), a hand marks a manual entry. If you clear a cell, the next recalculation may fill it from the rules again.
 - Generations from the **decision table** have their own effects and are not changed.
 
+**Checking results:** The **"Check results"** button above the test case table checks the displayed generation without changing anything. The overview counts the findings, an exclamation mark in the cell names them in its tooltip, and the filter **"With result check findings"** shows only the affected test cases:
+
+| Finding | Meaning | What to do |
+|---------|---------|------------|
+| **Without a result** | The result cell is empty. The tooltip says whether a rule matches. | Add a rule or "Recalculate results" |
+| **Conflicting rules** | Several rules **with a condition** match and give different values; the first one applies. The rule without a condition does not count, it is deliberately the fallback. | Make conditions more specific or check the order |
+| **Manual entry differs** | Entered by hand, the first matching rule gives something else. | Correct the manual entry or the rule |
+| **Outdated** | The value comes from a rule, but the rules now give something else. | "Recalculate results" |
+
+The check also lists invalid rules (see below). While it is open, the overview refreshes after every change in the table.
+
 **Exports:** All formats use the results: Gherkin as "Then" steps, pytest as `expected_...` with a check (8.6), Robot Framework as "Expected …", Xray, TestRail and Azure DevOps as "Expected Result".
 
 **Classic dependency rules** with a result category in the THEN part also set a result, but only with "Apply rules" and only with one condition. They keep working as before; the "Oracle rules" tab lists them and converts them with **"Convert to oracle rule"** (the classic rule is removed).
@@ -1810,6 +1821,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `PUT` | `/oracle-rules/order` | Set the order (`ids`: all rule IDs) | Writer |
 | `POST` | `/oracle-rules/from-rule/{rule_id}` | Convert a dependency rule with a result | Writer |
 | `POST` | `/generations/{generation_id}/apply-oracle` | Recalculate the results of a generation (manual entries are kept) | Writer |
+| `GET` | `/generations/{generation_id}/oracle-check` | Check results: `missing`, `conflict`, `manual_differs`, `stale` per test case and result category, plus invalid rules | All |
 
 #### Generation (`/projects/{pid}/generate`, `/generations/*`)
 
