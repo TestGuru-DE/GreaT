@@ -98,9 +98,13 @@ api.interceptors.response.use(
     }
 
     // B-42: 403 password_change_required -> Redirect (REQ-4028)
+    // Auf der Passwortseite selbst nicht erneut umleiten: Nebenbei geladene Daten (Update-Hinweis,
+    // Tour) bekommen dort ebenfalls 403, und ein Voll-Reload wuerde die Seite endlos neu laden.
     const detail = error.response?.data?.detail;
     if (error.response?.status === 403 && detail === "password_change_required") {
-      window.location.href = "/account/password";
+      if (window.location.pathname !== "/account/password") {
+        window.location.href = "/account/password";
+      }
       return Promise.reject(new Error("password_change_required_redirect"));
     }
 
