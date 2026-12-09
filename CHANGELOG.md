@@ -4,13 +4,15 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [2.1.0] – 2026-12-09 – Orakel-Regeln, Ergebnisprüfung, Generierungen wiederholen
+
 ### 🔍 Ergebnisprüfung für Orakel-Regeln
 - Neuer Knopf **„Ergebnisse prüfen“** über der Testfalltabelle: findet Testfälle ohne Ergebnis, widersprüchliche Regeln (mehrere passende Regeln mit verschiedenen Werten), Handeinträge, die von den Regeln abweichen, und veraltete Werte nach Regeländerungen. Ungültige Regeln werden mit genannt.
 - Befunde erscheinen als Übersicht, als Markierung in der Zelle und als Tabellenfilter. Die Prüfung ändert nichts. Handbuch 5.8.
 
 ### 🔮 Orakel-Regeln: erwartete Ergebnisse automatisch
 - Neuer Reiter **„Orakel-Regeln“**: „WENN Bedingung über Eingaben DANN Ergebniskategorie = Wert“, mit UND/ODER/NICHT wie bei den logischen Constraints und einer Regel ohne Bedingung für „sonst“. Je Ergebniskategorie gilt die erste passende Regel von oben; die Reihenfolge ist einstellbar.
-- Neue Generierungen und der Lückenschluss füllen die Ergebniskategorien automatisch; „Ergebnisse neu berechnen“ aktualisiert bestehende Generierungen. Von Hand eingetragene Ergebnisse werden nie überschrieben; die Tabelle zeigt, ob ein Wert aus einer Regel oder von Hand stammt.
+- Neue Generierungen und der Lückenschluss füllen die Ergebniskategorien automatisch; „Ergebnisse neu berechnen“ aktualisiert bestehende Generierungen. Von Hand eingetragene Ergebnisse werden nie überschrieben, ebenso Ergebnisse aus älteren Versionen und aus klassischen Abhängigkeitsregeln; die Tabelle zeigt, ob ein Wert aus einer Regel oder von Hand stammt.
 - Alle Exporte übernehmen die Ergebnisse (Gherkin „Dann“, pytest-Prüfung, Robot, Xray, TestRail, Azure DevOps).
 - Klassische Abhängigkeitsregeln mit Ergebnis lassen sich in Orakel-Regeln umwandeln. Orakel-Regeln sind Teil von Datensicherung und Modelldatei. Handbuch 5.8.
 
@@ -23,6 +25,9 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ### 🐛 Logische Constraints: ODER-Bedingung beim Bearbeiten
 - **Behoben:** Wurde ein Constraint bearbeitet, dessen Bedingung oben eine ODER-Gruppe war, speicherte der Editor sie als UND-Verknüpfung. Die ODER-Gruppe bleibt jetzt erhalten.
+
+### 🐛 Passwortänderung beim ersten Anmelden
+- **Behoben:** Musste das Passwort nach der Anmeldung geändert werden, lud die Passwortseite ununterbrochen neu, weil nebenbei geladene Daten dort ebenfalls abgewiesen wurden. Die Seite bleibt jetzt stehen.
 
 ### 🐛 Benutzer löschen
 - **Behoben:** Benutzer, die schon etwas geändert, eine Generierung erstellt oder ein API-Token hatten, ließen sich nicht löschen (Serverfehler). Jetzt bleiben ihre Änderungen erhalten, nur der Verweis auf den Benutzer wird geleert; seine Tokens, Projektfreigaben und KI-Freigaben werden entfernt.

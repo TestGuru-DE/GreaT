@@ -1307,7 +1307,7 @@
     },
     "recalc": "Ergebnisse neu berechnen",
     "recalcTitle": "Ergebniskategorien aus den Orakel-Regeln neu berechnen; von Hand eingetragene Ergebnisse bleiben erhalten",
-    "recalcDone": "Ergebnisse berechnet: {{filled}} aus Regeln, {{cleared}} geleert, {{manual}} von Hand belassen",
+    "recalcDone": "Ergebnisse berechnet: {{filled}} aus Regeln, {{cleared}} geleert, {{manual}} vorhandene Werte belassen",
     "fromRule": "Aus Orakel-Regel „{{name}}“",
     "manualResult": "Von Hand eingetragen (wird beim Neuberechnen nicht überschrieben)",
     "check": "Ergebnisse prüfen",

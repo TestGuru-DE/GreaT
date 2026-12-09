@@ -2,7 +2,7 @@
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner**
 
-*Version 2.0.0 | Stand Dezember 2026*
+*Version 2.1.0 | Stand Dezember 2026*
 
 ---
 
@@ -925,7 +925,7 @@ Sie stehen im Reiter **„Orakel-Regeln“** der Projektansicht. Voraussetzung i
 **Wann wird gefuellt?**
 - Bei **jeder neuen Generierung** automatisch, unabhaengig von „Regeln anwenden“. Auch der Lueckenschluss fuellt die ergaenzten Testfaelle.
 - Fuer **bestehende Generierungen**: **„Ergebnisse neu berechnen“** ueber der Testfalltabelle, z. B. nachdem Sie Regeln geaendert haben. Werte, die eine Regel gesetzt hat und zu denen keine Regel mehr passt, werden dabei geleert.
-- **Von Hand eingetragene Ergebnisse werden nie ueberschrieben.** Ein Zauberstab-Symbol in der Zelle zeigt einen Wert aus einer Regel (Tooltip mit dem Regelnamen), eine Hand einen Handeintrag. Leeren Sie eine Zelle, darf sie beim naechsten Neuberechnen wieder aus den Regeln gefuellt werden.
+- **Von Hand eingetragene Ergebnisse werden nie ueberschrieben.** Das gilt fuer jeden Wert, den nicht eine Orakel-Regel gesetzt hat, auch fuer Ergebnisse aus aelteren Versionen und aus klassischen Abhaengigkeitsregeln. Ein Zauberstab-Symbol in der Zelle zeigt einen Wert aus einer Regel (Tooltip mit dem Regelnamen), eine Hand einen Handeintrag. Leeren Sie eine Zelle, darf sie beim naechsten Neuberechnen wieder aus den Regeln gefuellt werden.
 - Generierungen aus der **Entscheidungstabelle** haben eigene Wirkungen und werden nicht veraendert.
 
 **Ergebnisse pruefen:** Der Knopf **„Ergebnisse pruefen“** ueber der Testfalltabelle prueft die angezeigte Generierung, ohne etwas zu aendern. Die Uebersicht zaehlt die Befunde, ein Ausrufezeichen in der Zelle nennt sie im Tooltip, und der Filter **„Mit Befund der Ergebnispruefung“** zeigt nur die betroffenen Testfaelle:
@@ -934,7 +934,7 @@ Sie stehen im Reiter **„Orakel-Regeln“** der Projektansicht. Voraussetzung i
 |--------|-----------|----------|
 | **Ohne Ergebnis** | Die Ergebniszelle ist leer. Der Tooltip sagt, ob eine Regel passt. | Regel ergaenzen oder „Ergebnisse neu berechnen“ |
 | **Widerspruechliche Regeln** | Mehrere Regeln **mit Bedingung** passen und liefern verschiedene Werte; es gilt die erste. Die Regel ohne Bedingung zaehlt nicht mit, sie ist bewusst der Rest-Fall. | Bedingungen schaerfer fassen oder Reihenfolge pruefen |
-| **Handeintrag weicht ab** | Von Hand eingetragen, die erste passende Regel ergibt etwas anderes. | Handeintrag oder Regel korrigieren |
+| **Handeintrag weicht ab** | Der Wert stammt nicht aus einer Orakel-Regel (von Hand, aus einer aelteren Version oder einer Abhaengigkeitsregel), die erste passende Regel ergibt etwas anderes. | Handeintrag oder Regel korrigieren |
 | **Veraltet** | Der Wert stammt aus einer Regel, die Regeln ergeben inzwischen etwas anderes. | „Ergebnisse neu berechnen“ |
 
 Ungueltige Regeln (siehe unten) nennt die Pruefung ebenfalls. Die Uebersicht aktualisiert sich, solange sie offen ist, nach jeder Aenderung in der Tabelle.

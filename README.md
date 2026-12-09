@@ -1,11 +1,12 @@
 # G.R.E.A.T.
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner**  
-**Version 2.0.2** – KI-Regeln vollständig übernehmen, Beispiel-Analysen (2026-12-08)
+**Version 2.1.0** – Orakel-Regeln, Ergebnisprüfung, Generierungen wiederholen (2026-12-09)
 
 Open-Source-Tool fuer strukturiertes Testfall-Design nach ISTQB-Methodik – von der Anforderung bis zum exportierten Testfall.  
 Unterstuetzt Aequivalenzklassen, Grenzwertanalyse, Entscheidungstabellen, Constraints, Pairwise und weitere Kombinatorik-Strategien.
 Neu in 2.0: Eine KI (optional) analysiert Anforderungen und schlaegt Testmodelle vor, die Sie pruefen und uebernehmen.
+Neu in 2.1: Orakel-Regeln fuellen die erwarteten Ergebnisse jedes Testfalls automatisch, eine Ergebnispruefung findet Luecken und Widersprueche.
 
 ---
 
@@ -64,6 +65,7 @@ python -m uvicorn src.app.main:app --reload --port 8000
 |---|---|
 | Kombinatorik | Each Choice, Pairwise, t-wise, All Combinations, Lineare Expansion, MC/DC, risikobasierte Sortierung |
 | Negativtests | Ein Fehlerwert je Testfall, gekennzeichnet in allen Exporten |
+| Erwartete Ergebnisse (Orakel-Regeln) | WENN Eingaben DANN Ergebnis; fuellt die Ergebnisspalten automatisch, Handeintraege bleiben; Pruefung auf fehlende und widerspruechliche Ergebnisse |
 | Pflicht-Testfaelle und Lueckenschluss | Eigene Testfaelle vorgeben, fehlende Kombinationen automatisch ergaenzen |
 | Abdeckung | Kacheln, Heatmap und Abdeckungskurve je Generierung |
 | Export | CSV, Excel, JSON, Markdown, Gherkin (de/en), pytest, Robot Framework, Xray, TestRail, Azure DevOps |
