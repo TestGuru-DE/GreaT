@@ -927,7 +927,7 @@ They are in the **"Oracle rules"** tab of the project view. At least one result 
 **When are results filled?**
 - With **every new generation** automatically, regardless of "Apply rules". Gap filling also fills the added test cases.
 - For **existing generations**: **"Recalculate results"** above the test case table, e.g. after you changed rules. Values set by a rule that no rule matches any more are cleared.
-- **Results entered by hand are never overwritten.** A magic wand icon in the cell marks a value from a rule (tooltip with the rule name), a hand marks a manual entry. If you clear a cell, the next recalculation may fill it from the rules again.
+- **Results entered by hand are never overwritten.** This applies to every value not set by an oracle rule, including results from older versions and from classic dependency rules. A magic wand icon in the cell marks a value from a rule (tooltip with the rule name), a hand marks a manual entry. If you clear a cell, the next recalculation may fill it from the rules again.
 - Generations from the **decision table** have their own effects and are not changed.
 
 **Checking results:** The **"Check results"** button above the test case table checks the displayed generation without changing anything. The overview counts the findings, an exclamation mark in the cell names them in its tooltip, and the filter **"With result check findings"** shows only the affected test cases:
@@ -936,7 +936,7 @@ They are in the **"Oracle rules"** tab of the project view. At least one result 
 |---------|---------|------------|
 | **Without a result** | The result cell is empty. The tooltip says whether a rule matches. | Add a rule or "Recalculate results" |
 | **Conflicting rules** | Several rules **with a condition** match and give different values; the first one applies. The rule without a condition does not count, it is deliberately the fallback. | Make conditions more specific or check the order |
-| **Manual entry differs** | Entered by hand, the first matching rule gives something else. | Correct the manual entry or the rule |
+| **Manual entry differs** | The value does not come from an oracle rule (entered by hand, from an older version or a dependency rule), and the first matching rule gives something else. | Correct the manual entry or the rule |
 | **Outdated** | The value comes from a rule, but the rules now give something else. | "Recalculate results" |
 
 The check also lists invalid rules (see below). While it is open, the overview refreshes after every change in the table.

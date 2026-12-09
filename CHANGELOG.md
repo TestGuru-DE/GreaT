@@ -12,7 +12,7 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ### 🔮 Orakel-Regeln: erwartete Ergebnisse automatisch
 - Neuer Reiter **„Orakel-Regeln“**: „WENN Bedingung über Eingaben DANN Ergebniskategorie = Wert“, mit UND/ODER/NICHT wie bei den logischen Constraints und einer Regel ohne Bedingung für „sonst“. Je Ergebniskategorie gilt die erste passende Regel von oben; die Reihenfolge ist einstellbar.
-- Neue Generierungen und der Lückenschluss füllen die Ergebniskategorien automatisch; „Ergebnisse neu berechnen“ aktualisiert bestehende Generierungen. Von Hand eingetragene Ergebnisse werden nie überschrieben; die Tabelle zeigt, ob ein Wert aus einer Regel oder von Hand stammt.
+- Neue Generierungen und der Lückenschluss füllen die Ergebniskategorien automatisch; „Ergebnisse neu berechnen“ aktualisiert bestehende Generierungen. Von Hand eingetragene Ergebnisse werden nie überschrieben, ebenso Ergebnisse aus älteren Versionen und aus klassischen Abhängigkeitsregeln; die Tabelle zeigt, ob ein Wert aus einer Regel oder von Hand stammt.
 - Alle Exporte übernehmen die Ergebnisse (Gherkin „Dann“, pytest-Prüfung, Robot, Xray, TestRail, Azure DevOps).
 - Klassische Abhängigkeitsregeln mit Ergebnis lassen sich in Orakel-Regeln umwandeln. Orakel-Regeln sind Teil von Datensicherung und Modelldatei. Handbuch 5.8.
 

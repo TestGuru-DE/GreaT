@@ -1307,7 +1307,7 @@
     },
     "recalc": "Recalculate results",
     "recalcTitle": "Recalculate the result categories from the oracle rules; results entered by hand are kept",
-    "recalcDone": "Results calculated: {{filled}} from rules, {{cleared}} cleared, {{manual}} entered by hand kept",
+    "recalcDone": "Results calculated: {{filled}} from rules, {{cleared}} cleared, {{manual}} existing values kept",
     "fromRule": "From oracle rule \"{{name}}\"",
     "manualResult": "Entered by hand (not overwritten when recalculating)",
     "check": "Check results",

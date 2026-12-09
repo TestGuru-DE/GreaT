@@ -140,7 +140,9 @@ class _Evaluator:
 def apply_to_generation(db: Session, generation: models.Generation) -> ApplyStats:
     """Ergebniszellen aller Testfaelle einer Generierung aus den Orakel-Regeln berechnen.
 
-    Von Hand eingetragene Werte bleiben unveraendert. Generierungen aus der
+    Nur Werte, die eine Orakel-Regel gesetzt hat, werden neu berechnet. Alle anderen nicht leeren
+    Werte bleiben unveraendert: von Hand eingetragene, aus aelteren Versionen oder Datensicherungen
+    ohne Herkunft und aus klassischen Abhaengigkeitsregeln. Generierungen aus der
     Entscheidungstabelle haben eigene Wirkungen und werden nicht angefasst.
     """
     stats = ApplyStats()
@@ -157,7 +159,7 @@ def apply_to_generation(db: Session, generation: models.Generation) -> ApplyStat
         by_cat = {r.category_id: r for r in rows if r.category_id in ev.result_ids}
         for cid in sorted(ev.result_ids):
             row = by_cat.get(cid)
-            if row is not None and row.source == SOURCE_MANUAL:
+            if row is not None and (row.value or "").strip() and row.source != SOURCE_ORACLE:
                 stats.manual_kept += 1
                 continue
             rule = ev.match(cid, assignment)
@@ -188,7 +190,7 @@ def project_has_rules(db: Session, project_id: int) -> bool:
 
 ISSUE_MISSING = "missing"            # Ergebniszelle leer
 ISSUE_CONFLICT = "conflict"          # mehrere Regeln mit Bedingung passen und liefern verschiedene Werte
-ISSUE_MANUAL_DIFFERS = "manual_differs"  # Handeintrag weicht vom Wert der ersten passenden Regel ab
+ISSUE_MANUAL_DIFFERS = "manual_differs"  # Wert nicht aus einer Orakel-Regel weicht von der ersten passenden ab
 ISSUE_STALE = "stale"                # Wert aus einer Regel, die Regeln liefern inzwischen etwas anderes
 
 
@@ -255,10 +257,10 @@ def check_generation(db: Session, generation: models.Generation) -> CheckResult:
             if len({r.result_value.strip() for r in conditional}) > 1:
                 issue(ISSUE_CONFLICT, conditional)
             if value and first is not None and value != first.result_value.strip():
-                if source == SOURCE_MANUAL:
-                    issue(ISSUE_MANUAL_DIFFERS, [first])
-                elif source == SOURCE_ORACLE:
+                if source == SOURCE_ORACLE:
                     issue(ISSUE_STALE, [first])
+                else:
+                    issue(ISSUE_MANUAL_DIFFERS, [first])
             elif value and first is None and source == SOURCE_ORACLE:
                 issue(ISSUE_STALE)
     return result

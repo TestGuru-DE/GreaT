@@ -382,3 +382,25 @@ def test_check_without_rules_reports_every_cell_missing(auth_client, project):
     r = auth_client.get(f"/api/v1/projects/{project['pid']}/generations/{gid}/oracle-check")
     assert r.status_code == 200
     assert r.json()["counts"]["missing"] == 4
+
+
+def test_values_without_source_from_older_versions_are_kept(auth_client, project):
+    """Ergebnisse aus 2.0 (oder aus Abhaengigkeitsregeln) haben keine Herkunft und bleiben erhalten."""
+    gid = _generate(auth_client, project)
+    tc = _cases(auth_client, gid)[("leicht", "Inland")]
+    db = SessionLocal()
+    try:
+        row = (db.query(models.TestCaseValue)
+               .filter(models.TestCaseValue.testcase_id == tc["id"],
+                       models.TestCaseValue.category_id == project["Porto"]).one())
+        row.value, row.source, row.oracle_rule_id = "2,50", None, None
+        db.commit()
+    finally:
+        db.close()
+    _rule(auth_client, project, "Sonst", None, "1,00")
+
+    r = auth_client.post(f"/api/v1/projects/{project['pid']}/generations/{gid}/apply-oracle")
+    assert r.json()["manual_kept"] == 1 and r.json()["filled"] == 3
+    assert _cases(auth_client, gid)[("leicht", "Inland")]["assignments"]["Porto"] == "2,50"
+    [issue] = _check(auth_client, project, gid)["issues"]
+    assert issue["kind"] == "manual_differs" and issue["value"] == "2,50"
