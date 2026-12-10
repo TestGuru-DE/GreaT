@@ -2285,6 +2285,7 @@
     "intro": "Check requirements before testing: find ambiguous words and spot typical weaknesses. The lists apply to all projects and will also be used by the AI review agents.",
     "tabs": {
       "label": "Choose section",
+      "sessions": "Reviews",
       "quickCheck": "Quick check",
       "badwords": "Bad word list",
       "checklist": "Checklist"
@@ -2333,6 +2334,51 @@
     "deleteConfirm": "Delete \"{{term}}\" from the list?",
     "restore": "Add built-in entries",
     "restoreTitle": "Add built-in entries that are missing from this list again. Your own entries are kept.",
-    "restored": "{{count}} built-in entries added"
+    "restored": "{{count}} built-in entries added",
+    "sessions": {
+      "intro": "A review collects requirements that are checked together. Import texts, Word or PDF files; ambiguous words are marked right away. The AI review follows in a later version.",
+      "new": "New review",
+      "title": "Title",
+      "create": "Create",
+      "empty": "No reviews yet.",
+      "meta_one": "{{count}} requirement · {{language}} · {{user}}, {{date}}",
+      "meta_other": "{{count}} requirements · {{language}} · {{user}}, {{date}}",
+      "deleteNamed": "Delete review \"{{title}}\"",
+      "deleteConfirm": "Delete review \"{{title}}\" with all requirements?"
+    },
+    "items": {
+      "back": "Back to reviews",
+      "title": "Requirements",
+      "hint": "Marked words are on the bad word list; hover over them for the hint. User stories will additionally be rated against INVEST, all requirements against ISO 29148.",
+      "summary_one": "{{count}} requirement · user stories: {{stories}} · with bad words: {{withHits}} · language {{language}}",
+      "summary_other": "{{count}} requirements · user stories: {{stories}} · with bad words: {{withHits}} · language {{language}}",
+      "empty": "This review has no requirements yet.",
+      "emptyWriter": "No requirements yet. Paste text above or import a file.",
+      "key": "ID",
+      "itemTitle": "Title",
+      "text": "Text",
+      "type": "Type",
+      "typeOf": "Type of \"{{title}}\"",
+      "types": {
+        "auto": "detect automatically",
+        "requirement": "Requirement",
+        "user_story": "User story"
+      },
+      "auto": "detected",
+      "manual": "set manually",
+      "typeAuto": "Detected automatically (pattern \"As a … I want …\"). Changing it fixes the type.",
+      "typeManual": "Set manually",
+      "hits_one": "{{count}} bad word",
+      "hits_other": "{{count}} bad words",
+      "noHits": "No bad words",
+      "editNamed": "Edit \"{{title}}\"",
+      "deleteNamed": "Remove \"{{title}}\"",
+      "deleteConfirm": "Remove \"{{title}}\" from the review?"
+    },
+    "errors": {
+      "review_not_found": "This review does not exist (any more).",
+      "review_item_not_found": "This requirement does not exist (any more).",
+      "review_delete_forbidden": "Only the creator of the review or an admin may delete it."
+    }
   }
 }

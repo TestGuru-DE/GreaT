@@ -1,19 +1,26 @@
-// Anforderungen in eine Analyse uebernehmen: Text einfuegen oder Datei importieren.
+// Anforderungen uebernehmen: Text einfuegen oder Datei importieren.
+// Genutzt von der Anforderungs-Analyse und vom Bereich Reviews (eigene Import-Funktionen je Ziel).
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ClipboardPaste, FileUp } from "lucide-react";
-import { analysisApi, type AiAnalysis, type ImportMode } from "../../api/client";
+import { analysisApi, type ImportMode } from "../../api/client";
 import { analysisErrorText } from "./analysisErrors";
 import { useTourStore } from "../../store/tourStore";
 
 const ACCEPT = ".txt,.md,.markdown,.feature,.docx,.pdf,.csv,.xlsx,.xlsm";
 
-interface Props {
-  analysisId: number;
-  onImported: (analysis: AiAnalysis) => void;
+interface Props<R extends { added: number }> {
+  importText(data: { title: string; text: string; mode: ImportMode }): Promise<R>;
+  importFile(file: File, mode: ImportMode): Promise<R>;
+  onImported: (result: R) => void;
+  /** Schritt "Anforderungen" der Einsteiger-Tour abhaken (nur Anforderungs-Analyse) */
+  tourStep?: boolean;
+  testid?: string;
 }
 
-export default function ImportPanel({ analysisId, onImported }: Props) {
+export default function ImportPanel<R extends { added: number }>({
+  importText: sendText, importFile: sendFile, onImported, tourStep = false, testid = "analysis-import",
+}: Props<R>) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<"text" | "file">("text");
   const [text, setText] = useState({ title: "", text: "", mode: "whole" as ImportMode });
@@ -29,13 +36,13 @@ export default function ImportPanel({ analysisId, onImported }: Props) {
     analysisApi.formats().then((f) => setPdf(f.pdf)).catch(() => setPdf(true));
   }, []);
 
-  const run = async (action: () => Promise<{ added: number; analysis: AiAnalysis }>, reset: () => void) => {
+  const run = async (action: () => Promise<R>, reset: () => void) => {
     setBusy(true); setError(null); setMsg(null);
     try {
       const r = await action();
-      onImported(r.analysis);
+      onImported(r);
       setMsg(t("analysis.import.done", { count: r.added }));
-      useTourStore.getState().complete("ai_requirements");
+      if (tourStep) useTourStore.getState().complete("ai_requirements");
       reset();
     } catch (e) {
       setError(analysisErrorText(e, t));
@@ -45,17 +52,17 @@ export default function ImportPanel({ analysisId, onImported }: Props) {
   };
 
   const importText = () => run(
-    () => analysisApi.importText(analysisId, { title: text.title.trim(), text: text.text, mode: text.mode }),
+    () => sendText({ title: text.title.trim(), text: text.text, mode: text.mode }),
     () => setText({ ...text, title: "", text: "" }),
   );
   const importFile = () => file && run(
-    () => analysisApi.importFile(analysisId, file, fileMode),
+    () => sendFile(file, fileMode),
     () => { setFile(null); if (fileInput.current) fileInput.current.value = ""; },
   );
 
   return (
-    <section className="card bg-theme-surface p-4 mb-4" data-testid="analysis-import" aria-labelledby="analysis-import-title">
-      <h2 id="analysis-import-title" className="text-base font-semibold text-theme-text mb-3">{t("analysis.import.title")}</h2>
+    <section className="card bg-theme-surface p-4 mb-4" data-testid={testid} aria-labelledby={`${testid}-title`}>
+      <h2 id={`${testid}-title`} className="text-base font-semibold text-theme-text mb-3">{t("analysis.import.title")}</h2>
       <div className="flex gap-2 mb-3" role="tablist">
         <button type="button" role="tab" aria-selected={tab === "text"} data-testid="import-tab-text"
           className={`text-sm ${tab === "text" ? "btn-primary" : "btn-secondary"}`} onClick={() => setTab("text")}>

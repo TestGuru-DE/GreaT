@@ -1,16 +1,18 @@
-// Statischer Test (Reviews): eigener Bereich. Schnellpruefung ohne KI, Bad-Word-Liste und Checkliste.
+// Statischer Test (Reviews): eigener Bereich. Reviews, Schnellpruefung ohne KI, Bad-Word-Liste und Checkliste.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ClipboardCheck } from "lucide-react";
 import ReviewQuickCheck from "../components/review/ReviewQuickCheck";
 import ReviewListEditor from "../components/review/ReviewListEditor";
+import ReviewSessionList from "../components/review/ReviewSessionList";
 
-type Tab = "check" | "badwords" | "checklist";
+type Tab = "sessions" | "check" | "badwords" | "checklist";
 
 export default function ReviewsPage() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>("check");
+  const [tab, setTab] = useState<Tab>("sessions");
   const tabs: { id: Tab; label: string }[] = [
+    { id: "sessions", label: t("reviews.tabs.sessions") },
     { id: "check", label: t("reviews.tabs.quickCheck") },
     { id: "badwords", label: t("reviews.tabs.badwords") },
     { id: "checklist", label: t("reviews.tabs.checklist") },
@@ -31,6 +33,7 @@ export default function ReviewsPage() {
           </button>
         ))}
       </div>
+      {tab === "sessions" && <ReviewSessionList />}
       {tab === "check" && <ReviewQuickCheck />}
       {tab === "badwords" && <ReviewListEditor kind="badword" />}
       {tab === "checklist" && <ReviewListEditor kind="check" />}

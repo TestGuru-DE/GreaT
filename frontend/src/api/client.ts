@@ -1248,4 +1248,57 @@ export const reviewsApi = {
     api.post<{ added: number }>("/reviews/lists/defaults", { kind, language }).then((r) => r.data),
   scan: (text: string, language: ReviewLanguage) =>
     api.post<{ hits: ReviewScanHit[] }>("/reviews/scan", { text, language }).then((r) => r.data.hits),
+  // Reviews: Sammlungen zu pruefender Anforderungen
+  listSessions: () => api.get<ReviewSession[]>("/reviews/sessions").then((r) => r.data),
+  createSession: (data: { title: string; description?: string | null; language: ReviewLanguage }) =>
+    api.post<ReviewSession>("/reviews/sessions", data).then((r) => r.data),
+  getSession: (id: number) => api.get<ReviewSession>(`/reviews/sessions/${id}`).then((r) => r.data),
+  updateSession: (id: number, data: { title: string; description?: string | null; language: ReviewLanguage }) =>
+    api.put<ReviewSession>(`/reviews/sessions/${id}`, data).then((r) => r.data),
+  removeSession: (id: number) => api.delete(`/reviews/sessions/${id}`),
+  importText: (id: number, data: { title: string; text: string; mode: ImportMode }) =>
+    api.post<{ added: number; review: ReviewSession }>(`/reviews/sessions/${id}/import/text`, data).then((r) => r.data),
+  importFile: (id: number, file: File, mode: ImportMode) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("mode", mode);
+    return api.post<{ added: number; review: ReviewSession }>(`/reviews/sessions/${id}/import/file`, fd, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }).then((r) => r.data);
+  },
+  updateItem: (id: number, itemId: number,
+    data: { title: string; key?: string | null; text: string; item_type?: ReviewItemType | null }) =>
+    api.put<ReviewSession>(`/reviews/sessions/${id}/items/${itemId}`, data).then((r) => r.data),
+  removeItem: (id: number, itemId: number) =>
+    api.delete<ReviewSession>(`/reviews/sessions/${id}/items/${itemId}`).then((r) => r.data),
 };
+
+export type ReviewItemType = "requirement" | "user_story";
+
+export interface ReviewItem {
+  id: number;
+  position: number;
+  key: string | null;
+  title: string;
+  text: string;
+  /** requirement: ISO 29148; user_story: zusaetzlich INVEST */
+  item_type: ReviewItemType;
+  /** Typ automatisch erkannt (false = von Hand gesetzt) */
+  type_auto: boolean;
+  source_name: string | null;
+  source_kind: string;
+  source_ref: string | null;
+  hits: ReviewScanHit[];
+}
+
+export interface ReviewSession {
+  id: number;
+  title: string;
+  description: string | null;
+  language: ReviewLanguage;
+  created_by_name: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  item_count: number;
+  items?: ReviewItem[];
+}

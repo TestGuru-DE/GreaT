@@ -15,6 +15,7 @@ import AnalysisListPage from "./pages/AnalysisListPage";
 import AnalysisDetailPage from "./pages/AnalysisDetailPage";
 import AnalysisRunPage from "./pages/AnalysisRunPage";
 import ReviewsPage from "./pages/ReviewsPage";
+import ReviewDetailPage from "./pages/ReviewDetailPage";
 import SettingsPage from "./pages/SettingsPage";
 import LoginPage from "./pages/LoginPage";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
@@ -72,6 +73,7 @@ export default function App() {
                 <Route path="/analysis/:id" element={<AnalysisDetailPage />} />
                 <Route path="/analysis/:id/runs/:runId" element={<AnalysisRunPage />} />
                 <Route path="/reviews" element={<ReviewsPage />} />
+                <Route path="/reviews/:id" element={<ReviewDetailPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route
                   path="/help"

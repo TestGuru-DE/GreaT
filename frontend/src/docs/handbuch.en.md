@@ -108,9 +108,10 @@
    - 11.10 Tips for good results
 12. [Reviews (Static Testing)](#12-reviews-static-testing)
    - 12.1 Overview
-   - 12.2 Quick check without AI
-   - 12.3 Bad word list
-   - 12.4 Checklist of typical weaknesses
+   - 12.2 Creating reviews and importing requirements
+   - 12.3 Quick check without AI
+   - 12.4 Bad word list
+   - 12.5 Checklist of typical weaknesses
 13. [Users & Roles](#13-users-roles)
    - 13.1 Roles: Admin, Editor, Viewer
    - 13.2 Project sharing
@@ -1597,17 +1598,30 @@ Traceability works in both directions: from the project element to the text pass
 
 A **review** checks a requirement before test cases are derived from it (static testing). Defects found here are the cheapest to fix. The **"Reviews (static testing)"** area in the sidebar is independent of projects and of the AI requirements analysis.
 
-It has three tabs:
+It has four tabs:
 
 | Tab | Purpose |
 |-----|---------|
+| **Reviews** | Collect and import requirements, see bad words per requirement (12.2) |
 | **Quick check** | Paste a text, ambiguous words are marked (without AI) |
 | **Bad word list** | Words and phrases that are often misunderstood, with a hint |
 | **Checklist** | Typical weaknesses in requirements as a review guide |
 
 Both lists exist in German and English. They apply to the whole installation. Every logged-in user may read them and use the quick check; admins and editors may change them. In a later version, AI review agents will use both lists too.
 
-### 12.2 Quick check without AI
+### 12.2 Creating reviews and importing requirements
+
+In the **"Reviews"** tab, admins and editors create a collection of requirements to be checked together with **"New review"**. A title and a language are enough; the language decides which bad word list applies.
+
+On the review's page you add requirements as in the requirements analysis (11.4): **paste text** (as a whole, per paragraph or split by headings) or **import a file** (text, Markdown, Gherkin, Word, PDF, CSV, Excel). Headings without own text do not become requirements but part of the title, e.g. "Chapter 2 › Login".
+
+For each requirement G.R.E.A.T. shows:
+- the text with **marked bad words** (hint on hover), without AI;
+- the **type**: **requirement** or **user story**. G.R.E.A.T. detects user stories by the pattern "As a … I want …" ("Als … möchte ich …"); the note "detected" shows this. If the detection is wrong, switch the type; it then counts as "set manually". When editing, "detect automatically" restores the detection. All requirements will later be rated against ISO 29148, user stories additionally against INVEST.
+
+The pencil changes ID, title, text and type; the bin removes a requirement. A review may be deleted by its creator or an admin. Like analyses, reviews are not part of the backup.
+
+### 12.3 Quick check without AI
 
 1. Open the **"Quick check"** tab and paste the text of a requirement.
 2. Choose the language and click **"Check text"**.
@@ -1615,7 +1629,7 @@ Both lists exist in German and English. They apply to the whole installation. Ev
 
 The check runs entirely in G.R.E.A.T.; the text does not leave the installation and is not stored. A hit is a hint, not an error: "fast" in "breakfast" is not matched, and "fast loading" deserves a number.
 
-### 12.3 Bad word list
+### 12.4 Bad word list
 
 The list contains words and phrases such as "usual", "similar", "like before", "relatively", "modern", "user-friendly", "if necessary" or "etc.", each with a hint on how to do better.
 
@@ -1625,7 +1639,7 @@ The list contains words and phrases such as "usual", "similar", "like before", "
 - **Origin** shows whether an entry is built in, your own or (later) suggested by an AI agent.
 - **"Add built-in entries"** adds built-in entries that are missing from the list again. Your own entries are kept.
 
-### 12.4 Checklist of typical weaknesses
+### 12.5 Checklist of typical weaknesses
 
 The checklist names typical weaknesses, for example missing error and exception cases, unclear limits and units, an incomplete case distinction, missing roles and permissions, untestable wording or open points such as "TBD". Each item has a hint on what to look for.
 
@@ -1686,7 +1700,7 @@ If a category, a value or a test case was changed (e.g. renamed, risk or error v
 
 | Term | Definition |
 |---------|-----------|
-| **Bad word** | Word or phrase that is often misunderstood, e.g. "usual" or "like before" (12.3) |
+| **Bad word** | Word or phrase that is often misunderstood, e.g. "usual" or "like before" (12.4) |
 | **Equivalence class** | Set of input values that the system treats the same way (ISTQB) |
 | **All Combinations** | Complete Cartesian product of all values |
 | **Constraint (decision table)** | Condition between causes or effects of the decision table (E, O, I, R, M; chapter 4.5) |
@@ -2004,6 +2018,15 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `DELETE` | `/reviews/lists/{entry_id}` | Delete an entry | Writer |
 | `POST` | `/reviews/lists/defaults` | Add missing built-in entries (`kind`, `language`) | Writer |
 | `POST` | `/reviews/scan` | Find bad words in a text (`text`, `language`); returns occurrences with position and hint | All |
+| `GET` | `/reviews/sessions` | All reviews with the number of requirements | All |
+| `POST` | `/reviews/sessions` | Create a review (`title`, `language`, optional `description`) | Writer |
+| `GET` | `/reviews/sessions/{review_id}` | Review with requirements, type and bad word occurrences (`hits`) | All |
+| `PUT` | `/reviews/sessions/{review_id}` | Change title, description, language | Writer |
+| `DELETE` | `/reviews/sessions/{review_id}` | Delete a review (creator or admin) | Writer |
+| `POST` | `/reviews/sessions/{review_id}/import/text` | Import text (`title`, `text`, `mode`: `whole`, `paragraphs`, `auto`) | Writer |
+| `POST` | `/reviews/sessions/{review_id}/import/file` | Import a file (multipart `file`, `mode`) | Writer |
+| `PUT` | `/reviews/sessions/{review_id}/items/{item_id}` | Change a requirement (`title`, `key`, `text`, `item_type`: `requirement`, `user_story` or `null` = detect) | Writer |
+| `DELETE` | `/reviews/sessions/{review_id}/items/{item_id}` | Remove a requirement | Writer |
 
 #### Miscellaneous
 

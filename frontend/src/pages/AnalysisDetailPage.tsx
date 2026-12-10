@@ -104,7 +104,9 @@ export default function AnalysisDetailPage() {
           )}
 
           {canWrite && (
-            <ImportPanel analysisId={analysisId} onImported={setAnalysis} />
+            <ImportPanel tourStep onImported={(r: { added: number; analysis: AiAnalysis }) => setAnalysis(r.analysis)}
+              importText={(data) => analysisApi.importText(analysisId, data)}
+              importFile={(file, mode) => analysisApi.importFile(analysisId, file, mode)} />
           )}
           {canWrite && analyzing && (
             <RunStartPanel key={analyzing.map((r) => r.id).join("-")} analysisId={analysisId} target={{ kind: "values", requirements: analyzing }}

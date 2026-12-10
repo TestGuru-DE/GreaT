@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 📋 Reviews: Anforderungen sammeln und importieren
+- Neuer Reiter **„Reviews“** im Bereich „Reviews (statischer Test)“: Reviews anlegen und Anforderungen per Text oder Datei (Text, Markdown, Gherkin, Word, PDF, CSV, Excel) importieren.
+- Je Anforderung werden **Bad-Words markiert** (ohne KI), und der **Typ** wird erkannt: User Story („Als … möchte ich …“) oder Anforderung; von Hand änderbar.
+- Grundlage für die KI-Review-Kette (Bewertung nach ISO 29148, bei User Stories zusätzlich INVEST), die in einer späteren Version folgt.
+
 ### 🌡️ Temperatur je KI-Anbieter
 - Neues Feld **Temperatur** im KI-Anbieter (Einstellungen → KI-Anbindung). Standard **0,2** für gleichbleibendere Ergebnisse; leer = Standard des Anbieters (z. B. für Modelle ohne Temperatur). Anthropic erlaubt höchstens 1.
 - Die Temperatur wird bei jedem Aufruf mitgeschickt, auch beim Verbindungstest, und geht in den Fingerabdruck der Agenten-Kette ein.
