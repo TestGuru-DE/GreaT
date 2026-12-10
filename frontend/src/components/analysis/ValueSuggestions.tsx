@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
-import type { AiSuggestion, AiSuggestionStatus, AiValueGroup, AiValueKind } from "../../api/client";
+import type { AiRejectReason, AiSuggestion, AiSuggestionStatus, AiValueGroup, AiValueKind } from "../../api/client";
 import ReviewButtons, { statusFrame } from "./ReviewButtons";
 import SourceInfo from "./SourceInfo";
 
@@ -13,6 +13,7 @@ type ValueType = typeof VALUE_TYPES[number];
 
 export type SuggestionUpdate = {
   status?: AiSuggestionStatus; name?: string; value_kind?: AiValueKind; value_group?: AiValueGroup; role?: "cause" | "effect";
+  reject_reason?: AiRejectReason | ""; reject_note?: string;
 };
 
 export function groupOf(s: AiSuggestion): AiValueGroup {
@@ -112,6 +113,7 @@ export default function ValueSuggestions({ suggestions, canWrite, active, onActi
             </button>
             {canWrite && (
               <ReviewButtons s={s} label={s.name} onStatus={(status) => void onUpdate(s, { status })}
+                onReason={(reject_reason, reject_note) => void onUpdate(s, { reject_reason, reject_note })}
                 onEdit={() => setEditing({ id: s.id, name: s.name, type: typeOf(s) })} />
             )}
           </div>

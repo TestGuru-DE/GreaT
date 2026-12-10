@@ -351,7 +351,9 @@ def _migrate_db() -> None:
                                        "source_run_id": "INTEGER", "context_json": "TEXT",
                                        "step_started_at": "DATETIME", "chain_version": "VARCHAR(40)"})
         _add_columns(conn, "ai_suggestions", {"data_json": "TEXT", "problem": "VARCHAR(300)",
-                                              "value_group": "VARCHAR(20)"})
+                                              "value_group": "VARCHAR(20)", "reviewed_by_name": "VARCHAR(50)",
+                                              "reviewed_at": "DATETIME", "reject_reason": "VARCHAR(20)",
+                                              "reject_note": "VARCHAR(500)"})
         # Projektgruppen
         _add_columns(conn, "projects", {"group_id": "INTEGER REFERENCES project_groups(id) ON DELETE SET NULL"})
 

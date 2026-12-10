@@ -1513,6 +1513,12 @@ Im Schritt **Prüfen** erscheint das Ergebnis in zwei Spalten:
 - **Links** der analysierte Text. Die Stellen, auf die sich die Vorschläge berufen, sind markiert. Ein Klick auf einen Vorschlag hebt seine Belegstelle hervor.
 - **Rechts** die vorgeschlagenen **Kategorien** mit ihren **Äquivalenzklassen** (gültig, ungültig) und **Grenzwerten** (innerhalb, außerhalb). Unterscheidet die Anforderung innerhalb eines Werts weiter, schlägt die KI **Unterklassen** vor (Verfeinerung, z. B. „bis 20 kg“ → „bis 5 kg“); sie stehen eingerückt unter ihrem Wert. Jeden Vorschlag einzeln **annehmen**, **ablehnen**, **bearbeiten** oder wieder auf offen setzen, oder alle auf einmal mit **Alle annehmen**, **Alle ablehnen** und **Zurücksetzen** über der Liste. Wer eine Kategorie oder einen Wert annimmt, nimmt die noch offenen Werte und Unterklassen darunter mit an (bereits abgelehnte bleiben abgelehnt) und alles darüber ebenfalls; wer eine Kategorie oder einen Wert ablehnt, lehnt alles darunter mit ab. Kategorien lassen sich über den Pfeil zuklappen; dann steht dort nur, wie viele Werte angenommen und offen sind. Gleichnamige Kategorien der KI sind bereits zusammengeführt, doppelte Werte entfernt.
 
+**Prüfung nachvollziehbar machen:**
+- **Wer hat geprüft?** Fahren Sie über die Knöpfe eines angenommenen oder abgelehnten Vorschlags; dort steht, wer ihn wann geprüft hat. Auf „offen“ zurückgesetzte Vorschläge verlieren diesen Nachweis.
+- **Ablehnungsgrund (optional):** Bei abgelehnten Vorschlägen erscheint der Knopf **Grund**. Wählen Sie per Schnellwahl **falsch**, **doppelt**, **nicht relevant** oder **Quelle fehlt** und ergänzen Sie bei Bedarf eine Notiz. Der Grund lässt sich jederzeit ändern oder entfernen; nimmt man den Vorschlag später doch an, verfällt er.
+- **Alle annehmen mit Rückfrage:** Gibt es Vorschläge ohne Beleg im Anforderungstext, fragt G.R.E.A.T. nach. **Nur belegte annehmen** lässt die unbelegten offen, damit Sie sie einzeln prüfen; **Trotzdem alle annehmen** nimmt alle an.
+- **Annahmequote:** Unter der Überschrift der Vorschläge steht, wie viel Prozent der geprüften Vorschläge angenommen wurden, und welche Ablehnungsgründe wie oft vorkamen. Eine niedrige Quote oder häufige Gründe wie „falsch“ zeigen, wo Prompts der Agenten-Kette nachgeschärft werden sollten.
+
 **Äquivalenzklassen und Grenzwerte getrennt:** Je Kategorie stehen zwei Gruppen untereinander, weil sie verschiedenen Zwecken dienen und nicht vermischt werden dürfen:
 - **Äquivalenzklassen** (gültige und ungültige Klassen, z. B. „über 0 bis 2 kg“, „leer“, „keine Zahl“) bilden die **fachlichen Kombinationen** („Land X mit Gewicht Y ergibt Porto Z“). Nur sie gehen in den Regel-Lauf und ins Projekt für die Kombinationen.
 - **Grenzwerte** (z. B. 0 kg, 0,01 kg, 2 kg, 2,01 kg) prüfen, ob die **Wertebereiche** im Testobjekt richtig gesetzt sind, jeweils **innerhalb** oder **außerhalb** des Bereichs. Die KI schlägt sie nur vor, wenn die Anforderung Bereiche nennt (Zahlen, Beträge, Zeiten, Datumswerte, Textlängen, Mengen). Randwerte wie -1, 0 oder zu hohe Werte gehören hierher.
@@ -1980,7 +1986,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/ai/analyses/{analysis_id}/runs/{run_id}/rules` | Regeln ableiten aus den angenommenen Werten eines Laufs (202, Hintergrund) | Editor |
 | `POST` | `/ai/analyses/{analysis_id}/runs/{run_id}/transfer` | Angenommene Vorschläge ins Projekt übernehmen (`dry_run`: nur Vorschau) | Editor |
 | `GET` | `/projects/{project_id}/ai-traces` | Herkunft der übernommenen Projektelemente | Projektfreigabe |
-| `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Vorschlag annehmen, ablehnen, bearbeiten (Name, Art, Rolle) | Editor |
+| `PUT` | `/ai/analyses/{analysis_id}/suggestions/{suggestion_id}` | Vorschlag annehmen, ablehnen, bearbeiten (Name, Art, Rolle); bei abgelehnten optional `reject_reason` (`wrong`, `duplicate`, `irrelevant`, `no_source`) und `reject_note`. Antwort enthält `reviewed_by_name` und `reviewed_at` | Editor |
 | `GET` | `/ai/available` | Nutzbare KI-Anbieter des angemeldeten Benutzers | Alle |
 
 #### Reviews (`/reviews/*`, Kapitel 12)

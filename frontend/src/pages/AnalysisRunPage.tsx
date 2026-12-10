@@ -20,6 +20,7 @@ import TransferPanel from "../components/analysis/TransferPanel";
 import RunProgress from "../components/analysis/RunProgress";
 import StepBar, { type StepItem } from "../components/analysis/StepBar";
 import ReviewToolbar from "../components/analysis/ReviewToolbar";
+import ReviewStats, { countUnquoted } from "../components/analysis/ReviewStats";
 import AgentDialog from "../components/analysis/AgentDialog";
 import { useTourStore } from "../store/tourStore";
 
@@ -119,12 +120,13 @@ export default function AnalysisRunPage() {
     }
   };
 
-  const review = async (status: AiSuggestionStatus, kinds?: AiSuggestionKind[]) => {
+  const review = async (status: AiSuggestionStatus, kinds?: AiSuggestionKind[], onlyQuoted?: boolean) => {
     if (!run) return;
     setError(null);
     setBusy(true);
     try {
-      setRun(await analysisApi.reviewSuggestions(analysisId, run.id, kinds ? { status, kinds } : { status }));
+      setRun(await analysisApi.reviewSuggestions(analysisId, run.id,
+        { status, ...(kinds ? { kinds } : {}), ...(onlyQuoted ? { only_quoted: true } : {}) }));
       if (status !== "open") useTourStore.getState().complete("ai_review");
     } catch (e) {
       setError(analysisErrorText(e, t));
@@ -263,8 +265,12 @@ export default function AnalysisRunPage() {
                     </h2>
                     <span className="text-xs text-theme-text-muted" data-testid="run-counts">{t("analysis.run.counts", counts)}</span>
                     <span className="flex-1" />
-                    {canWrite && suggestions.length > 0 && !isRules && <ReviewToolbar busy={busy} onReview={(s) => void review(s)} />}
+                    {canWrite && suggestions.length > 0 && !isRules && (
+                      <ReviewToolbar busy={busy} unquoted={countUnquoted(suggestions)}
+                        onReview={(s, onlyQuoted) => void review(s, undefined, onlyQuoted)} />
+                    )}
                   </div>
+                  <ReviewStats suggestions={suggestions} />
                   {canWrite && suggestions.length > 0 && (
                     <p className="text-xs text-theme-text-muted mb-3">
                       {isRules ? t("analysis.rules.reviewHint") : t("analysis.run.reviewHint")}
@@ -277,7 +283,7 @@ export default function AnalysisRunPage() {
                       </p>
                     ) : isRules ? (
                       <RuleSuggestions suggestions={suggestions} canWrite={canWrite} active={active} onActive={focus} onUpdate={update}
-                        onBulk={(status, kinds) => void review(status, kinds)} />
+                        onBulk={(status, kinds, onlyQuoted) => void review(status, kinds, onlyQuoted)} />
                     ) : (
                       <ValueSuggestions suggestions={suggestions} canWrite={canWrite} active={active} onActive={focus} onUpdate={update} />
                     )}

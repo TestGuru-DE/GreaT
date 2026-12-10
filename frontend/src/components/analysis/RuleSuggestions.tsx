@@ -6,6 +6,7 @@ import type { TFunction } from "i18next";
 import { Ban, TriangleAlert, ArrowRightLeft } from "lucide-react";
 import type { AiAtom, AiDtConstraintType, AiSuggestion, AiSuggestionKind, AiSuggestionStatus } from "../../api/client";
 import ReviewToolbar from "./ReviewToolbar";
+import { countUnquoted } from "./ReviewStats";
 import ReviewButtons, { statusFrame } from "./ReviewButtons";
 import SourceInfo from "./SourceInfo";
 import type { OnSuggestionUpdate } from "./ValueSuggestions";
@@ -43,7 +44,7 @@ interface Props {
   onActive: (s: AiSuggestion) => void;
   onUpdate: OnSuggestionUpdate;
   /** Sammel-Pruefung je Bereich (Constraints, Entscheidungstabelle). */
-  onBulk?: (status: AiSuggestionStatus, kinds: AiSuggestionKind[]) => void;
+  onBulk?: (status: AiSuggestionStatus, kinds: AiSuggestionKind[], onlyQuoted?: boolean) => void;
 }
 
 export default function RuleSuggestions({ suggestions, canWrite, active, onActive, onUpdate, onBulk }: Props) {
@@ -57,6 +58,7 @@ export default function RuleSuggestions({ suggestions, canWrite, active, onActiv
   const causes = roles.filter((r) => r.status !== "rejected" && roleOf(r) === "cause").map((r) => r.name);
   const effects = roles.filter((r) => r.status !== "rejected" && roleOf(r) === "effect").map((r) => r.name);
   const hot = (s: AiSuggestion) => (active === s.id ? "ring-2 ring-theme-accent" : "");
+  const unquotedOf = (kinds: AiSuggestionKind[]) => countUnquoted(suggestions, kinds);
 
   const problem = (s: AiSuggestion) => s.problem && (
     <span className="text-xs text-theme-danger inline-flex items-center gap-1" data-testid={`sugg-problem-${s.id}`}>
@@ -78,7 +80,8 @@ export default function RuleSuggestions({ suggestions, canWrite, active, onActiv
           <span className="flex-1" />
           {canWrite && onBulk && constraints.length > 0 && (
             <ReviewToolbar testid="review-constraints" scope={t("analysis.rules.constraintsShort")}
-              onReview={(status) => onBulk(status, ["constraint"])} />
+              unquoted={unquotedOf(["constraint"])}
+              onReview={(status, onlyQuoted) => onBulk(status, ["constraint"], onlyQuoted)} />
           )}
         </div>
         {constraints.length === 0 ? (
@@ -118,6 +121,7 @@ export default function RuleSuggestions({ suggestions, canWrite, active, onActiv
                       </button>
                       {canWrite && (
                         <ReviewButtons s={s} label={s.name} onStatus={(status) => void onUpdate(s, { status })}
+                onReason={(reject_reason, reject_note) => void onUpdate(s, { reject_reason, reject_note })}
                           onEdit={() => setEditing({ id: s.id, name: s.name })} />
                       )}
                     </div>
@@ -135,7 +139,8 @@ export default function RuleSuggestions({ suggestions, canWrite, active, onActiv
           <span className="flex-1" />
           {canWrite && onBulk && roles.length > 0 && (
             <ReviewToolbar testid="review-dt" scope={t("analysis.rules.decisionTable")}
-              onReview={(status) => onBulk(status, ["dt_role", "dt_rule", "dt_constraint"])} />
+              unquoted={unquotedOf(["dt_role", "dt_rule", "dt_constraint"])}
+              onReview={(status, onlyQuoted) => onBulk(status, ["dt_role", "dt_rule", "dt_constraint"], onlyQuoted)} />
           )}
         </div>
         {roles.length === 0 ? (
@@ -159,7 +164,8 @@ export default function RuleSuggestions({ suggestions, canWrite, active, onActiv
                     <span className="badge">{t(`analysis.rules.roles.${roleOf(s)}`)}</span>
                   )}
                   {s.edited && <span className="badge">{t("analysis.run.edited")}</span>}
-                  {canWrite && <ReviewButtons s={s} label={s.name} onStatus={(status) => void onUpdate(s, { status })} />}
+                  {canWrite && <ReviewButtons s={s} label={s.name} onStatus={(status) => void onUpdate(s, { status })}
+                onReason={(reject_reason, reject_note) => void onUpdate(s, { reject_reason, reject_note })} />}
                 </li>
               ))}
             </ul>
@@ -195,7 +201,8 @@ export default function RuleSuggestions({ suggestions, canWrite, active, onActiv
                             <td key={`e-${c}`} className="py-1 pr-2 text-theme-text align-top border-l border-theme-border pl-2">{cell(data.effects[c])}</td>
                           ))}
                           <td className="py-1 align-top">
-                            {canWrite && <ReviewButtons s={s} label={s.name} onStatus={(status) => void onUpdate(s, { status })} />}
+                            {canWrite && <ReviewButtons s={s} label={s.name} onStatus={(status) => void onUpdate(s, { status })}
+                onReason={(reject_reason, reject_note) => void onUpdate(s, { reject_reason, reject_note })} />}
                           </td>
                         </tr>
                       );
@@ -224,7 +231,8 @@ export default function RuleSuggestions({ suggestions, canWrite, active, onActiv
                           {data && <span className="badge ml-1.5">{t(`analysis.rules.dtTypes.${data.type}`)}</span>}
                           <span className="block"><SourceInfo s={s} /></span>
                         </button>
-                        {canWrite && <ReviewButtons s={s} label={s.name} onStatus={(status) => void onUpdate(s, { status })} />}
+                        {canWrite && <ReviewButtons s={s} label={s.name} onStatus={(status) => void onUpdate(s, { status })}
+                onReason={(reject_reason, reject_note) => void onUpdate(s, { reject_reason, reject_note })} />}
                       </li>
                     );
                   })}
