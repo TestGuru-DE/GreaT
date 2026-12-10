@@ -6,7 +6,8 @@ import { useFormattedDate } from "../../hooks/useFormattedDate";
 import RejectReason from "./RejectReason";
 
 interface Props {
-  s: AiSuggestion;
+  /** KI-Vorschlag der Analyse oder Befund eines KI-Reviews */
+  s: Pick<AiSuggestion, "id" | "status" | "reviewed_by_name" | "reviewed_at" | "reject_reason" | "reject_note">;
   label: string;
   onStatus: (status: AiSuggestionStatus) => void;
   onEdit?: () => void;

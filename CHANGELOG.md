@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🤖 KI-Review von Anforderungen
+- Neue Agenten-Kette **„Review“** (Prüfer → Kritiker → Zusammenführer), wie die anderen Ketten in den Einstellungen anpassbar und im Probelauf testbar; neue Platzhalter `{kriterien}`, `{badwords}`, `{checkliste}`.
+- Im Review „KI-Review starten“ für alle oder einzelne Anforderungen; je Anforderung ein Lauf, nacheinander abgearbeitet, Stand je Anforderung sichtbar.
+- Ergebnis je Anforderung: **Bewertung 1–5** je Kriterium nach ISO 29148 (bei User Stories zusätzlich INVEST), **Befunde** mit Schweregrad (kritisch, hoch, mittel, niedrig), Zitat und Verbesserungsvorschlag, Vorschläge für die Listen und der Dialog der Agenten.
+- Befunde annehmen oder ablehnen (mit Grund und Prüfnachweis) wie bei der Anforderungs-Analyse; der Anforderungstext bleibt unverändert.
+
 ### 📋 Reviews: Anforderungen sammeln und importieren
 - Neuer Reiter **„Reviews“** im Bereich „Reviews (statischer Test)“: Reviews anlegen und Anforderungen per Text oder Datei (Text, Markdown, Gherkin, Word, PDF, CSV, Excel) importieren.
 - Je Anforderung werden **Bad-Words markiert** (ohne KI), und der **Typ** wird erkannt: User Story („Als … möchte ich …“) oder Anforderung; von Hand änderbar.

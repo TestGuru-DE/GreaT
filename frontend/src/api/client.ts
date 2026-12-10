@@ -860,7 +860,7 @@ export interface AiLogEntry {
 }
 
 export type AiRole = "analyst" | "critic" | "merger";
-export type AiChainName = "values" | "rules";
+export type AiChainName = "values" | "rules" | "review";
 
 export interface AiChainStep {
   name: string;
@@ -1271,7 +1271,80 @@ export const reviewsApi = {
     api.put<ReviewSession>(`/reviews/sessions/${id}/items/${itemId}`, data).then((r) => r.data),
   removeItem: (id: number, itemId: number) =>
     api.delete<ReviewSession>(`/reviews/sessions/${id}/items/${itemId}`).then((r) => r.data),
+  // KI-Review (Kette "review"): je Anforderung ein Lauf
+  startRuns: (id: number, data: { item_ids: number[]; provider_id: number; privacy_ack: boolean }) =>
+    api.post<{ runs: ReviewRunSummary[] }>(`/reviews/sessions/${id}/runs`, data).then((r) => r.data.runs),
+  listRuns: (id: number) => api.get<ReviewRunSummary[]>(`/reviews/sessions/${id}/runs`).then((r) => r.data),
+  getRun: (id: number, runId: number) => api.get<ReviewRun>(`/reviews/sessions/${id}/runs/${runId}`).then((r) => r.data),
+  removeRun: (id: number, runId: number) => api.delete(`/reviews/sessions/${id}/runs/${runId}`),
+  updateFinding: (id: number, findingId: number,
+    data: { status?: AiSuggestionStatus; reject_reason?: AiRejectReason | ""; reject_note?: string }) =>
+    api.put<ReviewRun>(`/reviews/sessions/${id}/findings/${findingId}`, data).then((r) => r.data),
+  reviewFindings: (id: number, runId: number,
+    data: { status: AiSuggestionStatus; ids?: number[]; only_open?: boolean; only_quoted?: boolean }) =>
+    api.post<ReviewRun>(`/reviews/sessions/${id}/runs/${runId}/findings/review`, data).then((r) => r.data),
 };
+
+export type ReviewSeverity = "critical" | "high" | "medium" | "low";
+export type ReviewRunStatus = "queued" | "running" | "done" | "failed";
+
+export interface ReviewRunSummary {
+  id: number;
+  item_id: number | null;
+  item_title: string;
+  item_type: ReviewItemType;
+  provider_name: string;
+  model: string;
+  language: ReviewLanguage;
+  status: ReviewRunStatus;
+  error_code: string | null;
+  failed_step: number | null;
+  step_count: number;
+  steps_done: number;
+  total_tokens: number;
+  created_by_name: string | null;
+  created_at: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  step_started_at: string | null;
+  chain_version: string | null;
+  finding_count: number;
+  open_count: number;
+  accepted_count: number;
+  rejected_count: number;
+  /** Mittel der Bewertungen 1..5; null ohne Bewertung */
+  rating_avg: number | null;
+}
+
+export interface ReviewFinding {
+  id: number;
+  position: number;
+  /** Schluessel des Kriteriums (ISO 29148, INVEST) oder "other" */
+  criterion: string;
+  severity: ReviewSeverity;
+  issue: string;
+  suggestion: string | null;
+  source_quote: string | null;
+  quote_start: number | null;
+  quote_end: number | null;
+  status: AiSuggestionStatus;
+  reviewed_by_name: string | null;
+  reviewed_at: string | null;
+  reject_reason: AiRejectReason | null;
+  reject_note: string | null;
+}
+
+export interface ReviewRun extends ReviewRunSummary {
+  input_text: string;
+  steps: AiTrialStep[];
+  /** Kriterien in Reihenfolge (ISO 29148, bei User Stories zusaetzlich INVEST) */
+  criteria: string[];
+  ratings: Record<string, number>;
+  summary: string | null;
+  list_suggestions: { list: "badword" | "check"; term: string; hint: string }[];
+  findings: ReviewFinding[];
+  chain_changed: boolean | null;
+}
 
 export type ReviewItemType = "requirement" | "user_story";
 
@@ -1289,6 +1362,8 @@ export interface ReviewItem {
   source_kind: string;
   source_ref: string | null;
   hits: ReviewScanHit[];
+  /** Juengster KI-Review-Lauf dieser Anforderung */
+  last_run?: ReviewRunSummary | null;
 }
 
 export interface ReviewSession {
@@ -1301,4 +1376,6 @@ export interface ReviewSession {
   updated_at: string | null;
   item_count: number;
   items?: ReviewItem[];
+  /** Ein KI-Review laeuft oder wartet noch */
+  running?: boolean;
 }

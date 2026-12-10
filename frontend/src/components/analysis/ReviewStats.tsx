@@ -10,13 +10,13 @@ export function countUnquoted(suggestions: AiSuggestion[], kinds?: AiSuggestionK
 }
 
 /** Annahmequote in Prozent der geprueften Vorschlaege; null, solange nichts geprueft ist. */
-export function acceptanceRate(suggestions: AiSuggestion[]): number | null {
+export function acceptanceRate(suggestions: Pick<AiSuggestion, "status">[]): number | null {
   const accepted = suggestions.filter((s) => s.status === "accepted").length;
   const rejected = suggestions.filter((s) => s.status === "rejected").length;
   return accepted + rejected === 0 ? null : Math.round((100 * accepted) / (accepted + rejected));
 }
 
-export default function ReviewStats({ suggestions }: { suggestions: AiSuggestion[] }) {
+export default function ReviewStats({ suggestions }: { suggestions: Pick<AiSuggestion, "status" | "reject_reason">[] }) {
   const { t } = useTranslation();
   const rate = acceptanceRate(suggestions);
   if (rate === null) return null;

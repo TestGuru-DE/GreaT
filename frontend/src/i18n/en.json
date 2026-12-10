@@ -1659,7 +1659,8 @@
     "purposes": {
       "connection_test": "Connection test",
       "analysis": "Analysis",
-      "chain_trial": "Agent chain trial run"
+      "chain_trial": "Agent chain trial run",
+      "review": "AI review"
     },
     "errors": {
       "auth_failed": "Authentication with the provider failed – check the API key.",
@@ -1722,7 +1723,8 @@
         "last_not_merger": "The chain must end with a merger.",
         "no_requirement": "No prompt contains {anforderung} – the requirement would never be sent to the AI.",
         "unknown_provider": "The selected provider no longer exists.",
-        "no_categories": "No prompt contains {kategorien} – the reviewed categories and values would never reach the AI."
+        "no_categories": "No prompt contains {kategorien} – the reviewed categories and values would never reach the AI.",
+        "no_criteria": "No prompt contains {kriterien} – the review criteria would never be sent to the AI."
       },
       "placeholdersTitle": "Placeholders in prompts",
       "placeholders": {
@@ -1732,7 +1734,10 @@
         "kritik": "Critique since the latest draft.",
         "verlauf": "Dialogue of all previous steps.",
         "sprache": "Language of the answer (Deutsch or English).",
-        "kategorien": "Reviewed categories and values (rules chain only)"
+        "kategorien": "Reviewed categories and values (rules chain only)",
+        "kriterien": "Review criteria with key and explanation: ISO 29148, for user stories additionally INVEST (\"Review\" chain only).",
+        "badwords": "Bad words found in the requirement and the active bad word list (\"Review\" chain only).",
+        "checkliste": "Active items of the checklist of typical weaknesses (\"Review\" chain only)."
       },
       "trial": {
         "title": "Trial run",
@@ -1757,11 +1762,13 @@
       "chainLabel": "Chain",
       "chains": {
         "values": "Categories and values",
-        "rules": "Rules and decision table"
+        "rules": "Rules and decision table",
+        "review": "Review (requirement quality)"
       },
       "chainHint": {
         "values": "First step: derives categories, values and sub-classes from the requirement.",
-        "rules": "Second step: derives constraints and a decision table from the reviewed categories and values. The placeholder {kategorien} must be used."
+        "rules": "Second step: derives constraints and a decision table from the reviewed categories and values. The placeholder {kategorien} must be used.",
+        "review": "Checks a requirement against ISO 29148, user stories additionally against INVEST, using the bad word list and checklist. The placeholder {kriterien} must appear."
       },
       "discardConfirm": "Discard unsaved changes to this chain?"
     },
@@ -2378,7 +2385,124 @@
     "errors": {
       "review_not_found": "This review does not exist (any more).",
       "review_item_not_found": "This requirement does not exist (any more).",
-      "review_delete_forbidden": "Only the creator of the review or an admin may delete it."
+      "review_delete_forbidden": "Only the creator of the review or an admin may delete it.",
+      "finding_not_found": "This finding does not exist (any more).",
+      "review_too_many_items": "At most {{value}} requirements per start – select individual requirements."
+    },
+    "ai": {
+      "startAll": "Start AI review",
+      "startOne": "AI review for \"{{title}}\"",
+      "allLabel_one": "{{count}} requirement",
+      "allLabel_other": "all {{count}} requirements",
+      "startTitle": "AI review: {{label}}",
+      "start": "Start review",
+      "startHint_one": "The agent chain \"Review\" checks the requirement against ISO 29148, user stories additionally against INVEST. It uses the bad word list and the checklist.",
+      "startHint_other": "The agent chain \"Review\" checks each of the {{count}} requirements individually against ISO 29148, user stories additionally against INVEST. The runs are processed one after another.",
+      "privacyNote": "The requirement texts are sent to \"{{name}}\" and leave this installation.",
+      "running": "AI review running …",
+      "queuedHint": "Waiting to start – other requirements of this review are checked first.",
+      "itemResult_one": "Avg. {{avg}} of 5 · {{count}} finding, {{open}} open",
+      "itemResult_other": "Avg. {{avg}} of 5 · {{count}} findings, {{open}} open",
+      "showResult": "Show result",
+      "backToReview": "Back to the review",
+      "status": {
+        "queued": "waiting",
+        "running": "running",
+        "done": "done",
+        "failed": "aborted"
+      },
+      "failedAt": "Aborted in step {{step}}: {{text}}",
+      "chainChanged": "The agent chain \"Review\" has been changed since this run; a new run may turn out differently.",
+      "ratings": "Rating",
+      "ratingsHint": "Per criterion 1 (not met) to 5 (fully met). Hover over a criterion for the explanation.",
+      "groups": {
+        "iso": "ISO/IEC/IEEE 29148",
+        "invest": "INVEST (user story)"
+      },
+      "notRated": "not rated",
+      "ratingOf": "{{value}} of 5",
+      "text": "Checked text",
+      "findings_one": "{{count}} finding",
+      "findings_other": "{{count}} findings",
+      "findingsHint": "Accept findings that apply and reject the others. Accepted findings go into the report; the requirement text stays unchanged.",
+      "noFindings": "No findings – the AI has nothing to object to.",
+      "suggestion": "Suggestion",
+      "quoteMissing": "not found in the text",
+      "severity": {
+        "critical": "critical",
+        "high": "high",
+        "medium": "medium",
+        "low": "low"
+      },
+      "listSuggestions": "Suggestions for the lists",
+      "listSuggestionsHint": "New entries for the bad word list or checklist suggested by the AI. Adding them to the lists follows in a later version.",
+      "dialog": "Agent dialogue"
+    },
+    "criteria": {
+      "necessary": {
+        "label": "Necessary",
+        "hint": "Describes a real capability or condition; without it something is missing."
+      },
+      "appropriate": {
+        "label": "Appropriate",
+        "hint": "Suitable level of detail, no premature solution."
+      },
+      "unambiguous": {
+        "label": "Unambiguous",
+        "hint": "Allows only one interpretation, no vague words."
+      },
+      "complete": {
+        "label": "Complete",
+        "hint": "States everything needed, including error, exception and edge cases."
+      },
+      "singular": {
+        "label": "Singular",
+        "hint": "Exactly one requirement, not several combined."
+      },
+      "feasible": {
+        "label": "Feasible",
+        "hint": "Can be implemented with reasonable effort."
+      },
+      "verifiable": {
+        "label": "Verifiable",
+        "hint": "Can be proven objectively, e.g. by a test with a clear result."
+      },
+      "correct": {
+        "label": "Correct",
+        "hint": "Reflects the need correctly, no contradictions."
+      },
+      "conforming": {
+        "label": "Conforming",
+        "hint": "Follows the project's template, language rules and terms."
+      },
+      "independent": {
+        "label": "Independent",
+        "hint": "Can be implemented without depending on other stories where possible."
+      },
+      "negotiable": {
+        "label": "Negotiable",
+        "hint": "Describes the goal, not a fixed solution."
+      },
+      "valuable": {
+        "label": "Valuable",
+        "hint": "Brings recognisable value to users or customers."
+      },
+      "estimable": {
+        "label": "Estimable",
+        "hint": "Understood well enough to estimate the effort."
+      },
+      "small": {
+        "label": "Small",
+        "hint": "Fits into one iteration."
+      },
+      "testable": {
+        "label": "Testable",
+        "hint": "Has acceptance criteria that can be tested."
+      },
+      "other": {
+        "label": "Other",
+        "hint": "Fits no criterion."
+      }
     }
   }
 }

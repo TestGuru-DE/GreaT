@@ -1,29 +1,46 @@
-// Ein Review: Anforderungen importieren, Typ (Anforderung/User Story) pruefen, Bad-Words je Anforderung sehen.
+// Ein Review: Anforderungen importieren, Typ (Anforderung/User Story) pruefen, Bad-Words je Anforderung sehen,
+// KI-Review starten und den Stand je Anforderung sehen.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ClipboardCheck, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { reviewsApi, type ReviewItem, type ReviewItemType, type ReviewSession } from "../api/client";
 import { useAuthStore } from "../store/authStore";
 import ImportPanel from "../components/analysis/ImportPanel";
 import { splitByHits } from "../components/review/ReviewQuickCheck";
 import { reviewErrorText } from "../components/review/reviewErrors";
+import ReviewRunStart from "../components/review/ReviewRunStart";
+import { ReviewRunBadge } from "../components/review/ReviewRunParts";
+import { POLL_MS } from "../components/analysis/RunList";
+
+interface StartTarget { itemIds: number[]; label: string; count: number }
 
 interface Draft { id: number; title: string; key: string; text: string; type: ReviewItemType | "auto" }
 
 export default function ReviewDetailPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const reviewId = Number(useParams().id);
   const user = useAuthStore((s) => s.user);
   const canWrite = user?.role === "admin" || user?.role === "editor";
   const [review, setReview] = useState<ReviewSession | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [starting, setStarting] = useState<StartTarget | null>(null);
 
+  const load = () => reviewsApi.getSession(reviewId).then(setReview).catch((e) => setError(reviewErrorText(e, t)));
   useEffect(() => {
     setReview(null);
-    reviewsApi.getSession(reviewId).then(setReview).catch((e) => setError(reviewErrorText(e, t)));
+    setStarting(null);
+    void load();
   }, [reviewId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Waehrend ein KI-Review laeuft, den Stand regelmaessig neu laden
+  const running = !!review?.running;
+  useEffect(() => {
+    if (!running) return;
+    const h = window.setInterval(() => void load(), POLL_MS);
+    return () => window.clearInterval(h);
+  }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const act = async (action: () => Promise<ReviewSession>) => {
     setError(null);
@@ -78,6 +95,20 @@ export default function ReviewDetailPage() {
             {t("reviews.items.summary", { count: items.length, stories, withHits,
               language: t(`reviews.languages.${review.language}`) })}
           </p>
+
+          {canWrite && items.length > 0 && !starting && (
+            <div className="flex flex-wrap items-center gap-3 mb-4">
+              <button type="button" className="btn-primary text-sm" disabled={running} data-testid="review-ai-all"
+                onClick={() => setStarting({ itemIds: [], label: t("reviews.ai.allLabel", { count: items.length }), count: items.length })}>
+                <Sparkles className="w-4 h-4" aria-hidden="true" />{t("reviews.ai.startAll")}
+              </button>
+              {running && <span className="text-sm text-theme-text-secondary" role="status" data-testid="review-ai-running">{t("reviews.ai.running")}</span>}
+            </div>
+          )}
+          {starting && (
+            <ReviewRunStart reviewId={reviewId} itemIds={starting.itemIds} label={starting.label} count={starting.count}
+              onClose={() => setStarting(null)} onStarted={() => { setStarting(null); void load(); }} />
+          )}
 
           {canWrite && (
             <ImportPanel testid="review-import"
@@ -154,6 +185,12 @@ export default function ReviewDetailPage() {
                           </span>
                           {canWrite && (
                             <>
+                              <button type="button" className="p-1 rounded hover:bg-theme-surface-hover disabled:opacity-40"
+                                disabled={running} data-testid={`review-item-ai-${x.id}`}
+                                aria-label={t("reviews.ai.startOne", { title: x.title })} title={t("reviews.ai.startOne", { title: x.title })}
+                                onClick={() => setStarting({ itemIds: [x.id], label: x.title, count: 1 })}>
+                                <Sparkles className="w-4 h-4" aria-hidden="true" />
+                              </button>
                               <button type="button" className="p-1 rounded hover:bg-theme-surface-hover"
                                 aria-label={t("reviews.items.editNamed", { title: x.title })} title={t("reviews.items.editNamed", { title: x.title })}
                                 onClick={() => setDraft({ id: x.id, title: x.title, key: x.key ?? "", text: x.text,
@@ -182,6 +219,20 @@ export default function ReviewDetailPage() {
                             : t("reviews.items.noHits")}
                           {x.source_name && <> · {[x.source_name, x.source_ref].filter(Boolean).join(", ")}</>}
                         </p>
+                        {x.last_run && (
+                          <p className="mt-2 text-xs text-theme-text-secondary flex flex-wrap items-center gap-2" data-testid={`review-item-run-${x.id}`}>
+                            <ReviewRunBadge run={x.last_run} />
+                            {x.last_run.status === "done" && (
+                              <span>{t("reviews.ai.itemResult", { count: x.last_run.finding_count, open: x.last_run.open_count,
+                                avg: x.last_run.rating_avg != null ? x.last_run.rating_avg.toLocaleString(i18n.language) : "–" })}</span>
+                            )}
+                            {(x.last_run.status === "done" || x.last_run.status === "failed") && (
+                              <Link to={`/reviews/${reviewId}/runs/${x.last_run.id}`} className="text-theme-accent hover:underline">
+                                {t("reviews.ai.showResult")}
+                              </Link>
+                            )}
+                          </p>
+                        )}
                       </>
                     )}
                   </li>

@@ -109,9 +109,10 @@
 12. [Reviews (Static Testing)](#12-reviews-static-testing)
    - 12.1 Overview
    - 12.2 Creating reviews and importing requirements
-   - 12.3 Quick check without AI
-   - 12.4 Bad word list
-   - 12.5 Checklist of typical weaknesses
+   - 12.3 AI review
+   - 12.4 Quick check without AI
+   - 12.5 Bad word list
+   - 12.6 Checklist of typical weaknesses
 13. [Users & Roles](#13-users-roles)
    - 13.1 Roles: Admin, Editor, Viewer
    - 13.2 Project sharing
@@ -1462,7 +1463,7 @@ Under **Settings → AI integration** an **admin** connects one or more AI model
 
 **Agent chain:** The analysis is a dialogue between several AI roles. Default: **Analyst** (creates the draft) → **Critic** (reviews it) → **Merger** (delivers the cleaned-up result as JSON). Under **Settings → Agent chain** admins can add steps (e.g. a second critic acting as domain expert), move and remove them, and set a label, an own provider and the maximum answer length per step. Rules: the chain starts with an analyst, contains at least one critic and ends with a merger; at most 10 steps.
 
-There are **two chains**, switchable at the top of the card: **Categories and values** (first step of the analysis) and **Rules and decision table** (second step, "Derive rules"). Each has its own steps, providers and prompts and is saved or reset separately.
+There are **three chains**, switchable at the top of the card: **Categories and values** (first step of the analysis), **Rules and decision table** (second step, "Derive rules") and **Review** (AI review in the Reviews area, 12.3). Each has its own steps, providers and prompts and is saved or reset separately.
 
 **Prompts:** Each step has a German and an English prompt; the prompt in the language of the analysis is used. "Insert default prompt" restores the supplied text, "Restore default" resets the whole chain. Placeholders are replaced when the chain runs:
 
@@ -1475,6 +1476,9 @@ There are **two chains**, switchable at the top of the card: **Categories and va
 | `{verlauf}` | dialogue of all previous steps |
 | `{sprache}` | language of the answer (Deutsch or English) |
 | `{kategorien}` | reviewed categories and values with sub-classes (rules chain only; must appear there in at least one prompt) |
+| `{kriterien}` | review criteria with key and explanation: ISO 29148, for user stories additionally INVEST (review chain only; must appear there) |
+| `{badwords}` | bad words found in the requirement and the active bad word list (review chain only) |
+| `{checkliste}` | active checklist items (review chain only) |
 
 Unknown placeholders are reported when saving. Other curly braces, such as a JSON example in the prompt, stay unchanged.
 
@@ -1602,12 +1606,12 @@ It has four tabs:
 
 | Tab | Purpose |
 |-----|---------|
-| **Reviews** | Collect and import requirements, see bad words per requirement (12.2) |
+| **Reviews** | Collect and import requirements, see bad words per requirement (12.2), AI review (12.3) |
 | **Quick check** | Paste a text, ambiguous words are marked (without AI) |
 | **Bad word list** | Words and phrases that are often misunderstood, with a hint |
 | **Checklist** | Typical weaknesses in requirements as a review guide |
 
-Both lists exist in German and English. They apply to the whole installation. Every logged-in user may read them and use the quick check; admins and editors may change them. In a later version, AI review agents will use both lists too.
+Both lists exist in German and English. They apply to the whole installation. Every logged-in user may read them and use the quick check; admins and editors may change them. The AI review (12.3) uses both lists.
 
 ### 12.2 Creating reviews and importing requirements
 
@@ -1617,11 +1621,28 @@ On the review's page you add requirements as in the requirements analysis (11.4)
 
 For each requirement G.R.E.A.T. shows:
 - the text with **marked bad words** (hint on hover), without AI;
-- the **type**: **requirement** or **user story**. G.R.E.A.T. detects user stories by the pattern "As a … I want …" ("Als … möchte ich …"); the note "detected" shows this. If the detection is wrong, switch the type; it then counts as "set manually". When editing, "detect automatically" restores the detection. All requirements will later be rated against ISO 29148, user stories additionally against INVEST.
+- the **type**: **requirement** or **user story**. G.R.E.A.T. detects user stories by the pattern "As a … I want …" ("Als … möchte ich …"); the note "detected" shows this. If the detection is wrong, switch the type; it then counts as "set manually". When editing, "detect automatically" restores the detection. The AI review (12.3) rates all requirements against ISO 29148, user stories additionally against INVEST.
 
 The pencil changes ID, title, text and type; the bin removes a requirement. A review may be deleted by its creator or an admin. Like analyses, reviews are not part of the backup.
 
-### 12.3 Quick check without AI
+### 12.3 AI review
+
+The **AI review** checks each requirement with its own agent chain **"Review"**: reviewer → critic → merger (customisable under Settings → Agent chain, see 11.3). It is based on
+- the characteristics of good requirements according to **ISO/IEC/IEEE 29148** (necessary, appropriate, unambiguous, complete, singular, feasible, verifiable, correct, conforming) for every requirement,
+- additionally **INVEST** (independent, negotiable, valuable, estimable, small, testable) for user stories (type see 12.2),
+- the **bad word list** (with the occurrences already found) and the **checklist** in the language of the review.
+
+**Starting:** "Start AI review" checks all requirements, the spark button on a requirement only that one. Choose the provider; for cloud providers you first confirm that the texts leave the installation. Each requirement gets its own run; the runs are processed one after another (at most 200 per start). While the review is running, each requirement shows its state: "waiting", "running", "done" or "aborted".
+
+**Result** ("Show result"):
+- **Rating:** per criterion 1 (not met) to 5 (fully met), plus a short overall impression. The list of requirements shows the average.
+- **Findings**, sorted by severity (**critical**, **high**, **medium**, **low**): criterion, problem, suggestion for improvement and the quoted passage, which is marked in the checked text. Clicking a finding jumps to the passage. If G.R.E.A.T. cannot find the quote in the text, it says "not found in the text" – a hint at an invented statement.
+- **Suggestions for the lists:** new entries for the bad word list or checklist suggested by the AI. Adding them to the lists follows in a later version.
+- **Agent dialogue:** all answers of the steps, for traceability.
+
+**Review the findings** like the suggestions of the requirements analysis (11.5): accept, reject (optionally with reason and note) or reopen; who reviewed when is saved. "Accept all" asks first if findings without a source in the text are included. **Accepted findings go into the report; the requirement text stays unchanged.**
+
+### 12.4 Quick check without AI
 
 1. Open the **"Quick check"** tab and paste the text of a requirement.
 2. Choose the language and click **"Check text"**.
@@ -1629,7 +1650,7 @@ The pencil changes ID, title, text and type; the bin removes a requirement. A re
 
 The check runs entirely in G.R.E.A.T.; the text does not leave the installation and is not stored. A hit is a hint, not an error: "fast" in "breakfast" is not matched, and "fast loading" deserves a number.
 
-### 12.4 Bad word list
+### 12.5 Bad word list
 
 The list contains words and phrases such as "usual", "similar", "like before", "relatively", "modern", "user-friendly", "if necessary" or "etc.", each with a hint on how to do better.
 
@@ -1639,7 +1660,7 @@ The list contains words and phrases such as "usual", "similar", "like before", "
 - **Origin** shows whether an entry is built in, your own or (later) suggested by an AI agent.
 - **"Add built-in entries"** adds built-in entries that are missing from the list again. Your own entries are kept.
 
-### 12.5 Checklist of typical weaknesses
+### 12.6 Checklist of typical weaknesses
 
 The checklist names typical weaknesses, for example missing error and exception cases, unclear limits and units, an incomplete case distinction, missing roles and permissions, untestable wording or open points such as "TBD". Each item has a hint on what to look for.
 
@@ -1700,7 +1721,7 @@ If a category, a value or a test case was changed (e.g. renamed, risk or error v
 
 | Term | Definition |
 |---------|-----------|
-| **Bad word** | Word or phrase that is often misunderstood, e.g. "usual" or "like before" (12.4) |
+| **Bad word** | Word or phrase that is often misunderstood, e.g. "usual" or "like before" (12.5) |
 | **Equivalence class** | Set of input values that the system treats the same way (ISTQB) |
 | **All Combinations** | Complete Cartesian product of all values |
 | **Constraint (decision table)** | Condition between causes or effects of the decision table (E, O, I, R, M; chapter 4.5) |
@@ -2027,6 +2048,12 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/reviews/sessions/{review_id}/import/file` | Import a file (multipart `file`, `mode`) | Writer |
 | `PUT` | `/reviews/sessions/{review_id}/items/{item_id}` | Change a requirement (`title`, `key`, `text`, `item_type`: `requirement`, `user_story` or `null` = detect) | Writer |
 | `DELETE` | `/reviews/sessions/{review_id}/items/{item_id}` | Remove a requirement | Writer |
+| `POST` | `/reviews/sessions/{review_id}/runs` | Start an AI review (`item_ids`, empty = all; `provider_id`, `privacy_ack`); one run per requirement | Writer |
+| `GET` | `/reviews/sessions/{review_id}/runs` | Runs of the review (status, findings, average rating) | All |
+| `GET` | `/reviews/sessions/{review_id}/runs/{run_id}` | Run with dialogue, criteria, rating (`ratings`), findings and list suggestions | All |
+| `DELETE` | `/reviews/sessions/{review_id}/runs/{run_id}` | Delete a run | Writer |
+| `PUT` | `/reviews/sessions/{review_id}/findings/{finding_id}` | Review a finding (`status`, `reject_reason`, `reject_note`) | Writer |
+| `POST` | `/reviews/sessions/{review_id}/runs/{run_id}/findings/review` | Review several findings (`status`, `ids`, `only_open`, `only_quoted`) | Writer |
 
 #### Miscellaneous
 

@@ -20,12 +20,13 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional
 
 ROLES = ("analyst", "critic", "merger")
-CHAINS = ("values", "rules")
+CHAINS = ("values", "rules", "review")
 MAX_STEPS = 10
 MAX_PROMPT_CHARS = 20000
 
 # Platzhalter -> Bedeutung (die Beschreibung zeigt die Oberflaeche uebersetzt an)
-PLACEHOLDERS = ("anforderung", "datenklassen", "kategorien", "entwurf", "kritik", "verlauf", "sprache")
+PLACEHOLDERS = ("anforderung", "datenklassen", "kategorien", "entwurf", "kritik", "verlauf", "sprache",
+                "kriterien", "badwords", "checkliste")
 
 _PLACEHOLDER_RE = re.compile(r"\{([a-zA-Z_äöüÄÖÜß]+)\}")
 
@@ -309,11 +310,145 @@ RULES_PROMPTS: Dict[str, Dict[str, str]] = {
     "merger": {"de": RULES_MERGER_DE, "en": RULES_MERGER_EN},
 }
 
+# ---------------------------------------------------------------------------
+# Kette "review": Anforderungsqualitaet (ISO 29148, bei User Stories zusaetzlich INVEST)
+# ---------------------------------------------------------------------------
+
+_REVIEW_JSON_FORMAT = (
+    '{"ratings": {"<kriterium>": 1}, "findings": [{"criterion": "<kriterium>", '
+    '"severity": "critical|high|medium|low", "quote": "…", "issue": "…", "suggestion": "…"}], '
+    '"list_suggestions": [{"list": "badword|check", "term": "…", "hint": "…"}], "summary": "…"}'
+)
+
+REVIEW_ANALYST_DE = """Du bist ein erfahrener Requirements Engineer und Tester und machst ein Review (statischer Test) einer Anforderung.
+Prüfe die Anforderung gegen jedes der folgenden Kriterien:
+{kriterien}
+
+Nutze dabei die Bad-Word-Liste und die Checkliste typischer Schwachstellen:
+{badwords}
+
+Checkliste:
+{checkliste}
+
+Anforderung:
+{anforderung}
+
+Nenne je Befund: Kriterium (Schlüssel aus der Liste), Schweregrad (kritisch: Umsetzung oder Test so nicht möglich; hoch: wahrscheinlich Fehler oder Missverständnis; mittel: sollte vor der Umsetzung geklärt werden; niedrig: Verbesserung), die wörtliche Textstelle, das Problem in einem Satz und einen konkreten Verbesserungsvorschlag.
+Bewerte danach jedes Kriterium mit 1 (nicht erfüllt) bis 5 (voll erfüllt).
+Erfinde keine Probleme: Was die Anforderung erfüllt, ist kein Befund. Fehlt etwas, zitiere die Stelle, an der es fehlt.
+Fasse dich kurz: Stichpunkte, keine Einleitung, die Anforderung nicht wiederholen.
+Antworte auf {sprache}."""
+
+REVIEW_ANALYST_EN = """You are an experienced requirements engineer and tester doing a review (static test) of a requirement.
+Check the requirement against each of the following criteria:
+{kriterien}
+
+Use the bad word list and the checklist of typical weaknesses:
+{badwords}
+
+Checklist:
+{checkliste}
+
+Requirement:
+{anforderung}
+
+For each finding state: criterion (key from the list), severity (critical: implementation or test not possible like this; high: likely defect or misunderstanding; medium: should be clarified before implementation; low: improvement), the literal passage, the problem in one sentence and a concrete suggestion for improvement.
+Then rate each criterion from 1 (not met) to 5 (fully met).
+Do not invent problems: what the requirement fulfils is not a finding. If something is missing, quote the passage where it is missing.
+Be brief: bullet points, no introduction, do not repeat the requirement.
+Answer in {sprache}."""
+
+REVIEW_CRITIC_DE = """Du bist ein kritischer Reviewer und prüfst das Review eines Kollegen gegen die Anforderung.
+Prüfe insbesondere:
+- Fehlen Befunde, z. B. zu Bad-Words, Fehler- und Ausnahmefällen, Grenzen, Rollen oder Prüfbarkeit?
+- Sind Befunde unbegründet, doppelt oder nicht durch die Anforderung gedeckt?
+- Passen Kriterium und Schweregrad? Stimmen die Zitate wörtlich?
+- Sind die Verbesserungsvorschläge konkret und umsetzbar? Passen die Bewertungen zu den Befunden?
+
+Kriterien:
+{kriterien}
+
+Anforderung:
+{anforderung}
+
+Review:
+{entwurf}
+
+Liste höchstens 10 Einwände als nummerierte Punkte, je ein bis zwei Sätze. Wiederhole das Review nicht. Ist es in Ordnung, schreibe das ausdrücklich.
+Antworte auf {sprache}."""
+
+REVIEW_CRITIC_EN = """You are a critical reviewer checking a colleague's review against the requirement.
+Check in particular:
+- Are findings missing, e.g. on bad words, error and exception cases, limits, roles or verifiability?
+- Are findings unfounded, duplicated or not covered by the requirement?
+- Do criterion and severity fit? Are the quotes literal?
+- Are the suggestions concrete and feasible? Do the ratings match the findings?
+
+Criteria:
+{kriterien}
+
+Requirement:
+{anforderung}
+
+Review:
+{entwurf}
+
+List at most 10 objections as numbered points, one or two sentences each. Do not repeat the review. If it is fine, say so explicitly.
+Answer in {sprache}."""
+
+REVIEW_MERGER_DE = """Du führst das Review und die Kritik zu einem bereinigten Ergebnis zusammen.
+- "findings": je Befund "criterion" (Schlüssel aus den Kriterien), "severity" ("critical", "high", "medium" oder "low"), "quote" (wörtliche Textstelle der Anforderung), "issue" (Problem in einem Satz) und "suggestion" (konkrete Verbesserung). Keine doppelten oder unbegründeten Befunde.
+- "ratings": jedes Kriterium aus der Liste mit 1 (nicht erfüllt) bis 5 (voll erfüllt).
+- "list_suggestions": nur wenn sinnvoll, neue Einträge für die Bad-Word-Liste ("badword") oder die Checkliste ("check"), die dort noch fehlen, mit kurzem Hinweis.
+- "summary": Gesamteindruck in ein bis zwei Sätzen.
+
+Kriterien:
+{kriterien}
+
+Anforderung:
+{anforderung}
+
+Review:
+{entwurf}
+
+Kritik:
+{kritik}
+
+Antworte nur mit kompaktem JSON (ohne Einrückung und Zeilenumbrüche) in diesem Format, Texte auf {sprache}:
+""" + _REVIEW_JSON_FORMAT
+
+REVIEW_MERGER_EN = """You merge the review and the critique into a cleaned-up result.
+- "findings": per finding "criterion" (key from the criteria), "severity" ("critical", "high", "medium" or "low"), "quote" (literal passage of the requirement), "issue" (problem in one sentence) and "suggestion" (concrete improvement). No duplicated or unfounded findings.
+- "ratings": every criterion from the list from 1 (not met) to 5 (fully met).
+- "list_suggestions": only where useful, new entries for the bad word list ("badword") or the checklist ("check") that are still missing there, with a short hint.
+- "summary": overall impression in one or two sentences.
+
+Criteria:
+{kriterien}
+
+Requirement:
+{anforderung}
+
+Review:
+{entwurf}
+
+Critique:
+{kritik}
+
+Answer only with compact JSON (no indentation or line breaks) in this format, texts in {sprache}:
+""" + _REVIEW_JSON_FORMAT
+
+REVIEW_PROMPTS: Dict[str, Dict[str, str]] = {
+    "analyst": {"de": REVIEW_ANALYST_DE, "en": REVIEW_ANALYST_EN},
+    "critic": {"de": REVIEW_CRITIC_DE, "en": REVIEW_CRITIC_EN},
+    "merger": {"de": REVIEW_MERGER_DE, "en": REVIEW_MERGER_EN},
+}
+
 DEFAULT_MAX_TOKENS = {"analyst": 4096, "critic": 2048, "merger": 8192}
 
 
 def prompts_for(chain: str = "values") -> Dict[str, Dict[str, str]]:
-    return RULES_PROMPTS if chain == "rules" else DEFAULT_PROMPTS
+    return {"rules": RULES_PROMPTS, "review": REVIEW_PROMPTS}.get(chain, DEFAULT_PROMPTS)
 
 
 def default_step(role: str, chain: str = "values") -> StepSpec:
@@ -371,3 +506,6 @@ def validate_chain(steps: List[StepSpec], chain: str = "values") -> None:
         # Die Regel-Kette braucht die gepruefte Liste der Kategorien und Werte
         if chain == "rules" and not any("kategorien" in placeholders_in(s.prompt(lang)) for s in steps):
             raise ChainInvalid("no_categories", lang)
+        # Die Review-Kette braucht die Pruefkriterien
+        if chain == "review" and not any("kriterien" in placeholders_in(s.prompt(lang)) for s in steps):
+            raise ChainInvalid("no_criteria", lang)

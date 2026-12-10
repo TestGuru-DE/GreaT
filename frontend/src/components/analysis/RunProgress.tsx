@@ -19,7 +19,9 @@ export function formatDuration(seconds: number): string {
   return m > 0 ? `${m}:${String(s % 60).padStart(2, "0")} min` : `${s} s`;
 }
 
-export default function RunProgress({ run }: { run: AiRun }) {
+export default function RunProgress({ run }: {
+  run: Pick<AiRun, "step_count" | "steps_done" | "created_at" | "step_started_at" | "total_tokens">;
+}) {
   const { t } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
