@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
-import { AlertTriangle, ArrowLeft, ClipboardCheck, ListPlus, MessagesSquare } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ClipboardCheck, MessagesSquare } from "lucide-react";
 import {
   reviewsApi, type AiRejectReason, type AiSuggestionStatus, type ReviewFinding, type ReviewRun,
 } from "../api/client";
@@ -17,6 +17,7 @@ import ReviewToolbar from "../components/analysis/ReviewToolbar";
 import ReviewStats from "../components/analysis/ReviewStats";
 import AgentDialog from "../components/analysis/AgentDialog";
 import { reviewErrorText } from "../components/review/reviewErrors";
+import ListSuggestions from "../components/review/ListSuggestions";
 import { RatingBar, ReviewRunBadge, SeverityBadge, INVEST } from "../components/review/ReviewRunParts";
 import { segments } from "./AnalysisRunPage";
 
@@ -216,21 +217,9 @@ export default function ReviewRunPage() {
           )}
 
           {run.status === "done" && run.list_suggestions.length > 0 && (
-            <section className="card bg-theme-surface p-4 mb-4" aria-labelledby="review-list-sugg-title" data-testid="review-list-suggestions">
-              <h2 id="review-list-sugg-title" className="text-base font-semibold text-theme-text mb-1 flex items-center gap-2">
-                <ListPlus className="w-4 h-4" aria-hidden="true" />{t("reviews.ai.listSuggestions")}
-              </h2>
-              <p className="text-xs text-theme-text-muted mb-2">{t("reviews.ai.listSuggestionsHint")}</p>
-              <ul className="text-sm space-y-1">
-                {run.list_suggestions.map((x, i) => (
-                  <li key={i}>
-                    <span className="badge mr-1.5">{t(`reviews.tabs.${x.list === "badword" ? "badwords" : "checklist"}`)}</span>
-                    <span className="font-medium text-theme-text">{x.term}</span>
-                    {x.hint && <span className="text-theme-text-secondary"> – {x.hint}</span>}
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <ListSuggestions items={run.list_suggestions} canWrite={canWrite} busy={busy}
+              onDecide={(index, action, term, hint) =>
+                void act(() => reviewsApi.decideListSuggestion(reviewId, run.id, index, { action, term, hint }))} />
           )}
 
           {run.steps.length > 0 && (

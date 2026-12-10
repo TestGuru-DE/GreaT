@@ -1634,10 +1634,16 @@ Das **KI-Review** prüft jede Anforderung mit einer eigenen Agenten-Kette **„R
 **Ergebnis** („Ergebnis ansehen“):
 - **Bewertung:** je Kriterium 1 (nicht erfüllt) bis 5 (voll erfüllt), dazu ein kurzer Gesamteindruck. In der Liste der Anforderungen steht der Mittelwert.
 - **Befunde**, nach Schweregrad sortiert (**kritisch**, **hoch**, **mittel**, **niedrig**): Kriterium, Problem, Verbesserungsvorschlag und die zitierte Textstelle, die im geprüften Text markiert wird. Ein Klick auf einen Befund springt zur Stelle. Findet G.R.E.A.T. das Zitat nicht im Text, steht dort „nicht im Text gefunden“ – ein Hinweis auf eine erfundene Angabe.
-- **Vorschläge für die Listen:** neue Einträge für Bad-Word-Liste oder Checkliste, die die KI vorschlägt. Die Übernahme in die Listen folgt in einer späteren Version.
+- **Vorschläge für die Listen:** neue Einträge für Bad-Word-Liste oder Checkliste, die die KI vorschlägt. Admins und Editoren übernehmen einen Vorschlag mit dem Haken, passen ihn vorher mit dem Stift an (z. B. `*` für beliebige Endung) oder verwerfen ihn. Übernommene Einträge stehen in der Liste mit der Herkunft „KI-Vorschlag“ und wirken sofort, auch in der Schnellprüfung. Steht ein Begriff schon in der Liste, ist das vermerkt.
 - **Dialog der Agenten:** alle Antworten der Schritte, zum Nachvollziehen.
 
 **Befunde prüfen** wie die Vorschläge der Anforderungs-Analyse (11.5): annehmen, ablehnen (optional mit Grund und Notiz) oder wieder öffnen; gespeichert wird, wer wann geprüft hat. „Alle annehmen“ fragt nach, wenn Befunde ohne Beleg im Text dabei sind. **Angenommene Befunde gehen in den Bericht; der Anforderungstext bleibt unverändert.**
+
+**Bericht:** Auf der Seite des Reviews laden alle Nutzer den Bericht als **Markdown** oder **CSV** herunter (Texte in der Sprache des Reviews). Je Anforderung zählt der jüngste abgeschlossene KI-Review-Lauf.
+- **Markdown:** Übersicht aller Anforderungen (Typ, mittlere Bewertung, Zahl der angenommenen Befunde, Bad-Words), danach je Anforderung Text, gefundene Bad-Words, Gesamteindruck, Bewertung je Kriterium und die angenommenen Befunde mit Schweregrad, Zitat, Vorschlag und Prüfnachweis. Anforderungen ohne KI-Review sind vermerkt.
+- **CSV** (Semikolon, UTF-8): eine Zeile je angenommenem Befund mit Kennung, Anforderung, Typ, mittlerer Bewertung, Kriterium, Schweregrad, Problem, Vorschlag, Zitat, geprüft von und am – zum Weiterverarbeiten, z. B. als Aufgaben im Ticketsystem.
+
+Offene und abgelehnte Befunde stehen nicht im Bericht; die Zahl noch offener Befunde wird genannt, damit sichtbar ist, dass die Prüfung noch nicht abgeschlossen ist.
 
 ### 12.4 Schnellprüfung ohne KI
 
@@ -2051,6 +2057,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `DELETE` | `/reviews/sessions/{review_id}/runs/{run_id}` | Lauf löschen | Writer |
 | `PUT` | `/reviews/sessions/{review_id}/findings/{finding_id}` | Befund prüfen (`status`, `reject_reason`, `reject_note`) | Writer |
 | `POST` | `/reviews/sessions/{review_id}/runs/{run_id}/findings/review` | Mehrere Befunde prüfen (`status`, `ids`, `only_open`, `only_quoted`) | Writer |
+| `POST` | `/reviews/sessions/{review_id}/runs/{run_id}/list-suggestions/{index}` | Listen-Vorschlag der KI übernehmen (`action`: `adopt`, optional `term`, `hint`; Herkunft `ai`), verwerfen (`dismiss`) oder wieder öffnen (`reopen`) | Writer |
+| `GET` | `/reviews/sessions/{review_id}/report?format=md\|csv` | Bericht: Bewertung und angenommene Befunde je Anforderung | Alle |
 
 #### Sonstiges
 

@@ -2387,7 +2387,11 @@
       "review_item_not_found": "This requirement does not exist (any more).",
       "review_delete_forbidden": "Only the creator of the review or an admin may delete it.",
       "finding_not_found": "This finding does not exist (any more).",
-      "review_too_many_items": "At most {{value}} requirements per start – select individual requirements."
+      "review_too_many_items": "At most {{value}} requirements per start – select individual requirements.",
+      "list_suggestion_not_found": "This suggestion does not exist (any more).",
+      "list_suggestion_empty": "The term must not be empty.",
+      "list_suggestion_adopted": "Change adopted entries in the list.",
+      "review_entry_exists": "This entry already exists in the list."
     },
     "ai": {
       "startAll": "Start AI review",
@@ -2435,8 +2439,19 @@
         "low": "low"
       },
       "listSuggestions": "Suggestions for the lists",
-      "listSuggestionsHint": "New entries for the bad word list or checklist suggested by the AI. Adding them to the lists follows in a later version.",
-      "dialog": "Agent dialogue"
+      "listSuggestionsHint": "New entries for the bad word list or checklist suggested by the AI. Adopted entries appear in the list with the origin \"AI suggestion\" and take effect immediately.",
+      "dialog": "Agent dialogue",
+      "term": "Term",
+      "hint": "Hint",
+      "adopt": "Adopt",
+      "adopted": "Added to the list ({{user}})",
+      "dismissed": "Dismissed ({{user}})",
+      "inList": "Already on the list.",
+      "notInList": "Not on the list yet.",
+      "adoptNamed": "Add \"{{term}}\" to the {{list}}",
+      "adaptNamed": "Adjust \"{{term}}\" before adding",
+      "dismissNamed": "Dismiss \"{{term}}\"",
+      "reopenNamed": "Reopen \"{{term}}\""
     },
     "criteria": {
       "necessary": {
@@ -2503,6 +2518,14 @@
         "label": "Other",
         "hint": "Fits no criterion."
       }
+    },
+    "report": {
+      "label": "Report:",
+      "md": "Markdown",
+      "csv": "CSV",
+      "hint": "Per requirement the rating and the accepted findings of the latest AI review; open and rejected findings are not in the report.",
+      "mdLabel": "Download report as Markdown",
+      "csvLabel": "Download report as CSV"
     }
   }
 }

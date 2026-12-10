@@ -8,14 +8,17 @@ import ReviewDetailPage from "../../../pages/ReviewDetailPage";
 import ReviewRunPage from "../../../pages/ReviewRunPage";
 import { aiApi, analysisApi, reviewsApi, type ReviewRun, type ReviewSession } from "../../../api/client";
 import { useAuthStore } from "../../../store/authStore";
+import { downloadBlob } from "../../../lib/classificationTreeExport";
 
 vi.mock("../../../api/client", () => ({
   reviewsApi: { getSession: vi.fn(), startRuns: vi.fn(), getRun: vi.fn(), updateFinding: vi.fn(), reviewFindings: vi.fn(),
+    decideListSuggestion: vi.fn(), report: vi.fn(),
     importText: vi.fn(), importFile: vi.fn(), updateItem: vi.fn(), removeItem: vi.fn() },
   analysisApi: { formats: vi.fn() },
   aiApi: { available: vi.fn() },
 }));
 vi.mock("../../../store/authStore", () => ({ useAuthStore: vi.fn() }));
+vi.mock("../../../lib/classificationTreeExport", () => ({ downloadBlob: vi.fn() }));
 
 const TEXT = "Als Kundin möchte ich schnell bezahlen.";
 const SUMMARY = {
@@ -34,7 +37,10 @@ const REVIEW: ReviewSession = {
 const RUN: ReviewRun = {
   ...SUMMARY, input_text: TEXT, steps: [], criteria: ["unambiguous", "verifiable", "testable"],
   ratings: { unambiguous: 2, testable: 5 }, summary: "Nicht messbar.",
-  list_suggestions: [{ list: "badword", term: "zeitnah", hint: "Frist nennen" }], chain_changed: false,
+  list_suggestions: [
+    { index: 0, list: "badword", term: "ehestmöglich", hint: "Frist nennen", status: "open", in_list: false, decided_by_name: null },
+    { index: 1, list: "check", term: "Datenschutz", hint: "", status: "open", in_list: true, decided_by_name: null },
+  ], chain_changed: false,
   findings: [
     { id: 1, position: 0, criterion: "unambiguous", severity: "high", issue: "„schnell“ ist nicht messbar.",
       suggestion: "Zeit in Sekunden angeben.", source_quote: "schnell bezahlen", quote_start: 22, quote_end: 38,
@@ -108,7 +114,9 @@ describe("Ergebnis eines KI-Reviews", () => {
     expect(screen.getByTestId("finding-suggestion-1")).toHaveTextContent("Vorschlag: Zeit in Sekunden angeben.");
     expect(screen.getByTestId("finding-unquoted-2")).toHaveTextContent("nicht im Text gefunden");
     expect(screen.getByTestId("review-run-text").querySelector("mark")).toHaveTextContent("schnell bezahlen");
-    expect(screen.getByTestId("review-list-suggestions")).toHaveTextContent("zeitnah");
+    expect(screen.getByTestId("review-list-suggestions")).toHaveTextContent("ehestmöglich");
+    expect(screen.getByTestId("list-sugg-state-1")).toHaveTextContent("Steht schon in der Liste.");
+    expect(screen.getByTestId("list-sugg-adopt-1")).toBeDisabled();
   });
 
   it("nimmt einzeln an und fragt bei unbelegten Befunden nach", async () => {
@@ -137,5 +145,41 @@ describe("Ergebnis eines KI-Reviews", () => {
     expect(await screen.findByTestId("finding-1")).toBeInTheDocument();
     expect(screen.queryByTestId("sugg-accept-1")).not.toBeInTheDocument();
     expect(screen.queryByTestId("findings-all")).not.toBeInTheDocument();
+  });
+});
+
+describe("Listen-Vorschläge und Bericht", () => {
+  it("übernimmt einen Vorschlag angepasst und verwirft einen anderen", async () => {
+    vi.mocked(reviewsApi.decideListSuggestion).mockResolvedValue(structuredClone(RUN));
+    renderAt("/reviews/4/runs/7");
+    fireEvent.click(await screen.findByTestId("list-sugg-edit-0"));
+    fireEvent.change(screen.getByTestId("list-sugg-term"), { target: { value: " ehestmöglich* " } });
+    fireEvent.click(screen.getByTestId("list-sugg-save"));
+    await waitFor(() => expect(reviewsApi.decideListSuggestion).toHaveBeenCalledWith(4, 7, 0,
+      { action: "adopt", term: "ehestmöglich*", hint: "Frist nennen" }));
+    fireEvent.click(screen.getByTestId("list-sugg-dismiss-1"));
+    await waitFor(() => expect(reviewsApi.decideListSuggestion).toHaveBeenCalledWith(4, 7, 1,
+      { action: "dismiss", term: undefined, hint: undefined }));
+  });
+
+  it("zeigt den Stand übernommener Vorschläge", async () => {
+    const run = structuredClone(RUN);
+    run.list_suggestions[0] = { ...run.list_suggestions[0], status: "adopted", in_list: true, decided_by_name: "erika" };
+    vi.mocked(reviewsApi.getRun).mockResolvedValue(run);
+    renderAt("/reviews/4/runs/7");
+    expect(await screen.findByTestId("list-sugg-state-0")).toHaveTextContent("In die Liste übernommen (erika)");
+    expect(screen.queryByTestId("list-sugg-adopt-0")).not.toBeInTheDocument();
+  });
+
+  it("lädt den Bericht als Markdown und CSV, auch für Leser", async () => {
+    asRole("viewer");
+    const blob = new Blob(["# Bericht"]);
+    vi.mocked(reviewsApi.report).mockResolvedValue(blob);
+    renderAt("/reviews/4");
+    fireEvent.click(await screen.findByTestId("review-report-md"));
+    await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith(blob, "review-Shop.md"));
+    fireEvent.click(screen.getByTestId("review-report-csv"));
+    await waitFor(() => expect(reviewsApi.report).toHaveBeenCalledWith(4, "csv"));
+    expect(screen.queryByTestId("review-ai-all")).not.toBeInTheDocument();
   });
 });
