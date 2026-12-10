@@ -19,8 +19,9 @@ vi.mock("../../api/client", () => ({
     deleteRun: vi.fn(),
   },
   aiApi: { available: vi.fn() },
+  splitsApi: { create: vi.fn() },
 }));
-import { aiApi, analysisApi } from "../../api/client";
+import { aiApi, analysisApi, splitsApi } from "../../api/client";
 
 const req = (id: number, title: string, parent: number | null, position: number, text = ""): AiRequirement => ({
   id, parent_id: parent, position, key: null, title, text, source_name: "storys.md", source_kind: "md", source_ref: title,
@@ -196,6 +197,21 @@ describe("Anforderungs-Analyse", () => {
     fireEvent.click(within(screen.getByTestId("req-1")).getAllByLabelText("Löschen")[0]);
     expect(window.confirm).toHaveBeenCalledWith("Anforderung „Versand“ mit 1 Unterpunkt löschen?");
     await waitFor(() => expect(analysisApi.deleteRequirement).toHaveBeenCalledWith(5, 1));
+  });
+
+  it("Baum: Story mit KI zerlegen legt eine Zerlegung an und oeffnet sie", async () => {
+    vi.mocked(splitsApi.create).mockResolvedValue({ id: 42 } as never);
+    render(
+      <MemoryRouter initialEntries={["/analysis/5"]}>
+        <Routes>
+          <Route path="/analysis/:id" element={<AnalysisDetailPage />} />
+          <Route path="/reviews/splits/:id" element={<p data-testid="split-page">Zerlegung</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByTestId("req-split-story-3"));
+    await waitFor(() => expect(splitsApi.create).toHaveBeenCalledWith({ requirement_id: 3 }));
+    expect(await screen.findByTestId("split-page")).toBeInTheDocument();
   });
 
   it("Trennlinien-Hilfen", () => {

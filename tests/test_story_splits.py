@@ -229,3 +229,78 @@ def test_chain_settings_and_trial(admin_client):
     r = admin_client.post("/api/ai/chain/trial", json={"provider_id": pid, "text": STORY, "chain": "split"})
     assert r.json()["ok"] is True and "- workflow (Workflow-Schritte)" in ai.prompts[0]
     assert r.json()["result"]["assessment"]["split"] == "ja"
+
+
+def _done(client, pid):
+    ScriptedAi(_replies())
+    s = _split(client)
+    run_id = client.post(f"{BASE}/{s['id']}/runs", json={"provider_id": pid}).json()["id"]
+    run = client.get(f"{BASE}/{s['id']}/runs/{run_id}").json()
+    return s["id"], run_id, {n["title"]: n for n in run["nodes"]}
+
+
+def test_review_and_edit_nodes(admin_client, editor_client, inline):
+    pid = _provider(admin_client)
+    sid, run_id, nodes = _done(admin_client, pid)
+    a, b = nodes["Bestellung anlegen"], nodes["Bestellung ändern"]
+    out = editor_client.put(f"{BASE}/{sid}/nodes/{a['id']}",
+                            json={"status": "rejected", "reject_reason": "duplicate", "reject_note": " doppelt "}).json()
+    x = next(n for n in out["nodes"] if n["id"] == a["id"])
+    assert x["status"] == "rejected" and x["reject_reason"] == "duplicate" and x["reject_note"] == "doppelt"
+    assert x["reviewed_by_name"] == "editortest" and out["rejected_count"] == 1
+    out = editor_client.put(f"{BASE}/{sid}/nodes/{b['id']}",
+                            json={"title": " Ändern ", "text": "Neu", "pattern": "rules",
+                                  "depends_on": [a["id"], b["id"], 999999, a["id"]]}).json()
+    x = next(n for n in out["nodes"] if n["id"] == b["id"])
+    assert (x["title"], x["text"], x["pattern"], x["depends_on"]) == ("Ändern", "Neu", "rules", [a["id"]])
+    r = editor_client.put(f"{BASE}/{sid}/nodes/{b['id']}", json={"pattern": "erfunden"})
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "split_pattern_unknown"
+    assert editor_client.put(f"{BASE}/{sid}/nodes/{b['id']}", json={"title": " "}).json()["detail"]["code"] == "split_title_empty"
+    assert editor_client.put(f"{BASE}/{sid}/nodes/999999", json={"status": "open"}).status_code == 404
+    # alle offenen annehmen, abgelehnte bleiben
+    out = editor_client.post(f"{BASE}/{sid}/runs/{run_id}/nodes/review", json={"status": "accepted", "only_open": True}).json()
+    assert out["open_count"] == 0 and out["rejected_count"] == 1 and out["accepted_count"] == 7
+    out = editor_client.put(f"{BASE}/{sid}/nodes/{a['id']}", json={"status": "open"}).json()
+    x = next(n for n in out["nodes"] if n["id"] == a["id"])
+    assert x["reviewed_by_name"] is None and x["reject_reason"] is None
+
+
+def test_add_move_and_delete_nodes(admin_client, inline):
+    pid = _provider(admin_client)
+    sid, run_id, nodes = _done(admin_client, pid)
+    a, b, m = nodes["Bestellung anlegen"], nodes["Bestellung ändern"], nodes["Menge ändern"]
+    out = admin_client.post(f"{BASE}/{sid}/runs/{run_id}/nodes",
+                            json={"parent_id": a["id"], "title": "Adresse prüfen", "pattern": "rules"})
+    assert out.status_code == 201, out.text
+    u = next(n for n in out.json()["nodes"] if n["title"] == "Adresse prüfen")
+    assert u["origin"] == "user" and u["status"] == "accepted" and u["ref"] == f"U{u['id']}" and u["parent_id"] == a["id"]
+    r = admin_client.post(f"{BASE}/{sid}/runs/{run_id}/nodes", json={"parent_id": m["id"], "title": "Zu tief"})
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "split_too_deep"
+    # verschieben: kleine Story nach Ebene 1 an den Anfang, Story mit Kindern nicht unter eine andere
+    out = admin_client.post(f"{BASE}/{sid}/nodes/{m['id']}/move", json={"parent_id": None, "position": 0}).json()
+    level1 = [n["title"] for n in out["nodes"] if n["parent_id"] is None]
+    assert level1[0] == "Menge ändern" and [n["position"] for n in out["nodes"] if n["parent_id"] is None] == list(range(len(level1)))
+    r = admin_client.post(f"{BASE}/{sid}/nodes/{a['id']}/move", json={"parent_id": b["id"], "position": 0})
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "split_too_deep"
+    out = admin_client.post(f"{BASE}/{sid}/nodes/{m['id']}/move", json={"parent_id": b["id"], "position": 9}).json()
+    kids = [n["title"] for n in out["nodes"] if n["parent_id"] == b["id"]]
+    assert kids[-1] == "Menge ändern"
+    # loeschen mit Kindern, Abhaengigkeiten darauf entfallen
+    out = admin_client.delete(f"{BASE}/{sid}/nodes/{a['id']}").json()
+    titles = {n["title"] for n in out["nodes"]}
+    assert "Bestellung anlegen" not in titles and "Adresse prüfen" not in titles and "Doppelte Kennung" not in titles
+    assert next(n for n in out["nodes"] if n["id"] == b["id"])["depends_on"] == []
+
+
+def test_nodes_need_done_run_and_writer(admin_client, viewer_client_review, inline):  # noqa: F811
+    pid = _provider(admin_client)
+    sid, run_id, nodes = _done(admin_client, pid)
+    a = nodes["Bestellung anlegen"]
+    assert viewer_client_review.put(f"{BASE}/{sid}/nodes/{a['id']}", json={"status": "accepted"}).status_code == 403
+    assert viewer_client_review.delete(f"{BASE}/{sid}/nodes/{a['id']}").status_code == 403
+    ScriptedAi(_replies(), fail_at=0)
+    failed = admin_client.post(f"{BASE}/{sid}/runs", json={"provider_id": pid}).json()["id"]
+    r = admin_client.post(f"{BASE}/{sid}/runs/{failed}/nodes", json={"title": "x"})
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "run_not_done"
+    other = _split(admin_client)["id"]
+    assert admin_client.put(f"{BASE}/{other}/nodes/{a['id']}", json={"status": "open"}).status_code == 404

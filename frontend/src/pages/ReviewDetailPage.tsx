@@ -2,9 +2,9 @@
 // KI-Review starten und den Stand je Anforderung sehen.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ClipboardCheck, FileDown, Pencil, Sparkles, Trash2 } from "lucide-react";
-import { reviewsApi, type ReviewItem, type ReviewItemType, type ReviewSession } from "../api/client";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, ClipboardCheck, FileDown, ListTree, Pencil, Sparkles, Trash2 } from "lucide-react";
+import { reviewsApi, splitsApi, type ReviewItem, type ReviewItemType, type ReviewSession } from "../api/client";
 import { useAuthStore } from "../store/authStore";
 import ImportPanel from "../components/analysis/ImportPanel";
 import { splitByHits } from "../components/review/ReviewQuickCheck";
@@ -21,6 +21,7 @@ interface Draft { id: number; title: string; key: string; text: string; type: Re
 export default function ReviewDetailPage() {
   const { t, i18n } = useTranslation();
   const reviewId = Number(useParams().id);
+  const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const canWrite = user?.role === "admin" || user?.role === "editor";
   const [review, setReview] = useState<ReviewSession | null>(null);
@@ -215,6 +216,17 @@ export default function ReviewDetailPage() {
                                 onClick={() => setStarting({ itemIds: [x.id], label: x.title, count: 1 })}>
                                 <Sparkles className="w-4 h-4" aria-hidden="true" />
                               </button>
+                              {x.item_type === "user_story" && (
+                                <button type="button" className="p-1 rounded hover:bg-theme-surface-hover" data-testid={`review-item-split-${x.id}`}
+                                  aria-label={t("reviews.split.splitWithAiNamed", { title: x.title })} title={t("reviews.split.splitWithAi")}
+                                  onClick={() => {
+                                    setError(null);
+                                    splitsApi.create({ review_item_id: x.id }).then((s) => navigate(`/reviews/splits/${s.id}`))
+                                      .catch((e) => setError(reviewErrorText(e, t)));
+                                  }}>
+                                  <ListTree className="w-4 h-4" aria-hidden="true" />
+                                </button>
+                              )}
                               <button type="button" className="p-1 rounded hover:bg-theme-surface-hover"
                                 aria-label={t("reviews.items.editNamed", { title: x.title })} title={t("reviews.items.editNamed", { title: x.title })}
                                 onClick={() => setDraft({ id: x.id, title: x.title, key: x.key ?? "", text: x.text,

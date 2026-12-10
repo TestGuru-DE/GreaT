@@ -1,9 +1,9 @@
 // Anforderungs-Analyse: eine Analyse mit Import und Anforderungsbaum.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Pencil } from "lucide-react";
-import { analysisApi, type AiAnalysis, type AiRequirement } from "../api/client";
+import { analysisApi, splitsApi, type AiAnalysis, type AiRequirement } from "../api/client";
 import { useAuthStore } from "../store/authStore";
 import { useFormattedDate } from "../hooks/useFormattedDate";
 import ImportPanel from "../components/analysis/ImportPanel";
@@ -11,10 +11,12 @@ import RequirementTree from "../components/analysis/RequirementTree";
 import RunList from "../components/analysis/RunList";
 import RunStartPanel from "../components/analysis/RunStartPanel";
 import { analysisErrorText } from "../components/analysis/analysisErrors";
+import { reviewErrorText } from "../components/review/reviewErrors";
 
 export default function AnalysisDetailPage() {
   const { t } = useTranslation();
   const { id } = useParams();
+  const navigate = useNavigate();
   const analysisId = Number(id);
   const { formatDate } = useFormattedDate({ style: "datetime" });
   const role = useAuthStore((s) => s.user?.role);
@@ -114,7 +116,12 @@ export default function AnalysisDetailPage() {
           )}
           <RequirementTree analysis={analysis} canWrite={canWrite} onChange={setAnalysis}
             onAnalyze={canWrite ? (r) => setAnalyzing([r]) : undefined}
-            onAnalyzeMany={canWrite ? setAnalyzing : undefined} />
+            onAnalyzeMany={canWrite ? setAnalyzing : undefined}
+            onSplitStory={canWrite ? (r) => {
+              setError(null);
+              splitsApi.create({ requirement_id: r.id }).then((s) => navigate(`/reviews/splits/${s.id}`))
+                .catch((e) => setError(reviewErrorText(e, t)));
+            } : undefined} />
           <RunList analysisId={analysisId} canWrite={canWrite} />
         </>
       )}

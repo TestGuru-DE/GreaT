@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  ArrowDown, ArrowUp, ChevronDown, ChevronRight, Combine, Pencil, Scissors, Sparkles, Trash2, Ungroup,
+  ArrowDown, ArrowUp, ChevronDown, ChevronRight, Combine, ListTree, Pencil, Scissors, Sparkles, Trash2, Ungroup,
 } from "lucide-react";
 import { analysisApi, type AiAnalysis, type AiRequirement } from "../../api/client";
 import { analysisErrorText } from "./analysisErrors";
@@ -26,11 +26,13 @@ interface Props {
   onAnalyze?: (r: AiRequirement) => void;
   /** Mehrere ausgewaehlte Anforderungen gemeinsam analysieren (z. B. Story mit Akzeptanzkriterien und Tarifen). */
   onAnalyzeMany?: (rs: AiRequirement[]) => void;
+  /** User Story mit KI zerlegen (Story-Splitting im Bereich Reviews) */
+  onSplitStory?: (r: AiRequirement) => void;
 }
 
 type Mode = { kind: "edit" | "split"; id: number } | null;
 
-export default function RequirementTree({ analysis, canWrite, onChange, onAnalyze, onAnalyzeMany }: Props) {
+export default function RequirementTree({ analysis, canWrite, onChange, onAnalyze, onAnalyzeMany, onSplitStory }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -145,6 +147,11 @@ export default function RequirementTree({ analysis, canWrite, onChange, onAnalyz
                 <button type="button" className="btn-ghost btn-icon !p-1 !text-theme-accent" onClick={() => onAnalyze(r)}
                   title={t("analysis.tree.analyze")} aria-label={t("analysis.tree.analyzeTitle", { title: r.title })}
                   data-testid={`req-analyze-${r.id}`}><Sparkles className="w-4 h-4" aria-hidden="true" /></button>
+              )}
+              {onSplitStory && r.text.trim() && (
+                <button type="button" className="btn-ghost btn-icon !p-1" onClick={() => onSplitStory(r)}
+                  title={t("reviews.split.splitWithAi")} aria-label={t("reviews.split.splitWithAiNamed", { title: r.title })}
+                  data-testid={`req-split-story-${r.id}`}><ListTree className="w-4 h-4" aria-hidden="true" /></button>
               )}
               <button type="button" className="btn-ghost btn-icon !p-1" disabled={index === 0}
                 onClick={() => void act(() => analysisApi.move(analysis.id, r.id, "up"))}

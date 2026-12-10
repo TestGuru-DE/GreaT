@@ -2301,7 +2301,8 @@
       "sessions": "Reviews",
       "quickCheck": "Schnellprüfung",
       "badwords": "Bad-Word-Liste",
-      "checklist": "Checkliste"
+      "checklist": "Checkliste",
+      "split": "Story-Splitting"
     },
     "language": "Sprache",
     "languages": {
@@ -2397,7 +2398,15 @@
       "list_suggestion_not_found": "Den Vorschlag gibt es nicht (mehr).",
       "list_suggestion_empty": "Der Begriff darf nicht leer sein.",
       "list_suggestion_adopted": "Übernommene Einträge ändern Sie in der Liste.",
-      "review_entry_exists": "Diesen Eintrag gibt es in der Liste schon."
+      "review_entry_exists": "Diesen Eintrag gibt es in der Liste schon.",
+      "split_not_found": "Die Zerlegung gibt es nicht (mehr).",
+      "split_node_not_found": "Die Teil-Story gibt es nicht (mehr).",
+      "split_pattern_unknown": "Unbekanntes Muster: {{value}}",
+      "split_source_ambiguous": "Bitte nur eine Quelle angeben.",
+      "split_too_deep": "Höchstens zwei Ebenen: Kleine Stories gehören unter eine Story, eine Story mit kleinen Stories bleibt oben.",
+      "split_too_many_parts": "Höchstens {{value}} Teil-Stories je Lauf.",
+      "split_title_empty": "Der Titel darf nicht leer sein.",
+      "run_not_done": "Teil-Stories lassen sich nur in einem abgeschlossenen Lauf bearbeiten."
     },
     "ai": {
       "startAll": "KI-Review starten",
@@ -2532,6 +2541,117 @@
       "hint": "Je Anforderung die Bewertung und die angenommenen Befunde des jüngsten KI-Reviews; offene und abgelehnte Befunde stehen nicht im Bericht.",
       "mdLabel": "Bericht als Markdown herunterladen",
       "csvLabel": "Bericht als CSV herunterladen"
+    },
+    "split": {
+      "intro": "Große User Stories mit KI-Hilfe in kleinere zerlegen: Die KI bewertet die Story nach INVEST, empfiehlt, ob zerlegt werden sollte, und schlägt Teil-Stories mit Muster und Begründung vor. Sie prüfen jeden Vorschlag.",
+      "new": "Neue Zerlegung",
+      "create": "Anlegen",
+      "empty": "Noch keine Zerlegungen.",
+      "titleLabel": "Titel (optional)",
+      "titlePlaceholder": "z. B. Story-Nummer",
+      "storyLabel": "User Story",
+      "storyPlaceholder": "Als … möchte ich … damit …\nAkzeptanzkriterien: …",
+      "deleteConfirm": "Zerlegung „{{title}}“ mit allen Läufen löschen?",
+      "deleteNamed": "Zerlegung „{{title}}“ löschen",
+      "partCount_one": "{{count}} Teil-Story",
+      "partCount_other": "{{count}} Teil-Stories",
+      "source": {
+        "text": "Eingefügter Text",
+        "review_item": "Aus Review „{{label}}“",
+        "requirement": "Aus Analyse „{{label}}“"
+      },
+      "openSource": "Quelle öffnen",
+      "back": "Zum Story-Splitting",
+      "story": "Ausgangs-Story",
+      "editStory": "Bearbeiten",
+      "start": "Zerlegen",
+      "startTitle": "„{{title}}“ zerlegen",
+      "startHint": "Die Agenten-Kette „Zerlegen“ bewertet die Story nach INVEST und schlägt Teil-Stories vor. Der Lauf arbeitet im Hintergrund.",
+      "patternsLabel": "Muster vorgeben (optional)",
+      "patternsHint": "Ohne Auswahl wählt die KI die passenden Muster selbst und begründet sie.",
+      "givenPatterns": "Vorgegebene Muster: {{list}}",
+      "aiChooses": "Die KI wählt die Muster.",
+      "noRun": "Noch nicht zerlegt.",
+      "runSelect": "Lauf auswählen",
+      "deleteRun": "Lauf löschen",
+      "deleteRunConfirm": "Diesen Lauf mit allen Teil-Stories löschen?",
+      "chainChanged": "Die Agenten-Kette „Zerlegen“ wurde seit diesem Lauf geändert; ein neuer Lauf kann anders ausfallen.",
+      "assessment": "Bewertung der Ausgangs-Story",
+      "recommendSplit": "Die KI empfiehlt, die Story zu zerlegen.",
+      "recommendKeep": "Die KI hält die Story für klein und klar genug.",
+      "investBefore": "INVEST vorher",
+      "parts_one": "{{count}} Teil-Story",
+      "parts_other": "{{count}} Teil-Stories",
+      "partsHint": "Höchstens zwei Ebenen: Stories und kleine Stories. Prüfen Sie jeden Vorschlag; eigene Teil-Stories gelten als angenommen.",
+      "noParts": "Keine Teil-Stories.",
+      "addStory": "Story hinzufügen",
+      "investChip": "{{name}}: {{value}} von 5",
+      "patterns": {
+        "workflow": {
+          "label": "Workflow-Schritte",
+          "hint": "Je Schritt eines Ablaufs eine Story; zuerst ein schmaler Durchstich von Anfang bis Ende."
+        },
+        "operations": {
+          "label": "Operationen",
+          "hint": "Je Tätigkeit eine Story, z. B. anlegen, anzeigen, ändern, löschen."
+        },
+        "rules": {
+          "label": "Varianten von Geschäftsregeln",
+          "hint": "Erst die einfache Regel, weitere Regeln, Ausnahmen und Sonderfälle in eigenen Stories."
+        },
+        "data": {
+          "label": "Datenvarianten",
+          "hint": "Erst eine Datenart, ein Format oder ein Teil der Daten, weitere Varianten später."
+        },
+        "interfaces": {
+          "label": "Schnittstellen und Eingabewege",
+          "hint": "Erst ein Kanal, eine Oberfläche oder ein Gerät, weitere später."
+        },
+        "simple_first": {
+          "label": "Einfacher Kern zuerst",
+          "hint": "Die einfachste nützliche Variante zuerst, Ausbau und Komfort danach."
+        },
+        "effort_first": {
+          "label": "Größter Aufwand zuerst",
+          "hint": "Den aufwendigsten oder riskantesten Teil zuerst, die übrigen bauen darauf auf."
+        },
+        "nonfunctional": {
+          "label": "Nichtfunktionale Anteile später",
+          "hint": "Erst die Funktion, dann Leistung, Sicherheit, Bedienbarkeit als eigene Stories."
+        },
+        "spike": {
+          "label": "Spike",
+          "hint": "Nur wenn Wissen fehlt: zeitlich begrenzte Klärung zuerst, danach neu zerlegen; letzte Möglichkeit."
+        },
+        "other": {
+          "label": "Sonstiges",
+          "hint": "Passt zu keinem Muster."
+        }
+      },
+      "node": {
+        "title": "Titel",
+        "text": "Story mit Akzeptanzkriterien",
+        "pattern": "Muster",
+        "own": "Eigene",
+        "rationale": "Begründung",
+        "dependsOn": "Hängt ab von: {{refs}}",
+        "up": "Nach oben",
+        "down": "Nach unten",
+        "upNamed": "„{{title}}“ nach oben",
+        "downNamed": "„{{title}}“ nach unten",
+        "indent": "Als kleine Story unter die vorherige Story",
+        "indentNamed": "„{{title}}“ unter die vorherige Story verschieben",
+        "outdent": "Zur Story machen",
+        "outdentNamed": "„{{title}}“ zur Story machen",
+        "addChild": "Kleine Story hinzufügen",
+        "addChildNamed": "Kleine Story unter „{{title}}“ hinzufügen",
+        "delete": "Löschen",
+        "deleteNamed": "„{{title}}“ löschen",
+        "deleteConfirm": "„{{title}}“ mit den kleinen Stories darunter löschen?",
+        "childrenOf": "Kleine Stories von „{{title}}“"
+      },
+      "splitWithAi": "Mit KI zerlegen (Story-Splitting)",
+      "splitWithAiNamed": "„{{title}}“ mit KI zerlegen"
     }
   }
 }

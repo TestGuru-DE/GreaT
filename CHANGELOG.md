@@ -4,10 +4,11 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
-### ✂️ Story-Splitting: Grundlage
+### ✂️ Story-Splitting
 - Neue Agenten-Kette **„Zerlegen“** (Zerleger → Kritiker → Zusammenführer), wie die anderen Ketten anpassbar und im Probelauf testbar; neue Platzhalter `{muster}` und `{invest}`.
 - Die Kette bewertet eine User Story nach INVEST, empfiehlt, ob sie zerlegt werden sollte, und liefert Teil-Stories mit Muster (Workflow-Schritte, Operationen, Geschäftsregeln, Daten, Schnittstellen, einfacher Kern zuerst, größter Aufwand zuerst, nichtfunktionale Anteile später, Spike), Begründung, INVEST-Bewertung und Abhängigkeiten; höchstens zwei Ebenen unter der Ausgangs-Story.
-- Schnittstelle für Zerlegungen aus Text, aus Anforderungen eines Reviews oder der Analyse. Die Oberfläche folgt in einer späteren Version.
+- Neuer Reiter **„Story-Splitting“** im Bereich Reviews: Zerlegungen aus eingefügtem Text anlegen, optional mit vorgegebenen Mustern; aus einem Review (User Story) oder der Anforderungs-Analyse direkt über das Baum-Symbol.
+- Ergebnisseite mit Empfehlung, INVEST vorher und dem Baum der Teil-Stories (Muster, Begründung, INVEST, Abhängigkeiten). Teil-Stories annehmen oder ablehnen (mit Prüfnachweis), bearbeiten, verschieben, ergänzen und löschen. Handbuch 12.7.
 
 ### 📄 Review-Bericht und Listen-Vorschläge
 - **Bericht** eines Reviews als Markdown oder CSV: je Anforderung Bewertung und angenommene Befunde des jüngsten KI-Reviews (Schweregrad, Zitat, Vorschlag, Prüfnachweis); offene Befunde werden gezählt.
