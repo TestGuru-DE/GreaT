@@ -74,6 +74,20 @@ def chain_version(steps: List[StepSpec], is_default: bool, language: str,
     return ("standard:" if is_default else "custom:") + _digest(data)
 
 
+def fingerprint(db: Session, steps: List[StepSpec], is_default: bool, language: str,
+                provider_id: Optional[int]) -> str:
+    """Fingerabdruck der Kette inkl. der Temperatur, mit der jeder Schritt laeuft.
+
+    Schritte ohne eigenen Anbieter laufen mit dem Anbieter des Laufs.
+    """
+    temps: List[Optional[float]] = []
+    for s in steps:
+        pid = s.provider_id or provider_id
+        p = db.get(AiProvider, pid) if pid else None
+        temps.append(p.temperature if p is not None else None)
+    return chain_version(steps, is_default, language, temps)
+
+
 def save_chain(db: Session, steps: List[StepSpec], chain: str = "values") -> None:
     validate_chain(steps, chain)
     db.query(AiAgentStep).filter(AiAgentStep.chain == chain).delete()
@@ -187,10 +201,12 @@ def parse_json(text: str) -> Optional[Any]:
 def run_chain(db: Session, user: User, provider: AiProvider, requirement: str, language: str = "de",
               steps: Optional[List[StepSpec]] = None, purpose: str = "analysis",
               on_step: Optional[Callable[[StepResult], None]] = None, chain: str = "values",
-              categories: str = "", on_start: Optional[Callable[[int, str], None]] = None) -> ChainRun:
+              categories: str = "", on_start: Optional[Callable[[int, str], None]] = None,
+              extra: Optional[Dict[str, str]] = None) -> ChainRun:
     """Fuehrt die Kette aus. Fehler brechen ab; bisherige Schritte bleiben im Ergebnis erhalten.
 
-    ``categories`` fuellt ``{kategorien}`` (gepruefte Kategorien und Werte fuer die Regel-Kette)."""
+    ``categories`` fuellt ``{kategorien}`` (gepruefte Kategorien und Werte fuer die Regel-Kette),
+    ``extra`` weitere Platzhalter (Review-Kette: ``kriterien``, ``badwords``, ``checkliste``)."""
     if steps is None:
         steps, _ = load_chain(db, chain)
     validate_chain(steps, chain)
@@ -214,6 +230,8 @@ def run_chain(db: Session, user: User, provider: AiProvider, requirement: str, l
             "kritik": "\n\n".join(critiques) or "-",
             "verlauf": "\n\n".join(history) or "-",
             "sprache": LANGUAGE_NAMES[language],
+            "kriterien": "-", "badwords": "-", "checkliste": "-",
+            **(extra or {}),
         }
         prompt = render(template, values)
         if on_start:

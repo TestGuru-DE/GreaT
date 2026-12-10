@@ -1659,7 +1659,8 @@
     "purposes": {
       "connection_test": "Verbindungstest",
       "analysis": "Analyse",
-      "chain_trial": "Probelauf Agenten-Kette"
+      "chain_trial": "Probelauf Agenten-Kette",
+      "review": "KI-Review"
     },
     "errors": {
       "auth_failed": "Anmeldung beim Anbieter fehlgeschlagen – API-Key prüfen.",
@@ -1722,7 +1723,8 @@
         "last_not_merger": "Die Kette muss mit einem Zusammenführer enden.",
         "no_requirement": "Kein Prompt enthält {anforderung} – die Anforderung würde nie an die KI gehen.",
         "unknown_provider": "Der gewählte Anbieter existiert nicht mehr.",
-        "no_categories": "Kein Prompt enthält {kategorien} – die geprüften Kategorien und Werte würden nie an die KI gehen."
+        "no_categories": "Kein Prompt enthält {kategorien} – die geprüften Kategorien und Werte würden nie an die KI gehen.",
+        "no_criteria": "Kein Prompt enthält {kriterien} – die Prüfkriterien würden nie an die KI gehen."
       },
       "placeholdersTitle": "Platzhalter in Prompts",
       "placeholders": {
@@ -1732,7 +1734,10 @@
         "kritik": "Kritik seit dem letzten Entwurf.",
         "verlauf": "Bisheriger Dialog aller Schritte.",
         "sprache": "Sprache der Antwort (Deutsch oder English).",
-        "kategorien": "Geprüfte Kategorien und Werte (nur Kette „Regeln“)"
+        "kategorien": "Geprüfte Kategorien und Werte (nur Kette „Regeln“)",
+        "kriterien": "Prüfkriterien mit Schlüssel und Erklärung: ISO 29148, bei User Stories zusätzlich INVEST (nur Kette „Review“).",
+        "badwords": "In der Anforderung gefundene Bad-Words und die aktive Bad-Word-Liste (nur Kette „Review“).",
+        "checkliste": "Aktive Punkte der Checkliste typischer Schwachstellen (nur Kette „Review“)."
       },
       "trial": {
         "title": "Probelauf",
@@ -1757,11 +1762,13 @@
       "chainLabel": "Kette",
       "chains": {
         "values": "Kategorien und Werte",
-        "rules": "Regeln und Entscheidungstabelle"
+        "rules": "Regeln und Entscheidungstabelle",
+        "review": "Review (Anforderungsqualität)"
       },
       "chainHint": {
         "values": "Erster Schritt: leitet aus der Anforderung Kategorien, Werte und Unterklassen ab.",
-        "rules": "Zweiter Schritt: leitet aus den geprüften Kategorien und Werten Constraints und eine Entscheidungstabelle ab. Der Platzhalter {kategorien} muss vorkommen."
+        "rules": "Zweiter Schritt: leitet aus den geprüften Kategorien und Werten Constraints und eine Entscheidungstabelle ab. Der Platzhalter {kategorien} muss vorkommen.",
+        "review": "Prüft eine Anforderung nach ISO 29148, User Stories zusätzlich nach INVEST, mit Bad-Word-Liste und Checkliste. Der Platzhalter {kriterien} muss vorkommen."
       },
       "discardConfirm": "Ungespeicherte Änderungen an dieser Kette verwerfen?"
     },
@@ -2378,7 +2385,124 @@
     "errors": {
       "review_not_found": "Das Review gibt es nicht (mehr).",
       "review_item_not_found": "Die Anforderung gibt es nicht (mehr).",
-      "review_delete_forbidden": "Nur wer das Review angelegt hat oder ein Admin darf es löschen."
+      "review_delete_forbidden": "Nur wer das Review angelegt hat oder ein Admin darf es löschen.",
+      "finding_not_found": "Den Befund gibt es nicht (mehr).",
+      "review_too_many_items": "Höchstens {{value}} Anforderungen je Start – wählen Sie einzelne Anforderungen."
+    },
+    "ai": {
+      "startAll": "KI-Review starten",
+      "startOne": "KI-Review für „{{title}}“",
+      "allLabel_one": "{{count}} Anforderung",
+      "allLabel_other": "alle {{count}} Anforderungen",
+      "startTitle": "KI-Review: {{label}}",
+      "start": "Review starten",
+      "startHint_one": "Die Agenten-Kette „Review“ prüft die Anforderung nach ISO 29148, User Stories zusätzlich nach INVEST. Sie nutzt die Bad-Word-Liste und die Checkliste.",
+      "startHint_other": "Die Agenten-Kette „Review“ prüft jede der {{count}} Anforderungen einzeln nach ISO 29148, User Stories zusätzlich nach INVEST. Die Läufe werden nacheinander abgearbeitet.",
+      "privacyNote": "Die Anforderungstexte werden an „{{name}}“ gesendet und verlassen diese Installation.",
+      "running": "KI-Review läuft …",
+      "queuedHint": "Wartet auf den Start – vorher werden andere Anforderungen dieses Reviews geprüft.",
+      "itemResult_one": "Ø {{avg}} von 5 · {{count}} Befund, {{open}} offen",
+      "itemResult_other": "Ø {{avg}} von 5 · {{count}} Befunde, {{open}} offen",
+      "showResult": "Ergebnis ansehen",
+      "backToReview": "Zurück zum Review",
+      "status": {
+        "queued": "wartet",
+        "running": "läuft",
+        "done": "fertig",
+        "failed": "abgebrochen"
+      },
+      "failedAt": "Abbruch in Schritt {{step}}: {{text}}",
+      "chainChanged": "Die Agenten-Kette „Review“ wurde seit diesem Lauf geändert; ein neuer Lauf kann anders ausfallen.",
+      "ratings": "Bewertung",
+      "ratingsHint": "Je Kriterium 1 (nicht erfüllt) bis 5 (voll erfüllt). Fahren Sie über ein Kriterium für die Erklärung.",
+      "groups": {
+        "iso": "ISO/IEC/IEEE 29148",
+        "invest": "INVEST (User Story)"
+      },
+      "notRated": "nicht bewertet",
+      "ratingOf": "{{value}} von 5",
+      "text": "Geprüfter Text",
+      "findings_one": "{{count}} Befund",
+      "findings_other": "{{count}} Befunde",
+      "findingsHint": "Nehmen Sie zutreffende Befunde an und lehnen Sie die übrigen ab. Angenommene Befunde gehen in den Bericht; der Anforderungstext bleibt unverändert.",
+      "noFindings": "Keine Befunde – die KI hat nichts zu beanstanden.",
+      "suggestion": "Vorschlag",
+      "quoteMissing": "nicht im Text gefunden",
+      "severity": {
+        "critical": "kritisch",
+        "high": "hoch",
+        "medium": "mittel",
+        "low": "niedrig"
+      },
+      "listSuggestions": "Vorschläge für die Listen",
+      "listSuggestionsHint": "Neue Einträge für Bad-Word-Liste oder Checkliste, die die KI vorschlägt. Die Übernahme in die Listen folgt in einer späteren Version.",
+      "dialog": "Dialog der Agenten"
+    },
+    "criteria": {
+      "necessary": {
+        "label": "Notwendig",
+        "hint": "Beschreibt eine echte Fähigkeit oder Bedingung; ohne sie fehlt etwas."
+      },
+      "appropriate": {
+        "label": "Angemessen",
+        "hint": "Passende Detailtiefe, keine vorweggenommene Lösung."
+      },
+      "unambiguous": {
+        "label": "Eindeutig",
+        "hint": "Lässt nur eine Auslegung zu, keine vagen Wörter."
+      },
+      "complete": {
+        "label": "Vollständig",
+        "hint": "Nennt alles Nötige, auch Fehler-, Ausnahme- und Grenzfälle."
+      },
+      "singular": {
+        "label": "Einzeln",
+        "hint": "Genau eine Anforderung, nicht mehrere verknüpft."
+      },
+      "feasible": {
+        "label": "Machbar",
+        "hint": "Mit vertretbarem Aufwand umsetzbar."
+      },
+      "verifiable": {
+        "label": "Prüfbar",
+        "hint": "Objektiv nachweisbar, z. B. durch einen Test mit klarem Ergebnis."
+      },
+      "correct": {
+        "label": "Korrekt",
+        "hint": "Gibt den Bedarf richtig wieder, keine Widersprüche."
+      },
+      "conforming": {
+        "label": "Konform",
+        "hint": "Folgt Vorlage, Sprachregeln und Begriffen des Projekts."
+      },
+      "independent": {
+        "label": "Unabhängig",
+        "hint": "Möglichst ohne Abhängigkeit von anderen Stories umsetzbar."
+      },
+      "negotiable": {
+        "label": "Verhandelbar",
+        "hint": "Beschreibt das Ziel, nicht eine festgelegte Lösung."
+      },
+      "valuable": {
+        "label": "Wertvoll",
+        "hint": "Bringt Nutzern oder Kunden erkennbaren Nutzen."
+      },
+      "estimable": {
+        "label": "Schätzbar",
+        "hint": "Genug verstanden, um den Aufwand zu schätzen."
+      },
+      "small": {
+        "label": "Klein",
+        "hint": "Passt in eine Iteration."
+      },
+      "testable": {
+        "label": "Testbar",
+        "hint": "Hat Akzeptanzkriterien, die sich testen lassen."
+      },
+      "other": {
+        "label": "Sonstiges",
+        "hint": "Passt zu keinem Kriterium."
+      }
     }
   }
 }

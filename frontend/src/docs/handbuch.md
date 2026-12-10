@@ -109,9 +109,10 @@
 12. [Reviews (statischer Test)](#12-reviews-statischer-test)
    - 12.1 Überblick
    - 12.2 Reviews anlegen und Anforderungen importieren
-   - 12.3 Schnellprüfung ohne KI
-   - 12.4 Bad-Word-Liste
-   - 12.5 Checkliste typischer Schwachstellen
+   - 12.3 KI-Review
+   - 12.4 Schnellprüfung ohne KI
+   - 12.5 Bad-Word-Liste
+   - 12.6 Checkliste typischer Schwachstellen
 13. [Benutzer & Rollen](#13-benutzer-rollen)
    - 13.1 Rollen: Admin, Editor, Viewer
    - 13.2 Projekt-Freigabe
@@ -1459,7 +1460,7 @@ Unter **Einstellungen → KI-Anbindung** bindet ein **Admin** ein oder mehrere K
 
 **Agenten-Kette:** Die Analyse ist ein Dialog mehrerer KI-Rollen. Standard: **Analyst** (erstellt den Entwurf) → **Kritiker** (prüft ihn) → **Zusammenführer** (liefert das bereinigte Ergebnis als JSON). Unter **Einstellungen → Agenten-Kette** können Admins Schritte hinzufügen (z. B. einen zweiten Kritiker als Fachexperten), verschieben, entfernen und je Schritt eine Bezeichnung, einen eigenen Anbieter und die maximale Antwortlänge festlegen. Regeln: Die Kette beginnt mit einem Analysten, enthält mindestens einen Kritiker und endet mit einem Zusammenführer; höchstens 10 Schritte.
 
-Es gibt **zwei Ketten**, oben in der Karte umschaltbar: **Kategorien und Werte** (erster Schritt der Analyse) und **Regeln und Entscheidungstabelle** (zweiter Schritt, „Regeln ableiten“). Beide haben eigene Schritte, Anbieter und Prompts und werden getrennt gespeichert oder zurückgesetzt.
+Es gibt **drei Ketten**, oben in der Karte umschaltbar: **Kategorien und Werte** (erster Schritt der Analyse), **Regeln und Entscheidungstabelle** (zweiter Schritt, „Regeln ableiten“) und **Review** (KI-Review im Bereich Reviews, 12.3). Alle haben eigene Schritte, Anbieter und Prompts und werden getrennt gespeichert oder zurückgesetzt.
 
 **Prompts:** Jeder Schritt hat einen deutschen und einen englischen Prompt; verwendet wird der Prompt in der Sprache der Analyse. "Standard-Prompt einsetzen" holt den mitgelieferten Text zurück, "Standard wiederherstellen" setzt die ganze Kette zurück. Platzhalter werden beim Ausführen ersetzt:
 
@@ -1472,6 +1473,9 @@ Es gibt **zwei Ketten**, oben in der Karte umschaltbar: **Kategorien und Werte**
 | `{verlauf}` | bisheriger Dialog aller Schritte |
 | `{sprache}` | Sprache der Antwort (Deutsch oder English) |
 | `{kategorien}` | geprüfte Kategorien und Werte mit Unterklassen (nur Regel-Kette; muss dort in mindestens einem Prompt vorkommen) |
+| `{kriterien}` | Prüfkriterien mit Schlüssel und Erklärung: ISO 29148, bei User Stories zusätzlich INVEST (nur Review-Kette; muss dort vorkommen) |
+| `{badwords}` | in der Anforderung gefundene Bad-Words und die aktive Bad-Word-Liste (nur Review-Kette) |
+| `{checkliste}` | aktive Punkte der Checkliste (nur Review-Kette) |
 
 Unbekannte Platzhalter werden beim Speichern gemeldet. Andere geschweifte Klammern, etwa ein JSON-Beispiel im Prompt, bleiben unverändert.
 
@@ -1599,12 +1603,12 @@ Er enthält vier Reiter:
 
 | Reiter | Zweck |
 |--------|-------|
-| **Reviews** | Anforderungen sammeln und importieren, Bad-Words je Anforderung sehen (12.2) |
+| **Reviews** | Anforderungen sammeln und importieren, Bad-Words je Anforderung sehen (12.2), KI-Review (12.3) |
 | **Schnellprüfung** | Text einfügen, missverständliche Wörter werden markiert (ohne KI) |
 | **Bad-Word-Liste** | Wörter und Wendungen, die oft missverstanden werden, mit Hinweis |
 | **Checkliste** | Typische Schwachstellen in Anforderungen als Prüfleitfaden |
 
-Beide Listen gibt es je auf Deutsch und Englisch. Sie gelten für die ganze Installation. Lesen und die Schnellprüfung darf jeder angemeldete Nutzer; ändern dürfen Admins und Editoren. In einer späteren Version nutzen auch KI-Review-Agenten beide Listen.
+Beide Listen gibt es je auf Deutsch und Englisch. Sie gelten für die ganze Installation. Lesen und die Schnellprüfung darf jeder angemeldete Nutzer; ändern dürfen Admins und Editoren. Das KI-Review (12.3) nutzt beide Listen.
 
 ### 12.2 Reviews anlegen und Anforderungen importieren
 
@@ -1614,11 +1618,28 @@ Auf der Seite des Reviews fügen Sie Anforderungen hinzu, wie in der Anforderung
 
 Für jede Anforderung zeigt G.R.E.A.T.:
 - den Text mit **markierten Bad-Words** (Hinweis beim Darüberfahren), ohne KI;
-- den **Typ**: **Anforderung** oder **User Story**. User Stories erkennt G.R.E.A.T. am Muster „Als … möchte ich …“ („As a … I want …“); der Hinweis „erkannt“ zeigt das. Stimmt die Erkennung nicht, stellen Sie den Typ um; er gilt dann als „von Hand“ gesetzt. Beim Bearbeiten stellt „automatisch erkennen“ die Erkennung wieder her. Alle Anforderungen werden später nach ISO 29148 bewertet, User Stories zusätzlich nach INVEST.
+- den **Typ**: **Anforderung** oder **User Story**. User Stories erkennt G.R.E.A.T. am Muster „Als … möchte ich …“ („As a … I want …“); der Hinweis „erkannt“ zeigt das. Stimmt die Erkennung nicht, stellen Sie den Typ um; er gilt dann als „von Hand“ gesetzt. Beim Bearbeiten stellt „automatisch erkennen“ die Erkennung wieder her. Das KI-Review (12.3) bewertet alle Anforderungen nach ISO 29148, User Stories zusätzlich nach INVEST.
 
 Über den Stift ändern Sie Kennung, Titel, Text und Typ; der Papierkorb entfernt eine Anforderung. Ein Review löschen darf, wer es angelegt hat, oder ein Admin. Reviews sind wie Analysen nicht Teil der Datensicherung.
 
-### 12.3 Schnellprüfung ohne KI
+### 12.3 KI-Review
+
+Das **KI-Review** prüft jede Anforderung mit einer eigenen Agenten-Kette **„Review“**: Prüfer → Kritiker → Zusammenführer (anpassbar unter Einstellungen → Agenten-Kette, siehe 11.3). Grundlage sind
+- die Merkmale guter Anforderungen nach **ISO/IEC/IEEE 29148** (notwendig, angemessen, eindeutig, vollständig, einzeln, machbar, prüfbar, korrekt, konform) für jede Anforderung,
+- zusätzlich **INVEST** (unabhängig, verhandelbar, wertvoll, schätzbar, klein, testbar) für User Stories (Typ siehe 12.2),
+- die **Bad-Word-Liste** (mit den bereits gefundenen Stellen) und die **Checkliste** in der Sprache des Reviews.
+
+**Starten:** „KI-Review starten“ prüft alle Anforderungen, der Funken-Knopf an einer Anforderung nur diese. Wählen Sie den Anbieter; bei Cloud-Anbietern bestätigen Sie vorher, dass die Texte die Installation verlassen. Je Anforderung entsteht ein eigener Lauf, die Läufe werden nacheinander abgearbeitet (höchstens 200 je Start). Während das Review läuft, zeigt jede Anforderung ihren Stand: „wartet“, „läuft“, „fertig“ oder „abgebrochen“.
+
+**Ergebnis** („Ergebnis ansehen“):
+- **Bewertung:** je Kriterium 1 (nicht erfüllt) bis 5 (voll erfüllt), dazu ein kurzer Gesamteindruck. In der Liste der Anforderungen steht der Mittelwert.
+- **Befunde**, nach Schweregrad sortiert (**kritisch**, **hoch**, **mittel**, **niedrig**): Kriterium, Problem, Verbesserungsvorschlag und die zitierte Textstelle, die im geprüften Text markiert wird. Ein Klick auf einen Befund springt zur Stelle. Findet G.R.E.A.T. das Zitat nicht im Text, steht dort „nicht im Text gefunden“ – ein Hinweis auf eine erfundene Angabe.
+- **Vorschläge für die Listen:** neue Einträge für Bad-Word-Liste oder Checkliste, die die KI vorschlägt. Die Übernahme in die Listen folgt in einer späteren Version.
+- **Dialog der Agenten:** alle Antworten der Schritte, zum Nachvollziehen.
+
+**Befunde prüfen** wie die Vorschläge der Anforderungs-Analyse (11.5): annehmen, ablehnen (optional mit Grund und Notiz) oder wieder öffnen; gespeichert wird, wer wann geprüft hat. „Alle annehmen“ fragt nach, wenn Befunde ohne Beleg im Text dabei sind. **Angenommene Befunde gehen in den Bericht; der Anforderungstext bleibt unverändert.**
+
+### 12.4 Schnellprüfung ohne KI
 
 1. Reiter **„Schnellprüfung“** öffnen und den Text einer Anforderung einfügen.
 2. Sprache wählen und **„Text prüfen“** klicken.
@@ -1626,7 +1647,7 @@ Für jede Anforderung zeigt G.R.E.A.T.:
 
 Die Prüfung läuft vollständig in G.R.E.A.T.; der Text verlässt die Installation nicht und wird nicht gespeichert. Ein Treffer ist ein Hinweis, kein Fehler: „schnell“ in „Schnellstart“ ist harmlos, „schnell laden“ ist es nicht.
 
-### 12.4 Bad-Word-Liste
+### 12.5 Bad-Word-Liste
 
 Die Liste enthält Wörter und Wendungen wie „üblich“, „ähnlich“, „so wie bisher“, „vergleichsweise“, „modern“, „benutzerfreundlich“, „ggf.“ oder „usw.“, jeweils mit einem Hinweis, wie es besser geht.
 
@@ -1636,7 +1657,7 @@ Die Liste enthält Wörter und Wendungen wie „üblich“, „ähnlich“, „s
 - **Herkunft** zeigt, ob ein Eintrag mitgeliefert, selbst angelegt oder (später) von einem KI-Agenten vorgeschlagen wurde.
 - **„Standard ergänzen“** fügt mitgelieferte Einträge wieder hinzu, die in der Liste fehlen. Eigene Einträge bleiben erhalten.
 
-### 12.5 Checkliste typischer Schwachstellen
+### 12.6 Checkliste typischer Schwachstellen
 
 Die Checkliste nennt typische Schwachstellen, zum Beispiel fehlende Fehler- und Ausnahmefälle, unklare Grenzen und Einheiten, eine unvollständige Fallunterscheidung, fehlende Rollen und Rechte, nicht prüfbare Formulierungen oder offene Punkte wie „TBD“. Jeder Punkt hat einen Hinweis, worauf zu achten ist.
 
@@ -1697,7 +1718,7 @@ Wurde eine Kategorie, ein Wert oder ein Testfall geaendert (z. B. umbenannt, Ris
 
 | Begriff | Definition |
 |---------|-----------|
-| **Bad-Word** | Wort oder Wendung, die oft missverstanden wird, z. B. „üblich“ oder „so wie bisher“ (12.4) |
+| **Bad-Word** | Wort oder Wendung, die oft missverstanden wird, z. B. „üblich“ oder „so wie bisher“ (12.5) |
 | **Aequivalenzklasse** | Menge von Eingabewerten, die vom System gleich behandelt werden (ISTQB) |
 | **Agenten-Kette** | Folge von KI-Rollen (Analyst, Kritiker, Zusammenführer), die eine Anforderung im Dialog analysieren (11.3) |
 | **All Combinations** | Vollstaendige kartesische Produkt aller Werte |
@@ -2024,6 +2045,12 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/reviews/sessions/{review_id}/import/file` | Datei importieren (Multipart `file`, `mode`) | Writer |
 | `PUT` | `/reviews/sessions/{review_id}/items/{item_id}` | Anforderung ändern (`title`, `key`, `text`, `item_type`: `requirement`, `user_story` oder `null` = erkennen) | Writer |
 | `DELETE` | `/reviews/sessions/{review_id}/items/{item_id}` | Anforderung entfernen | Writer |
+| `POST` | `/reviews/sessions/{review_id}/runs` | KI-Review starten (`item_ids`, leer = alle; `provider_id`, `privacy_ack`); je Anforderung ein Lauf | Writer |
+| `GET` | `/reviews/sessions/{review_id}/runs` | Läufe des Reviews (Status, Befunde, Mittel der Bewertung) | Alle |
+| `GET` | `/reviews/sessions/{review_id}/runs/{run_id}` | Lauf mit Dialog, Kriterien, Bewertung (`ratings`), Befunden und Listen-Vorschlägen | Alle |
+| `DELETE` | `/reviews/sessions/{review_id}/runs/{run_id}` | Lauf löschen | Writer |
+| `PUT` | `/reviews/sessions/{review_id}/findings/{finding_id}` | Befund prüfen (`status`, `reject_reason`, `reject_note`) | Writer |
+| `POST` | `/reviews/sessions/{review_id}/runs/{run_id}/findings/review` | Mehrere Befunde prüfen (`status`, `ids`, `only_open`, `only_quoted`) | Writer |
 
 #### Sonstiges
 

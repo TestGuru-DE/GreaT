@@ -3,11 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Tag } from "lucide-react";
-import type { AiRejectReason, AiSuggestion } from "../../api/client";
+import type { AiRejectReason } from "../../api/client";
 import { AI_REJECT_REASONS } from "./rejectReasons";
 
 interface Props {
-  s: AiSuggestion;
+  /** KI-Vorschlag der Analyse oder Befund eines KI-Reviews */
+  s: { id: number; reject_reason?: AiRejectReason | null; reject_note?: string | null };
   label: string;
   onSave: (reason: AiRejectReason | "", note: string) => void;
 }

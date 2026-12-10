@@ -576,15 +576,8 @@ def _chain_changed(db: Session, r: AiRun) -> Optional[bool]:
 
 
 def _fingerprint(db: Session, steps, is_default: bool, language: str, provider_id: Optional[int]) -> str:
-    """Fingerabdruck der Kette inkl. der Temperatur, mit der jeder Schritt laeuft.
-
-    Schritte ohne eigenen Anbieter laufen mit dem Anbieter des Laufs.
-    """
-    temps: List[Optional[float]] = []
-    for s in steps:
-        p = db.get(AiProvider, s.provider_id or provider_id) if (s.provider_id or provider_id) else None
-        temps.append(p.temperature if p is not None else None)
-    return ai_chain.chain_version(steps, is_default, language, temps)
+    """Fingerabdruck der Kette inkl. Temperatur je Schritt (siehe ``chain.fingerprint``)."""
+    return ai_chain.fingerprint(db, steps, is_default, language, provider_id)
 
 
 def _run_full(db: Session, r: AiRun, user: Optional[User] = None) -> dict:

@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 from .. import secret_store
 from ..ai import providers as prov
 from ..ai import chain as ai_chain
+from ..review import criteria as review_criteria
 from ..ai import prompts as ai_prompts
 from ..ai import service
 from ..auth_deps import get_current_user, require_admin
@@ -232,7 +233,7 @@ class ChainIn(BaseModel):
     steps: List[StepIn] = Field(max_length=ai_prompts.MAX_STEPS)
 
 
-ChainName = Literal["values", "rules"]
+ChainName = Literal["values", "rules", "review"]
 
 
 class TrialIn(BaseModel):
@@ -241,6 +242,7 @@ class TrialIn(BaseModel):
     language: Literal["de", "en"] = "de"
     chain: ChainName = "values"
     categories: str = Field(default="", max_length=20000)   # fuer {kategorien} (Regel-Kette)
+    item_type: Optional[Literal["requirement", "user_story"]] = None   # Review-Kette; leer = erkennen
     steps: Optional[List[StepIn]] = Field(default=None, max_length=ai_prompts.MAX_STEPS)  # ungespeicherter Entwurf
 
 
@@ -304,8 +306,10 @@ def chain_trial(payload: TrialIn, db: Session = Depends(get_db), user: User = De
     Nichts wird gespeichert ausser dem Aufrufprotokoll (ohne Inhalte)."""
     p = _get(db, payload.provider_id)
     specs = _specs(db, payload.steps, payload.chain) if payload.steps is not None else None
+    extra = (review_criteria.placeholders(db, payload.text, payload.item_type, payload.language)
+             if payload.chain == "review" else None)
     run = ai_chain.run_chain(db, user, p, payload.text, payload.language, steps=specs, purpose="chain_trial",
-                             chain=payload.chain, categories=payload.categories)
+                             chain=payload.chain, categories=payload.categories, extra=extra)
     return {
         "ok": run.error is None,
         "code": run.error,
