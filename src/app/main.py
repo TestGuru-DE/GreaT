@@ -439,13 +439,15 @@ from .routers import api_ai_trace  # noqa: E402
 app.include_router(api_ai_trace.router)  # Herkunft uebernommener Elemente (nur in der Oberflaeche)
 from .routers import api_reviews  # noqa: E402
 app.include_router(api_reviews.router)  # Statischer Test (Reviews)
+from .routers import api_story_splits  # noqa: E402
+app.include_router(api_story_splits.router)  # Story-Splitting (Bereich Reviews)
 from .routers import api_project_groups  # noqa: E402
 app.include_router(api_project_groups.router, prefix="/api")  # Projektgruppen
 app.include_router(api_project_groups.router, prefix="/api/v1")
 
 for _router in (api_backup.router, api_decision_table.router, api_sharing.router,
                 api_users.router, api_users.password_router, api_updates.router, api_ai.router,
-                api_ai_analysis.router, api_ai_trace.router, api_reviews.router):
+                api_ai_analysis.router, api_ai_trace.router, api_reviews.router, api_story_splits.router):
     app.include_router(_v1_alias(_router), prefix="/api/v1")
 
 # ---------------------------------------------------------------------------

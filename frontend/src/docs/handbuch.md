@@ -1460,7 +1460,7 @@ Unter **Einstellungen → KI-Anbindung** bindet ein **Admin** ein oder mehrere K
 
 **Agenten-Kette:** Die Analyse ist ein Dialog mehrerer KI-Rollen. Standard: **Analyst** (erstellt den Entwurf) → **Kritiker** (prüft ihn) → **Zusammenführer** (liefert das bereinigte Ergebnis als JSON). Unter **Einstellungen → Agenten-Kette** können Admins Schritte hinzufügen (z. B. einen zweiten Kritiker als Fachexperten), verschieben, entfernen und je Schritt eine Bezeichnung, einen eigenen Anbieter und die maximale Antwortlänge festlegen. Regeln: Die Kette beginnt mit einem Analysten, enthält mindestens einen Kritiker und endet mit einem Zusammenführer; höchstens 10 Schritte.
 
-Es gibt **drei Ketten**, oben in der Karte umschaltbar: **Kategorien und Werte** (erster Schritt der Analyse), **Regeln und Entscheidungstabelle** (zweiter Schritt, „Regeln ableiten“) und **Review** (KI-Review im Bereich Reviews, 12.3). Alle haben eigene Schritte, Anbieter und Prompts und werden getrennt gespeichert oder zurückgesetzt.
+Es gibt **vier Ketten**, oben in der Karte umschaltbar: **Kategorien und Werte** (erster Schritt der Analyse), **Regeln und Entscheidungstabelle** (zweiter Schritt, „Regeln ableiten“), **Review** (KI-Review im Bereich Reviews, 12.3) und **Zerlegen** (Story-Splitting: zerlegt eine große User Story nach bekannten Mustern in kleinere, mit INVEST-Bewertung vorher und nachher). Alle haben eigene Schritte, Anbieter und Prompts und werden getrennt gespeichert oder zurückgesetzt.
 
 **Prompts:** Jeder Schritt hat einen deutschen und einen englischen Prompt; verwendet wird der Prompt in der Sprache der Analyse. "Standard-Prompt einsetzen" holt den mitgelieferten Text zurück, "Standard wiederherstellen" setzt die ganze Kette zurück. Platzhalter werden beim Ausführen ersetzt:
 
@@ -1476,6 +1476,8 @@ Es gibt **drei Ketten**, oben in der Karte umschaltbar: **Kategorien und Werte**
 | `{kriterien}` | Prüfkriterien mit Schlüssel und Erklärung: ISO 29148, bei User Stories zusätzlich INVEST (nur Review-Kette; muss dort vorkommen) |
 | `{badwords}` | in der Anforderung gefundene Bad-Words und die aktive Bad-Word-Liste (nur Review-Kette) |
 | `{checkliste}` | aktive Punkte der Checkliste (nur Review-Kette) |
+| `{muster}` | Muster zum Zerlegen von User Stories mit Schlüssel und Erklärung; vom Nutzer vorgegebene Muster stehen vorne (nur Kette „Zerlegen“; muss dort vorkommen) |
+| `{invest}` | INVEST-Kriterien mit Schlüssel und Erklärung (nur Kette „Zerlegen“) |
 
 Unbekannte Platzhalter werden beim Speichern gemeldet. Andere geschweifte Klammern, etwa ein JSON-Beispiel im Prompt, bleiben unverändert.
 
@@ -2059,6 +2061,10 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/reviews/sessions/{review_id}/runs/{run_id}/findings/review` | Mehrere Befunde prüfen (`status`, `ids`, `only_open`, `only_quoted`) | Writer |
 | `POST` | `/reviews/sessions/{review_id}/runs/{run_id}/list-suggestions/{index}` | Listen-Vorschlag der KI übernehmen (`action`: `adopt`, optional `term`, `hint`; Herkunft `ai`), verwerfen (`dismiss`) oder wieder öffnen (`reopen`) | Writer |
 | `GET` | `/reviews/sessions/{review_id}/report?format=md\|csv` | Bericht: Bewertung und angenommene Befunde je Anforderung | Alle |
+| `GET`, `POST` | `/reviews/splits` | Zerlegungen (Story-Splitting) auflisten; anlegen aus Text oder aus einer Anforderung (`review_item_id` eines Reviews, `requirement_id` der Analyse), optional mit vorgegebenen Mustern (`patterns`) | Alle / Writer |
+| `GET`, `PUT`, `DELETE` | `/reviews/splits/{split_id}` | Zerlegung mit Läufen; Titel, Text, Sprache, Muster ändern; löschen | Alle / Writer |
+| `POST` | `/reviews/splits/{split_id}/runs` | Zerlegen mit der Kette „Zerlegen“ starten (`provider_id`, `privacy_ack`) | Writer |
+| `GET`, `DELETE` | `/reviews/splits/{split_id}/runs/{run_id}` | Ergebnis: INVEST vorher, Empfehlung, Teil-Stories mit Muster, Begründung, INVEST und Abhängigkeiten; Lauf löschen | Alle / Writer |
 
 #### Sonstiges
 

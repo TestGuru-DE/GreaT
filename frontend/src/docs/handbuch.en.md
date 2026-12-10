@@ -1463,7 +1463,7 @@ Under **Settings → AI integration** an **admin** connects one or more AI model
 
 **Agent chain:** The analysis is a dialogue between several AI roles. Default: **Analyst** (creates the draft) → **Critic** (reviews it) → **Merger** (delivers the cleaned-up result as JSON). Under **Settings → Agent chain** admins can add steps (e.g. a second critic acting as domain expert), move and remove them, and set a label, an own provider and the maximum answer length per step. Rules: the chain starts with an analyst, contains at least one critic and ends with a merger; at most 10 steps.
 
-There are **three chains**, switchable at the top of the card: **Categories and values** (first step of the analysis), **Rules and decision table** (second step, "Derive rules") and **Review** (AI review in the Reviews area, 12.3). Each has its own steps, providers and prompts and is saved or reset separately.
+There are **four chains**, switchable at the top of the card: **Categories and values** (first step of the analysis), **Rules and decision table** (second step, "Derive rules"), **Review** (AI review in the Reviews area, 12.3) and **Split** (story splitting: splits a large user story into smaller ones using known patterns, with an INVEST rating before and after). Each has its own steps, providers and prompts and is saved or reset separately.
 
 **Prompts:** Each step has a German and an English prompt; the prompt in the language of the analysis is used. "Insert default prompt" restores the supplied text, "Restore default" resets the whole chain. Placeholders are replaced when the chain runs:
 
@@ -1479,6 +1479,8 @@ There are **three chains**, switchable at the top of the card: **Categories and 
 | `{kriterien}` | review criteria with key and explanation: ISO 29148, for user stories additionally INVEST (review chain only; must appear there) |
 | `{badwords}` | bad words found in the requirement and the active bad word list (review chain only) |
 | `{checkliste}` | active checklist items (review chain only) |
+| `{muster}` | patterns for splitting user stories with key and explanation; patterns given by the user come first ("Split" chain only; must appear there) |
+| `{invest}` | INVEST criteria with key and explanation ("Split" chain only) |
 
 Unknown placeholders are reported when saving. Other curly braces, such as a JSON example in the prompt, stay unchanged.
 
@@ -2062,6 +2064,10 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/reviews/sessions/{review_id}/runs/{run_id}/findings/review` | Review several findings (`status`, `ids`, `only_open`, `only_quoted`) | Writer |
 | `POST` | `/reviews/sessions/{review_id}/runs/{run_id}/list-suggestions/{index}` | Adopt an AI list suggestion (`action`: `adopt`, optional `term`, `hint`; origin `ai`), dismiss (`dismiss`) or reopen (`reopen`) it | Writer |
 | `GET` | `/reviews/sessions/{review_id}/report?format=md\|csv` | Report: rating and accepted findings per requirement | All |
+| `GET`, `POST` | `/reviews/splits` | List story splits; create from text or from a requirement (`review_item_id` of a review, `requirement_id` of the analysis), optionally with given patterns (`patterns`) | All / Writer |
+| `GET`, `PUT`, `DELETE` | `/reviews/splits/{split_id}` | Split with its runs; change title, text, language, patterns; delete | All / Writer |
+| `POST` | `/reviews/splits/{split_id}/runs` | Start splitting with the "Split" chain (`provider_id`, `privacy_ack`) | Writer |
+| `GET`, `DELETE` | `/reviews/splits/{split_id}/runs/{run_id}` | Result: INVEST before, recommendation, parts with pattern, reason, INVEST and dependencies; delete run | All / Writer |
 
 #### Miscellaneous
 
