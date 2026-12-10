@@ -1397,3 +1397,133 @@ export interface ReviewSession {
   /** Ein KI-Review laeuft oder wartet noch */
   running?: boolean;
 }
+
+// ---------------------------------------------------------------------------
+// Story-Splitting (Bereich Reviews): grosse User Stories mit der Kette "split" zerlegen
+// ---------------------------------------------------------------------------
+
+/** Muster zum Zerlegen; "other" nur im Ergebnis */
+export const SPLIT_PATTERNS = ["workflow", "operations", "rules", "data", "interfaces", "simple_first",
+  "effort_first", "nonfunctional", "spike"] as const;
+export type SplitPattern = (typeof SPLIT_PATTERNS)[number] | "other";
+
+export interface StorySplitRunSummary {
+  id: number;
+  split_id: number;
+  provider_name: string;
+  model: string;
+  language: ReviewLanguage;
+  status: ReviewRunStatus;
+  error_code: string | null;
+  failed_step: number | null;
+  step_count: number;
+  steps_done: number;
+  total_tokens: number;
+  created_by_name: string | null;
+  created_at: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  step_started_at: string | null;
+  chain_version: string | null;
+  /** Empfehlung der KI: zerlegen ja/nein; null ohne Angabe */
+  split_needed: boolean | null;
+  part_count: number;
+  open_count: number;
+  accepted_count: number;
+  rejected_count: number;
+}
+
+export interface StorySplitNode {
+  id: number;
+  parent_id: number | null;
+  position: number;
+  ref: string;
+  title: string;
+  text: string;
+  pattern: SplitPattern;
+  rationale: string | null;
+  /** INVEST 1..5 der Teil-Story */
+  ratings: Record<string, number>;
+  /** Kennungen (id) der Teil-Stories, die vorher fertig sein muessen */
+  depends_on: number[];
+  origin: "ai" | "user";
+  status: AiSuggestionStatus;
+  reviewed_by_name: string | null;
+  reviewed_at: string | null;
+  reject_reason: AiRejectReason | null;
+  reject_note: string | null;
+}
+
+export interface StorySplitRun extends StorySplitRunSummary {
+  input_text: string;
+  patterns: SplitPattern[];
+  steps: AiTrialStep[];
+  /** INVEST 1..5 der Ausgangs-Story */
+  ratings: Record<string, number>;
+  assessment: string | null;
+  summary: string | null;
+  nodes: StorySplitNode[];
+  chain_changed: boolean | null;
+}
+
+export interface StorySplit {
+  id: number;
+  title: string;
+  text: string;
+  language: ReviewLanguage;
+  patterns: SplitPattern[];
+  source_kind: "text" | "review_item" | "requirement";
+  source_review_id: number | null;
+  source_item_id: number | null;
+  source_analysis_id: number | null;
+  source_requirement_id: number | null;
+  source_label: string | null;
+  created_by_name: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  running: boolean;
+  last_run: StorySplitRunSummary | null;
+  runs?: StorySplitRunSummary[];
+}
+
+export interface StorySplitIn {
+  title?: string;
+  text?: string;
+  language?: ReviewLanguage;
+  patterns?: SplitPattern[];
+  review_item_id?: number;
+  requirement_id?: number;
+}
+
+export interface StorySplitNodeIn {
+  status?: AiSuggestionStatus;
+  reject_reason?: AiRejectReason | "";
+  reject_note?: string;
+  title?: string;
+  text?: string;
+  pattern?: SplitPattern;
+  depends_on?: number[];
+}
+
+export const splitsApi = {
+  list: () => api.get<StorySplit[]>("/reviews/splits").then((r) => r.data),
+  create: (data: StorySplitIn) => api.post<StorySplit>("/reviews/splits", data).then((r) => r.data),
+  get: (id: number) => api.get<StorySplit>(`/reviews/splits/${id}`).then((r) => r.data),
+  update: (id: number, data: Omit<StorySplitIn, "review_item_id" | "requirement_id">) =>
+    api.put<StorySplit>(`/reviews/splits/${id}`, data).then((r) => r.data),
+  remove: (id: number) => api.delete(`/reviews/splits/${id}`).then(() => undefined),
+  startRun: (id: number, data: { provider_id: number; privacy_ack: boolean }) =>
+    api.post<StorySplitRunSummary>(`/reviews/splits/${id}/runs`, data).then((r) => r.data),
+  getRun: (id: number, runId: number) => api.get<StorySplitRun>(`/reviews/splits/${id}/runs/${runId}`).then((r) => r.data),
+  removeRun: (id: number, runId: number) => api.delete(`/reviews/splits/${id}/runs/${runId}`).then(() => undefined),
+  addNode: (id: number, runId: number, data: { parent_id?: number | null; title: string; text?: string; pattern?: SplitPattern }) =>
+    api.post<StorySplitRun>(`/reviews/splits/${id}/runs/${runId}/nodes`, data).then((r) => r.data),
+  reviewNodes: (id: number, runId: number, data: { status: AiSuggestionStatus; ids?: number[]; only_open?: boolean }) =>
+    api.post<StorySplitRun>(`/reviews/splits/${id}/runs/${runId}/nodes/review`, data).then((r) => r.data),
+  updateNode: (id: number, nodeId: number, data: StorySplitNodeIn) =>
+    api.put<StorySplitRun>(`/reviews/splits/${id}/nodes/${nodeId}`, data).then((r) => r.data),
+  moveNode: (id: number, nodeId: number, data: { parent_id: number | null; position: number }) =>
+    api.post<StorySplitRun>(`/reviews/splits/${id}/nodes/${nodeId}/move`, data).then((r) => r.data),
+  removeNode: (id: number, nodeId: number) =>
+    api.delete<StorySplitRun>(`/reviews/splits/${id}/nodes/${nodeId}`).then((r) => r.data),
+};

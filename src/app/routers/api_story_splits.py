@@ -14,6 +14,13 @@ Laeufe (Kette "split"):
 - POST   /api/reviews/splits/{split_id}/runs               Lauf starten (im Hintergrund)
 - GET    /api/reviews/splits/{split_id}/runs/{run_id}      Ergebnis: INVEST vorher, Empfehlung, Teil-Stories
 - DELETE /api/reviews/splits/{split_id}/runs/{run_id}      Lauf loeschen
+
+Teil-Stories eines Laufs (pruefen und bearbeiten, Admin/Editor):
+- POST   /api/reviews/splits/{split_id}/runs/{run_id}/nodes          eigene Teil-Story anlegen (gilt als angenommen)
+- POST   /api/reviews/splits/{split_id}/runs/{run_id}/nodes/review   mehrere auf einmal pruefen
+- PUT    /api/reviews/splits/{split_id}/nodes/{node_id}              pruefen (Status, Ablehnungsgrund) und bearbeiten
+- POST   /api/reviews/splits/{split_id}/nodes/{node_id}/move         Eltern und Position aendern
+- DELETE /api/reviews/splits/{split_id}/nodes/{node_id}              loeschen (mit kleinen Stories darunter)
 """
 from __future__ import annotations
 
@@ -97,6 +104,53 @@ class SplitUpdateIn(BaseModel):
 class SplitRunIn(BaseModel):
     provider_id: int
     privacy_ack: bool = False
+
+
+def _clean_text(v: Optional[str]) -> Optional[str]:
+    return None if v is None else reject_control_chars(v).strip()
+
+
+class NodeIn(BaseModel):
+    status: Optional[Literal["open", "accepted", "rejected"]] = None
+    reject_reason: Optional[Literal["", "wrong", "duplicate", "irrelevant", "no_source"]] = None
+    reject_note: Optional[str] = Field(default=None, max_length=500)
+    title: Optional[str] = Field(default=None, max_length=TITLE_MAX)
+    text: Optional[str] = Field(default=None, max_length=split_run.TEXT_MAX)
+    pattern: Optional[str] = Field(default=None, max_length=20)
+    depends_on: Optional[List[int]] = Field(default=None, max_length=100)
+
+    @field_validator("reject_note")
+    @classmethod
+    def _note(cls, v: Optional[str]) -> Optional[str]:
+        return _clean_text(v)
+
+    @field_validator("title")
+    @classmethod
+    def _t(cls, v: Optional[str]) -> Optional[str]:
+        return None if v is None else _title(v)
+
+
+class NodeCreateIn(BaseModel):
+    parent_id: Optional[int] = None
+    title: str = Field(min_length=1, max_length=TITLE_MAX)
+    text: str = Field(default="", max_length=split_run.TEXT_MAX)
+    pattern: str = Field(default="other", max_length=20)
+
+    @field_validator("title")
+    @classmethod
+    def _t(cls, v: str) -> str:
+        return _title(v)
+
+
+class NodesReviewIn(BaseModel):
+    status: Literal["open", "accepted", "rejected"]
+    ids: Optional[List[int]] = Field(default=None, max_length=1000)
+    only_open: bool = False
+
+
+class MoveIn(BaseModel):
+    parent_id: Optional[int] = None          # leer = Story direkt unter der Ausgangs-Story
+    position: int = Field(ge=0, le=1000)
 
 
 # ---------------------------------------------------------------------------
@@ -319,3 +373,169 @@ def delete_run(split_id: int, run_id: int, db: Session = Depends(get_db), _: Use
         raise _err(409, "run_already_running")
     _delete_runs(db, [run.id])
     db.commit()
+
+
+# ---------------------------------------------------------------------------
+# Teil-Stories pruefen und bearbeiten
+# ---------------------------------------------------------------------------
+
+MAX_PARTS = 80
+
+
+def _pattern(v: str) -> str:
+    p = str(v or "").strip().lower()
+    if p != splitting.OTHER and p not in splitting.PATTERNS:
+        raise _err(422, "split_pattern_unknown", p[:50])
+    return p or splitting.OTHER
+
+
+def _done_run(db: Session, split_id: int, run_id: int) -> StorySplitRun:
+    run = _get_run(db, split_id, run_id)
+    if run.status != "done":
+        raise _err(409, "run_not_done")
+    return run
+
+
+def _get_node(db: Session, split_id: int, node_id: int) -> tuple[StorySplitNode, StorySplitRun]:
+    n = db.get(StorySplitNode, node_id)
+    run = db.get(StorySplitRun, n.run_id) if n else None
+    if n is None or run is None or run.split_id != split_id:
+        raise _err(404, "split_node_not_found")
+    return n, run
+
+
+def _siblings(db: Session, run_id: int, parent_id: Optional[int]) -> List[StorySplitNode]:
+    return (db.query(StorySplitNode).filter(StorySplitNode.run_id == run_id, StorySplitNode.parent_id == parent_id)
+            .order_by(StorySplitNode.position, StorySplitNode.id).all())
+
+
+def _renumber(nodes: List[StorySplitNode]) -> None:
+    for i, n in enumerate(nodes):
+        n.position = i
+
+
+def _level1_parent(db: Session, run: StorySplitRun, parent_id: Optional[int]) -> Optional[StorySplitNode]:
+    """Elter muss zum Lauf gehoeren und eine Story auf Ebene 1 sein (hoechstens zwei Ebenen)."""
+    if parent_id is None:
+        return None
+    parent = db.get(StorySplitNode, parent_id)
+    if parent is None or parent.run_id != run.id:
+        raise _err(404, "split_node_not_found")
+    if parent.parent_id is not None:
+        raise _err(422, "split_too_deep")
+    return parent
+
+
+def _set_status(n: StorySplitNode, status: str, reviewer: str) -> None:
+    """Status mit Pruefnachweis setzen; "open" loescht Nachweis und Ablehnungsgrund."""
+    if n.status == status:
+        return
+    n.status = status
+    if status == "open":
+        n.reviewed_by_name = n.reviewed_at = None
+    else:
+        n.reviewed_by_name, n.reviewed_at = reviewer, datetime.now(timezone.utc).replace(tzinfo=None)
+    if status != "rejected":
+        n.reject_reason = n.reject_note = None
+
+
+@router.post("/splits/{split_id}/runs/{run_id}/nodes", status_code=201)
+def create_node(split_id: int, run_id: int, payload: NodeCreateIn, db: Session = Depends(get_db),
+                user: User = Depends(require_writer)) -> dict:
+    """Eigene Teil-Story ergaenzen; sie gilt als angenommen."""
+    run = _done_run(db, split_id, run_id)
+    parent = _level1_parent(db, run, payload.parent_id)
+    if db.query(StorySplitNode).filter(StorySplitNode.run_id == run.id).count() >= MAX_PARTS:
+        raise _err(422, "split_too_many_parts", str(MAX_PARTS))
+    n = StorySplitNode(run_id=run.id, parent_id=parent.id if parent else None,
+                       position=len(_siblings(db, run.id, parent.id if parent else None)),
+                       title=payload.title, text=_clean_text(payload.text) or "", pattern=_pattern(payload.pattern),
+                       origin="user")
+    _set_status(n, "accepted", user.username)
+    db.add(n)
+    db.flush()
+    n.ref = f"U{n.id}"
+    db.commit()
+    return _run_full(db, run)
+
+
+@router.post("/splits/{split_id}/runs/{run_id}/nodes/review")
+def review_nodes(split_id: int, run_id: int, payload: NodesReviewIn, db: Session = Depends(get_db),
+                 user: User = Depends(require_writer)) -> dict:
+    """Mehrere Teil-Stories eines Laufs auf einmal pruefen (z. B. "Alle annehmen")."""
+    run = _done_run(db, split_id, run_id)
+    q = db.query(StorySplitNode).filter(StorySplitNode.run_id == run.id)
+    if payload.ids is not None:
+        q = q.filter(StorySplitNode.id.in_(payload.ids))
+    for n in q.all():
+        if payload.only_open and n.status != "open":
+            continue
+        _set_status(n, payload.status, user.username)
+    db.commit()
+    return _run_full(db, run)
+
+
+@router.put("/splits/{split_id}/nodes/{node_id}")
+def update_node(split_id: int, node_id: int, payload: NodeIn, db: Session = Depends(get_db),
+                user: User = Depends(require_writer)) -> dict:
+    n, run = _get_node(db, split_id, node_id)
+    if payload.title is not None:
+        if not payload.title:
+            raise _err(422, "split_title_empty")
+        n.title = payload.title
+    if payload.text is not None:
+        n.text = _clean_text(payload.text) or ""
+    if payload.pattern is not None:
+        n.pattern = _pattern(payload.pattern)
+    if payload.depends_on is not None:
+        ids = {x.id for x in db.query(StorySplitNode.id).filter(StorySplitNode.run_id == run.id)}
+        n.depends_on_json = json.dumps([i for i in dict.fromkeys(payload.depends_on) if i in ids and i != n.id])
+    if payload.status is not None:
+        _set_status(n, payload.status, user.username)
+    if n.status == "rejected":
+        if payload.reject_reason is not None:
+            n.reject_reason = payload.reject_reason or None
+        if payload.reject_note is not None:
+            n.reject_note = payload.reject_note or None
+    db.commit()
+    return _run_full(db, run)
+
+
+@router.post("/splits/{split_id}/nodes/{node_id}/move")
+def move_node(split_id: int, node_id: int, payload: MoveIn, db: Session = Depends(get_db),
+              _: User = Depends(require_writer)) -> dict:
+    """Teil-Story unter eine andere Story auf Ebene 1 haengen, nach Ebene 1 holen oder umsortieren."""
+    n, run = _get_node(db, split_id, node_id)
+    if payload.parent_id == n.id:
+        raise _err(422, "split_too_deep")
+    parent = _level1_parent(db, run, payload.parent_id)
+    if parent is not None and _siblings(db, run.id, n.id):
+        raise _err(422, "split_too_deep")          # Story mit kleinen Stories bleibt auf Ebene 1
+    old_parent = n.parent_id
+    new_parent = parent.id if parent else None
+    old = [x for x in _siblings(db, run.id, old_parent) if x.id != n.id]
+    target = old if old_parent == new_parent else [x for x in _siblings(db, run.id, new_parent) if x.id != n.id]
+    target.insert(min(payload.position, len(target)), n)
+    n.parent_id = new_parent
+    _renumber(target)
+    if old_parent != new_parent:
+        _renumber(old)
+    db.commit()
+    return _run_full(db, run)
+
+
+@router.delete("/splits/{split_id}/nodes/{node_id}")
+def delete_node(split_id: int, node_id: int, db: Session = Depends(get_db),
+                _: User = Depends(require_writer)) -> dict:
+    """Teil-Story mit ihren kleinen Stories loeschen; Abhaengigkeiten darauf entfallen."""
+    n, run = _get_node(db, split_id, node_id)
+    gone = {n.id} | {x.id for x in _siblings(db, run.id, n.id)}
+    parent_id = n.parent_id
+    db.query(StorySplitNode).filter(StorySplitNode.id.in_(gone)).delete(synchronize_session=False)
+    for x in db.query(StorySplitNode).filter(StorySplitNode.run_id == run.id):
+        deps = json.loads(x.depends_on_json or "[]")
+        if any(d in gone for d in deps):
+            x.depends_on_json = json.dumps([d for d in deps if d not in gone])
+    _renumber(_siblings(db, run.id, parent_id))
+    db.commit()
+    return _run_full(db, run)

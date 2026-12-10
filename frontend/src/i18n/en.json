@@ -2301,7 +2301,8 @@
       "sessions": "Reviews",
       "quickCheck": "Quick check",
       "badwords": "Bad word list",
-      "checklist": "Checklist"
+      "checklist": "Checklist",
+      "split": "Story splitting"
     },
     "language": "Language",
     "languages": {
@@ -2397,7 +2398,15 @@
       "list_suggestion_not_found": "This suggestion does not exist (any more).",
       "list_suggestion_empty": "The term must not be empty.",
       "list_suggestion_adopted": "Change adopted entries in the list.",
-      "review_entry_exists": "This entry already exists in the list."
+      "review_entry_exists": "This entry already exists in the list.",
+      "split_not_found": "This split does not exist (any more).",
+      "split_node_not_found": "This part does not exist (any more).",
+      "split_pattern_unknown": "Unknown pattern: {{value}}",
+      "split_source_ambiguous": "Please give only one source.",
+      "split_too_deep": "At most two levels: small stories belong below a story, a story with small stories stays on top.",
+      "split_too_many_parts": "At most {{value}} parts per run.",
+      "split_title_empty": "The title must not be empty.",
+      "run_not_done": "Parts can only be edited in a completed run."
     },
     "ai": {
       "startAll": "Start AI review",
@@ -2532,6 +2541,117 @@
       "hint": "Per requirement the rating and the accepted findings of the latest AI review; open and rejected findings are not in the report.",
       "mdLabel": "Download report as Markdown",
       "csvLabel": "Download report as CSV"
+    },
+    "split": {
+      "intro": "Split large user stories into smaller ones with AI help: the AI rates the story against INVEST, recommends whether to split it and suggests parts with pattern and reason. You review each suggestion.",
+      "new": "New split",
+      "create": "Create",
+      "empty": "No splits yet.",
+      "titleLabel": "Title (optional)",
+      "titlePlaceholder": "e.g. story number",
+      "storyLabel": "User story",
+      "storyPlaceholder": "As a … I want … so that …\nAcceptance criteria: …",
+      "deleteConfirm": "Delete split \"{{title}}\" with all runs?",
+      "deleteNamed": "Delete split \"{{title}}\"",
+      "partCount_one": "{{count}} part",
+      "partCount_other": "{{count}} parts",
+      "source": {
+        "text": "Pasted text",
+        "review_item": "From review \"{{label}}\"",
+        "requirement": "From analysis \"{{label}}\""
+      },
+      "openSource": "Open source",
+      "back": "Back to story splitting",
+      "story": "Original story",
+      "editStory": "Edit",
+      "start": "Split",
+      "startTitle": "Split \"{{title}}\"",
+      "startHint": "The \"Split\" agent chain rates the story against INVEST and suggests parts. The run works in the background.",
+      "patternsLabel": "Give patterns (optional)",
+      "patternsHint": "Without a selection the AI chooses suitable patterns itself and explains them.",
+      "givenPatterns": "Given patterns: {{list}}",
+      "aiChooses": "The AI chooses the patterns.",
+      "noRun": "Not split yet.",
+      "runSelect": "Select run",
+      "deleteRun": "Delete run",
+      "deleteRunConfirm": "Delete this run with all parts?",
+      "chainChanged": "The \"Split\" agent chain has changed since this run; a new run may turn out differently.",
+      "assessment": "Rating of the original story",
+      "recommendSplit": "The AI recommends splitting the story.",
+      "recommendKeep": "The AI considers the story small and clear enough.",
+      "investBefore": "INVEST before",
+      "parts_one": "{{count}} part",
+      "parts_other": "{{count}} parts",
+      "partsHint": "At most two levels: stories and small stories. Review each suggestion; your own parts count as accepted.",
+      "noParts": "No parts.",
+      "addStory": "Add story",
+      "investChip": "{{name}}: {{value}} of 5",
+      "patterns": {
+        "workflow": {
+          "label": "Workflow steps",
+          "hint": "One story per step of a flow; first a thin slice from start to end."
+        },
+        "operations": {
+          "label": "Operations",
+          "hint": "One story per activity, e.g. create, view, change, delete."
+        },
+        "rules": {
+          "label": "Business rule variations",
+          "hint": "First the simple rule, further rules, exceptions and special cases in their own stories."
+        },
+        "data": {
+          "label": "Data variations",
+          "hint": "First one kind of data, format or part of the data, further variations later."
+        },
+        "interfaces": {
+          "label": "Interfaces and input channels",
+          "hint": "First one channel, user interface or device, further ones later."
+        },
+        "simple_first": {
+          "label": "Simple core first",
+          "hint": "The simplest useful variant first, extensions and convenience afterwards."
+        },
+        "effort_first": {
+          "label": "Major effort first",
+          "hint": "The most complex or risky part first, the others build on it."
+        },
+        "nonfunctional": {
+          "label": "Non-functional aspects later",
+          "hint": "Function first, then performance, security, usability as their own stories."
+        },
+        "spike": {
+          "label": "Spike",
+          "hint": "Only when knowledge is missing: time-boxed investigation first, then split again; last resort."
+        },
+        "other": {
+          "label": "Other",
+          "hint": "Fits no pattern."
+        }
+      },
+      "node": {
+        "title": "Title",
+        "text": "Story with acceptance criteria",
+        "pattern": "Pattern",
+        "own": "Own",
+        "rationale": "Reason",
+        "dependsOn": "Depends on: {{refs}}",
+        "up": "Move up",
+        "down": "Move down",
+        "upNamed": "Move \"{{title}}\" up",
+        "downNamed": "Move \"{{title}}\" down",
+        "indent": "Make a small story of the previous story",
+        "indentNamed": "Move \"{{title}}\" below the previous story",
+        "outdent": "Make it a story",
+        "outdentNamed": "Make \"{{title}}\" a story",
+        "addChild": "Add small story",
+        "addChildNamed": "Add a small story below \"{{title}}\"",
+        "delete": "Delete",
+        "deleteNamed": "Delete \"{{title}}\"",
+        "deleteConfirm": "Delete \"{{title}}\" with the small stories below it?",
+        "childrenOf": "Small stories of \"{{title}}\""
+      },
+      "splitWithAi": "Split with AI (story splitting)",
+      "splitWithAiNamed": "Split \"{{title}}\" with AI"
     }
   }
 }

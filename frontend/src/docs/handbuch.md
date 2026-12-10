@@ -113,6 +113,7 @@
    - 12.4 Schnellprüfung ohne KI
    - 12.5 Bad-Word-Liste
    - 12.6 Checkliste typischer Schwachstellen
+   - 12.7 Story-Splitting
 13. [Benutzer & Rollen](#13-benutzer-rollen)
    - 13.1 Rollen: Admin, Editor, Viewer
    - 13.2 Projekt-Freigabe
@@ -1601,11 +1602,12 @@ Die Rückverfolgung geht in beide Richtungen: vom Projektelement zur Textstelle 
 
 Ein **Review** prüft eine Anforderung, bevor daraus Testfälle entstehen (statischer Test). Fehler, die hier auffallen, kosten am wenigsten. Der Bereich **„Reviews (statischer Test)“** in der Seitenleiste ist unabhängig von Projekten und von der KI-Anforderungs-Analyse.
 
-Er enthält vier Reiter:
+Er enthält fünf Reiter:
 
 | Reiter | Zweck |
 |--------|-------|
 | **Reviews** | Anforderungen sammeln und importieren, Bad-Words je Anforderung sehen (12.2), KI-Review (12.3) |
+| **Story-Splitting** | Große User Stories mit KI-Hilfe in kleinere zerlegen (12.7) |
 | **Schnellprüfung** | Text einfügen, missverständliche Wörter werden markiert (ohne KI) |
 | **Bad-Word-Liste** | Wörter und Wendungen, die oft missverstanden werden, mit Hinweis |
 | **Checkliste** | Typische Schwachstellen in Anforderungen als Prüfleitfaden |
@@ -1670,6 +1672,40 @@ Die Liste enthält Wörter und Wendungen wie „üblich“, „ähnlich“, „s
 Die Checkliste nennt typische Schwachstellen, zum Beispiel fehlende Fehler- und Ausnahmefälle, unklare Grenzen und Einheiten, eine unvollständige Fallunterscheidung, fehlende Rollen und Rechte, nicht prüfbare Formulierungen oder offene Punkte wie „TBD“. Jeder Punkt hat einen Hinweis, worauf zu achten ist.
 
 Nutzen Sie die Checkliste als Leitfaden für Reviews im Team. Ergänzen Sie Punkte, die in Ihren Projekten immer wieder auffallen; gepflegt wird sie wie die Bad-Word-Liste.
+
+### 12.7 Story-Splitting
+
+Eine User Story, die nicht in eine Iteration passt, lässt sich mit KI-Hilfe in kleinere Stories zerlegen. Jede Teil-Story soll einen eigenen Nutzen haben (ein durchgehender Schnitt, keine technische Schicht), und zusammen decken die Teile die Ausgangs-Story ab.
+
+**Zerlegung anlegen** (Admin, Editor):
+- Im Reiter **Story-Splitting** mit **„Neue Zerlegung“** und eingefügtem Text, oder
+- in einem Review mit dem Baum-Symbol an einer User Story, oder
+- in der Anforderungs-Analyse mit dem Baum-Symbol an einer Anforderung.
+
+Die Zerlegung merkt sich die Quelle und verweist darauf zurück. Optional geben Sie ein oder mehrere **Muster** vor; ohne Auswahl wählt die KI selbst.
+
+**Muster** (nach bekannten Aufteilungsmustern für User Stories, u. a. von Richard Lawrence):
+
+| Muster | Schnitt |
+|---|---|
+| Workflow-Schritte | je Schritt eines Ablaufs eine Story; zuerst ein schmaler Durchstich von Anfang bis Ende |
+| Operationen | je Tätigkeit eine Story, z. B. anlegen, anzeigen, ändern, löschen |
+| Varianten von Geschäftsregeln | erst die einfache Regel, weitere Regeln und Ausnahmen in eigenen Stories |
+| Datenvarianten | erst eine Datenart, ein Format oder ein Teil der Daten |
+| Schnittstellen und Eingabewege | erst ein Kanal, eine Oberfläche oder ein Gerät |
+| Einfacher Kern zuerst | die einfachste nützliche Variante zuerst, Ausbau danach |
+| Größter Aufwand zuerst | den aufwendigsten oder riskantesten Teil zuerst |
+| Nichtfunktionale Anteile später | erst die Funktion, dann Leistung, Sicherheit, Bedienbarkeit |
+| Spike | nur wenn Wissen fehlt: zeitlich begrenzte Klärung, danach neu zerlegen |
+
+**Zerlegen:** „Zerlegen“ startet die Agenten-Kette „Zerlegen“ (11.3) mit einem freigegebenen Anbieter; bei Cloud-Anbietern fragt G.R.E.A.T. vorher nach. Der Lauf arbeitet im Hintergrund. Das Ergebnis zeigt:
+- **Bewertung der Ausgangs-Story:** Empfehlung, ob zerlegt werden sollte, mit Begründung, und INVEST je Kriterium 1–5.
+- **Teil-Stories** als Baum mit höchstens zwei Ebenen (Stories und kleine Stories): Kennung, Muster, Text mit Akzeptanzkriterien, Begründung des Musters, INVEST je Teil (K 4 = Klein 4 von 5) und Abhängigkeiten („Hängt ab von: S1“).
+- den **Dialog der Agenten**.
+
+**Prüfen und bearbeiten** (Admin, Editor): Teil-Stories annehmen, ablehnen (optional mit Grund) oder wieder öffnen, einzeln oder mit „Alle annehmen“. Bearbeiten ändert Titel, Text und Muster. Mit den Pfeilen ändern Sie die Reihenfolge, mit den Einrück-Symbolen machen Sie eine Story zur kleinen Story der vorherigen oder umgekehrt; eine Story mit kleinen Stories bleibt oben. Eigene Stories und kleine Stories ergänzen Sie mit „+“; sie gelten als angenommen. Ändern Sie die Ausgangs-Story oder die Muster, starten Sie danach einen neuen Lauf; frühere Läufe bleiben wählbar.
+
+Die Übernahme angenommener Teil-Stories in ein Review oder eine Analyse und der Export folgen in einer späteren Version.
 
 ---
 
@@ -2065,6 +2101,10 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET`, `PUT`, `DELETE` | `/reviews/splits/{split_id}` | Zerlegung mit Läufen; Titel, Text, Sprache, Muster ändern; löschen | Alle / Writer |
 | `POST` | `/reviews/splits/{split_id}/runs` | Zerlegen mit der Kette „Zerlegen“ starten (`provider_id`, `privacy_ack`) | Writer |
 | `GET`, `DELETE` | `/reviews/splits/{split_id}/runs/{run_id}` | Ergebnis: INVEST vorher, Empfehlung, Teil-Stories mit Muster, Begründung, INVEST und Abhängigkeiten; Lauf löschen | Alle / Writer |
+| `POST` | `/reviews/splits/{split_id}/runs/{run_id}/nodes` | Eigene Teil-Story ergänzen (`title`, `text`, `pattern`, optional `parent_id`); gilt als angenommen | Writer |
+| `POST` | `/reviews/splits/{split_id}/runs/{run_id}/nodes/review` | Teil-Stories gesammelt annehmen, ablehnen oder zurücksetzen (`status`, `only_open`) | Writer |
+| `PUT`, `DELETE` | `/reviews/splits/{split_id}/nodes/{node_id}` | Teil-Story prüfen (`status`, `reject_reason`, `reject_note`) oder bearbeiten (`title`, `text`, `pattern`, `depends_on`); löschen mit kleinen Stories | Writer |
+| `POST` | `/reviews/splits/{split_id}/nodes/{node_id}/move` | Teil-Story verschieben (`parent_id`, `position`; höchstens zwei Ebenen) | Writer |
 
 #### Sonstiges
 

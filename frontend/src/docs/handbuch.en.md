@@ -113,6 +113,7 @@
    - 12.4 Quick check without AI
    - 12.5 Bad word list
    - 12.6 Checklist of typical weaknesses
+   - 12.7 Story splitting
 13. [Users & Roles](#13-users-roles)
    - 13.1 Roles: Admin, Editor, Viewer
    - 13.2 Project sharing
@@ -1604,11 +1605,12 @@ Traceability works in both directions: from the project element to the text pass
 
 A **review** checks a requirement before test cases are derived from it (static testing). Defects found here are the cheapest to fix. The **"Reviews (static testing)"** area in the sidebar is independent of projects and of the AI requirements analysis.
 
-It has four tabs:
+It has five tabs:
 
 | Tab | Purpose |
 |-----|---------|
 | **Reviews** | Collect and import requirements, see bad words per requirement (12.2), AI review (12.3) |
+| **Story splitting** | Split large user stories into smaller ones with AI help (12.7) |
 | **Quick check** | Paste a text, ambiguous words are marked (without AI) |
 | **Bad word list** | Words and phrases that are often misunderstood, with a hint |
 | **Checklist** | Typical weaknesses in requirements as a review guide |
@@ -1673,6 +1675,40 @@ The list contains words and phrases such as "usual", "similar", "like before", "
 The checklist names typical weaknesses, for example missing error and exception cases, unclear limits and units, an incomplete case distinction, missing roles and permissions, untestable wording or open points such as "TBD". Each item has a hint on what to look for.
 
 Use the checklist as a guide for team reviews. Add items that keep coming up in your projects; it is maintained like the bad word list.
+
+### 12.7 Story splitting
+
+A user story that does not fit into one iteration can be split into smaller stories with AI help. Each part should have its own value (a complete slice, not a technical layer), and together the parts cover the original story.
+
+**Create a split** (admin, editor):
+- in the **Story splitting** tab with **"New split"** and pasted text, or
+- in a review with the tree icon on a user story, or
+- in the requirements analysis with the tree icon on a requirement.
+
+The split remembers its source and links back to it. Optionally give one or more **patterns**; without a selection the AI chooses itself.
+
+**Patterns** (following known patterns for splitting user stories, e.g. by Richard Lawrence):
+
+| Pattern | Split |
+|---|---|
+| Workflow steps | one story per step of a flow; first a thin slice from start to end |
+| Operations | one story per activity, e.g. create, view, change, delete |
+| Business rule variations | first the simple rule, further rules and exceptions in their own stories |
+| Data variations | first one kind of data, format or part of the data |
+| Interfaces and input channels | first one channel, user interface or device |
+| Simple core first | the simplest useful variant first, extensions afterwards |
+| Major effort first | the most complex or risky part first |
+| Non-functional aspects later | function first, then performance, security, usability |
+| Spike | only when knowledge is missing: time-boxed investigation, then split again |
+
+**Split:** "Split" starts the "Split" agent chain (11.3) with an approved provider; for cloud providers G.R.E.A.T. asks first. The run works in the background. The result shows:
+- **Rating of the original story:** recommendation whether to split, with reason, and INVEST per criterion 1–5.
+- **Parts** as a tree with at most two levels (stories and small stories): ID, pattern, text with acceptance criteria, reason for the pattern, INVEST per part (S 4 = Small 4 of 5) and dependencies ("Depends on: S1").
+- the **agent dialogue**.
+
+**Review and edit** (admin, editor): accept, reject (optionally with reason) or reopen parts, one by one or with "Accept all". Editing changes title, text and pattern. The arrows change the order, the indent icons make a story a small story of the previous one or the other way round; a story with small stories stays on top. Add your own stories and small stories with "+"; they count as accepted. If you change the original story or the patterns, start a new run afterwards; earlier runs remain selectable.
+
+Adopting accepted parts into a review or an analysis and the export follow in a later version.
 
 ---
 
@@ -2068,6 +2104,10 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET`, `PUT`, `DELETE` | `/reviews/splits/{split_id}` | Split with its runs; change title, text, language, patterns; delete | All / Writer |
 | `POST` | `/reviews/splits/{split_id}/runs` | Start splitting with the "Split" chain (`provider_id`, `privacy_ack`) | Writer |
 | `GET`, `DELETE` | `/reviews/splits/{split_id}/runs/{run_id}` | Result: INVEST before, recommendation, parts with pattern, reason, INVEST and dependencies; delete run | All / Writer |
+| `POST` | `/reviews/splits/{split_id}/runs/{run_id}/nodes` | Add an own part (`title`, `text`, `pattern`, optional `parent_id`); counts as accepted | Writer |
+| `POST` | `/reviews/splits/{split_id}/runs/{run_id}/nodes/review` | Accept, reject or reset parts in bulk (`status`, `only_open`) | Writer |
+| `PUT`, `DELETE` | `/reviews/splits/{split_id}/nodes/{node_id}` | Review a part (`status`, `reject_reason`, `reject_note`) or edit it (`title`, `text`, `pattern`, `depends_on`); delete with its small stories | Writer |
+| `POST` | `/reviews/splits/{split_id}/nodes/{node_id}/move` | Move a part (`parent_id`, `position`; at most two levels) | Writer |
 
 #### Miscellaneous
 
