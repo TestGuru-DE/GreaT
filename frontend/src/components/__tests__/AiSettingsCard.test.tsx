@@ -20,7 +20,7 @@ import { usersApi } from "../../api/usersApi";
 const PROVIDER: AiProvider = {
   id: 3, name: "Claude", kind: "anthropic", model: "claude-sonnet-5-5", base_url: null, api_version: null,
   has_key: true, key_hint: "…WXYZ", approved: true, available_to_all: false, user_ids: [7], cloud: true,
-  updated_at: null,
+  updated_at: null, temperature: 0.2,
 };
 
 const SETTINGS = {
@@ -113,6 +113,20 @@ describe("AiSettingsCard", () => {
     await waitFor(() => expect(aiApi.updateProvider).toHaveBeenCalledWith(3, expect.objectContaining({
       api_key: "", clear_key: true, user_ids: [7],
     })));
+  });
+
+  it("Temperatur: Standard 0,2 bei neuen Anbietern, leer = Anbieterstandard", async () => {
+    vi.mocked(aiApi.updateProvider).mockResolvedValue({ ...PROVIDER, temperature: null });
+    render(<AiSettingsCard />);
+    expect(await screen.findByTestId("ai-temperature-3")).toHaveTextContent("Temperatur 0,2");
+    fireEvent.click(screen.getByRole("button", { name: "Bearbeiten" }));
+    const field = screen.getByTestId("ai-temperature");
+    expect(field).toHaveValue(0.2);
+    expect(field).toHaveAttribute("max", "1");                           // Anthropic: hoechstens 1
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.click(screen.getByTestId("ai-save"));
+    await waitFor(() => expect(aiApi.updateProvider).toHaveBeenCalledWith(3, expect.objectContaining({ temperature: null })));
+    expect(await screen.findByTestId("ai-temperature-3")).toHaveTextContent("Temperatur: Anbieterstandard");
   });
 
   it("Verbindungstest zeigt Erfolg und uebersetzte Fehler", async () => {

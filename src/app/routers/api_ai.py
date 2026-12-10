@@ -52,6 +52,8 @@ class ProviderIn(BaseModel):
     approved: bool = False
     available_to_all: bool = True
     user_ids: List[int] = []
+    # Temperatur; null = Standard des Anbieters (nichts mitschicken). Obergrenze je Anbieter in validate_config
+    temperature: Optional[float] = Field(default=prov.DEFAULT_TEMPERATURE, ge=0, le=2)
 
     @field_validator("name", "model")
     @classmethod
@@ -84,7 +86,7 @@ def _out(db: Session, p: AiProvider) -> dict:
     return {
         "id": p.id, "name": p.name, "kind": p.kind, "model": p.model, "base_url": p.base_url,
         "api_version": p.api_version, "has_key": bool(p.api_key_enc), "key_hint": p.key_hint,
-        "approved": p.approved, "available_to_all": p.available_to_all,
+        "approved": p.approved, "available_to_all": p.available_to_all, "temperature": p.temperature,
         "user_ids": service.allowed_user_ids(db, p.id), "cloud": p.kind in prov.CLOUD_KINDS,
         "updated_at": p.updated_at.isoformat() if p.updated_at else None,
     }
@@ -93,7 +95,8 @@ def _out(db: Session, p: AiProvider) -> dict:
 def _check_config(payload: ProviderIn, has_key: bool) -> None:
     """Pflichtangaben je Anbieter (URL, Key) pruefen, bevor gespeichert wird."""
     cfg = prov.ProviderConfig(kind=payload.kind, model=payload.model, base_url=payload.base_url,
-                              api_version=payload.api_version, api_key="x" if has_key else None)
+                              api_version=payload.api_version, api_key="x" if has_key else None,
+                              temperature=payload.temperature)
     try:
         prov.validate_config(cfg)
     except prov.AiError as exc:
@@ -112,6 +115,7 @@ def _apply(db: Session, p: AiProvider, payload: ProviderIn) -> None:
     p.name, p.kind, p.model = payload.name, payload.kind, payload.model
     p.base_url, p.api_version = payload.base_url, payload.api_version
     p.approved, p.available_to_all = payload.approved, payload.available_to_all
+    p.temperature = None if payload.temperature is None else round(payload.temperature, 2)
     if p.id is None:
         db.add(p)
         db.flush()

@@ -58,15 +58,19 @@ def prompt_hash(template: str) -> str:
     return _digest(template)
 
 
-def chain_version(steps: List[StepSpec], is_default: bool, language: str) -> str:
+def chain_version(steps: List[StepSpec], is_default: bool, language: str,
+                  temperatures: Optional[List[Optional[float]]] = None) -> str:
     """Fingerabdruck der Kette in der Sprache des Laufs: "standard:<hash>" oder "custom:<hash>".
 
-    Erfasst Reihenfolge, Rolle, Name, Anbieter, Token-Grenze und Prompt je Schritt. Gleiche Kette
+    Erfasst Reihenfolge, Rolle, Name, Anbieter, Token-Grenze und Prompt je Schritt, dazu die
+    Temperatur, mit der jeder Schritt laeuft (None = Standard des Anbieters). Gleiche Kette
     und gleiche Sprache ergeben denselben Wert; so laesst sich spaeter erkennen, ob ein Lauf mit
     der heutigen Kette wiederholbar ist.
     """
     language = language if language in LANGUAGE_NAMES else "de"
     data = [[s.role, s.name or "", s.provider_id, s.max_tokens, s.prompt(language)] for s in steps]
+    if temperatures is not None:
+        data = [row + [temperatures[i] if i < len(temperatures) else None] for i, row in enumerate(data)]
     return ("standard:" if is_default else "custom:") + _digest(data)
 
 

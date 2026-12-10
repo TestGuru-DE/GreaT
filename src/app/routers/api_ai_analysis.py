@@ -572,7 +572,19 @@ def _chain_changed(db: Session, r: AiRun) -> Optional[bool]:
     if not r.chain_version:
         return None
     steps, is_default = ai_chain.load_chain(db, r.kind)
-    return ai_chain.chain_version(steps, is_default, r.language) != r.chain_version
+    return _fingerprint(db, steps, is_default, r.language, r.provider_id) != r.chain_version
+
+
+def _fingerprint(db: Session, steps, is_default: bool, language: str, provider_id: Optional[int]) -> str:
+    """Fingerabdruck der Kette inkl. der Temperatur, mit der jeder Schritt laeuft.
+
+    Schritte ohne eigenen Anbieter laufen mit dem Anbieter des Laufs.
+    """
+    temps: List[Optional[float]] = []
+    for s in steps:
+        p = db.get(AiProvider, s.provider_id or provider_id) if (s.provider_id or provider_id) else None
+        temps.append(p.temperature if p is not None else None)
+    return ai_chain.chain_version(steps, is_default, language, temps)
 
 
 def _run_full(db: Session, r: AiRun, user: Optional[User] = None) -> dict:
@@ -623,7 +635,7 @@ def _ensure_idle(db: Session, analysis_id: int) -> None:
 def _launch(db: Session, a: AiAnalysis, user: User, run: AiRun) -> dict:
     steps, is_default = ai_chain.load_chain(db, run.kind)
     run.step_count = len(steps)
-    run.chain_version = ai_chain.chain_version(steps, is_default, run.language)
+    run.chain_version = _fingerprint(db, steps, is_default, run.language, run.provider_id)
     db.add(run)
     _touch(a)
     db.commit()

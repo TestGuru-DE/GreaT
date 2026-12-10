@@ -1443,6 +1443,8 @@ Under **Settings → AI integration** an **admin** connects one or more AI model
 
 **Providers:** OpenAI, Azure OpenAI, Anthropic (Claude), Google Gemini, Mistral and **Local / OpenAI-compatible** (e.g. Ollama, LM Studio, vLLM in your own network). For each provider enter a display name, the model (for Azure the deployment name), a URL if needed and the API key. For Azure and local servers the URL is required; for local servers the key is optional.
 
+**Temperature:** Controls how much the AI answers vary. The default is **0.2**: low, so that repeated runs turn out as similar as possible. Allowed are 0 to 2, for Anthropic 0 to 1. An **empty field** sends no temperature, so the provider's default applies. This is needed when a model does not accept a temperature (some reasoning models report an error otherwise; "Test connection" shows this). The temperature applies to all calls of this provider and is part of the chain fingerprint (see "Repeatability" in 11.5).
+
 **API keys:** The key is stored encrypted and never shown again, only a hint with its last four characters (e.g. `Key …WXYZ`). When editing, an empty key field keeps the key; "Remove stored key" deletes it. The encryption key is in the file `great_secret.key` next to the database (or in the environment variable `GREAT_SECRET_KEY`). If this file is lost, the API keys have to be entered again. Backups do not contain the AI integration; "Reset database" removes it.
 
 **Data protection approval:** A provider is only used for analyses once you tick **"Approve for analyses"**. For cloud providers the dialog points out that requirement texts leave the installation. "Test connection" also works without approval; it only sends a short test text.
@@ -1534,7 +1536,7 @@ In the **Tree** step the **classification tree preview** shows what the tree wou
 
 Every run stores the text as it was analysed. If the requirement is changed or deleted later, the run stays traceable. **AI runs** on the analysis page lists all runs with their status; editors can delete finished runs. If a run stops (e.g. token limit or provider error), the run page names the step and the reason. Runs that were still working when the server restarted count as interrupted.
 
-**Repeatability:** The header of the run page shows which agent chain produced the run, e.g. "Chain: default (3f9a…)" or "Chain: customized (…)". The fingerprint covers steps, providers, token limits and prompts in the language of the run; the same fingerprint means the same chain. If the chain was changed since the run, it says **"changed since"**: a new run may then turn out differently. In addition, every step stores a fingerprint of its prompt. Even with the same chain, AI answers can differ slightly from run to run. Runs from older versions have no fingerprint.
+**Repeatability:** The header of the run page shows which agent chain produced the run, e.g. "Chain: default (3f9a…)" or "Chain: customized (…)". The fingerprint covers steps, providers, token limits, prompts in the language of the run and the temperature of each step; the same fingerprint means the same chain. If the chain was changed since the run, it says **"changed since"**: a new run may then turn out differently. In addition, every step stores a fingerprint of its prompt. Even with the same chain, AI answers can differ slightly from run to run. Runs from older versions have no fingerprint.
 
 ### 11.6 Deriving rules and a decision table
 

@@ -35,6 +35,8 @@ KEY_OPTIONAL = ("openai_compatible",)
 AZURE_DEFAULT_API_VERSION = "2024-10-21"
 ANTHROPIC_VERSION = "2023-06-01"
 DEFAULT_TIMEOUT_S = 120.0
+DEFAULT_TEMPERATURE = 0.2      # niedrig: moeglichst gleichbleibende, nachvollziehbare Ergebnisse
+TEMPERATURE_MAX = {"anthropic": 1.0}   # sonst 2.0 (OpenAI-Stil, Gemini)
 
 _transport: Optional[httpx.BaseTransport] = None
 
@@ -52,6 +54,7 @@ class ProviderConfig:
     api_key: Optional[str] = None
     base_url: Optional[str] = None
     api_version: Optional[str] = None
+    temperature: Optional[float] = None   # None = Standard des Anbieters (nicht mitschicken)
 
 
 @dataclass
@@ -94,6 +97,10 @@ def validate_config(cfg: ProviderConfig) -> None:
             raise AiError("config_invalid", "URL muss mit http:// oder https:// beginnen")
     if cfg.kind not in KEY_OPTIONAL and not cfg.api_key:
         raise AiError("config_invalid", "API-Key fehlt")
+    if cfg.temperature is not None:
+        top = TEMPERATURE_MAX.get(cfg.kind, 2.0)
+        if not 0 <= cfg.temperature <= top:
+            raise AiError("config_invalid", f"Temperatur muss zwischen 0 und {top:g} liegen")
 
 
 def _base(cfg: ProviderConfig) -> str:
@@ -117,6 +124,8 @@ def _openai_style(cfg: ProviderConfig, system: str, messages: List[Message], max
             headers["Authorization"] = f"Bearer {cfg.api_key}"
     if json_mode:
         body["response_format"] = {"type": "json_object"}
+    if cfg.temperature is not None:
+        body["temperature"] = cfg.temperature
     return url, headers, body
 
 
@@ -126,6 +135,8 @@ def _anthropic(cfg: ProviderConfig, system: str, messages: List[Message], max_to
                   "messages": [{"role": m.role, "content": m.content} for m in messages]}
     if system:
         body["system"] = system
+    if cfg.temperature is not None:
+        body["temperature"] = cfg.temperature
     headers = {"Content-Type": "application/json", "x-api-key": cfg.api_key or "",
                "anthropic-version": ANTHROPIC_VERSION}
     return f"{_base(cfg)}/messages", headers, body
@@ -138,6 +149,8 @@ def _gemini(cfg: ProviderConfig, system: str, messages: List[Message], max_token
     gen: dict = {"maxOutputTokens": max_tokens}
     if json_mode:
         gen["responseMimeType"] = "application/json"
+    if cfg.temperature is not None:
+        gen["temperature"] = cfg.temperature
     body: dict = {"contents": contents, "generationConfig": gen}
     if system:
         body["systemInstruction"] = {"parts": [{"text": system}]}

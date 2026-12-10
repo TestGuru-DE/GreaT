@@ -809,6 +809,8 @@ export interface AiProvider {
   approved: boolean;
   available_to_all: boolean;
   user_ids: number[];
+  /** Temperatur der Antworten; null = Standard des Anbieters */
+  temperature: number | null;
   cloud: boolean;
   updated_at: string | null;
 }
@@ -824,6 +826,8 @@ export interface AiProviderInput {
   approved: boolean;
   available_to_all: boolean;
   user_ids: number[];
+  /** null = Standard des Anbieters (nichts mitschicken) */
+  temperature?: number | null;
 }
 
 export interface AiTestResult {
