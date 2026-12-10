@@ -108,9 +108,10 @@
    - 11.10 Tipps für gute Ergebnisse
 12. [Reviews (statischer Test)](#12-reviews-statischer-test)
    - 12.1 Überblick
-   - 12.2 Schnellprüfung ohne KI
-   - 12.3 Bad-Word-Liste
-   - 12.4 Checkliste typischer Schwachstellen
+   - 12.2 Reviews anlegen und Anforderungen importieren
+   - 12.3 Schnellprüfung ohne KI
+   - 12.4 Bad-Word-Liste
+   - 12.5 Checkliste typischer Schwachstellen
 13. [Benutzer & Rollen](#13-benutzer-rollen)
    - 13.1 Rollen: Admin, Editor, Viewer
    - 13.2 Projekt-Freigabe
@@ -1594,17 +1595,30 @@ Die Rückverfolgung geht in beide Richtungen: vom Projektelement zur Textstelle 
 
 Ein **Review** prüft eine Anforderung, bevor daraus Testfälle entstehen (statischer Test). Fehler, die hier auffallen, kosten am wenigsten. Der Bereich **„Reviews (statischer Test)“** in der Seitenleiste ist unabhängig von Projekten und von der KI-Anforderungs-Analyse.
 
-Er enthält drei Reiter:
+Er enthält vier Reiter:
 
 | Reiter | Zweck |
 |--------|-------|
+| **Reviews** | Anforderungen sammeln und importieren, Bad-Words je Anforderung sehen (12.2) |
 | **Schnellprüfung** | Text einfügen, missverständliche Wörter werden markiert (ohne KI) |
 | **Bad-Word-Liste** | Wörter und Wendungen, die oft missverstanden werden, mit Hinweis |
 | **Checkliste** | Typische Schwachstellen in Anforderungen als Prüfleitfaden |
 
 Beide Listen gibt es je auf Deutsch und Englisch. Sie gelten für die ganze Installation. Lesen und die Schnellprüfung darf jeder angemeldete Nutzer; ändern dürfen Admins und Editoren. In einer späteren Version nutzen auch KI-Review-Agenten beide Listen.
 
-### 12.2 Schnellprüfung ohne KI
+### 12.2 Reviews anlegen und Anforderungen importieren
+
+Im Reiter **„Reviews“** legen Admins und Editoren mit **„Neues Review“** eine Sammlung von Anforderungen an, die gemeinsam geprüft werden. Titel und Sprache genügen; die Sprache bestimmt, welche Bad-Word-Liste gilt.
+
+Auf der Seite des Reviews fügen Sie Anforderungen hinzu, wie in der Anforderungs-Analyse (11.4): **Text einfügen** (als Ganzes, je Absatz oder nach Überschriften getrennt) oder **Datei importieren** (Text, Markdown, Gherkin, Word, PDF, CSV, Excel). Überschriften ohne eigenen Text werden nicht zu Anforderungen, sondern Teil des Titels, z. B. „Kapitel 2 › Login“.
+
+Für jede Anforderung zeigt G.R.E.A.T.:
+- den Text mit **markierten Bad-Words** (Hinweis beim Darüberfahren), ohne KI;
+- den **Typ**: **Anforderung** oder **User Story**. User Stories erkennt G.R.E.A.T. am Muster „Als … möchte ich …“ („As a … I want …“); der Hinweis „erkannt“ zeigt das. Stimmt die Erkennung nicht, stellen Sie den Typ um; er gilt dann als „von Hand“ gesetzt. Beim Bearbeiten stellt „automatisch erkennen“ die Erkennung wieder her. Alle Anforderungen werden später nach ISO 29148 bewertet, User Stories zusätzlich nach INVEST.
+
+Über den Stift ändern Sie Kennung, Titel, Text und Typ; der Papierkorb entfernt eine Anforderung. Ein Review löschen darf, wer es angelegt hat, oder ein Admin. Reviews sind wie Analysen nicht Teil der Datensicherung.
+
+### 12.3 Schnellprüfung ohne KI
 
 1. Reiter **„Schnellprüfung“** öffnen und den Text einer Anforderung einfügen.
 2. Sprache wählen und **„Text prüfen“** klicken.
@@ -1612,7 +1626,7 @@ Beide Listen gibt es je auf Deutsch und Englisch. Sie gelten für die ganze Inst
 
 Die Prüfung läuft vollständig in G.R.E.A.T.; der Text verlässt die Installation nicht und wird nicht gespeichert. Ein Treffer ist ein Hinweis, kein Fehler: „schnell“ in „Schnellstart“ ist harmlos, „schnell laden“ ist es nicht.
 
-### 12.3 Bad-Word-Liste
+### 12.4 Bad-Word-Liste
 
 Die Liste enthält Wörter und Wendungen wie „üblich“, „ähnlich“, „so wie bisher“, „vergleichsweise“, „modern“, „benutzerfreundlich“, „ggf.“ oder „usw.“, jeweils mit einem Hinweis, wie es besser geht.
 
@@ -1622,7 +1636,7 @@ Die Liste enthält Wörter und Wendungen wie „üblich“, „ähnlich“, „s
 - **Herkunft** zeigt, ob ein Eintrag mitgeliefert, selbst angelegt oder (später) von einem KI-Agenten vorgeschlagen wurde.
 - **„Standard ergänzen“** fügt mitgelieferte Einträge wieder hinzu, die in der Liste fehlen. Eigene Einträge bleiben erhalten.
 
-### 12.4 Checkliste typischer Schwachstellen
+### 12.5 Checkliste typischer Schwachstellen
 
 Die Checkliste nennt typische Schwachstellen, zum Beispiel fehlende Fehler- und Ausnahmefälle, unklare Grenzen und Einheiten, eine unvollständige Fallunterscheidung, fehlende Rollen und Rechte, nicht prüfbare Formulierungen oder offene Punkte wie „TBD“. Jeder Punkt hat einen Hinweis, worauf zu achten ist.
 
@@ -1683,7 +1697,7 @@ Wurde eine Kategorie, ein Wert oder ein Testfall geaendert (z. B. umbenannt, Ris
 
 | Begriff | Definition |
 |---------|-----------|
-| **Bad-Word** | Wort oder Wendung, die oft missverstanden wird, z. B. „üblich“ oder „so wie bisher“ (12.3) |
+| **Bad-Word** | Wort oder Wendung, die oft missverstanden wird, z. B. „üblich“ oder „so wie bisher“ (12.4) |
 | **Aequivalenzklasse** | Menge von Eingabewerten, die vom System gleich behandelt werden (ISTQB) |
 | **Agenten-Kette** | Folge von KI-Rollen (Analyst, Kritiker, Zusammenführer), die eine Anforderung im Dialog analysieren (11.3) |
 | **All Combinations** | Vollstaendige kartesische Produkt aller Werte |
@@ -2001,6 +2015,15 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `DELETE` | `/reviews/lists/{entry_id}` | Eintrag löschen | Writer |
 | `POST` | `/reviews/lists/defaults` | Fehlende mitgelieferte Einträge ergänzen (`kind`, `language`) | Writer |
 | `POST` | `/reviews/scan` | Bad-Words in einem Text finden (`text`, `language`); liefert Fundstellen mit Position und Hinweis | Alle |
+| `GET` | `/reviews/sessions` | Alle Reviews mit Anzahl der Anforderungen | Alle |
+| `POST` | `/reviews/sessions` | Review anlegen (`title`, `language`, optional `description`) | Writer |
+| `GET` | `/reviews/sessions/{review_id}` | Review mit Anforderungen, Typ und Bad-Word-Fundstellen (`hits`) | Alle |
+| `PUT` | `/reviews/sessions/{review_id}` | Titel, Beschreibung, Sprache ändern | Writer |
+| `DELETE` | `/reviews/sessions/{review_id}` | Review löschen (Ersteller oder Admin) | Writer |
+| `POST` | `/reviews/sessions/{review_id}/import/text` | Text importieren (`title`, `text`, `mode`: `whole`, `paragraphs`, `auto`) | Writer |
+| `POST` | `/reviews/sessions/{review_id}/import/file` | Datei importieren (Multipart `file`, `mode`) | Writer |
+| `PUT` | `/reviews/sessions/{review_id}/items/{item_id}` | Anforderung ändern (`title`, `key`, `text`, `item_type`: `requirement`, `user_story` oder `null` = erkennen) | Writer |
+| `DELETE` | `/reviews/sessions/{review_id}/items/{item_id}` | Anforderung entfernen | Writer |
 
 #### Sonstiges
 

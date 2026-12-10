@@ -2285,6 +2285,7 @@
     "intro": "Anforderungen prüfen, bevor getestet wird: missverständliche Wörter finden und typische Schwachstellen erkennen. Die Listen gelten für alle Projekte und werden später auch von den KI-Review-Agenten genutzt.",
     "tabs": {
       "label": "Bereich wählen",
+      "sessions": "Reviews",
       "quickCheck": "Schnellprüfung",
       "badwords": "Bad-Word-Liste",
       "checklist": "Checkliste"
@@ -2333,6 +2334,51 @@
     "deleteConfirm": "„{{term}}“ aus der Liste löschen?",
     "restore": "Standard ergänzen",
     "restoreTitle": "Mitgelieferte Einträge wieder hinzufügen, die in dieser Liste fehlen. Eigene Einträge bleiben erhalten.",
-    "restored": "{{count}} mitgelieferte Einträge ergänzt"
+    "restored": "{{count}} mitgelieferte Einträge ergänzt",
+    "sessions": {
+      "intro": "Ein Review sammelt Anforderungen, die gemeinsam geprüft werden. Importieren Sie Texte, Word- oder PDF-Dateien; missverständliche Wörter werden sofort markiert. Die KI-Prüfung folgt in einer späteren Version.",
+      "new": "Neues Review",
+      "title": "Titel",
+      "create": "Anlegen",
+      "empty": "Noch keine Reviews.",
+      "meta_one": "{{count}} Anforderung · {{language}} · {{user}}, {{date}}",
+      "meta_other": "{{count}} Anforderungen · {{language}} · {{user}}, {{date}}",
+      "deleteNamed": "Review „{{title}}“ löschen",
+      "deleteConfirm": "Review „{{title}}“ mit allen Anforderungen löschen?"
+    },
+    "items": {
+      "back": "Zu den Reviews",
+      "title": "Anforderungen",
+      "hint": "Markierte Wörter stehen in der Bad-Word-Liste; fahren Sie darüber für den Hinweis. User Stories werden später zusätzlich nach INVEST bewertet, alle Anforderungen nach ISO 29148.",
+      "summary_one": "{{count}} Anforderung · User Stories: {{stories}} · mit Bad-Words: {{withHits}} · Sprache {{language}}",
+      "summary_other": "{{count}} Anforderungen · User Stories: {{stories}} · mit Bad-Words: {{withHits}} · Sprache {{language}}",
+      "empty": "Dieses Review enthält noch keine Anforderungen.",
+      "emptyWriter": "Noch keine Anforderungen. Fügen Sie oben Text ein oder importieren Sie eine Datei.",
+      "key": "Kennung",
+      "itemTitle": "Titel",
+      "text": "Text",
+      "type": "Typ",
+      "typeOf": "Typ von „{{title}}“",
+      "types": {
+        "auto": "automatisch erkennen",
+        "requirement": "Anforderung",
+        "user_story": "User Story"
+      },
+      "auto": "erkannt",
+      "manual": "von Hand",
+      "typeAuto": "Automatisch erkannt (Muster „Als … möchte ich …“). Ändern setzt den Typ fest.",
+      "typeManual": "Von Hand festgelegt",
+      "hits_one": "{{count}} Bad-Word",
+      "hits_other": "{{count}} Bad-Words",
+      "noHits": "Keine Bad-Words",
+      "editNamed": "„{{title}}“ bearbeiten",
+      "deleteNamed": "„{{title}}“ entfernen",
+      "deleteConfirm": "„{{title}}“ aus dem Review entfernen?"
+    },
+    "errors": {
+      "review_not_found": "Das Review gibt es nicht (mehr).",
+      "review_item_not_found": "Die Anforderung gibt es nicht (mehr).",
+      "review_delete_forbidden": "Nur wer das Review angelegt hat oder ein Admin darf es löschen."
+    }
   }
 }

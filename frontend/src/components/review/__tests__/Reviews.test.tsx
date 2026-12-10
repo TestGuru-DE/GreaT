@@ -10,7 +10,8 @@ import { reviewsApi } from "../../../api/client";
 import { useAuthStore } from "../../../store/authStore";
 
 vi.mock("../../../api/client", () => ({
-  reviewsApi: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), restoreDefaults: vi.fn(), scan: vi.fn() },
+  reviewsApi: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn(), restoreDefaults: vi.fn(), scan: vi.fn(),
+    listSessions: vi.fn(), createSession: vi.fn(), removeSession: vi.fn() },
 }));
 vi.mock("../../../store/authStore", () => ({ useAuthStore: vi.fn() }));
 
@@ -26,6 +27,7 @@ beforeEach(async () => {
   await i18n.changeLanguage("de");
   asRole("editor");
   vi.mocked(reviewsApi.list).mockResolvedValue([ENTRY]);
+  vi.mocked(reviewsApi.listSessions).mockResolvedValue([]);
 });
 
 const renderPage = () => render(<MemoryRouter><ReviewsPage /></MemoryRouter>);
@@ -44,6 +46,7 @@ describe("Reviews – Schnellprüfung", () => {
       { start: 4, end: 11, text: "übliche", entry_id: 1, term: "üblich*", hint: "Konkreten Wert nennen." },
     ]);
     renderPage();
+    fireEvent.click(screen.getByTestId("reviews-tab-check"));
     fireEvent.change(screen.getByLabelText("Anforderungstext"), { target: { value: "Die übliche Zeit" } });
     fireEvent.click(screen.getByTestId("review-quick-run"));
     const mark = await screen.findByTestId("review-hit");
@@ -56,6 +59,7 @@ describe("Reviews – Schnellprüfung", () => {
   it("meldet einen sauberen Text", async () => {
     vi.mocked(reviewsApi.scan).mockResolvedValue([]);
     renderPage();
+    fireEvent.click(screen.getByTestId("reviews-tab-check"));
     fireEvent.change(screen.getByLabelText("Anforderungstext"), { target: { value: "Antwort in 2 s." } });
     fireEvent.click(screen.getByTestId("review-quick-run"));
     expect(await screen.findByTestId("review-quick-none")).toBeInTheDocument();

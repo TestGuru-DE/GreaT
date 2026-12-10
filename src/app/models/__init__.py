@@ -9,7 +9,7 @@ from .auth import User  # noqa: F401
 from .project_membership import ProjectMembership  # noqa: F401
 from .seed import SeedSet, SeedCase  # noqa: F401  # REQ-6009
 from .ai import AiProvider, AiProviderUser, AiCallLog, AiAgentStep, AiAnalysis, AiRequirement, AiRun, AiSuggestion, AiTrace  # noqa: F401  # KI-Anbindung
-from .review import ReviewListEntry  # noqa: F401  # Statischer Test (Reviews)
+from .review import Review, ReviewItem, ReviewListEntry  # noqa: F401  # Statischer Test (Reviews)
 
 
 class ProjectGroup(Base):
