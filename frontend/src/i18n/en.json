@@ -1660,7 +1660,8 @@
       "connection_test": "Connection test",
       "analysis": "Analysis",
       "chain_trial": "Agent chain trial run",
-      "review": "AI review"
+      "review": "AI review",
+      "split": "Story splitting"
     },
     "errors": {
       "auth_failed": "Authentication with the provider failed – check the API key.",
@@ -1724,7 +1725,8 @@
         "no_requirement": "No prompt contains {anforderung} – the requirement would never be sent to the AI.",
         "unknown_provider": "The selected provider no longer exists.",
         "no_categories": "No prompt contains {kategorien} – the reviewed categories and values would never reach the AI.",
-        "no_criteria": "No prompt contains {kriterien} – the review criteria would never be sent to the AI."
+        "no_criteria": "No prompt contains {kriterien} – the review criteria would never be sent to the AI.",
+        "no_patterns": "No prompt contains {muster} – the splitting patterns would never be sent to the AI."
       },
       "placeholdersTitle": "Placeholders in prompts",
       "placeholders": {
@@ -1737,7 +1739,9 @@
         "kategorien": "Reviewed categories and values (rules chain only)",
         "kriterien": "Review criteria with key and explanation: ISO 29148, for user stories additionally INVEST (\"Review\" chain only).",
         "badwords": "Bad words found in the requirement and the active bad word list (\"Review\" chain only).",
-        "checkliste": "Active items of the checklist of typical weaknesses (\"Review\" chain only)."
+        "checkliste": "Active items of the checklist of typical weaknesses (\"Review\" chain only).",
+        "muster": "Patterns for splitting user stories with key and explanation; given patterns first (\"Split\" chain only).",
+        "invest": "INVEST criteria with key and explanation (\"Split\" chain only)."
       },
       "trial": {
         "title": "Trial run",
@@ -1763,12 +1767,14 @@
       "chains": {
         "values": "Categories and values",
         "rules": "Rules and decision table",
-        "review": "Review (requirement quality)"
+        "review": "Review (requirement quality)",
+        "split": "Split (story splitting)"
       },
       "chainHint": {
         "values": "First step: derives categories, values and sub-classes from the requirement.",
         "rules": "Second step: derives constraints and a decision table from the reviewed categories and values. The placeholder {kategorien} must be used.",
-        "review": "Checks a requirement against ISO 29148, user stories additionally against INVEST, using the bad word list and checklist. The placeholder {kriterien} must appear."
+        "review": "Checks a requirement against ISO 29148, user stories additionally against INVEST, using the bad word list and checklist. The placeholder {kriterien} must appear.",
+        "split": "Splits a large user story into smaller ones using known patterns, with an INVEST rating before and after. The placeholder {muster} must appear."
       },
       "discardConfirm": "Discard unsaved changes to this chain?"
     },

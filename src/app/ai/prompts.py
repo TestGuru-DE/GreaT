@@ -20,13 +20,13 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional
 
 ROLES = ("analyst", "critic", "merger")
-CHAINS = ("values", "rules", "review")
+CHAINS = ("values", "rules", "review", "split")
 MAX_STEPS = 10
 MAX_PROMPT_CHARS = 20000
 
 # Platzhalter -> Bedeutung (die Beschreibung zeigt die Oberflaeche uebersetzt an)
 PLACEHOLDERS = ("anforderung", "datenklassen", "kategorien", "entwurf", "kritik", "verlauf", "sprache",
-                "kriterien", "badwords", "checkliste")
+                "kriterien", "badwords", "checkliste", "muster", "invest")
 
 _PLACEHOLDER_RE = re.compile(r"\{([a-zA-Z_äöüÄÖÜß]+)\}")
 
@@ -444,11 +444,165 @@ REVIEW_PROMPTS: Dict[str, Dict[str, str]] = {
     "merger": {"de": REVIEW_MERGER_DE, "en": REVIEW_MERGER_EN},
 }
 
+# ---------------------------------------------------------------------------
+# Kette "split": grosse User Stories zerlegen (Muster, INVEST vorher und nachher)
+# ---------------------------------------------------------------------------
+
+_SPLIT_JSON_FORMAT = (
+    '{"assessment": {"ratings": {"<kriterium>": 1}, "split": true, "reason": "…"}, '
+    '"stories": [{"ref": "S1", "parent": "", "title": "…", "text": "…", "pattern": "<muster>", '
+    '"rationale": "…", "ratings": {"<kriterium>": 1}, "depends_on": ["S2"]}], "summary": "…"}'
+)
+
+SPLIT_ANALYST_DE = """Du bist ein erfahrener Product Owner und Agile Coach und zerlegst eine zu große User Story in kleinere Stories.
+Bewerte die Story zuerst nach INVEST:
+{invest}
+
+Ist sie schon klein und klar genug, sage das, begründe es und zerlege nicht.
+Sonst zerlege sie mit einem oder mehreren dieser Muster:
+{muster}
+
+Regeln:
+- Jede Teil-Story ist ein durchgehender Schnitt mit eigenem Nutzen (Oberfläche bis Daten), keine technische Schicht und keine Aufgabe.
+- Zusammen decken die Teil-Stories die Ausgangs-Story ab; nichts fällt weg, nichts Neues kommt hinzu.
+- Höchstens zwei Ebenen unter der Ausgangs-Story: Stories und, nur wenn nötig, kleine Stories.
+- Schreibe jede Teil-Story im Stil der Ausgangs-Story (bei User Stories „Als … möchte ich … damit …“) mit kurzen Akzeptanzkriterien.
+- Nenne je Schnitt das Muster (Schlüssel aus der Liste) und begründe in einem Satz, warum es passt.
+- Nenne Abhängigkeiten zwischen den Teil-Stories und bewerte jede nach INVEST mit 1 (nicht erfüllt) bis 5 (voll erfüllt).
+- Einen Spike nur, wenn Wissen fehlt, das sich nicht anders klären lässt.
+
+User Story:
+{anforderung}
+
+Fasse dich kurz: Stichpunkte, keine Einleitung.
+Antworte auf {sprache}."""
+
+SPLIT_ANALYST_EN = """You are an experienced product owner and agile coach splitting a user story that is too large into smaller stories.
+First rate the story against INVEST:
+{invest}
+
+If it is already small and clear enough, say so, give the reason and do not split it.
+Otherwise split it with one or more of these patterns:
+{muster}
+
+Rules:
+- Each part is a complete slice with its own value (user interface to data), not a technical layer and not a task.
+- Together the parts cover the original story; nothing is lost, nothing new is added.
+- At most two levels below the original story: stories and, only where needed, small stories.
+- Write each part in the style of the original story (for user stories "As a … I want … so that …") with short acceptance criteria.
+- For each split name the pattern (key from the list) and give one sentence why it fits.
+- Name dependencies between the parts and rate each part against INVEST from 1 (not met) to 5 (fully met).
+- Use a spike only if knowledge is missing that cannot be clarified otherwise.
+
+User story:
+{anforderung}
+
+Be brief: bullet points, no introduction.
+Answer in {sprache}."""
+
+SPLIT_CRITIC_DE = """Du bist ein kritischer Agile Coach und prüfst die Zerlegung eines Kollegen gegen die Ausgangs-Story.
+Prüfe insbesondere:
+- Hat jede Teil-Story eigenen Nutzen, oder ist sie eine technische Schicht oder Aufgabe?
+- Decken die Teil-Stories die Ausgangs-Story vollständig ab? Fehlt etwas, oder kam etwas Neues hinzu?
+- Passen die gewählten Muster und Begründungen? Wäre ein anderes Muster besser?
+- Sind die Teil-Stories klein, unabhängig und testbar genug? Stimmen die INVEST-Bewertungen und Abhängigkeiten?
+- Musste die Story überhaupt zerlegt werden?
+
+INVEST:
+{invest}
+
+Muster:
+{muster}
+
+User Story:
+{anforderung}
+
+Zerlegung:
+{entwurf}
+
+Liste höchstens 10 Einwände als nummerierte Punkte, je ein bis zwei Sätze. Wiederhole die Zerlegung nicht. Ist sie in Ordnung, schreibe das ausdrücklich.
+Antworte auf {sprache}."""
+
+SPLIT_CRITIC_EN = """You are a critical agile coach checking a colleague's split against the original story.
+Check in particular:
+- Does each part have its own value, or is it a technical layer or task?
+- Do the parts cover the original story completely? Is anything missing, or was anything new added?
+- Do the chosen patterns and reasons fit? Would another pattern be better?
+- Are the parts small, independent and testable enough? Are the INVEST ratings and dependencies right?
+- Did the story need to be split at all?
+
+INVEST:
+{invest}
+
+Patterns:
+{muster}
+
+User story:
+{anforderung}
+
+Split:
+{entwurf}
+
+List at most 10 objections as numbered points, one or two sentences each. Do not repeat the split. If it is fine, say so explicitly.
+Answer in {sprache}."""
+
+SPLIT_MERGER_DE = """Du führst die Zerlegung und die Kritik zu einem bereinigten Ergebnis zusammen.
+- "assessment": INVEST-Bewertung der Ausgangs-Story ("ratings", jedes Kriterium 1 bis 5), "split" (true, wenn zerlegt werden sollte) und "reason" (Begründung in ein bis zwei Sätzen).
+- "stories": nur wenn zerlegt wird, je Teil-Story "ref" (kurze Kennung, z. B. "S1"), "parent" (ref der übergeordneten Teil-Story, leer für Stories direkt unter der Ausgangs-Story; höchstens zwei Ebenen), "title" (kurz), "text" (Story mit Akzeptanzkriterien), "pattern" (Schlüssel aus den Mustern), "rationale" (warum dieses Muster, ein Satz), "ratings" (INVEST 1 bis 5) und "depends_on" (refs der Teil-Stories, die vorher fertig sein müssen).
+- "summary": Ergebnis in ein bis zwei Sätzen.
+
+INVEST:
+{invest}
+
+Muster:
+{muster}
+
+User Story:
+{anforderung}
+
+Zerlegung:
+{entwurf}
+
+Kritik:
+{kritik}
+
+Antworte nur mit kompaktem JSON (ohne Einrückung und Zeilenumbrüche) in diesem Format, Texte auf {sprache}:
+""" + _SPLIT_JSON_FORMAT
+
+SPLIT_MERGER_EN = """You merge the split and the critique into a cleaned-up result.
+- "assessment": INVEST rating of the original story ("ratings", each criterion 1 to 5), "split" (true if it should be split) and "reason" (one or two sentences).
+- "stories": only if it is split, per part "ref" (short ID, e.g. "S1"), "parent" (ref of the parent part, empty for stories directly below the original story; at most two levels), "title" (short), "text" (story with acceptance criteria), "pattern" (key from the patterns), "rationale" (why this pattern, one sentence), "ratings" (INVEST 1 to 5) and "depends_on" (refs of parts that must be done first).
+- "summary": result in one or two sentences.
+
+INVEST:
+{invest}
+
+Patterns:
+{muster}
+
+User story:
+{anforderung}
+
+Split:
+{entwurf}
+
+Critique:
+{kritik}
+
+Answer only with compact JSON (no indentation or line breaks) in this format, texts in {sprache}:
+""" + _SPLIT_JSON_FORMAT
+
+SPLIT_PROMPTS: Dict[str, Dict[str, str]] = {
+    "analyst": {"de": SPLIT_ANALYST_DE, "en": SPLIT_ANALYST_EN},
+    "critic": {"de": SPLIT_CRITIC_DE, "en": SPLIT_CRITIC_EN},
+    "merger": {"de": SPLIT_MERGER_DE, "en": SPLIT_MERGER_EN},
+}
+
 DEFAULT_MAX_TOKENS = {"analyst": 4096, "critic": 2048, "merger": 8192}
 
 
 def prompts_for(chain: str = "values") -> Dict[str, Dict[str, str]]:
-    return {"rules": RULES_PROMPTS, "review": REVIEW_PROMPTS}.get(chain, DEFAULT_PROMPTS)
+    return {"rules": RULES_PROMPTS, "review": REVIEW_PROMPTS, "split": SPLIT_PROMPTS}.get(chain, DEFAULT_PROMPTS)
 
 
 def default_step(role: str, chain: str = "values") -> StepSpec:
@@ -509,3 +663,6 @@ def validate_chain(steps: List[StepSpec], chain: str = "values") -> None:
         # Die Review-Kette braucht die Pruefkriterien
         if chain == "review" and not any("kriterien" in placeholders_in(s.prompt(lang)) for s in steps):
             raise ChainInvalid("no_criteria", lang)
+        # Die Zerlege-Kette braucht die Muster
+        if chain == "split" and not any("muster" in placeholders_in(s.prompt(lang)) for s in steps):
+            raise ChainInvalid("no_patterns", lang)

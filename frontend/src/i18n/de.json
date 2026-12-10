@@ -1660,7 +1660,8 @@
       "connection_test": "Verbindungstest",
       "analysis": "Analyse",
       "chain_trial": "Probelauf Agenten-Kette",
-      "review": "KI-Review"
+      "review": "KI-Review",
+      "split": "Story-Splitting"
     },
     "errors": {
       "auth_failed": "Anmeldung beim Anbieter fehlgeschlagen – API-Key prüfen.",
@@ -1724,7 +1725,8 @@
         "no_requirement": "Kein Prompt enthält {anforderung} – die Anforderung würde nie an die KI gehen.",
         "unknown_provider": "Der gewählte Anbieter existiert nicht mehr.",
         "no_categories": "Kein Prompt enthält {kategorien} – die geprüften Kategorien und Werte würden nie an die KI gehen.",
-        "no_criteria": "Kein Prompt enthält {kriterien} – die Prüfkriterien würden nie an die KI gehen."
+        "no_criteria": "Kein Prompt enthält {kriterien} – die Prüfkriterien würden nie an die KI gehen.",
+        "no_patterns": "Kein Prompt enthält {muster} – die Muster zum Zerlegen würden nie an die KI gehen."
       },
       "placeholdersTitle": "Platzhalter in Prompts",
       "placeholders": {
@@ -1737,7 +1739,9 @@
         "kategorien": "Geprüfte Kategorien und Werte (nur Kette „Regeln“)",
         "kriterien": "Prüfkriterien mit Schlüssel und Erklärung: ISO 29148, bei User Stories zusätzlich INVEST (nur Kette „Review“).",
         "badwords": "In der Anforderung gefundene Bad-Words und die aktive Bad-Word-Liste (nur Kette „Review“).",
-        "checkliste": "Aktive Punkte der Checkliste typischer Schwachstellen (nur Kette „Review“)."
+        "checkliste": "Aktive Punkte der Checkliste typischer Schwachstellen (nur Kette „Review“).",
+        "muster": "Muster zum Zerlegen von User Stories mit Schlüssel und Erklärung; vorgegebene Muster zuerst (nur Kette „Zerlegen“).",
+        "invest": "INVEST-Kriterien mit Schlüssel und Erklärung (nur Kette „Zerlegen“)."
       },
       "trial": {
         "title": "Probelauf",
@@ -1763,12 +1767,14 @@
       "chains": {
         "values": "Kategorien und Werte",
         "rules": "Regeln und Entscheidungstabelle",
-        "review": "Review (Anforderungsqualität)"
+        "review": "Review (Anforderungsqualität)",
+        "split": "Zerlegen (Story-Splitting)"
       },
       "chainHint": {
         "values": "Erster Schritt: leitet aus der Anforderung Kategorien, Werte und Unterklassen ab.",
         "rules": "Zweiter Schritt: leitet aus den geprüften Kategorien und Werten Constraints und eine Entscheidungstabelle ab. Der Platzhalter {kategorien} muss vorkommen.",
-        "review": "Prüft eine Anforderung nach ISO 29148, User Stories zusätzlich nach INVEST, mit Bad-Word-Liste und Checkliste. Der Platzhalter {kriterien} muss vorkommen."
+        "review": "Prüft eine Anforderung nach ISO 29148, User Stories zusätzlich nach INVEST, mit Bad-Word-Liste und Checkliste. Der Platzhalter {kriterien} muss vorkommen.",
+        "split": "Zerlegt eine große User Story nach bekannten Mustern in kleinere, mit INVEST-Bewertung vorher und nachher. Der Platzhalter {muster} muss vorkommen."
       },
       "discardConfirm": "Ungespeicherte Änderungen an dieser Kette verwerfen?"
     },

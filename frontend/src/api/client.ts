@@ -860,7 +860,7 @@ export interface AiLogEntry {
 }
 
 export type AiRole = "analyst" | "critic" | "merger";
-export type AiChainName = "values" | "rules" | "review";
+export type AiChainName = "values" | "rules" | "review" | "split";
 
 export interface AiChainStep {
   name: string;

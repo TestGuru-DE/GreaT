@@ -31,6 +31,7 @@ from .. import secret_store
 from ..ai import providers as prov
 from ..ai import chain as ai_chain
 from ..review import criteria as review_criteria
+from ..review import splitting as review_splitting
 from ..ai import prompts as ai_prompts
 from ..ai import service
 from ..auth_deps import get_current_user, require_admin
@@ -233,7 +234,7 @@ class ChainIn(BaseModel):
     steps: List[StepIn] = Field(max_length=ai_prompts.MAX_STEPS)
 
 
-ChainName = Literal["values", "rules", "review"]
+ChainName = Literal["values", "rules", "review", "split"]
 
 
 class TrialIn(BaseModel):
@@ -306,8 +307,11 @@ def chain_trial(payload: TrialIn, db: Session = Depends(get_db), user: User = De
     Nichts wird gespeichert ausser dem Aufrufprotokoll (ohne Inhalte)."""
     p = _get(db, payload.provider_id)
     specs = _specs(db, payload.steps, payload.chain) if payload.steps is not None else None
-    extra = (review_criteria.placeholders(db, payload.text, payload.item_type, payload.language)
-             if payload.chain == "review" else None)
+    extra = None
+    if payload.chain == "review":
+        extra = review_criteria.placeholders(db, payload.text, payload.item_type, payload.language)
+    elif payload.chain == "split":
+        extra = review_splitting.placeholders([], payload.language)
     run = ai_chain.run_chain(db, user, p, payload.text, payload.language, steps=specs, purpose="chain_trial",
                              chain=payload.chain, categories=payload.categories, extra=extra)
     return {

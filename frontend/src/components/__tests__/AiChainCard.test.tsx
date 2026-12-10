@@ -209,6 +209,18 @@ describe("AiChainCard", () => {
     expect(vi.mocked(aiApi.saveChain).mock.calls[0][1]).toBe("rules");
   });
 
+  it("bietet die Kette \u201eZerlegen\u201c mit Hinweis auf {muster} an", async () => {
+    const SPLIT: AiChain = { ...structuredClone(CHAIN), chain: "split" };
+    vi.mocked(aiApi.getChain).mockImplementation(async (chain) => (chain === "split" ? structuredClone(SPLIT) : structuredClone(CHAIN)));
+    render(<AiChainCard />);
+    await screen.findByTestId("ai-step-0");
+    fireEvent.click(screen.getByTestId("ai-chain-split"));
+    await waitFor(() => expect(aiApi.getChain).toHaveBeenLastCalledWith("split"));
+    expect(screen.getByTestId("ai-chain-split")).toHaveTextContent("Zerlegen (Story-Splitting)");
+    expect(screen.getByText(/Der Platzhalter \{muster\} muss vorkommen/)).toBeInTheDocument();
+    expect(screen.queryByTestId("ai-trial-categories")).not.toBeInTheDocument();
+  });
+
   it("fragt vor dem Umschalten mit ungespeicherten Aenderungen nach", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     render(<AiChainCard />);

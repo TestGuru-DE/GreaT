@@ -230,7 +230,7 @@ def run_chain(db: Session, user: User, provider: AiProvider, requirement: str, l
             "kritik": "\n\n".join(critiques) or "-",
             "verlauf": "\n\n".join(history) or "-",
             "sprache": LANGUAGE_NAMES[language],
-            "kriterien": "-", "badwords": "-", "checkliste": "-",
+            "kriterien": "-", "badwords": "-", "checkliste": "-", "muster": "-", "invest": "-",
             **(extra or {}),
         }
         prompt = render(template, values)
