@@ -34,7 +34,9 @@ def test_run_stores_chain_version_and_step_prompt_hashes(admin_client, editor_cl
     ScriptedAi(["ENTWURF", "KRITIK", json.dumps(FINAL, ensure_ascii=False)])
     run_id = _start(editor_client, aid, rid, pid).json()["id"]
     run = editor_client.get(f"/api/ai/analyses/{aid}/runs/{run_id}").json()
-    assert run["chain_version"] == ai_chain.chain_version(default_chain("values"), True, "de")
+    # Fingerabdruck enthaelt die Temperatur je Schritt (Standard 0,2 des Anbieters)
+    assert run["chain_version"] == ai_chain.chain_version(default_chain("values"), True, "de",
+                                                          [0.2] * len(default_chain("values")))
     assert run["chain_changed"] is False
     steps = default_chain("values")
     assert [s["prompt_hash"] for s in run["steps"]] == [ai_chain.prompt_hash(s.prompt_de) for s in steps]

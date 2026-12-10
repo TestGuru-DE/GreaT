@@ -350,6 +350,8 @@ def _migrate_db() -> None:
         _add_columns(conn, "ai_runs", {"kind": "VARCHAR(20) NOT NULL DEFAULT 'values'",
                                        "source_run_id": "INTEGER", "context_json": "TEXT",
                                        "step_started_at": "DATETIME", "chain_version": "VARCHAR(40)"})
+        # Temperatur je KI-Anbieter: bestehende Anbieter erhalten den Standard 0,2
+        _add_columns(conn, "ai_providers", {"temperature": "FLOAT DEFAULT 0.2"})
         _add_columns(conn, "ai_suggestions", {"data_json": "TEXT", "problem": "VARCHAR(300)",
                                               "value_group": "VARCHAR(20)", "reviewed_by_name": "VARCHAR(50)",
                                               "reviewed_at": "DATETIME", "reject_reason": "VARCHAR(20)",

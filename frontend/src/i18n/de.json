@@ -1630,7 +1630,10 @@
       "approve": "Für Analysen freigeben (Datenschutz)",
       "who": "Wer darf diesen Anbieter nutzen?",
       "allUsers": "Alle Benutzer",
-      "adminsAlways": "Admins dürfen jeden freigegebenen Anbieter nutzen."
+      "adminsAlways": "Admins dürfen jeden freigegebenen Anbieter nutzen.",
+      "temperature": "Temperatur",
+      "temperatureEmpty": "leer = Standard des Anbieters",
+      "temperatureHint": "Niedrig (Standard 0,2) liefert gleichbleibendere Ergebnisse. Leer lassen, wenn das Modell keine Temperatur annimmt (z. B. manche Reasoning-Modelle). Anthropic: höchstens 1."
     },
     "limits": {
       "title": "Kostenbremse",
@@ -1761,7 +1764,9 @@
         "rules": "Zweiter Schritt: leitet aus den geprüften Kategorien und Werten Constraints und eine Entscheidungstabelle ab. Der Platzhalter {kategorien} muss vorkommen."
       },
       "discardConfirm": "Ungespeicherte Änderungen an dieser Kette verwerfen?"
-    }
+    },
+    "temperatureDefault": "Temperatur: Anbieterstandard",
+    "temperatureValue": "Temperatur {{value}}"
   },
   "analysis": {
     "title": "Anforderungs-Analyse",

@@ -100,7 +100,8 @@ def provider_config(provider: AiProvider) -> ProviderConfig:
     except secret_store.SecretUnavailable as exc:
         raise AiAccessError("key_unreadable") from exc
     return ProviderConfig(kind=provider.kind, model=provider.model, api_key=key,
-                          base_url=provider.base_url, api_version=provider.api_version)
+                          base_url=provider.base_url, api_version=provider.api_version,
+                          temperature=provider.temperature)
 
 
 # ---------------------------------------------------------------------------

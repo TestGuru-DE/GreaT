@@ -24,7 +24,7 @@ const MODEL_SUGGESTIONS: Record<AiKind, string[]> = {
 
 const EMPTY: AiProviderInput = {
   name: "", kind: "openai", model: "", base_url: "", api_version: "", api_key: "", clear_key: false,
-  approved: false, available_to_all: true, user_ids: [],
+  approved: false, available_to_all: true, user_ids: [], temperature: 0.2,
 };
 
 function errorText(e: unknown): string {
@@ -73,6 +73,7 @@ export default function AiSettingsCard() {
       form: {
         name: p.name, kind: p.kind, model: p.model, base_url: p.base_url ?? "", api_version: p.api_version ?? "",
         api_key: "", clear_key: false, approved: p.approved, available_to_all: p.available_to_all, user_ids: p.user_ids,
+        temperature: p.temperature ?? null,
       },
     });
     setMsg(null);
@@ -165,6 +166,8 @@ export default function AiSettingsCard() {
                   <p className="text-xs text-theme-text-muted mt-0.5">
                     {kindLabel(p.kind)} · {p.model}{p.base_url ? ` · ${p.base_url}` : ""}
                     {" · "}{p.has_key ? t("ai.keyStored", { hint: p.key_hint ?? "…" }) : t("ai.noKey")}
+                    {" · "}<span data-testid={`ai-temperature-${p.id}`}>{p.temperature == null
+                      ? t("ai.temperatureDefault") : t("ai.temperatureValue", { value: p.temperature.toLocaleString(i18n.language) })}</span>
                   </p>
                   <div className="flex gap-1 flex-wrap mt-1.5">
                     <span className="badge">{p.cloud ? t("ai.cloud") : t("ai.local")}</span>
@@ -240,6 +243,13 @@ export default function AiSettingsCard() {
                 placeholder={form.kind === "openai_compatible" ? "http://localhost:11434/v1"
                   : form.kind === "azure_openai" ? "https://<name>.openai.azure.com" : t("ai.fields.urlDefault")}
                 required={!!needsUrl} />
+            </label>
+            <label>
+              <span className="field-label">{t("ai.fields.temperature")}</span>
+              <input className="input" type="number" min={0} max={form.kind === "anthropic" ? 1 : 2} step={0.1}
+                value={form.temperature ?? ""} placeholder={t("ai.fields.temperatureEmpty")} data-testid="ai-temperature"
+                onChange={(e) => patch({ temperature: e.target.value === "" ? null : Number(e.target.value) })} />
+              <span className="text-xs text-theme-text-muted">{t("ai.fields.temperatureHint")}</span>
             </label>
             {form.kind === "azure_openai" && (
               <label>

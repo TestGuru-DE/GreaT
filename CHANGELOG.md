@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🌡️ Temperatur je KI-Anbieter
+- Neues Feld **Temperatur** im KI-Anbieter (Einstellungen → KI-Anbindung). Standard **0,2** für gleichbleibendere Ergebnisse; leer = Standard des Anbieters (z. B. für Modelle ohne Temperatur). Anthropic erlaubt höchstens 1.
+- Die Temperatur wird bei jedem Aufruf mitgeschickt, auch beim Verbindungstest, und geht in den Fingerabdruck der Agenten-Kette ein.
+- Hinweis: Bestehende Anbieter erhalten 0,2. Läufe aus älteren Versionen zeigen daher „seitdem geändert“, weil bisher keine Temperatur gesendet wurde.
+
 ### ✅ Prüfung der KI-Vorschläge nachvollziehbar
 - Jeder angenommene oder abgelehnte Vorschlag merkt sich, **wer ihn wann geprüft** hat.
 - **Optionaler Ablehnungsgrund** mit Schnellwahl (falsch, doppelt, nicht relevant, Quelle fehlt) und Notiz.

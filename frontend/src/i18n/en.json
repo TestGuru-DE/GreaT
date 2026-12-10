@@ -1630,7 +1630,10 @@
       "approve": "Approve for analyses (data protection)",
       "who": "Who may use this provider?",
       "allUsers": "All users",
-      "adminsAlways": "Admins may use every approved provider."
+      "adminsAlways": "Admins may use every approved provider.",
+      "temperature": "Temperature",
+      "temperatureEmpty": "empty = provider default",
+      "temperatureHint": "Low (default 0.2) gives more consistent results. Leave empty if the model does not accept a temperature (e.g. some reasoning models). Anthropic: at most 1."
     },
     "limits": {
       "title": "Cost limit",
@@ -1761,7 +1764,9 @@
         "rules": "Second step: derives constraints and a decision table from the reviewed categories and values. The placeholder {kategorien} must be used."
       },
       "discardConfirm": "Discard unsaved changes to this chain?"
-    }
+    },
+    "temperatureDefault": "Temperature: provider default",
+    "temperatureValue": "Temperature {{value}}"
   },
   "analysis": {
     "title": "Requirements analysis",

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
 
 from ..database import Base
 
@@ -37,6 +37,8 @@ class AiProvider(Base):
     approved = Column(Boolean, nullable=False, default=False, server_default="0")
     # Fuer alle Benutzer nutzbar; sonst nur die in ai_provider_users eingetragenen
     available_to_all = Column(Boolean, nullable=False, default=True, server_default="1")
+    # Temperatur der Antworten (Zufall); None = Standard des Anbieters, es wird nichts mitgeschickt
+    temperature = Column(Float, nullable=True, default=0.2)
     created_at = Column(DateTime, default=_now, nullable=False)
     updated_at = Column(DateTime, default=_now, onupdate=_now, nullable=False)
 
