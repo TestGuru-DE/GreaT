@@ -24,6 +24,8 @@ KI-Review (Kette "review"; Starten und Pruefen Admin/Editor):
 - DELETE /api/reviews/sessions/{review_id}/runs/{run_id}        Lauf loeschen
 - PUT    /api/reviews/sessions/{review_id}/findings/{finding_id}          Befund annehmen/ablehnen
 - POST   /api/reviews/sessions/{review_id}/runs/{run_id}/findings/review  mehrere Befunde auf einmal pruefen
+- POST   /api/reviews/sessions/{review_id}/runs/{run_id}/list-suggestions/{index}  Listen-Vorschlag uebernehmen/verwerfen
+- GET    /api/reviews/sessions/{review_id}/report?format=md|csv   Bericht (angenommene Befunde, Bewertung)
 """
 from __future__ import annotations
 
@@ -31,7 +33,7 @@ import json
 from datetime import datetime, timezone
 from typing import List, Literal, Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -46,7 +48,9 @@ from ..name_validation import reject_control_chars
 from ..review import items as review_items
 from ..review import criteria as review_criteria
 from ..review import lists as review_lists
+from ..review import report as review_report
 from ..review import run as review_run
+from ..export_utils import content_disposition
 from .api_ai_analysis import _usable_provider
 
 router = APIRouter(prefix="/api/reviews", tags=["reviews"])
@@ -499,7 +503,7 @@ def _run_full(db: Session, run: ReviewRun) -> dict:
         chain_changed = ai_chain.fingerprint(db, steps, is_default, run.language, run.provider_id) != run.chain_version
     out.update({"input_text": run.input_text, "steps": json.loads(run.steps_json or "[]"),
                 "criteria": review_criteria.criteria_for(run.item_type), "ratings": _ratings(run),
-                "summary": run.summary, "list_suggestions": json.loads(run.list_suggestions_json or "[]"),
+                "summary": run.summary, "list_suggestions": _list_suggestions_out(db, run),
                 "findings": [_finding_out(f) for f in findings], "chain_changed": chain_changed})
     return out
 
@@ -623,3 +627,85 @@ def review_findings(review_id: int, run_id: int, payload: FindingsReviewIn, db: 
         _set_status(f, payload.status, user.username)
     db.commit()
     return _run_full(db, run)
+
+
+# ---------------------------------------------------------------------------
+# Listen-Vorschlaege der KI und Bericht
+# ---------------------------------------------------------------------------
+
+class ListSuggestionIn(BaseModel):
+    action: Literal["adopt", "dismiss", "reopen"]
+    term: Optional[str] = Field(default=None, min_length=1, max_length=300)   # vor dem Uebernehmen anpassen
+    hint: Optional[str] = Field(default=None, max_length=2000)
+
+    @field_validator("term", "hint")
+    @classmethod
+    def _text(cls, v: Optional[str]) -> Optional[str]:
+        return None if v is None else reject_control_chars(v.strip())
+
+
+def _in_list(db: Session, kind: str, language: str, term: str) -> Optional[ReviewListEntry]:
+    return (db.query(ReviewListEntry).filter(ReviewListEntry.kind == kind, ReviewListEntry.language == language,
+                                             func.lower(ReviewListEntry.term) == term.lower()).first())
+
+
+def _list_suggestions_out(db: Session, run: ReviewRun) -> list:
+    """Vorschlaege mit Status: open, adopted, dismissed; in_list = Begriff steht schon in der Liste."""
+    out = []
+    for i, x in enumerate(json.loads(run.list_suggestions_json or "[]")):
+        entry = _in_list(db, x.get("list", ""), run.language, x.get("term", ""))
+        out.append({"index": i, "list": x.get("list"), "term": x.get("term"), "hint": x.get("hint", ""),
+                    "status": x.get("status", "open"), "in_list": entry is not None,
+                    "decided_by_name": x.get("decided_by_name")})
+    return out
+
+
+@router.post("/sessions/{review_id}/runs/{run_id}/list-suggestions/{index}")
+def decide_list_suggestion(review_id: int, run_id: int, index: int, payload: ListSuggestionIn,
+                           db: Session = Depends(get_db), user: User = Depends(require_writer)) -> dict:
+    """KI-Vorschlag fuer Bad-Word-Liste oder Checkliste uebernehmen (Herkunft "ai") oder verwerfen."""
+    run = _get_run(db, review_id, run_id)
+    items = json.loads(run.list_suggestions_json or "[]")
+    if not 0 <= index < len(items):
+        raise _err(404, "list_suggestion_not_found")
+    x = items[index]
+    if payload.action == "adopt":
+        term = payload.term or x.get("term", "")
+        hint = payload.hint if payload.hint is not None else x.get("hint", "")
+        if not term.rstrip("*").strip():
+            raise _err(422, "list_suggestion_empty")
+        if _in_list(db, x["list"], run.language, term) is not None:
+            raise _err(409, "review_entry_exists")
+        last = (db.query(func.max(ReviewListEntry.position))
+                .filter(ReviewListEntry.kind == x["list"], ReviewListEntry.language == run.language).scalar())
+        db.add(ReviewListEntry(kind=x["list"], language=run.language, term=term, hint=hint, active=True, origin="ai",
+                               position=(last if last is not None else -1) + 1,
+                               updated_at=datetime.now(timezone.utc), updated_by_name=user.username))
+        x.update({"term": term, "hint": hint, "status": "adopted"})
+    elif payload.action == "dismiss":
+        x["status"] = "dismissed"
+    else:
+        if x.get("status") == "adopted":                 # uebernommene Eintraege pflegt man in der Liste
+            raise _err(409, "list_suggestion_adopted")
+        x["status"] = "open"
+    x["decided_by_name"] = None if x["status"] == "open" else user.username
+    run.list_suggestions_json = json.dumps(items, ensure_ascii=False)
+    db.commit()
+    return _run_full(db, run)
+
+
+def _report_name(review: Review, ext: str) -> str:
+    base = "".join(c if c.isalnum() or c in "-_" else "-" for c in review.title).strip("-")[:60] or "review"
+    return f"review-{base}.{ext}"
+
+
+@router.get("/sessions/{review_id}/report")
+def get_report(review_id: int, format: Literal["md", "csv"] = Query("md"), db: Session = Depends(get_db),
+               _: User = Depends(get_current_user)) -> Response:
+    """Bericht: je Anforderung Bewertung und angenommene Befunde des juengsten abgeschlossenen KI-Reviews."""
+    r = _get_review(db, review_id)
+    if format == "csv":
+        return Response(content=review_report.csv_text(db, r), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": content_disposition(_report_name(r, "csv"))})
+    return Response(content=review_report.markdown(db, r).encode("utf-8"), media_type="text/markdown; charset=utf-8",
+                    headers={"Content-Disposition": content_disposition(_report_name(r, "md"))})

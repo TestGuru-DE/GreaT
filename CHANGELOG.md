@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 📄 Review-Bericht und Listen-Vorschläge
+- **Bericht** eines Reviews als Markdown oder CSV: je Anforderung Bewertung und angenommene Befunde des jüngsten KI-Reviews (Schweregrad, Zitat, Vorschlag, Prüfnachweis); offene Befunde werden gezählt.
+- **Vorschläge der KI für Bad-Word-Liste und Checkliste** übernehmen (vorher anpassbar) oder verwerfen; übernommene Einträge tragen die Herkunft „KI-Vorschlag“ und wirken sofort.
+
 ### 🤖 KI-Review von Anforderungen
 - Neue Agenten-Kette **„Review“** (Prüfer → Kritiker → Zusammenführer), wie die anderen Ketten in den Einstellungen anpassbar und im Probelauf testbar; neue Platzhalter `{kriterien}`, `{badwords}`, `{checkliste}`.
 - Im Review „KI-Review starten“ für alle oder einzelne Anforderungen; je Anforderung ein Lauf, nacheinander abgearbeitet, Stand je Anforderung sichtbar.

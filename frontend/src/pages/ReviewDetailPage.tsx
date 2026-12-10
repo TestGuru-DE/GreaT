@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ClipboardCheck, Pencil, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, FileDown, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { reviewsApi, type ReviewItem, type ReviewItemType, type ReviewSession } from "../api/client";
 import { useAuthStore } from "../store/authStore";
 import ImportPanel from "../components/analysis/ImportPanel";
@@ -12,6 +12,7 @@ import { reviewErrorText } from "../components/review/reviewErrors";
 import ReviewRunStart from "../components/review/ReviewRunStart";
 import { ReviewRunBadge } from "../components/review/ReviewRunParts";
 import { POLL_MS } from "../components/analysis/RunList";
+import { downloadBlob } from "../lib/classificationTreeExport";
 
 interface StartTarget { itemIds: number[]; label: string; count: number }
 
@@ -70,6 +71,17 @@ export default function ReviewDetailPage() {
     void act(() => reviewsApi.removeItem(reviewId, x.id));
   };
 
+  const downloadReport = async (format: "md" | "csv") => {
+    if (!review) return;
+    setError(null);
+    try {
+      const safe = review.title.replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "review";
+      downloadBlob(await reviewsApi.report(reviewId, format), `review-${safe}.${format}`);
+    } catch (e) {
+      setError(reviewErrorText(e, t));
+    }
+  };
+
   const items = review?.items ?? [];
   const withHits = items.filter((x) => x.hits.length > 0).length;
   const stories = items.filter((x) => x.item_type === "user_story").length;
@@ -96,13 +108,25 @@ export default function ReviewDetailPage() {
               language: t(`reviews.languages.${review.language}`) })}
           </p>
 
-          {canWrite && items.length > 0 && !starting && (
+          {items.length > 0 && !starting && (
             <div className="flex flex-wrap items-center gap-3 mb-4">
-              <button type="button" className="btn-primary text-sm" disabled={running} data-testid="review-ai-all"
-                onClick={() => setStarting({ itemIds: [], label: t("reviews.ai.allLabel", { count: items.length }), count: items.length })}>
-                <Sparkles className="w-4 h-4" aria-hidden="true" />{t("reviews.ai.startAll")}
-              </button>
+              {canWrite && (
+                <button type="button" className="btn-primary text-sm" disabled={running} data-testid="review-ai-all"
+                  onClick={() => setStarting({ itemIds: [], label: t("reviews.ai.allLabel", { count: items.length }), count: items.length })}>
+                  <Sparkles className="w-4 h-4" aria-hidden="true" />{t("reviews.ai.startAll")}
+                </button>
+              )}
               {running && <span className="text-sm text-theme-text-secondary" role="status" data-testid="review-ai-running">{t("reviews.ai.running")}</span>}
+              <span className="flex-1" />
+              <span className="text-sm text-theme-text-secondary">{t("reviews.report.label")}</span>
+              <button type="button" className="btn-secondary text-sm" onClick={() => void downloadReport("md")} data-testid="review-report-md"
+                title={t("reviews.report.hint")} aria-label={t("reviews.report.mdLabel")}>
+                <FileDown className="w-4 h-4" aria-hidden="true" />{t("reviews.report.md")}
+              </button>
+              <button type="button" className="btn-secondary text-sm" onClick={() => void downloadReport("csv")} data-testid="review-report-csv"
+                title={t("reviews.report.hint")} aria-label={t("reviews.report.csvLabel")}>
+                <FileDown className="w-4 h-4" aria-hidden="true" />{t("reviews.report.csv")}
+              </button>
             </div>
           )}
           {starting && (

@@ -2387,7 +2387,11 @@
       "review_item_not_found": "Die Anforderung gibt es nicht (mehr).",
       "review_delete_forbidden": "Nur wer das Review angelegt hat oder ein Admin darf es löschen.",
       "finding_not_found": "Den Befund gibt es nicht (mehr).",
-      "review_too_many_items": "Höchstens {{value}} Anforderungen je Start – wählen Sie einzelne Anforderungen."
+      "review_too_many_items": "Höchstens {{value}} Anforderungen je Start – wählen Sie einzelne Anforderungen.",
+      "list_suggestion_not_found": "Den Vorschlag gibt es nicht (mehr).",
+      "list_suggestion_empty": "Der Begriff darf nicht leer sein.",
+      "list_suggestion_adopted": "Übernommene Einträge ändern Sie in der Liste.",
+      "review_entry_exists": "Diesen Eintrag gibt es in der Liste schon."
     },
     "ai": {
       "startAll": "KI-Review starten",
@@ -2435,8 +2439,19 @@
         "low": "niedrig"
       },
       "listSuggestions": "Vorschläge für die Listen",
-      "listSuggestionsHint": "Neue Einträge für Bad-Word-Liste oder Checkliste, die die KI vorschlägt. Die Übernahme in die Listen folgt in einer späteren Version.",
-      "dialog": "Dialog der Agenten"
+      "listSuggestionsHint": "Neue Einträge für Bad-Word-Liste oder Checkliste, die die KI vorschlägt. Übernommene Einträge erscheinen in der Liste mit der Herkunft „KI-Vorschlag“ und wirken sofort.",
+      "dialog": "Dialog der Agenten",
+      "term": "Begriff",
+      "hint": "Hinweis",
+      "adopt": "Übernehmen",
+      "adopted": "In die Liste übernommen ({{user}})",
+      "dismissed": "Verworfen ({{user}})",
+      "inList": "Steht schon in der Liste.",
+      "notInList": "Noch nicht in der Liste.",
+      "adoptNamed": "„{{term}}“ in die {{list}} übernehmen",
+      "adaptNamed": "„{{term}}“ vor dem Übernehmen anpassen",
+      "dismissNamed": "„{{term}}“ verwerfen",
+      "reopenNamed": "„{{term}}“ wieder öffnen"
     },
     "criteria": {
       "necessary": {
@@ -2503,6 +2518,14 @@
         "label": "Sonstiges",
         "hint": "Passt zu keinem Kriterium."
       }
+    },
+    "report": {
+      "label": "Bericht:",
+      "md": "Markdown",
+      "csv": "CSV",
+      "hint": "Je Anforderung die Bewertung und die angenommenen Befunde des jüngsten KI-Reviews; offene und abgelehnte Befunde stehen nicht im Bericht.",
+      "mdLabel": "Bericht als Markdown herunterladen",
+      "csvLabel": "Bericht als CSV herunterladen"
     }
   }
 }

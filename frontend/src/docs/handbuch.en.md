@@ -1637,10 +1637,16 @@ The **AI review** checks each requirement with its own agent chain **"Review"**:
 **Result** ("Show result"):
 - **Rating:** per criterion 1 (not met) to 5 (fully met), plus a short overall impression. The list of requirements shows the average.
 - **Findings**, sorted by severity (**critical**, **high**, **medium**, **low**): criterion, problem, suggestion for improvement and the quoted passage, which is marked in the checked text. Clicking a finding jumps to the passage. If G.R.E.A.T. cannot find the quote in the text, it says "not found in the text" – a hint at an invented statement.
-- **Suggestions for the lists:** new entries for the bad word list or checklist suggested by the AI. Adding them to the lists follows in a later version.
+- **Suggestions for the lists:** new entries for the bad word list or checklist suggested by the AI. Admins and editors adopt a suggestion with the tick, adjust it first with the pencil (e.g. `*` for any ending) or dismiss it. Adopted entries appear in the list with the origin "AI suggestion" and take effect immediately, also in the quick check. If a term is already on the list, this is noted.
 - **Agent dialogue:** all answers of the steps, for traceability.
 
 **Review the findings** like the suggestions of the requirements analysis (11.5): accept, reject (optionally with reason and note) or reopen; who reviewed when is saved. "Accept all" asks first if findings without a source in the text are included. **Accepted findings go into the report; the requirement text stays unchanged.**
+
+**Report:** On the review's page every user downloads the report as **Markdown** or **CSV** (texts in the language of the review). For each requirement, the latest completed AI review run counts.
+- **Markdown:** overview of all requirements (type, average rating, number of accepted findings, bad words), then per requirement its text, bad words found, overall impression, rating per criterion and the accepted findings with severity, quote, suggestion and review record. Requirements without an AI review are noted.
+- **CSV** (semicolon, UTF-8): one row per accepted finding with ID, requirement, type, average rating, criterion, severity, problem, suggestion, quote, reviewed by and at – for further processing, e.g. as tasks in the ticket system.
+
+Open and rejected findings are not in the report; the number of findings still open is stated so it is visible that the review is not finished yet.
 
 ### 12.4 Quick check without AI
 
@@ -2054,6 +2060,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `DELETE` | `/reviews/sessions/{review_id}/runs/{run_id}` | Delete a run | Writer |
 | `PUT` | `/reviews/sessions/{review_id}/findings/{finding_id}` | Review a finding (`status`, `reject_reason`, `reject_note`) | Writer |
 | `POST` | `/reviews/sessions/{review_id}/runs/{run_id}/findings/review` | Review several findings (`status`, `ids`, `only_open`, `only_quoted`) | Writer |
+| `POST` | `/reviews/sessions/{review_id}/runs/{run_id}/list-suggestions/{index}` | Adopt an AI list suggestion (`action`: `adopt`, optional `term`, `hint`; origin `ai`), dismiss (`dismiss`) or reopen (`reopen`) it | Writer |
+| `GET` | `/reviews/sessions/{review_id}/report?format=md\|csv` | Report: rating and accepted findings per requirement | All |
 
 #### Miscellaneous
 

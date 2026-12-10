@@ -32,7 +32,7 @@ FINAL = {
         {"criterion": "valuable", "severity": "low", "issue": ""},
         "kein Objekt",
     ],
-    "list_suggestions": [{"list": "badword", "term": "zeitnah", "hint": "Frist nennen"},
+    "list_suggestions": [{"list": "badword", "term": "ehestmöglich", "hint": "Frist nennen"},
                          {"list": "unbekannt", "term": "x"}, {"list": "check", "term": ""}],
     "summary": "Gut lesbar, aber nicht prüfbar.",
 }
@@ -111,7 +111,7 @@ def test_run_stores_ratings_findings_and_list_suggestions(admin_client, inline):
     assert run["ratings"] == {"unambiguous": 2, "verifiable": 3, "testable": 5}
     assert run["rating_avg"] == 3.3
     assert run["summary"] == "Gut lesbar, aber nicht prüfbar."
-    assert run["list_suggestions"] == [{"list": "badword", "term": "zeitnah", "hint": "Frist nennen"}]
+    assert [(x["list"], x["term"], x["status"]) for x in run["list_suggestions"]] == [("badword", "ehestmöglich", "open")]
     f = run["findings"]
     assert [x["severity"] for x in f] == ["high", "medium", "low"]        # nach Schweregrad sortiert
     assert [x["criterion"] for x in f] == ["unambiguous", "complete", "other"]

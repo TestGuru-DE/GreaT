@@ -1283,7 +1283,25 @@ export const reviewsApi = {
   reviewFindings: (id: number, runId: number,
     data: { status: AiSuggestionStatus; ids?: number[]; only_open?: boolean; only_quoted?: boolean }) =>
     api.post<ReviewRun>(`/reviews/sessions/${id}/runs/${runId}/findings/review`, data).then((r) => r.data),
+  /** KI-Vorschlag fuer eine Liste uebernehmen (Herkunft "ai"), verwerfen oder wieder oeffnen */
+  decideListSuggestion: (id: number, runId: number, index: number,
+    data: { action: "adopt" | "dismiss" | "reopen"; term?: string; hint?: string }) =>
+    api.post<ReviewRun>(`/reviews/sessions/${id}/runs/${runId}/list-suggestions/${index}`, data).then((r) => r.data),
+  /** Bericht: angenommene Befunde und Bewertung je Anforderung */
+  report: (id: number, format: "md" | "csv") =>
+    api.get<Blob>(`/reviews/sessions/${id}/report`, { params: { format }, responseType: "blob" }).then((r) => r.data),
 };
+
+export interface ReviewListSuggestion {
+  index: number;
+  list: "badword" | "check";
+  term: string;
+  hint: string;
+  status: "open" | "adopted" | "dismissed";
+  /** Der Begriff steht schon in der Liste */
+  in_list: boolean;
+  decided_by_name: string | null;
+}
 
 export type ReviewSeverity = "critical" | "high" | "medium" | "low";
 export type ReviewRunStatus = "queued" | "running" | "done" | "failed";
@@ -1341,7 +1359,7 @@ export interface ReviewRun extends ReviewRunSummary {
   criteria: string[];
   ratings: Record<string, number>;
   summary: string | null;
-  list_suggestions: { list: "badword" | "check"; term: string; hint: string }[];
+  list_suggestions: ReviewListSuggestion[];
   findings: ReviewFinding[];
   chain_changed: boolean | null;
 }
