@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [2.2.0] – 2026-12-10 – Reviews (statischer Test) und KI-Review von Anforderungen
+
 ### 📄 Review-Bericht und Listen-Vorschläge
 - **Bericht** eines Reviews als Markdown oder CSV: je Anforderung Bewertung und angenommene Befunde des jüngsten KI-Reviews (Schweregrad, Zitat, Vorschlag, Prüfnachweis); offene Befunde werden gezählt.
 - **Vorschläge der KI für Bad-Word-Liste und Checkliste** übernehmen (vorher anpassbar) oder verwerfen; übernommene Einträge tragen die Herkunft „KI-Vorschlag“ und wirken sofort.
@@ -17,7 +19,7 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 ### 📋 Reviews: Anforderungen sammeln und importieren
 - Neuer Reiter **„Reviews“** im Bereich „Reviews (statischer Test)“: Reviews anlegen und Anforderungen per Text oder Datei (Text, Markdown, Gherkin, Word, PDF, CSV, Excel) importieren.
 - Je Anforderung werden **Bad-Words markiert** (ohne KI), und der **Typ** wird erkannt: User Story („Als … möchte ich …“) oder Anforderung; von Hand änderbar.
-- Grundlage für die KI-Review-Kette (Bewertung nach ISO 29148, bei User Stories zusätzlich INVEST), die in einer späteren Version folgt.
+- Grundlage für das KI-Review (siehe oben).
 
 ### 🌡️ Temperatur je KI-Anbieter
 - Neues Feld **Temperatur** im KI-Anbieter (Einstellungen → KI-Anbindung). Standard **0,2** für gleichbleibendere Ergebnisse; leer = Standard des Anbieters (z. B. für Modelle ohne Temperatur). Anthropic erlaubt höchstens 1.
@@ -35,6 +37,10 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **Schnellprüfung ohne KI:** Text einfügen, Wörter und Wendungen aus der Bad-Word-Liste werden markiert und mit einem Hinweis erklärt. Der Text verlässt die Installation nicht.
 - **Bad-Word-Liste** missverständlicher Wörter („üblich“, „ähnlich“, „so wie bisher“, „vergleichsweise“, „modern“ …) und **Checkliste typischer Schwachstellen** (fehlende Fehlerfälle, unklare Grenzen, nicht prüfbare Formulierungen …), je auf Deutsch und Englisch, mitgeliefert und pflegbar. Ein * am Ende trifft jede Wortendung.
 - Handbuch Kapitel 12; die folgenden Kapitel rücken um eins nach hinten.
+
+### ⚠️ Hinweis zum Update
+- Die Datenbank wird beim ersten Start von 2.2.0 automatisch erweitert; vorhandene Projekte, Generierungen und Analysen bleiben unverändert.
+- Bestehende KI-Anbieter erhalten die Temperatur 0,2. KI-Läufe aus älteren Versionen zeigen daher „seitdem geändert“.
 
 ## [2.1.0] – 2026-12-09 – Orakel-Regeln, Ergebnisprüfung, Generierungen wiederholen
 

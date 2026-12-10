@@ -2,7 +2,7 @@
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner**
 
-*Version 2.1.0 | Stand Dezember 2026*
+*Version 2.2.0 | Stand Dezember 2026*
 
 ---
 
