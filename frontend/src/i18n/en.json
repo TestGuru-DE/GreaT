@@ -693,7 +693,16 @@
       "dependency": "Dependent (If/Then)",
       "combine": "Combine (fan-out)"
     },
-    "categoryFallback": "Category #{{id}}"
+    "categoryFallback": "Category #{{id}}",
+    "editTitle": "Edit rule #{{id}}",
+    "nameLabel": "Name (optional)",
+    "namePlaceholder": "e.g. No cash for shipping abroad",
+    "updateBtn": "Save changes",
+    "cancelBtn": "Cancel",
+    "editBtnTitle": "Edit rule",
+    "deadValues": "These values can no longer occur in any test case because of the rules: {{values}}.",
+    "unsatisfiable": "With this rule, no combination of values satisfies all rules any more.",
+    "checkIncomplete": "The check for dead values was incomplete (model too large)."
   },
   "decisionTableHelp": {
     "title": "Decision Table – Help",

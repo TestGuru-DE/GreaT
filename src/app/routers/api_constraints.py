@@ -129,8 +129,27 @@ def _run_unsatisfiable_check(
     """
     if db is None:
         return []
+    report = feasibility_report(db, project_id)
+    if report is None:
+        return []
     incomplete = ("Widerspruchspruefung unvollstaendig (Modell zu gross); "
                   "einzelne unerreichbare Werte werden evtl. nicht gemeldet.")
+    if report["unsatisfiable"]:
+        return ["Dieses Constraint macht das Modell unerfuellbar: "
+                "Keine Wertekombination erfuellt alle Regeln."]
+    warnings = [f"Wert '{val}' ({cat}) ist durch die Regeln in keinem Testfall erreichbar."
+                for cat, val in report["unreachable"]]
+    if report["incomplete"]:
+        warnings.append(incomplete)
+    return warnings
+
+
+def feasibility_report(db: Session, project_id: int) -> Optional[dict]:
+    """Erfuellbarkeit des Modells unter allen Regeln und gueltigen Constraints.
+
+    {"unsatisfiable": bool, "unreachable": [(Kategorie, Wert)], "incomplete": bool};
+    None, wenn das Modell unvollstaendig ist oder die Pruefung scheitert.
+    """
     try:
         import time
         from combinatorics.budget import BudgetExceeded, time_budget
@@ -141,26 +160,21 @@ def _run_unsatisfiable_check(
 
         catmap = load_categories_values(db, project_id)
         if not catmap or any(not values for values in catmap.values()):
-            return []
+            return None
         engine, _ = build_rule_engine_with_report(db, project_id)
         checker = FeasibilityChecker(catmap, engine)
         # Zeitlimit wie bei der Generierung; bei Ueberschreitung nur ein Hinweis
         try:
             with time_budget(time.time() + get_generation_timeout()):
                 if not checker.is_satisfiable():
-                    return ["Dieses Constraint macht das Modell unerfuellbar: "
-                            "Keine Wertekombination erfuellt alle Regeln."]
+                    return {"unsatisfiable": True, "unreachable": [], "incomplete": False}
                 unreachable = checker.unreachable_values()
         except BudgetExceeded:
-            return [incomplete]
-        warnings = [f"Wert '{val}' ({cat}) ist durch die Regeln in keinem Testfall erreichbar."
-                    for cat, val in unreachable]
-        if checker.exhausted:
-            warnings.append(incomplete)
-        return warnings
+            return {"unsatisfiable": False, "unreachable": [], "incomplete": True}
+        return {"unsatisfiable": False, "unreachable": list(unreachable), "incomplete": bool(checker.exhausted)}
     except Exception as e:  # noqa: BLE001 - Pruefung darf das Speichern nie verhindern
         log.warning("Unsatisfiable check failed: %s", e)
-        return []
+        return None
 
 
 # ---------------------------------------------------------------------------

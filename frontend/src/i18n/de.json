@@ -693,7 +693,16 @@
       "dependency": "Abhängig (Wenn/Dann)",
       "combine": "Kombinieren (Fan-out)"
     },
-    "categoryFallback": "Kategorie #{{id}}"
+    "categoryFallback": "Kategorie #{{id}}",
+    "editTitle": "Regel #{{id}} bearbeiten",
+    "nameLabel": "Name (optional)",
+    "namePlaceholder": "z. B. Kein Bargeld bei Auslandsversand",
+    "updateBtn": "Änderungen speichern",
+    "cancelBtn": "Abbrechen",
+    "editBtnTitle": "Regel bearbeiten",
+    "deadValues": "Diese Werte können durch die Regeln in keinem Testfall mehr vorkommen: {{values}}.",
+    "unsatisfiable": "Mit dieser Regel erfüllt keine Wertekombination mehr alle Regeln.",
+    "checkIncomplete": "Die Prüfung auf tote Werte war unvollständig (Modell zu groß)."
   },
   "decisionTableHelp": {
     "title": "Entscheidungstabelle – Hilfe",

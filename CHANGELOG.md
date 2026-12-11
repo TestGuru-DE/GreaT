@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### ✏️ Klassische Regeln bearbeiten und benennen
+- Klassische Regeln lassen sich jetzt bearbeiten (Stift-Symbol in der Regel-Liste): Name, Regeltyp, Wenn und Dann; die Regel behält ihre Nummer.
+- Optionaler Name je Regel, sichtbar in der Regel-Liste und enthalten in Modell-Export, Datensicherung und Modellstand der Generierungen.
+- Beim Anlegen und Bearbeiten nennt G.R.E.A.T. sofort Werte, die durch die Regeln in keinem Testfall mehr vorkommen können, und weist auf ein unerfüllbares Modell hin.
+- Neuer Endpunkt `PUT /api/projects/{pid}/rules/{rid}`; Feld `name` im Modellformat (Schema ergänzt).
+
 ### 🧬 Stabil neu generieren mit Delta
 - Neuer Knopf „Stabil neu generieren“ an jeder Generierung: Die bisherigen Testfälle bleiben mit ihren Namen (TC-IDs) erhalten, ungültig gewordene werden repariert, nur fehlende Abdeckung wird ergänzt.
 - Jeder Testfall erhält einen Status (unverändert, geändert, neu); entfallene Testfälle werden mit Grund aufgeführt.

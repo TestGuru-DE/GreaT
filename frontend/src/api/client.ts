@@ -396,6 +396,7 @@ export default api;
 export interface Rule {
   id: number;
   type: string;
+  name?: string | null;
   if_category_id: number;
   if_value: string;
   then_category_id: number;
@@ -403,17 +404,31 @@ export interface Rule {
   then_values_json: string | null;
 }
 
+export interface RuleInput {
+  type: string;
+  name?: string;
+  if_category_id: number;
+  if_value: string;
+  then_category_id: number;
+  then_value?: string;
+  then_values?: string[];
+}
+
+/** Antwort nach dem Speichern: Widersprüche und Werte, die durch die Regeln nie vorkommen können */
+export interface RuleSaved extends Rule {
+  conflict_with: number[];
+  unreachable_values: { category: string; value: string }[];
+  unsatisfiable: boolean;
+  check_incomplete: boolean;
+}
+
 export const rulesApi = {
   list: (projectId: number) =>
     api.get<Rule[]>("/projects/" + projectId + "/rules").then((r) => r.data),
-  create: (projectId: number, data: {
-    type: string;
-    if_category_id: number;
-    if_value: string;
-    then_category_id: number;
-    then_value?: string;
-    then_values?: string[];
-  }) => api.post<Rule & { conflict_with: number[] }>("/projects/" + projectId + "/rules", data).then((r) => r.data),
+  create: (projectId: number, data: RuleInput) =>
+    api.post<RuleSaved>("/projects/" + projectId + "/rules", data).then((r) => r.data),
+  update: (projectId: number, ruleId: number, data: RuleInput) =>
+    api.put<RuleSaved>("/projects/" + projectId + "/rules/" + ruleId, data).then((r) => r.data),
   delete: (projectId: number, ruleId: number) =>
     api.delete("/projects/" + projectId + "/rules/" + ruleId).then((r) => r.data),
 };

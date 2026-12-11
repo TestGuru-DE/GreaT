@@ -560,6 +560,7 @@ def api_list_rules(pid: DbId, db: Session = Depends(get_db)):
         {
             "id": r.id,
             "type": r.type,
+            "name": r.name,
             "if_category_id": r.if_category_id,
             "if_value": r.if_value,
             "then_category_id": r.then_category_id,
@@ -606,13 +607,8 @@ def _detect_conflicts(new_rule: models.Rule, existing: list) -> list[int]:
     return conflicts
 
 
-@router.post("/projects/{pid}/rules", status_code=201, response_model=schemas.RuleRead, dependencies=[Depends(require_writer)])
-def api_create_rule(pid: DbId, payload: schemas.RuleCreate, db: Session = Depends(get_db)):
-    """REQ-3003: Neue Regel anlegen. REQ-3004: Konflikt-Erkennung. B-19: Validierung."""
-    project = db.get(models.Project, pid)
-    if not project:
-        raise HTTPException(status_code=404, detail="Projekt nicht gefunden.")
-
+def _validated_rule(db: Session, pid: int, payload: schemas.RuleCreate, rule_id: Optional[int] = None) -> list:
+    """REQ-3003 / B-19: Regel pruefen (Kategorien, Werte, Duplikat). Liefert die Zielwerte bei Combine."""
     cat_ids = {c.id: c for c in db.query(models.Category).filter(models.Category.project_id == pid).all()}
 
     # IF- und THEN-Kategorie müssen zum Projekt gehören
@@ -633,6 +629,7 @@ def api_create_rule(pid: DbId, payload: schemas.RuleCreate, db: Session = Depend
     if payload.if_value not in if_values:
         raise HTTPException(status_code=400, detail=f"Wert '{payload.if_value}' existiert nicht in Kategorie '{if_cat.name}'.")
 
+    vals: list = []
     if payload.type in ("exclude", "dependency"):
         if not payload.then_value or not payload.then_value.strip():
             raise HTTPException(status_code=400, detail="Exclude-/Dependency-Regel benötigt einen Zielwert (then_value).")
@@ -647,63 +644,86 @@ def api_create_rule(pid: DbId, payload: schemas.RuleCreate, db: Session = Depend
             if v not in then_values:
                 raise HTTPException(status_code=400, detail=f"Wert '{v}' existiert nicht in Kategorie '{then_cat.name}'.")
 
-    # B-19: Duplikat-Prüfung
-    existing = db.query(models.Rule).filter(models.Rule.project_id == pid).all()
-    is_duplicate = False
-    for r in existing:
-        if r.type != payload.type:
+    # B-19: Duplikat-Prüfung (die bearbeitete Regel selbst zaehlt nicht)
+    import json as _json
+    for r in db.query(models.Rule).filter(models.Rule.project_id == pid).all():
+        if r.id == rule_id or r.type != payload.type:
             continue
         if r.if_category_id != payload.if_category_id or r.then_category_id != payload.then_category_id:
             continue
         if r.if_value != payload.if_value:
             continue
-        if payload.type == "combine":
-            import json as _json
-            existing_vals = _json.loads(r.then_values_json or "[]")
-            if sorted(existing_vals) == sorted(vals):
-                is_duplicate = True
-                break
-        else:
-            if r.then_value == (payload.then_value or ""):
-                is_duplicate = True
-                break
-    if is_duplicate:
-        raise HTTPException(status_code=409, detail="Diese Regel existiert bereits.")
+        same = (sorted(_json.loads(r.then_values_json or "[]")) == sorted(vals) if payload.type == "combine"
+                else r.then_value == (payload.then_value or ""))
+        if same:
+            raise HTTPException(status_code=409, detail="Diese Regel existiert bereits.")
+    return vals
 
-    rule = models.Rule(
-        project_id=pid,
-        type=payload.type,
-        if_category_id=payload.if_category_id,
-        if_value=payload.if_value,
-        then_category_id=payload.then_category_id,
-        then_value=payload.then_value or "",
-    )
-    if payload.type == "combine":
-        vals = [v.strip() for v in (payload.then_values or []) if v and v.strip()]
-        if not vals:
-            raise HTTPException(status_code=400, detail="Combine-Regel benötigt mindestens einen Zielwert.")
-        import json as _json
-        rule.then_values_json = _json.dumps(vals)
 
-    db.add(rule)
-    db.flush()
-
-    existing = db.query(models.Rule).filter(models.Rule.project_id == pid).all()
-    conflicts = _detect_conflicts(rule, existing)
-
-    db.commit()
-    db.refresh(rule)
-
+def _rule_read(db: Session, rule: models.Rule) -> schemas.RuleRead:
+    """Antwort nach dem Speichern: Widersprueche und Pruefung auf tote Werte."""
+    from .api_constraints import feasibility_report
+    existing = db.query(models.Rule).filter(models.Rule.project_id == rule.project_id).all()
+    report = feasibility_report(db, rule.project_id) or {}
     return schemas.RuleRead(
         id=rule.id,
         type=rule.type,
+        name=rule.name,
         if_category_id=rule.if_category_id,
         if_value=rule.if_value,
         then_category_id=rule.then_category_id,
         then_value=rule.then_value,
         then_values_json=rule.then_values_json,
-        conflict_with=conflicts,
+        conflict_with=_detect_conflicts(rule, existing),
+        unreachable_values=[{"category": c, "value": v} for c, v in report.get("unreachable", [])],
+        unsatisfiable=bool(report.get("unsatisfiable")),
+        check_incomplete=bool(report.get("incomplete")),
     )
+
+
+def _apply_rule(rule: models.Rule, payload: schemas.RuleCreate, vals: list) -> None:
+    import json as _json
+    rule.type = payload.type
+    rule.name = (payload.name or "").strip() or None
+    rule.if_category_id = payload.if_category_id
+    rule.if_value = payload.if_value
+    rule.then_category_id = payload.then_category_id
+    rule.then_value = (payload.then_value or "") if payload.type != "combine" else ""
+    rule.then_values_json = _json.dumps(vals) if payload.type == "combine" else None
+
+
+@router.post("/projects/{pid}/rules", status_code=201, response_model=schemas.RuleRead, dependencies=[Depends(require_writer)])
+def api_create_rule(pid: DbId, payload: schemas.RuleCreate, db: Session = Depends(get_db)):
+    """REQ-3003: Neue Regel anlegen. REQ-3004: Konflikt-Erkennung. B-19: Validierung.
+
+    Die Antwort nennt Widersprueche (conflict_with) und Werte, die durch die Regeln in keinem
+    Testfall mehr vorkommen koennen (unreachable_values).
+    """
+    project = db.get(models.Project, pid)
+    if not project:
+        raise HTTPException(status_code=404, detail="Projekt nicht gefunden.")
+    vals = _validated_rule(db, pid, payload)
+    rule = models.Rule(project_id=pid)
+    _apply_rule(rule, payload, vals)
+    db.add(rule)
+    db.commit()
+    db.refresh(rule)
+    return _rule_read(db, rule)
+
+
+@router.put("/projects/{pid}/rules/{rid}", response_model=schemas.RuleRead, dependencies=[Depends(require_writer)])
+def api_update_rule(pid: DbId, rid: DbId, payload: schemas.RuleCreate, db: Session = Depends(get_db),
+                    current_user=Depends(require_writer)):
+    """Klassische Regel bearbeiten: Art, Name, Wenn und Dann; gleiche Pruefungen wie beim Anlegen."""
+    rule = db.get(models.Rule, rid)
+    if not rule or rule.project_id != pid:
+        raise HTTPException(status_code=404, detail="Regel nicht gefunden")
+    vals = _validated_rule(db, pid, payload, rule_id=rid)
+    _apply_rule(rule, payload, vals)
+    _stamp_audit(rule, current_user)
+    db.commit()
+    db.refresh(rule)
+    return _rule_read(db, rule)
 
 
 @router.delete("/projects/{pid}/rules/{rid}", dependencies=[Depends(require_writer)])

@@ -308,6 +308,7 @@ VALID_RULE_TYPES = {"exclude", "dependency", "combine"}
 
 class RuleCreate(BaseModel):
     type: str = Field(..., description="exclude | dependency | combine")
+    name: Optional[str] = Field(default=None, max_length=200, description="Frei vergebener Name (optional)")
     if_category_id: int
     if_value: str = Field(min_length=1, max_length=300)
     then_category_id: int
@@ -330,7 +331,13 @@ class RuleRead(BaseModel):
     then_category_id: int
     then_value: Optional[str] = None
     then_values_json: Optional[str] = None
+    name: Optional[str] = None
     conflict_with: List[int] = []
+    # Pruefung nach dem Speichern: Werte, die durch die Regeln in keinem Testfall vorkommen koennen,
+    # ob das Modell ueberhaupt erfuellbar ist und ob die Pruefung vollstaendig war (Zeitbudget)
+    unreachable_values: List[Dict[str, str]] = []
+    unsatisfiable: bool = False
+    check_incomplete: bool = False
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -574,6 +581,7 @@ class BackupCategorySchema(BaseModel):
 
 class BackupRuleSchema(BaseModel):
     type: str
+    name: str | None = None
     if_category_name: str
     if_value: str
     then_category_name: str

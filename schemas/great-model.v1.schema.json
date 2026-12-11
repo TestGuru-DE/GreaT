@@ -78,6 +78,19 @@
           "title": "Type",
           "type": "string"
         },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
         "ifCategoryName": {
           "title": "Ifcategoryname",
           "type": "string"

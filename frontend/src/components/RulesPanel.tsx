@@ -3,9 +3,9 @@
 import { useEffect, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { rulesApi, categoriesApi, valuesApi } from "../api/client";
-import type { Rule } from "../api/client";
+import type { Rule, RuleSaved } from "../api/client";
 import type { Category } from "../types";
-import { TriangleAlert } from "lucide-react";
+import { Pencil, TriangleAlert } from "lucide-react";
 import RuleVisualization from "./RuleVisualization";
 import { useTourStore } from "../store/tourStore";
 
@@ -26,10 +26,22 @@ export default function RulesPanel({ projectId }: Props) {
   const [catValues, setCatValues] = useState<Record<number, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ text: string; type: "ok" | "warn" | "error" } | null>(null);
+  // Bearbeiten: id der Regel im Formular (null = neue Regel anlegen)
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   // Formular-State
+  const emptyForm = {
+    type: "dependency",
+    name: "",
+    if_cat: 0,
+    if_val: "",
+    then_cat: 0,
+    then_val: "",
+    then_vals: [] as string[],
+  };
   const [form, setForm] = useState({
     type: "dependency",
+    name: "",
     if_cat: 0,
     if_val: "",
     then_cat: 0,
@@ -67,48 +79,104 @@ export default function RulesPanel({ projectId }: Props) {
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  // Werte für if_cat / then_cat automatisch füllen
+  // Werte für if_cat / then_cat automatisch füllen; ein passender Wert (z. B. beim Bearbeiten) bleibt
   useEffect(() => {
     const vals = catValues[form.if_cat] ?? [];
-    setForm((f) => ({ ...f, if_val: vals[0] ?? "" }));
+    setForm((f) => ({ ...f, if_val: vals.includes(f.if_val) ? f.if_val : vals[0] ?? "" }));
   }, [form.if_cat, catValues]);
 
   useEffect(() => {
     const vals = catValues[form.then_cat] ?? [];
-    setForm((f) => ({ ...f, then_val: vals[0] ?? "", then_vals: vals.length > 0 ? [vals[0]] : [] }));
+    setForm((f) => {
+      const kept = f.then_vals.filter((v) => vals.includes(v));
+      return {
+        ...f,
+        then_val: vals.includes(f.then_val) ? f.then_val : vals[0] ?? "",
+        then_vals: kept.length > 0 ? kept : vals.length > 0 ? [vals[0]] : [],
+      };
+    });
   }, [form.then_cat, catValues]);
 
   const catName = (id: number) => categories.find((c) => c.id === id)?.name ?? t('rulesPanel.categoryFallback', { id });
 
-  const handleCreate = async () => {
+  // Hinweise nach dem Speichern: Widerspruch, unerfüllbares Modell, Werte, die nie vorkommen können
+  const savedMessage = (saved: RuleSaved) => {
+    const parts: string[] = [];
+    if (saved.conflict_with && saved.conflict_with.length > 0) {
+      parts.push(t('rulesPanel.conflictWith', { ids: saved.conflict_with.join(", #") }));
+    }
+    if (saved.unsatisfiable) parts.push(t('rulesPanel.unsatisfiable'));
+    if (saved.unreachable_values && saved.unreachable_values.length > 0) {
+      parts.push(t('rulesPanel.deadValues', {
+        values: saved.unreachable_values.map((u) => `${u.category} = ${u.value}`).join(", "),
+      }));
+    }
+    if (saved.check_incomplete) parts.push(t('rulesPanel.checkIncomplete'));
+    if (parts.length > 0) {
+      setMsg({ text: parts.join(" "), type: "warn" });
+    } else {
+      setMsg({ text: t('rulesPanel.saved'), type: "ok" });
+      setTimeout(() => setMsg(null), 4000);
+    }
+  };
+
+  const handleSave = async () => {
     if (!form.if_val || (!form.then_val && form.type !== "combine")) return;
     if (form.type === "combine" && form.then_vals.length === 0) return;
+    const data = {
+      type: form.type,
+      name: form.name.trim(),
+      if_category_id: form.if_cat,
+      if_value: form.if_val,
+      then_category_id: form.then_cat,
+      then_value: form.type !== "combine" ? form.then_val : undefined,
+      then_values: form.type === "combine" ? form.then_vals : undefined,
+    };
     try {
-      const created = await rulesApi.create(projectId, {
-        type: form.type,
-        if_category_id: form.if_cat,
-        if_value: form.if_val,
-        then_category_id: form.then_cat,
-        then_value: form.type !== "combine" ? form.then_val : undefined,
-        then_values: form.type === "combine" ? form.then_vals : undefined,
-      });
-      setRules((prev) => [...prev, created]);
-      useTourStore.getState().complete("create_rule");
-      if (created.conflict_with && created.conflict_with.length > 0) {
-        setMsg({ text: t('rulesPanel.conflictWith', { ids: created.conflict_with.join(", #") }), type: "warn" });
+      if (editingId !== null) {
+        const saved = await rulesApi.update(projectId, editingId, data);
+        setRules((prev) => prev.map((r) => (r.id === editingId ? saved : r)));
+        setEditingId(null);
+        setForm((f) => ({ ...f, name: "" }));
+        savedMessage(saved);
       } else {
-        setMsg({ text: t('rulesPanel.saved'), type: "ok" });
+        const created = await rulesApi.create(projectId, data);
+        setRules((prev) => [...prev, created]);
+        useTourStore.getState().complete("create_rule");
+        setForm((f) => ({ ...f, name: "" }));
+        savedMessage(created);
       }
-      setTimeout(() => setMsg(null), 4000);
-    } catch {
-      setMsg({ text: t('rulesPanel.saveError'), type: "error" });
+    } catch (e) {
+      setMsg({ text: e instanceof Error && e.message ? e.message : t('rulesPanel.saveError'), type: "error" });
     }
+  };
+
+  const startEdit = (rule: Rule) => {
+    setEditingId(rule.id);
+    setMsg(null);
+    setForm({
+      ...emptyForm,
+      type: rule.type,
+      name: rule.name ?? "",
+      if_cat: rule.if_category_id,
+      if_val: rule.if_value,
+      then_cat: rule.then_category_id,
+      then_val: rule.then_value ?? "",
+      then_vals: rule.then_values_json ? JSON.parse(rule.then_values_json) as string[] : [],
+    });
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setMsg(null);
+    setForm((f) => ({ ...f, name: "" }));
   };
 
   const handleDelete = async (rid: number) => {
     if (!confirm(t("rulesPanel.deleteConfirm"))) return;
     await rulesApi.delete(projectId, rid);
     setRules((prev) => prev.filter((r) => r.id !== rid));
+    if (editingId === rid) cancelEdit();
   };
 
   const toggleCombineVal = (val: string) => {
@@ -134,7 +202,9 @@ export default function RulesPanel({ projectId }: Props) {
     <div className="flex flex-col gap-5">
       {/* Regel anlegen – REQ-3003 */}
       <div className="border border-theme-border rounded-2xl p-4 bg-theme-surface-2">
-        <h3 className="text-sm font-semibold text-theme-text mb-3">{t('rulesPanel.createTitle')}</h3>
+        <h3 className="text-sm font-semibold text-theme-text mb-3" data-testid="rule-form-title">
+          {editingId !== null ? t('rulesPanel.editTitle', { id: editingId }) : t('rulesPanel.createTitle')}
+        </h3>
 
         {msg && (
           <div className={`mb-3 px-3 py-2 rounded-lg text-sm ${
@@ -147,6 +217,19 @@ export default function RulesPanel({ projectId }: Props) {
         )}
 
         <div className="grid grid-cols-1 gap-3">
+          {/* Name (optional) */}
+          <div>
+            <label className="text-xs font-medium text-theme-text-secondary mb-1 block" htmlFor="rule-name">{t('rulesPanel.nameLabel')}</label>
+            <input
+              id="rule-name"
+              value={form.name}
+              maxLength={200}
+              placeholder={t('rulesPanel.namePlaceholder')}
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              className="w-full px-3 py-1.5 text-sm border border-theme-border rounded-lg focus:outline-none focus:ring-1 focus:ring-theme-accent bg-theme-surface text-theme-text"
+            />
+          </div>
+
           {/* Typ */}
           <div>
             <label className="text-xs font-medium text-theme-text-secondary mb-1 block">{t('rulesPanel.typeLabel')}</label>
@@ -236,12 +319,21 @@ export default function RulesPanel({ projectId }: Props) {
             </div>
           </div>
 
-          <button
-            onClick={handleCreate}
-            className="w-full py-2 bg-theme-accent text-white text-sm font-medium rounded-xl hover:bg-theme-accent-hover transition-colors"
-          >
-            {t('rulesPanel.saveBtn')}
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={handleSave}
+              data-testid="rule-save"
+              className="flex-1 py-2 bg-theme-accent text-white text-sm font-medium rounded-xl hover:bg-theme-accent-hover transition-colors"
+            >
+              {editingId !== null ? t('rulesPanel.updateBtn') : t('rulesPanel.saveBtn')}
+            </button>
+            {editingId !== null && (
+              <button onClick={cancelEdit} data-testid="rule-cancel"
+                className="px-4 py-2 btn-secondary text-sm rounded-xl">
+                {t('rulesPanel.cancelBtn')}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -257,13 +349,16 @@ export default function RulesPanel({ projectId }: Props) {
             {rules.map((rule) => {
               const hasConflict = (rule.conflict_with?.length ?? 0) > 0;
               return (
-                <li key={rule.id}
+                <li key={rule.id} data-testid={`rule-${rule.id}`}
                   className={`flex items-start gap-3 px-3 py-2.5 border rounded-xl text-sm text-theme-text ${
-                    hasConflict
+                    editingId === rule.id
+                      ? "bg-theme-accent-soft border-theme-accent"
+                      : hasConflict
                       ? "bg-theme-warning-soft border-theme-warning-border"
                       : "bg-theme-surface border-theme-border hover:bg-theme-surface-hover"
                   }`}>
                   <div className="flex-1 min-w-0">
+                    {rule.name && <p className="text-sm font-medium text-theme-text mb-1 truncate" title={rule.name}>{rule.name}</p>}
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-xs font-semibold text-theme-text uppercase tracking-wide">{t('rulesPanel.ifLabel')}</span>
                       <span className="px-2 py-0.5 bg-theme-warning-soft border border-theme-warning-border text-theme-warning rounded-lg text-xs font-medium truncate max-w-24">
@@ -302,6 +397,15 @@ export default function RulesPanel({ projectId }: Props) {
                     <span className={"text-xs px-1.5 py-0.5 rounded " + (TYPE_BADGE[rule.type] ?? "bg-theme-surface-2 text-theme-text-secondary")}>
                       {rule.type}
                     </span>
+                    <button
+                      onClick={() => startEdit(rule)}
+                      className="text-theme-text-muted hover:text-theme-link transition-colors"
+                      title={t('rulesPanel.editBtnTitle')}
+                      aria-label={t('rulesPanel.editBtnTitle')}
+                      data-testid={`rule-edit-${rule.id}`}
+                    >
+                      <Pencil className="w-4 h-4" aria-hidden="true" />
+                    </button>
                     <button
                       onClick={() => handleDelete(rule.id)}
                       className="text-theme-text-muted hover:text-theme-danger transition-colors text-lg leading-none"
