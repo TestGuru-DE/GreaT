@@ -1,13 +1,13 @@
 # G.R.E.A.T.
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner**  
-**Version 2.2.0** – Reviews (statischer Test) und KI-Review von Anforderungen (2026-12-10)
+**Version 2.3.0** – Reviews (statischer Test), KI-Review und Story-Splitting (2026-12-11)
 
 Open-Source-Tool fuer strukturiertes Testfall-Design nach ISTQB-Methodik – von der Anforderung bis zum exportierten Testfall.  
 Unterstuetzt Aequivalenzklassen, Grenzwertanalyse, Entscheidungstabellen, Constraints, Pairwise und weitere Kombinatorik-Strategien.
 Neu in 2.0: Eine KI (optional) analysiert Anforderungen und schlaegt Testmodelle vor, die Sie pruefen und uebernehmen.
 Neu in 2.1: Orakel-Regeln fuellen die erwarteten Ergebnisse jedes Testfalls automatisch, eine Ergebnispruefung findet Luecken und Widersprueche.
-Neu in 2.2: Reviews (statischer Test) pruefen Anforderungen, bevor Testfaelle entstehen – Bad-Word-Liste ohne KI, KI-Review nach ISO 29148 und INVEST, Bericht als Markdown oder CSV.
+Neu in 2.3: Reviews (statischer Test) pruefen Anforderungen, bevor Testfaelle entstehen – Bad-Word-Liste ohne KI, KI-Review nach ISO 29148 und INVEST, Bericht als Markdown oder CSV. Story-Splitting zerlegt grosse User Stories mit KI-Hilfe in kleinere.
 
 ---
 
@@ -85,7 +85,7 @@ python -m uvicorn src.app.main:app --reload --port 8000
 
 Die KI ist optional: Ohne eingerichteten und freigegebenen Anbieter verlaesst kein Text die Installation.
 
-### Reviews – statischer Test (neu in 2.2)
+### Reviews – statischer Test (neu in 2.3)
 | Feature | Beschreibung |
 |---|---|
 | Schnellpruefung ohne KI | Text einfuegen, Woerter aus der Bad-Word-Liste werden markiert und erklaert; der Text verlaesst die Installation nicht |
@@ -93,6 +93,7 @@ Die KI ist optional: Ohne eingerichteten und freigegebenen Anbieter verlaesst ke
 | Reviews | Anforderungen per Text oder Datei importieren; Typ (User Story / Anforderung) wird erkannt |
 | KI-Review | Agenten-Kette Pruefer → Kritiker → Zusammenfuehrer: Bewertung 1–5 nach ISO 29148, bei User Stories zusaetzlich INVEST; Befunde mit Schweregrad, Zitat und Vorschlag; annehmen oder ablehnen mit Pruefnachweis |
 | Bericht | Markdown oder CSV mit Bewertung und angenommenen Befunden je Anforderung; KI-Vorschlaege fuer die Listen uebernehmen |
+| Story-Splitting | Grosse User Stories nach bekannten Mustern zerlegen (INVEST vorher und je Teil, Begruendung, Abhaengigkeiten); Teil-Stories pruefen, bearbeiten, in Review oder Analyse uebernehmen; Export als Markdown, CSV fuer Jira und JSON |
 
 ### Betrieb und Bedienung
 | Feature | Beschreibung |

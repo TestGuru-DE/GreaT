@@ -2,7 +2,7 @@
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner** (Georg's radically simple automated test case designer)
 
-*Version 2.2.0 | As of December 2026*
+*Version 2.3.0 | As of December 2026*
 
 ---
 
