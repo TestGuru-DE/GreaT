@@ -6,6 +6,7 @@ from __future__ import annotations
 import io
 import csv
 import json
+import re
 from datetime import datetime, timezone
 from typing import List, Optional
 
@@ -583,6 +584,135 @@ def generate(
     )
 
 
+def _delta_changes(tc: models.TestCase) -> list:
+    if not tc.delta_json:
+        return []
+    try:
+        data = json.loads(tc.delta_json)
+    except ValueError:
+        return []
+    return data if isinstance(data, list) else []
+
+
+@router.post("/generations/{gid}/regenerate", status_code=201,
+             dependencies=[Depends(require_writer), Depends(require_scope("generate"))])
+def regenerate_stable(gid: DbId, db: Session = Depends(get_db), current_user=Depends(require_writer)) -> dict:
+    """Stabile Neugenerierung: neue Generierung auf Basis dieser; Testfaelle behalten ihre Namen.
+
+    Antwort: generation_id, counts {unchanged, changed, new, removed}, warnings.
+    """
+    import time as _time
+    from combinatorics.budget import BudgetExceeded, time_budget
+    from ..stable_regeneration import regenerate
+    base = db.get(models.Generation, gid)
+    if base is None:
+        raise HTTPException(status_code=404, detail="Generierung nicht gefunden")
+    timeout = get_generation_timeout()
+    deadline = _time.time() + timeout
+    try:
+        with time_budget(deadline):
+            result = regenerate(db, base, getattr(current_user, "id", None), deadline)
+    except BudgetExceeded:
+        db.rollback()
+        raise _timeout_error(timeout)
+    db.commit()
+    return result
+
+
+_DELTA_WORDS = {
+    "de": {"status": "Status", "testCase": "Testfall", "changes": "Aenderungen",
+           "unchanged": "unveraendert", "changed": "geaendert", "new": "neu", "removed": "entfallen",
+           "renamed": "umbenannt", "value_removed": "Wert entfernt", "category_new": "neue Kategorie",
+           "category_removed": "Kategorie entfernt", "rule": "Regel", "not_repairable": "nicht reparierbar",
+           "duplicate": "doppelt"},
+    "en": {"status": "Status", "testCase": "Test case", "changes": "Changes",
+           "unchanged": "unchanged", "changed": "changed", "new": "new", "removed": "removed",
+           "renamed": "renamed", "value_removed": "value removed", "category_new": "new category",
+           "category_removed": "category removed", "rule": "rule", "not_repairable": "not repairable",
+           "duplicate": "duplicate"},
+}
+
+
+def _delta_data(db: Session, gen: models.Generation) -> dict:
+    from ..stable_regeneration import delta as stored_delta
+    from .api_projects import _generation_display_name
+    data = stored_delta(gen)
+    if data is None:
+        raise HTTPException(status_code=404, detail={
+            "code": "no_delta", "detail": "Diese Generierung ist keine stabile Neugenerierung."})
+    base = db.get(models.Generation, gen.base_generation_id) if gen.base_generation_id else None
+    return {"generation_id": gen.id, "base_generation_id": gen.base_generation_id,
+            "base_generation_name": _generation_display_name(base) if base else None,
+            "counts": data.get("counts", {}), "removed": data.get("removed", [])}
+
+
+@router.get("/generations/{gid}/delta")
+def generation_delta(gid: DbId, db: Session = Depends(get_db)) -> dict:
+    """Delta einer stabil neu generierten Generierung zur Basis: Zahlen und entfallene Testfaelle."""
+    gen = db.get(models.Generation, gid)
+    if gen is None:
+        raise HTTPException(status_code=404, detail="Generierung nicht gefunden")
+    return _delta_data(db, gen)
+
+
+@router.get("/generations/{gid}/delta/export")
+def export_generation_delta(
+    gid: DbId,
+    format: str = Query("csv", pattern="^(csv|json)$"),
+    scope: str = Query("delta", pattern="^(delta|all)$",
+                       description="delta = nur neue, geaenderte und entfallene Testfaelle; all = alle"),
+    lang: str = Depends(_export_lang("de")),
+    db: Session = Depends(get_db),
+):
+    """Testfaelle mit Status (unveraendert/geaendert/neu/entfallen) fuer den Abgleich im Testmanagement."""
+    gen = db.get(models.Generation, gid)
+    if gen is None:
+        raise HTTPException(status_code=404, detail="Generierung nicht gefunden")
+    data = _delta_data(db, gen)
+    words = _DELTA_WORDS["en" if lang == "en" else "de"]
+    cats = (db.query(models.Category).filter(models.Category.project_id == gen.project_id)
+            .order_by(models.Category.order_index, models.Category.id).all())
+    headers = [c.name for c in cats]
+    rows: list = []
+    for tc in (db.query(models.TestCase).filter(models.TestCase.generation_id == gid)
+               .order_by(models.TestCase.id)):
+        status = tc.delta_status or "unchanged"
+        if scope == "delta" and status == "unchanged":
+            continue
+        values = {r.category_name or "": r.value for r in tc.values}
+        for r in tc.values:
+            if r.category_id is not None:
+                values[next((c.name for c in cats if c.id == r.category_id), r.category_name or "")] = r.value
+        rows.append({"status": status, "name": tc.name, "values": values, "changes": _delta_changes(tc)})
+    for item in data["removed"]:
+        rows.append({"status": "removed", "name": item.get("name", ""), "values": item.get("values", {}),
+                     "changes": [], "reason": item.get("reason")})
+    base_name = re.sub(r"[^\w.-]+", "_", gen.name or f"generation_{gid}")
+    if format == "json":
+        payload = {**data, "scope": scope, "testcases": rows}
+        return Response(content=json.dumps(payload, ensure_ascii=False, indent=2),
+                        media_type="application/json; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="{base_name}_delta.json"'})
+
+    def describe(row: dict) -> str:
+        if row["status"] == "removed":
+            return words.get(row.get("reason") or "", row.get("reason") or "")
+        return "; ".join(f"{c.get('category')}: {c.get('old') or '–'} → {c.get('new') or '–'} "
+                         f"({words.get(c.get('reason') or '', c.get('reason') or '')})" for c in row["changes"])
+
+    out = io.StringIO(newline="")
+    writer = csv.writer(out, delimiter=";", lineterminator="\r\n", quoting=csv.QUOTE_MINIMAL)
+    writer.writerow([escape_spreadsheet_value(h) for h in
+                     [words["status"], words["testCase"], *headers, words["changes"]]])
+    for row in rows:
+        writer.writerow([words[row["status"]], escape_spreadsheet_value(row["name"]),
+                         *[escape_spreadsheet_value(concrete_value(row["values"].get(h, ""))) for h in headers],
+                         escape_spreadsheet_value(describe(row))])
+    return Response(content=("\ufeff" + out.getvalue()).encode("utf-8"),
+                    media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{base_name}_delta.csv"'})
+
+
 @router.get("/generations/{gid}/testcases", response_model=schemas.TestcasesResponse)
 def get_testcases(gid: int, db: Session = Depends(get_db)):
     """REQ-3050 + REQ-3051: Testfälle mit risk_coverage + risk_summary."""
@@ -677,6 +807,8 @@ def get_testcases(gid: int, db: Session = Depends(get_db)):
             "last_modified_at": tc.last_modified_at,  # REQ-4024
             "last_modified_by_name": tc.last_modified_by_name,
             "result_sources": result_sources,
+            "delta_status": tc.delta_status,
+            "delta_changes": _delta_changes(tc),
         })
 
     # Restbefund 9c: Aufgefuellte Felder von Seeds kennzeichnen. Jeder Seed-Testfall wird dem

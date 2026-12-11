@@ -1304,7 +1304,9 @@
       "shown": "{{shown}} von {{total}} angezeigt",
       "reset": "Filter zurücksetzen",
       "none": "Kein Testfall passt zum Filter.",
-      "issues": "Mit Befund der Ergebnisprüfung"
+      "issues": "Mit Befund der Ergebnisprüfung",
+      "changed": "Geändert (Delta)",
+      "new": "Neu (Delta)"
     },
     "recalc": "Ergebnisse neu berechnen",
     "recalcTitle": "Ergebniskategorien aus den Orakel-Regeln neu berechnen; von Hand eingetragene Ergebnisse bleiben erhalten",
@@ -2783,5 +2785,45 @@
       "modified": "„{{name}}“ geändert",
       "reordered": "Reihenfolge geändert (die erste passende Regel gilt)"
     }
+  },
+  "stableDelta": {
+    "button": "Stabil neu generieren",
+    "buttonTitle": "Neue Generierung auf Basis dieser: Testfälle behalten ihre Namen, ungültige werden repariert, nur fehlende Abdeckung wird ergänzt.",
+    "running": "Generiere …",
+    "done": "Stabil neu generiert: {{unchanged}} unverändert, {{changed}} geändert, {{new}} neu, {{removed}} entfallen.",
+    "base": "Basis: {{name}}",
+    "baseDeleted": "Basis gelöscht",
+    "counts": "{{unchanged}} unverändert · {{changed}} geändert · {{new}} neu · {{removed}} entfallen",
+    "show": "Delta",
+    "loading": "Lade Delta …",
+    "error": "Das Delta konnte nicht geladen werden.",
+    "intro": "Vergleich mit der Basis „{{base}}“. Testfälle mit gleichem Namen entsprechen sich.",
+    "introNoBase": "Vergleich mit der Basis (inzwischen gelöscht). Testfälle mit gleichem Namen entsprechen sich.",
+    "none": "keine",
+    "sections": {
+      "changed": "Geändert ({{count}})",
+      "new": "Neu ({{count}})",
+      "removed": "Entfallen ({{count}})"
+    },
+    "change": "{{category}}: {{old}} → {{new}} ({{reason}})",
+    "duplicateOf": "gleich wie {{name}}",
+    "newTitle": "Neu ergänzt für die Abdeckung",
+    "status": {
+      "changed": "geändert",
+      "new": "neu"
+    },
+    "reasons": {
+      "renamed": "Wert umbenannt",
+      "value_removed": "Wert entfernt",
+      "category_new": "neue Kategorie",
+      "category_removed": "Kategorie entfernt",
+      "rule": "Regel",
+      "not_repairable": "nicht reparierbar",
+      "duplicate": "doppelt"
+    },
+    "export": "Export:",
+    "exportDeltaCsv": "Nur Delta (CSV)",
+    "exportAllCsv": "Alle mit Status (CSV)",
+    "exportJson": "JSON"
   }
 }

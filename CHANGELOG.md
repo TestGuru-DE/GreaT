@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🧬 Stabil neu generieren mit Delta
+- Neuer Knopf „Stabil neu generieren“ an jeder Generierung: Die bisherigen Testfälle bleiben mit ihren Namen (TC-IDs) erhalten, ungültig gewordene werden repariert, nur fehlende Abdeckung wird ergänzt.
+- Jeder Testfall erhält einen Status (unverändert, geändert, neu); entfallene Testfälle werden mit Grund aufgeführt.
+- Delta-Ansicht zur Basis, Markierung und Filter in der Testfalltabelle, Export „Nur Delta“ oder „Alle mit Status“ als CSV oder JSON.
+- Neue Endpunkte `POST /api/generations/{gid}/regenerate`, `GET /api/generations/{gid}/delta` und `GET /api/generations/{gid}/delta/export`.
+
 ### 🔁 Generierungen: Hinweis „Modell geändert“
 - Jede neue Generierung speichert den Stand des Testmodells (Kategorien, Werte, klassische Regeln, logische Constraints, Orakel-Regeln).
 - Wurde das Modell seitdem geändert, zeigt die Generierung den Hinweis „Modell geändert“; ein Klick klappt die Unterschiede nach Bereichen auf.

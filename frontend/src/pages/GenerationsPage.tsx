@@ -11,6 +11,7 @@ import ExportFormatDropdown from "../components/ExportFormatDropdown";
 import CoverageOverviewMatrix from "../components/CoverageOverviewMatrix";
 import CoverageCurve from "../components/CoverageCurve";
 import { ModelChangeBadge, ModelChangeDetails } from "../components/ModelChangeHint";
+import { StableDeltaDetails } from "../components/StableDelta";
 import { ClipboardList } from "lucide-react";
 import { useTourStore } from "../store/tourStore";
 
@@ -30,6 +31,8 @@ export default function GenerationsPage() {
   const [error, setError] = useState<string | null>(null);
   const [coverageId, setCoverageId] = useState<number | null>(null);
   const [diffId, setDiffId] = useState<number | null>(null);
+  const [deltaId, setDeltaId] = useState<number | null>(null);
+  const [stableId, setStableId] = useState<number | null>(null);
   const [fillingId, setFillingId] = useState<number | null>(null);
 
   // B-47: Fehler werden angezeigt statt als unbehandelte Promise-Fehler zu enden
@@ -71,6 +74,23 @@ export default function GenerationsPage() {
   };
 
   // BUG K-09 / REQ-6009: Lücken schließen erzeugt eine neue Generierung
+  // Stabile Neugenerierung (Testfälle behalten ihre Namen, nur fehlende Abdeckung wird ergänzt)
+  const handleStable = async (g: GenWithProject) => {
+    setStableId(g.id);
+    setError(null);
+    setMsg(null);
+    try {
+      const res = await generateApi.regenerateStable(g.id);
+      setMsg([t("stableDelta.done", { ...res.counts }), ...res.warnings].join(" "));
+      await load();
+      setDeltaId(res.generation_id);
+    } catch (e) {
+      showError(e);
+    } finally {
+      setStableId(null);
+    }
+  };
+
   const handleGapFill = async (g: GenWithProject) => {
     setFillingId(g.id);
     setError(null);
@@ -179,6 +199,14 @@ export default function GenerationsPage() {
                         {g.name}
                       </span>
                     )}
+                    {g.delta_counts && (
+                      <div className="text-xs text-theme-text-muted mt-0.5" data-testid={`delta-line-${g.id}`}>
+                        {g.base_generation_name ? t("stableDelta.base", { name: g.base_generation_name }) : t("stableDelta.baseDeleted")}
+                        {" · "}{t("stableDelta.counts", { ...g.delta_counts })}{" "}
+                        <button type="button" onClick={() => setDeltaId((cur) => (cur === g.id ? null : g.id))}
+                          aria-expanded={deltaId === g.id} className="text-theme-link underline">{t("stableDelta.show")}</button>
+                      </div>
+                    )}
                     <div>
                       <ModelChangeBadge generationId={g.id} changed={g.model_changed} open={diffId === g.id}
                         onToggle={() => setDiffId((cur) => (cur === g.id ? null : g.id))} />
@@ -213,6 +241,17 @@ export default function GenerationsPage() {
                       >
                         {fillingId === g.id ? t('generations.gapFill.running') : t('generations.actions.gapFill')}
                       </button>
+                      {g.strategy !== "decision_table" && (
+                        <button
+                          onClick={() => handleStable(g)}
+                          disabled={stableId !== null || fillingId !== null}
+                          title={t('stableDelta.buttonTitle')}
+                          data-testid={`stable-${g.id}`}
+                          className="text-xs px-2 py-0.5 border border-theme-border rounded hover:bg-theme-surface-hover text-theme-text disabled:opacity-50"
+                        >
+                          {stableId === g.id ? t('stableDelta.running') : t('stableDelta.button')}
+                        </button>
+                      )}
                       <button onClick={() => handleDelete(g.id)} className="text-xs px-2 py-0.5 border border-theme-danger rounded hover:bg-theme-surface-hover text-theme-text">{t('generations.actions.delete')}</button>
                     </div>
                   </td>
@@ -220,6 +259,11 @@ export default function GenerationsPage() {
                 {diffId === g.id && (
                   <tr className="border-b border-theme-border">
                     <td colSpan={7} className="px-3 py-3"><ModelChangeDetails generationId={g.id} /></td>
+                  </tr>
+                )}
+                {deltaId === g.id && g.delta_counts && (
+                  <tr className="border-b border-theme-border">
+                    <td colSpan={7} className="px-3 py-3"><StableDeltaDetails generationId={g.id} generationName={g.name} /></td>
                   </tr>
                 )}
                 {coverageId === g.id && (

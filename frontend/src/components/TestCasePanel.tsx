@@ -16,6 +16,7 @@ import { useToastStore } from "./Toast";
 import { ApiError } from "../api/ApiError";
 import { useTourStore } from "../store/tourStore";
 import AuditTooltip from "./AuditTooltip";
+import { DeltaBadge } from "./StableDelta";
 
 // Bezeichnungen kommen aus den Uebersetzungen (testCasePanel.strategies.*)
 const STRATEGIES: { value: Strategy }[] = [
@@ -195,6 +196,7 @@ export default function TestCasePanel({ projectId }: Props) {
     "__hasError": tc.has_error_value ?? false,  // REQ-3063
     "__filled": tc.filled_categories ?? [],  // Restbefund 9c
     "__origin": tc.origin ?? null,
+    "__delta": tc.delta_status ?? null,  // stabile Neugenerierung
     "__sources": tc.result_sources ?? {},  // Orakel-Regeln: Herkunft der Ergebniswerte
     "__issues": check ? check.issues.filter((i) => i.testcase_id === tc.id).length : 0,  // Orakel-Pruefung
     ...tc.assignments,
@@ -204,6 +206,7 @@ export default function TestCasePanel({ projectId }: Props) {
   const filterActive = filterKind !== "all" || filterText.trim() !== "";
   const hasSeeds = testcases.some((tc) => tc.origin === "seed");
   const hasSupplemented = testcases.some((tc) => tc.origin === "supplemented");
+  const hasDelta = testcases.some((tc) => tc.delta_status === "changed" || tc.delta_status === "new");
   const columns = testcases.length > 0 ? Object.keys(testcases[0].assignments) : [];
   const resultCategoryByName = Object.fromEntries(resultCategories.map((category) => [category.name, category]));
 
@@ -621,6 +624,8 @@ export default function TestCasePanel({ projectId }: Props) {
             <option value="positive">{t('testCasePanel.filter.positive')}</option>
             {hasSeeds && <option value="seed">{t('testCasePanel.filter.seed')}</option>}
             {hasSupplemented && <option value="supplemented">{t('testCasePanel.filter.supplemented')}</option>}
+            {hasDelta && <option value="changed">{t('testCasePanel.filter.changed')}</option>}
+            {hasDelta && <option value="new">{t('testCasePanel.filter.new')}</option>}
             {check && <option value="issues">{t('testCasePanel.filter.issues')}</option>}
           </select>
           <div className="relative">
@@ -714,6 +719,7 @@ export default function TestCasePanel({ projectId }: Props) {
                           {testcaseName}
                         </span>
                       )}
+                      <DeltaBadge status={tc?.delta_status} changes={tc?.delta_changes} />
                       <AuditTooltip className="ml-1 align-middle" lastModifiedBy={tc?.last_modified_by_name} lastModifiedAt={tc?.last_modified_at} />
                     </td>
                     {/* REQ-3050: Risiko-Zelle */}
@@ -791,7 +797,7 @@ export default function TestCasePanel({ projectId }: Props) {
     </div>
   );
 }
-export type TestcaseFilterKind = "all" | "negative" | "positive" | "seed" | "supplemented" | "issues";
+export type TestcaseFilterKind = "all" | "negative" | "positive" | "seed" | "supplemented" | "issues" | "changed" | "new";
 
 /** Zeilen der Testfalltabelle nach Art (Negativ/Positiv/Herkunft) und Suchtext (Name oder Wert) filtern. */
 export function filterTestcaseRows<T extends Record<string, unknown>>(
@@ -804,6 +810,7 @@ export function filterTestcaseRows<T extends Record<string, unknown>>(
     if (kind === "positive" && hasError) return false;
     if ((kind === "seed" || kind === "supplemented") && row["__origin"] !== kind) return false;
     if (kind === "issues" && !row["__issues"]) return false;
+    if ((kind === "changed" || kind === "new") && row["__delta"] !== kind) return false;
     if (!needle) return true;
     const haystack = [String(row["__testcaseName"] ?? ""), ...columns.map((c) => String(row[c] ?? ""))];
     return haystack.some((v) => v.toLocaleLowerCase().includes(needle));

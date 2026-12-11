@@ -1,7 +1,7 @@
 # src/app/schemas.py
 import re
 from datetime import datetime
-from typing import List, Optional, Dict
+from typing import Any, List, Optional, Dict
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
 from .name_validation import check_expression_size, reject_control_chars  # BUG A-02
 from .project_info import ProjectInfo
@@ -169,6 +169,10 @@ class TestCaseOut(BaseModel):
     last_modified_by_name: Optional[str] = None
     # Orakel-Regeln: Herkunft je Ergebniszelle {Kategorie: {source: oracle|manual, rule_name}}
     result_sources: Dict[str, Dict[str, Optional[str]]] = {}
+    # Stabile Neugenerierung: unchanged | changed | new und die Aenderungen
+    # [{category, old, new, reason}]
+    delta_status: Optional[str] = None
+    delta_changes: List[Dict[str, Any]] = []
 
     model_config = ConfigDict(populate_by_name=True)
 
@@ -243,6 +247,11 @@ class GenerationSummary(BaseModel):
     created_by_name: Optional[str] = None
     # Modell seit der Generierung geaendert? None = kein Modellstand gespeichert (aeltere Generierung)
     model_changed: Optional[bool] = None
+    # Stabile Neugenerierung: Basis (id, Name; None wenn geloescht) und Zahlen
+    # {unchanged, changed, new, removed}
+    base_generation_id: Optional[int] = None
+    base_generation_name: Optional[str] = None
+    delta_counts: Optional[Dict[str, int]] = None
     model_config = ConfigDict(from_attributes=True)
 
 # REQ-2002: Bulk-Delete

@@ -152,6 +152,9 @@ class Generation(Base):
     # None bei aelteren Generierungen
     model_snapshot = Column(Text, nullable=True)
     model_hash = Column(String(64), nullable=True)
+    # Stabile Neugenerierung (stable_regeneration): Basis und Delta (Zahlen, entfallene Testfaelle)
+    base_generation_id = Column(Integer, nullable=True)
+    delta_json = Column(Text, nullable=True)
     # REQ-4024: Audit-Trail
     last_modified_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     last_modified_at = Column(DateTime, nullable=True)
@@ -167,6 +170,9 @@ class TestCase(Base):
     version = Column(Integer, default=0, server_default="0", nullable=False)  # REQ-4021
     # REQ-6009: Herkunft (seed | supplemented | generated)
     origin = Column(String(20), nullable=True)
+    # Stabile Neugenerierung: unchanged | changed | new und die Aenderungen als JSON
+    delta_status = Column(String(12), nullable=True)
+    delta_json = Column(Text, nullable=True)
     # REQ-4024: Audit-Trail
     last_modified_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     last_modified_at = Column(DateTime, nullable=True)

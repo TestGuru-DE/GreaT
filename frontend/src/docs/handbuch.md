@@ -75,6 +75,7 @@
    - 6.13 Testfalltabelle filtern
    - 6.14 Generierungen wiederholen
    - 6.15 Modell seit der Generierung geaendert
+   - 6.16 Stabil neu generieren (Delta)
 7. [Risikoabdeckung](#7-risikoabdeckung)
    - 7.1 Risikoabdeckung pro Testfall
    - 7.2 Risikoabdeckungs-Prozentsatz
@@ -1185,6 +1186,36 @@ Gut zu wissen:
 - Generierungen aus aelteren Versionen haben keinen gespeicherten Modellstand und zeigen keinen Hinweis.
 - Datensicherungen enthalten den Modellstand. Nach dem Wiederherstellen ordnet G.R.E.A.T. Kategorien und Werte ueber ihre Namen zu; ein umbenannter Wert erscheint dann als "neu" und "entfernt".
 
+Mit **"Stabil neu generieren"** (6.16) bringen Sie die Testfaelle auf den neuen Stand, ohne ihre IDs zu verlieren.
+
+### 6.16 Stabil neu generieren (Delta)
+
+**"Neu generieren"** (6.14) erzeugt eine komplett neue Testmenge. Haben Sie Ihre Testfaelle aber schon in ein Testmanagement-Werkzeug uebernommen, sollen sie moeglichst gleich bleiben. Dafuer gibt es **"Stabil neu generieren"** an jeder Generierung (ausser Entscheidungstabellen; die erzeugen Sie in der Entscheidungstabelle neu). Hat sich das Modell geaendert (6.15), ist der Knopf hervorgehoben.
+
+G.R.E.A.T. legt eine **neue Generierung** an; die bisherige bleibt unveraendert. Dabei gilt:
+
+1. Jeder bisherige Testfall wird uebernommen und **behaelt seinen Namen** (TC-ID).
+2. Ein umbenannter Wert wird mitgefuehrt.
+3. Fehlt ein Wert (Wert entfernt, Kategorie neu) oder verbietet eine Regel jetzt die alte Kombination, ersetzt G.R.E.A.T. nur diesen Wert. Der Testfall gilt als **geaendert**.
+4. Laesst sich ein Testfall nicht reparieren oder ist er danach gleich wie ein anderer, **entfaellt** er.
+5. Zum Schluss ergaenzt G.R.E.A.T. nur die Testfaelle, die fuer die Abdeckung der Strategie noch fehlen. Sie sind **neu** und setzen die Nummerierung fort (z. B. TC_13, TC_14).
+
+Strategie, Staerke t, "Regeln anwenden", "Hoechstens ein Fehlerwert" und das Limit uebernimmt G.R.E.A.T. von der bisherigen Generierung.
+
+**Erwartete Ergebnisse:** Von Hand eingetragene Ergebnisse bleiben nur bei Testfaellen erhalten, deren Eingaben gleich geblieben sind (auch bei nur umbenannten Werten). Bei inhaltlich geaenderten Testfaellen ist die Ergebniszelle wieder leer; Orakel-Regeln (5.8) fuellen sie neu.
+
+**Delta ansehen:** Unter der neuen Generierung steht die Basis und die Zahl der unveraenderten, geaenderten, neuen und entfallenen Testfaelle. **"Delta"** klappt die Einzelheiten auf: welche Werte sich je Testfall geaendert haben und warum, welche Testfaelle neu sind und welche entfallen. In der Testfalltabelle sind geaenderte und neue Testfaelle markiert (Tooltip mit den Aenderungen); der Filter bietet **"Geaendert (Delta)"** und **"Neu (Delta)"**.
+
+**Delta exportieren:** In den Delta-Einzelheiten:
+
+| Knopf | Inhalt |
+|---|---|
+| **Nur Delta (CSV)** | neue, geaenderte und entfallene Testfaelle mit Spalte "Status" und "Aenderungen" |
+| **Alle mit Status (CSV)** | alle Testfaelle, auch unveraenderte |
+| **JSON** | alle Testfaelle mit Status und Aenderungen, dazu Basis und Zahlen |
+
+So pflegen Sie im Testmanagement nur, was sich geaendert hat: neue Testfaelle anlegen, geaenderte anpassen, entfallene schliessen.
+
 ---
 
 ## 7. Risikoabdeckung
@@ -1994,6 +2025,9 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/generations/{gid}/testcases/rename` | Alle Testfaelle benennen (`{"prefix": "Portotestfall", "start": 1}`) | Writer |
 | `DELETE` | `/generations/{gid}` | Generierung loeschen | Writer |
 | `PATCH` | `/generations/{gid}/rename` | Generierung umbenennen | Writer |
+| `POST` | `/generations/{gid}/regenerate` | Stabil neu generieren (neue Generierung; Antwort mit `generation_id`, `counts`, `warnings`) | Writer |
+| `GET` | `/generations/{gid}/delta` | Delta einer stabil neu generierten Generierung (Basis, Zahlen, entfallene Testfaelle) | Alle |
+| `GET` | `/generations/{gid}/delta/export` | Delta-Export (`format=csv\|json`, `scope=delta\|all`, `lang=de\|en`) | Alle |
 | `GET` | `/generations/{gid}/model-diff` | Aenderungen am Testmodell seit der Generierung (`available`, `changed`, `changes` nach Bereichen); die Liste der Generierungen enthaelt dazu `model_changed` | Alle |
 
 **Generierungsstrategien:**

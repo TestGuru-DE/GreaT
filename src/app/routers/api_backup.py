@@ -191,6 +191,7 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
         # Generierungen + TestCases
         oracle_names = {r.id: r.name for r in db.query(models.OracleRule.id, models.OracleRule.name)
                         .filter(models.OracleRule.project_id == p.id)}
+        gen_index = {g.id: i for i, g in enumerate(p.generations)}
         for gen in p.generations:
             gen_data: dict = {
                 "strategy": gen.strategy,
@@ -202,6 +203,9 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
                 "params_json": gen.params_json,
                 "model_snapshot": gen.model_snapshot,
                 "model_hash": gen.model_hash,
+                # Stabile Neugenerierung: Basis als Position in dieser Liste (IDs aendern sich)
+                "base_generation_index": gen_index.get(gen.base_generation_id),
+                "delta_json": gen.delta_json,
                 "seed_set_name": seed_names.get(gen.seed_set_id),
                 "testcases": [],
             }
@@ -209,6 +213,8 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
                 tc_data: dict = {
                     "name": tc.name,
                     "origin": tc.origin,
+                    "delta_status": tc.delta_status,
+                    "delta_json": tc.delta_json,
                     "assignments": {},
                 }
                 for tcval in tc.values:
@@ -475,6 +481,8 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
         # Generierungen + TestCases
         pending_sources: list = []  # Orakel-Regeln: (TestCaseValue, Regelname) nach dem Anlegen der Regeln
         pending_snapshots: list = []  # Modellstand: IDs erst nach dem Anlegen aller Modellteile umschreiben
+        restored_gens: list = []      # Reihenfolge wie in der Sicherung (Basis der Neugenerierung)
+        pending_bases: list = []
         for gen_data in proj_data.generations:
             gen = models.Generation(
                 project_id=project.id,
@@ -487,10 +495,17 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                     gen_data.get("params_json"), seed_ids.get(gen_data.get("seed_set_name") or "")),
                 seed_set_id=seed_ids.get(gen_data.get("seed_set_name") or ""),
                 model_hash=gen_data.get("model_hash"),
+                delta_json=gen_data.get("delta_json"),
             )
             pending_snapshots.append((gen, gen_data.get("model_snapshot")))
             db.add(gen)
             db.flush()
+            restored_gens.append(gen)
+            base_index = gen_data.get("base_generation_index")
+            if isinstance(base_index, int) and 0 <= base_index < len(restored_gens):
+                gen.base_generation_id = restored_gens[base_index].id
+            elif isinstance(base_index, int):
+                pending_bases.append((gen, base_index))
 
             for tc_data in gen_data.get("testcases", []):
                 tc_name = tc_data.get("name", "TC_unknown")
@@ -498,6 +513,8 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                     generation_id=gen.id,
                     name=tc_name,
                     origin=tc_data.get("origin"),
+                    delta_status=tc_data.get("delta_status"),
+                    delta_json=tc_data.get("delta_json"),
                 )
                 db.add(tc)
                 db.flush()
@@ -687,6 +704,9 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
             oracle_ids.setdefault(r_data.name, rule.id)
         for tcval, rule_name in pending_sources:
             tcval.oracle_rule_id = oracle_ids.get(rule_name) if rule_name else None
+        for gen, base_index in pending_bases:
+            if base_index < len(restored_gens):
+                gen.base_generation_id = restored_gens[base_index].id
         if pending_snapshots:
             current = generation_snapshot.build(db, project.id)
             for gen, raw in pending_snapshots:
