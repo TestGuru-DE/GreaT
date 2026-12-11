@@ -58,6 +58,8 @@ describe("ApiTokensCard - REQ-6012", () => {
     (listTokens as any).mockReturnValue(new Promise(resolve => setTimeout(() => resolve([]), 100)));
     render(<ApiTokensCard />);
     expect(screen.getByText("Wird geladen...")).toBeInTheDocument();
+    // Laden abwarten, damit nach dem Testende nichts mehr nachlaeuft
+    await waitFor(() => expect(screen.queryByText("Wird geladen...")).not.toBeInTheDocument());
   });
 
   it("laedt und zeigt Tokens nach API-Antwort", async () => {

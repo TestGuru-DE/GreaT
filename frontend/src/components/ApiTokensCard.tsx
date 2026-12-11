@@ -1,6 +1,6 @@
 // REQ-6012: API-Token-Verwaltung – Karten-Komponente
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listTokens, revokeToken, ApiToken } from '../api/apiTokensApi';
 import ApiTokenCreateDialog from './ApiTokenCreateDialog';
@@ -18,19 +18,25 @@ export default function ApiTokensCard() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Nach dem Aushaengen keinen Zustand mehr setzen (spaete Antwort der API)
+  const alive = useRef(true);
 
   const loadTokens = useCallback(async () => {
     try {
       const data = await listTokens();
-      setTokens(data);
+      if (alive.current) setTokens(data);
     } catch (e: unknown) {
-      setError(errorText(e));
+      if (alive.current) setError(errorText(e));
     } finally {
-      setLoading(false);
+      if (alive.current) setLoading(false);
     }
   }, []);
 
-  useEffect(() => { loadTokens(); }, [loadTokens]);
+  useEffect(() => {
+    alive.current = true;
+    loadTokens();
+    return () => { alive.current = false; };
+  }, [loadTokens]);
 
   const handleRevoke = useCallback(async (id: number) => {
     if (!confirm(t('settings.apiTokens.revokeConfirm'))) return;
