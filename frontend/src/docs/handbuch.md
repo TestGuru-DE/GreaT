@@ -215,15 +215,15 @@ Beim ersten Anmelden (und nach **"Datenbank zuruecksetzen"**) begruesst G.R.E.A.
 
 ![Willkommen](./screenshots/01-06-willkommen.png)
 
-- **Rundgang starten:** zeigt in vier Schritten die wichtigsten Bereiche der Seitenleiste und oeffnet danach den Lernpfad.
+- **Rundgang starten:** zeigt in sechs Schritten die wichtigsten Bereiche der Seitenleiste (Projekte, Generierungen, Anforderungs-Analyse, Reviews, Lernpfad, Hilfe) und oeffnet danach den Lernpfad.
 - **Spaeter:** schliesst den Dialog fuer diese Sitzung; beim naechsten Anmelden erscheint er wieder.
 - **Nicht mehr anzeigen:** blendet den Dialog dauerhaft aus. Der Lernpfad bleibt ueber die Seitenleiste erreichbar.
 
-Der **Lernpfad** (Seitenleiste, mit Punktestand wie "3/27") fuehrt in fuenf Kapiteln durch die Testfallerstellung: Testmodell aufbauen, Testfaelle erzeugen, Ergebnisse nutzen, Fortgeschrittenes (u. a. Projektgruppen) und **KI-Anforderungs-Analyse** (Anforderungen sammeln, KI-Vorschlaege pruefen, ins Projekt uebernehmen; Kapitel 11). Fuer die KI-Lektionen muss ein Admin vorher einen KI-Anbieter einrichten und freigeben.
+Der **Lernpfad** (Seitenleiste, mit Punktestand wie "3/36") fuehrt in sechs Kapiteln durch die Testfallerstellung: Testmodell aufbauen, Testfaelle erzeugen, Ergebnisse nutzen, Fortgeschrittenes (u. a. Projektgruppen), **KI-Anforderungs-Analyse** (Anforderungen sammeln, KI-Vorschlaege pruefen, ins Projekt uebernehmen; Kapitel 11) und **Reviews und Story-Splitting** (Schnellpruefung ohne KI, Review anlegen und befuellen, KI-Review pruefen, Bericht herunterladen, User Story zerlegen, Teil-Stories exportieren oder uebernehmen; Kapitel 12). Fuer die KI-Lektionen muss ein Admin vorher einen KI-Anbieter einrichten und freigeben.
 
 ![Lernpfad](./screenshots/01-06-lernpfad.png)
 
-- **Lernpunkte** gibt es nur, wenn Sie die Aufgabe tatsaechlich ausfuehren, z. B. eine Regel anlegen oder Testfaelle generieren. Eine Meldung zeigt die erreichten Punkte ("+2 Lernpunkte ... 7 von 27").
+- **Lernpunkte** gibt es nur, wenn Sie die Aufgabe tatsaechlich ausfuehren, z. B. eine Regel anlegen oder Testfaelle generieren. Eine Meldung zeigt die erreichten Punkte ("+2 Lernpunkte ... 7 von 36").
 - **"Zeig mir wo"** wechselt zur passenden Ansicht und hebt die Stelle hervor. Ueben koennen Sie im Beispielprojekt "Portoberechnung".
 - Leser (Rolle Viewer) sehen nur Aufgaben, die ohne Schreibrechte moeglich sind.
 - Der Fortschritt wird je Benutzer gespeichert. In den **Einstellungen** unter "Einsteiger-Tour" oeffnen Sie den Lernpfad oder starten die Tour neu (der Fortschritt wird dabei zurueckgesetzt).
@@ -1511,6 +1511,8 @@ Jede Anforderung behält ihre **Herkunft** (Dateiname und Stelle, z. B. „Zeile
 
 **Zerlegen:** Schere-Symbol bei einer Anforderung ohne Unterpunkte. An jeder Trennstelle eine eigene Zeile mit `---` einsetzen oder **Nach Absätzen trennen** wählen. Die Teile werden Unterpunkte; der Text selbst bleibt unverändert (Änderungen vorher über **Bearbeiten**).
 
+**Mit KI zerlegen:** Das Baum-Symbol an einer Anforderung mit Text legt eine Zerlegung im Story-Splitting an (12.7): Die KI schlägt kleinere User Stories vor. Anders als die Schere ändert das die Analyse nicht; angenommene Teil-Stories lassen sich später zurück übernehmen.
+
 **Gruppe auflösen** holt die Unterpunkte eine Ebene nach oben; eine Gruppe ohne eigenen Text entfällt dabei. Mit den Pfeilen ändern Sie die Reihenfolge, mit **Bearbeiten** Titel, Kennung und Text.
 
 ### 11.5 Kategorien und Werte analysieren
@@ -1624,7 +1626,7 @@ Für jede Anforderung zeigt G.R.E.A.T.:
 - den Text mit **markierten Bad-Words** (Hinweis beim Darüberfahren), ohne KI;
 - den **Typ**: **Anforderung** oder **User Story**. User Stories erkennt G.R.E.A.T. am Muster „Als … möchte ich …“ („As a … I want …“); der Hinweis „erkannt“ zeigt das. Stimmt die Erkennung nicht, stellen Sie den Typ um; er gilt dann als „von Hand“ gesetzt. Beim Bearbeiten stellt „automatisch erkennen“ die Erkennung wieder her. Das KI-Review (12.3) bewertet alle Anforderungen nach ISO 29148, User Stories zusätzlich nach INVEST.
 
-Über den Stift ändern Sie Kennung, Titel, Text und Typ; der Papierkorb entfernt eine Anforderung. Ein Review löschen darf, wer es angelegt hat, oder ein Admin. Reviews sind wie Analysen nicht Teil der Datensicherung.
+Über den Stift ändern Sie Kennung, Titel, Text und Typ; der Papierkorb entfernt eine Anforderung. Das Baum-Symbol an einer User Story legt eine Zerlegung im Story-Splitting an (12.7). Ein Review löschen darf, wer es angelegt hat, oder ein Admin. Reviews sind wie Analysen nicht Teil der Datensicherung.
 
 ### 12.3 KI-Review
 

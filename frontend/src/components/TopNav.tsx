@@ -21,8 +21,8 @@ const WORK_ITEMS: Item[] = [
   { to: "/projects", key: "nav.projects", icon: FolderKanban, tile: "tile-blue", end: true, tour: "nav-projects" },
   { to: "/generations", key: "nav.generations", icon: ListChecks, tile: "tile-green", tour: "nav-generations" },
   { to: "/dataclasses", key: "nav.dataclasses", icon: Database, tile: "tile-violet" },
-  { to: "/analysis", key: "nav.analysis", icon: FileSearch, tile: "tile-red" },
-  { to: "/reviews", key: "nav.reviews", icon: ClipboardCheck, tile: "tile-pink" },
+  { to: "/analysis", key: "nav.analysis", icon: FileSearch, tile: "tile-red", tour: "nav-analysis" },
+  { to: "/reviews", key: "nav.reviews", icon: ClipboardCheck, tile: "tile-pink", tour: "nav-reviews" },
 ];
 
 const ACCOUNT_ITEMS: Item[] = [

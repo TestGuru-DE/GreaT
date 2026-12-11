@@ -12,6 +12,7 @@ import {
 } from "../../../api/client";
 import { useAuthStore } from "../../../store/authStore";
 import { downloadBlob } from "../../../lib/classificationTreeExport";
+import { useTourStore } from "../../../store/tourStore";
 
 vi.mock("../../../api/client", async () => {
   const real = await vi.importActual<typeof import("../../../api/client")>("../../../api/client");
@@ -148,10 +149,12 @@ describe("Story-Splitting: Ergebnis", () => {
 
   it("prüft, bearbeitet, verschiebt, ergänzt und löscht Teil-Stories", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
+    const complete = vi.spyOn(useTourStore.getState(), "complete").mockImplementation(() => undefined as never);
     renderAt("/reviews/splits/3");
     await screen.findByTestId("split-node-1");
     fireEvent.click(screen.getByTestId("sugg-accept-1"));
     await waitFor(() => expect(splitsApi.updateNode).toHaveBeenCalledWith(3, 1, { status: "accepted" }));
+    await waitFor(() => expect(complete).toHaveBeenCalledWith("story_split"));
     fireEvent.click(screen.getByTestId("sugg-edit-2"));
     fireEvent.change(screen.getByTestId("split-node-edit-2-title"), { target: { value: " Bestellung ändern " } });
     fireEvent.change(screen.getByTestId("split-node-edit-2-pattern"), { target: { value: "rules" } });
@@ -213,10 +216,12 @@ describe("Story-Splitting: Ergebnis", () => {
   it("exportiert als Markdown, CSV und JSON, wahlweise alle Teil-Stories", async () => {
     const blob = new Blob(["x"]);
     vi.mocked(splitsApi.exportRun).mockResolvedValue(blob);
+    const complete = vi.spyOn(useTourStore.getState(), "complete").mockImplementation(() => undefined as never);
     renderAt("/reviews/splits/3");
     fireEvent.click(await screen.findByTestId("split-export-md"));
     await waitFor(() => expect(splitsApi.exportRun).toHaveBeenCalledWith(3, 9, "md", "accepted"));
     await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith(blob, "story-splitting-Bestellungen.md"));
+    expect(complete).toHaveBeenCalledWith("split_use");
     fireEvent.click(screen.getByTestId("split-export-accepted"));
     fireEvent.click(screen.getByText("CSV (Jira)"));
     await waitFor(() => expect(splitsApi.exportRun).toHaveBeenCalledWith(3, 9, "csv", "all"));

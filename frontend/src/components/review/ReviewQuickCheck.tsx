@@ -1,5 +1,6 @@
 // Schnellpruefung ohne KI: markiert Woerter der Bad-Word-Liste in einem eingefuegten Text.
 import { useState } from "react";
+import { useTourStore } from "../../store/tourStore";
 import { useTranslation } from "react-i18next";
 import { CircleCheck, Search } from "lucide-react";
 import { reviewsApi, type ReviewLanguage, type ReviewScanHit } from "../../api/client";
@@ -33,6 +34,7 @@ export default function ReviewQuickCheck() {
     try {
       const hits = await reviewsApi.scan(text, language);
       setResult({ text, hits });
+      useTourStore.getState().complete("quick_check");
     } catch (e) {
       setError(e instanceof ApiError ? e.message : String(e));
     } finally {

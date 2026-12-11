@@ -13,6 +13,7 @@ import ReviewRunStart from "../components/review/ReviewRunStart";
 import { ReviewRunBadge } from "../components/review/ReviewRunParts";
 import { POLL_MS } from "../components/analysis/RunList";
 import { downloadBlob } from "../lib/classificationTreeExport";
+import { useTourStore } from "../store/tourStore";
 
 interface StartTarget { itemIds: number[]; label: string; count: number }
 
@@ -78,6 +79,7 @@ export default function ReviewDetailPage() {
     try {
       const safe = review.title.replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "review";
       downloadBlob(await reviewsApi.report(reviewId, format), `review-${safe}.${format}`);
+      useTourStore.getState().complete("review_report");
     } catch (e) {
       setError(reviewErrorText(e, t));
     }
@@ -137,7 +139,7 @@ export default function ReviewDetailPage() {
 
           {canWrite && (
             <ImportPanel testid="review-import"
-              onImported={(r: { added: number; review: ReviewSession }) => setReview(r.review)}
+              onImported={(r: { added: number; review: ReviewSession }) => { setReview(r.review); useTourStore.getState().complete("review_import"); }}
               importText={(data) => reviewsApi.importText(reviewId, data)}
               importFile={(file, mode) => reviewsApi.importFile(reviewId, file, mode)} />
           )}

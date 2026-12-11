@@ -9,6 +9,7 @@ import {
 } from "../../api/client";
 import { downloadBlob } from "../../lib/classificationTreeExport";
 import { reviewErrorText } from "./reviewErrors";
+import { useTourStore } from "../../store/tourStore";
 
 interface Props {
   splitId: number;
@@ -48,6 +49,7 @@ export default function SplitUse({ splitId, splitTitle, run, canWrite }: Props) 
       const safe = splitTitle.replace(/[^\p{L}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "split";
       downloadBlob(await splitsApi.exportRun(splitId, run.id, format, onlyAccepted ? "accepted" : "all"),
         `story-splitting-${safe}.${format}`);
+      useTourStore.getState().complete("split_use");
     } catch (e) {
       setError(reviewErrorText(e, t));
     }
@@ -59,6 +61,7 @@ export default function SplitUse({ splitId, splitTitle, run, canWrite }: Props) 
     setDone(null);
     try {
       setDone(await splitsApi.adopt(splitId, run.id, { target, target_id: dest ? Number(dest) : null, title: dest ? "" : title.trim() }));
+      useTourStore.getState().complete("split_use");
     } catch (e) {
       setError(reviewErrorText(e, t));
     } finally {

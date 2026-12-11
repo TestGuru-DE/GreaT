@@ -7,14 +7,15 @@ export type LessonId =
   | "create_rule" | "generate" | "rename_testcases" | "view_coverage"
   | "export" | "classification_tree" | "project_info"
   | "decision_table" | "risk_weight" | "project_group"
-  | "ai_requirements" | "ai_review" | "ai_transfer";
+  | "ai_requirements" | "ai_review" | "ai_transfer"
+  | "quick_check" | "review_import" | "review_ai" | "review_report" | "story_split" | "split_use";
 
-/** Wo die Lektion stattfindet: Projektliste, Generierungsuebersicht, Anforderungs-Analyse oder in einem Projekt. */
-export type LessonPlace = "projects" | "generations" | "analysis" | "project";
+/** Wo die Lektion stattfindet: Projektliste, Generierungsuebersicht, Anforderungs-Analyse, Reviews oder in einem Projekt. */
+export type LessonPlace = "projects" | "generations" | "analysis" | "reviews" | "project";
 
 export interface Lesson {
   id: LessonId;
-  chapter: "model" | "generate" | "results" | "advanced" | "ai";
+  chapter: "model" | "generate" | "results" | "advanced" | "ai" | "review";
   points: number;
   /** Nur mit Schreibrechten moeglich (fuer Leser ausgeblendet). */
   write: boolean;
@@ -42,9 +43,15 @@ export const LESSONS: Lesson[] = [
   { id: "ai_requirements", chapter: "ai", points: 2, write: true, place: "analysis", target: '[data-tour="analysis-create"]' },
   { id: "ai_review", chapter: "ai", points: 2, write: true, place: "analysis", target: '[data-tour="analysis-create"]' },
   { id: "ai_transfer", chapter: "ai", points: 2, write: true, place: "analysis", target: '[data-tour="analysis-create"]' },
+  { id: "quick_check", chapter: "review", points: 1, write: false, place: "reviews", target: '[data-testid="reviews-tab-check"]' },
+  { id: "review_import", chapter: "review", points: 1, write: true, place: "reviews", target: '[data-testid="reviews-tab-sessions"]' },
+  { id: "review_ai", chapter: "review", points: 2, write: true, place: "reviews", target: '[data-testid="reviews-tab-sessions"]' },
+  { id: "review_report", chapter: "review", points: 1, write: false, place: "reviews", target: '[data-testid="reviews-tab-sessions"]' },
+  { id: "story_split", chapter: "review", points: 2, write: true, place: "reviews", target: '[data-testid="reviews-tab-split"]' },
+  { id: "split_use", chapter: "review", points: 2, write: false, place: "reviews", target: '[data-testid="reviews-tab-split"]' },
 ];
 
-export const CHAPTERS = ["model", "generate", "results", "advanced", "ai"] as const;
+export const CHAPTERS = ["model", "generate", "results", "advanced", "ai", "review"] as const;
 
 /** Lektionen, die fuer diese Rolle moeglich sind (Leser koennen nichts anlegen). */
 export function lessonsFor(role: string | undefined): Lesson[] {
