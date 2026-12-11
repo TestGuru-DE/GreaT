@@ -1660,7 +1660,8 @@
       "connection_test": "Connection test",
       "analysis": "Analysis",
       "chain_trial": "Agent chain trial run",
-      "review": "AI review"
+      "review": "AI review",
+      "split": "Story splitting"
     },
     "errors": {
       "auth_failed": "Authentication with the provider failed – check the API key.",
@@ -1724,7 +1725,8 @@
         "no_requirement": "No prompt contains {anforderung} – the requirement would never be sent to the AI.",
         "unknown_provider": "The selected provider no longer exists.",
         "no_categories": "No prompt contains {kategorien} – the reviewed categories and values would never reach the AI.",
-        "no_criteria": "No prompt contains {kriterien} – the review criteria would never be sent to the AI."
+        "no_criteria": "No prompt contains {kriterien} – the review criteria would never be sent to the AI.",
+        "no_patterns": "No prompt contains {muster} – the splitting patterns would never be sent to the AI."
       },
       "placeholdersTitle": "Placeholders in prompts",
       "placeholders": {
@@ -1737,7 +1739,9 @@
         "kategorien": "Reviewed categories and values (rules chain only)",
         "kriterien": "Review criteria with key and explanation: ISO 29148, for user stories additionally INVEST (\"Review\" chain only).",
         "badwords": "Bad words found in the requirement and the active bad word list (\"Review\" chain only).",
-        "checkliste": "Active items of the checklist of typical weaknesses (\"Review\" chain only)."
+        "checkliste": "Active items of the checklist of typical weaknesses (\"Review\" chain only).",
+        "muster": "Patterns for splitting user stories with key and explanation; given patterns first (\"Split\" chain only).",
+        "invest": "INVEST criteria with key and explanation (\"Split\" chain only)."
       },
       "trial": {
         "title": "Trial run",
@@ -1763,12 +1767,14 @@
       "chains": {
         "values": "Categories and values",
         "rules": "Rules and decision table",
-        "review": "Review (requirement quality)"
+        "review": "Review (requirement quality)",
+        "split": "Split (story splitting)"
       },
       "chainHint": {
         "values": "First step: derives categories, values and sub-classes from the requirement.",
         "rules": "Second step: derives constraints and a decision table from the reviewed categories and values. The placeholder {kategorien} must be used.",
-        "review": "Checks a requirement against ISO 29148, user stories additionally against INVEST, using the bad word list and checklist. The placeholder {kriterien} must appear."
+        "review": "Checks a requirement against ISO 29148, user stories additionally against INVEST, using the bad word list and checklist. The placeholder {kriterien} must appear.",
+        "split": "Splits a large user story into smaller ones using known patterns, with an INVEST rating before and after. The placeholder {muster} must appear."
       },
       "discardConfirm": "Discard unsaved changes to this chain?"
     },
@@ -2295,7 +2301,8 @@
       "sessions": "Reviews",
       "quickCheck": "Quick check",
       "badwords": "Bad word list",
-      "checklist": "Checklist"
+      "checklist": "Checklist",
+      "split": "Story splitting"
     },
     "language": "Language",
     "languages": {
@@ -2391,7 +2398,18 @@
       "list_suggestion_not_found": "This suggestion does not exist (any more).",
       "list_suggestion_empty": "The term must not be empty.",
       "list_suggestion_adopted": "Change adopted entries in the list.",
-      "review_entry_exists": "This entry already exists in the list."
+      "review_entry_exists": "This entry already exists in the list.",
+      "split_not_found": "This split does not exist (any more).",
+      "split_node_not_found": "This part does not exist (any more).",
+      "split_pattern_unknown": "Unknown pattern: {{value}}",
+      "split_source_ambiguous": "Please give only one source.",
+      "split_too_deep": "At most two levels: small stories belong below a story, a story with small stories stays on top.",
+      "split_too_many_parts": "At most {{value}} parts per run.",
+      "split_title_empty": "The title must not be empty.",
+      "run_not_done": "Parts can only be edited in a completed run.",
+      "split_nothing_accepted": "No part has been accepted yet.",
+      "split_target_full": "The target is full (at most {{value}} entries).",
+      "analysis_not_found": "This analysis does not exist (any more)."
     },
     "ai": {
       "startAll": "Start AI review",
@@ -2526,6 +2544,157 @@
       "hint": "Per requirement the rating and the accepted findings of the latest AI review; open and rejected findings are not in the report.",
       "mdLabel": "Download report as Markdown",
       "csvLabel": "Download report as CSV"
+    },
+    "split": {
+      "intro": "Split large user stories into smaller ones with AI help: the AI rates the story against INVEST, recommends whether to split it and suggests parts with pattern and reason. You review each suggestion.",
+      "new": "New split",
+      "create": "Create",
+      "empty": "No splits yet.",
+      "titleLabel": "Title (optional)",
+      "titlePlaceholder": "e.g. story number",
+      "storyLabel": "User story",
+      "storyPlaceholder": "As a … I want … so that …\nAcceptance criteria: …",
+      "deleteConfirm": "Delete split \"{{title}}\" with all runs?",
+      "deleteNamed": "Delete split \"{{title}}\"",
+      "partCount_one": "{{count}} part",
+      "partCount_other": "{{count}} parts",
+      "source": {
+        "text": "Pasted text",
+        "review_item": "From review \"{{label}}\"",
+        "requirement": "From analysis \"{{label}}\""
+      },
+      "openSource": "Open source",
+      "back": "Back to story splitting",
+      "story": "Original story",
+      "editStory": "Edit",
+      "start": "Split",
+      "startTitle": "Split \"{{title}}\"",
+      "startHint": "The \"Split\" agent chain rates the story against INVEST and suggests parts. The run works in the background.",
+      "patternsLabel": "Give patterns (optional)",
+      "patternsHint": "Without a selection the AI chooses suitable patterns itself and explains them.",
+      "givenPatterns": "Given patterns: {{list}}",
+      "aiChooses": "The AI chooses the patterns.",
+      "noRun": "Not split yet.",
+      "runSelect": "Select run",
+      "deleteRun": "Delete run",
+      "deleteRunConfirm": "Delete this run with all parts?",
+      "chainChanged": "The \"Split\" agent chain has changed since this run; a new run may turn out differently.",
+      "assessment": "Rating of the original story",
+      "recommendSplit": "The AI recommends splitting the story.",
+      "recommendKeep": "The AI considers the story small and clear enough.",
+      "investBefore": "INVEST before",
+      "parts_one": "{{count}} part",
+      "parts_other": "{{count}} parts",
+      "partsHint": "At most two levels: stories and small stories. Review each suggestion; your own parts count as accepted.",
+      "noParts": "No parts.",
+      "addStory": "Add story",
+      "investChip": "{{name}}: {{value}} of 5",
+      "patterns": {
+        "workflow": {
+          "label": "Workflow steps",
+          "hint": "One story per step of a flow; first a thin slice from start to end."
+        },
+        "operations": {
+          "label": "Operations",
+          "hint": "One story per activity, e.g. create, view, change, delete."
+        },
+        "rules": {
+          "label": "Business rule variations",
+          "hint": "First the simple rule, further rules, exceptions and special cases in their own stories."
+        },
+        "data": {
+          "label": "Data variations",
+          "hint": "First one kind of data, format or part of the data, further variations later."
+        },
+        "interfaces": {
+          "label": "Interfaces and input channels",
+          "hint": "First one channel, user interface or device, further ones later."
+        },
+        "simple_first": {
+          "label": "Simple core first",
+          "hint": "The simplest useful variant first, extensions and convenience afterwards."
+        },
+        "effort_first": {
+          "label": "Major effort first",
+          "hint": "The most complex or risky part first, the others build on it."
+        },
+        "nonfunctional": {
+          "label": "Non-functional aspects later",
+          "hint": "Function first, then performance, security, usability as their own stories."
+        },
+        "spike": {
+          "label": "Spike",
+          "hint": "Only when knowledge is missing: time-boxed investigation first, then split again; last resort."
+        },
+        "other": {
+          "label": "Other",
+          "hint": "Fits no pattern."
+        }
+      },
+      "node": {
+        "title": "Title",
+        "text": "Story with acceptance criteria",
+        "pattern": "Pattern",
+        "own": "Own",
+        "rationale": "Reason",
+        "dependsOn": "Depends on: {{refs}}",
+        "up": "Move up",
+        "down": "Move down",
+        "upNamed": "Move \"{{title}}\" up",
+        "downNamed": "Move \"{{title}}\" down",
+        "indent": "Make a small story of the previous story",
+        "indentNamed": "Move \"{{title}}\" below the previous story",
+        "outdent": "Make it a story",
+        "outdentNamed": "Make \"{{title}}\" a story",
+        "addChild": "Add small story",
+        "addChildNamed": "Add a small story below \"{{title}}\"",
+        "delete": "Delete",
+        "deleteNamed": "Delete \"{{title}}\"",
+        "deleteConfirm": "Delete \"{{title}}\" with the small stories below it?",
+        "childrenOf": "Small stories of \"{{title}}\""
+      },
+      "splitWithAi": "Split with AI (story splitting)",
+      "splitWithAiNamed": "Split \"{{title}}\" with AI",
+      "use": {
+        "title": "Use the result",
+        "export": "Export",
+        "exportHint": "Original story, rating and parts as a file. The CSV file fits the Jira import: the original story becomes an epic, the parts become stories below it.",
+        "onlyAccepted": "Accepted parts only",
+        "formats": {
+          "md": "Markdown",
+          "csv": "CSV (Jira)",
+          "json": "JSON"
+        },
+        "adopt": "Adopt",
+        "adoptHint": {
+          "review": "Accepted parts go into the review as user stories, with their ID (e.g. S2a). There you can check them with the AI review.",
+          "analysis": "Accepted parts go into the analysis as a tree below a group with the title of the split."
+        },
+        "targetLabel": "Target",
+        "targets": {
+          "review": "Review",
+          "analysis": "Requirements analysis"
+        },
+        "destLabel": {
+          "review": "Review",
+          "analysis": "Analysis"
+        },
+        "createNew": {
+          "review": "Create new review",
+          "analysis": "Create new analysis"
+        },
+        "newTitle": "Title (optional)",
+        "adoptButton_one": "Adopt {{count}} accepted part",
+        "adoptButton_other": "Adopt {{count}} accepted parts",
+        "noneAccepted": "No part accepted yet.",
+        "done": {
+          "review_one": "{{count}} part adopted into the review \"{{title}}\".",
+          "review_other": "{{count}} parts adopted into the review \"{{title}}\".",
+          "analysis_one": "{{count}} part adopted into the analysis \"{{title}}\".",
+          "analysis_other": "{{count}} parts adopted into the analysis \"{{title}}\"."
+        },
+        "open": "Open"
+      }
     }
   }
 }

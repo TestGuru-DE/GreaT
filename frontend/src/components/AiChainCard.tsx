@@ -11,7 +11,7 @@ import { ApiError } from "../api/ApiError";
 import { useAuthStore } from "../store/authStore";
 
 const ROLES: AiRole[] = ["analyst", "critic", "merger"];
-const CHAINS: AiChainName[] = ["values", "rules", "review"];
+const CHAINS: AiChainName[] = ["values", "rules", "review", "split"];
 type Lang = "de" | "en";
 
 function chainError(e: unknown, t: TFunction): string {
