@@ -4,16 +4,26 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
-### ✂️ Story-Splitting
-- Neue Agenten-Kette **„Zerlegen“** (Zerleger → Kritiker → Zusammenführer), wie die anderen Ketten anpassbar und im Probelauf testbar; neue Platzhalter `{muster}` und `{invest}`.
-- Die Kette bewertet eine User Story nach INVEST, empfiehlt, ob sie zerlegt werden sollte, und liefert Teil-Stories mit Muster (Workflow-Schritte, Operationen, Geschäftsregeln, Daten, Schnittstellen, einfacher Kern zuerst, größter Aufwand zuerst, nichtfunktionale Anteile später, Spike), Begründung, INVEST-Bewertung und Abhängigkeiten; höchstens zwei Ebenen unter der Ausgangs-Story.
-- Neuer Reiter **„Story-Splitting“** im Bereich Reviews: Zerlegungen aus eingefügtem Text anlegen, optional mit vorgegebenen Mustern; aus einem Review (User Story) oder der Anforderungs-Analyse direkt über das Baum-Symbol.
-- Ergebnisseite mit Empfehlung, INVEST vorher und dem Baum der Teil-Stories (Muster, Begründung, INVEST, Abhängigkeiten). Teil-Stories annehmen oder ablehnen (mit Prüfnachweis), bearbeiten, verschieben, ergänzen und löschen. Handbuch 12.7.
-- Angenommene Teil-Stories in ein bestehendes oder neues Review (als User Stories) oder eine Analyse (als Baum) übernehmen; Export als Markdown, CSV für den Jira-Import und JSON.
+## [2.3.0] – 2026-12-11 – Reviews (statischer Test), KI-Review und Story-Splitting
 
-### 📄 Review-Bericht und Listen-Vorschläge
-- **Bericht** eines Reviews als Markdown oder CSV: je Anforderung Bewertung und angenommene Befunde des jüngsten KI-Reviews (Schweregrad, Zitat, Vorschlag, Prüfnachweis); offene Befunde werden gezählt.
-- **Vorschläge der KI für Bad-Word-Liste und Checkliste** übernehmen (vorher anpassbar) oder verwerfen; übernommene Einträge tragen die Herkunft „KI-Vorschlag“ und wirken sofort.
+Anforderungen prüfen, bevor Testfälle entstehen: Der neue Bereich **„Reviews (statischer Test)“** findet missverständliche Formulierungen ohne KI, lässt Anforderungen von einer Agenten-Kette nach ISO 29148 und INVEST bewerten und zerlegt zu große User Stories in kleinere. Alle Vorschläge der KI prüfen Sie selbst; nachvollziehbar ist, wer wann was angenommen oder abgelehnt hat.
+
+**Höhepunkte**
+- Schnellprüfung mit Bad-Word-Liste und Checkliste – ohne KI, der Text verlässt die Installation nicht
+- KI-Review mit Bewertung 1–5, Befunden mit Zitat und Vorschlag sowie Bericht als Markdown oder CSV
+- Story-Splitting nach bekannten Mustern mit INVEST vorher und je Teil, Übernahme in Review oder Analyse und Export für Jira
+- Neues Lernpfad-Kapitel „Reviews und Story-Splitting“
+- Temperatur je KI-Anbieter und Prüfnachweis für alle KI-Vorschläge
+
+### 📋 Neuer Bereich: Reviews (statischer Test)
+- Eigener Bereich **„Reviews (statischer Test)“** in der Seitenleiste, um Anforderungen zu prüfen, bevor daraus Testfälle entstehen.
+- **Schnellprüfung ohne KI:** Text einfügen, Wörter und Wendungen aus der Bad-Word-Liste werden markiert und mit einem Hinweis erklärt. Der Text verlässt die Installation nicht.
+- **Bad-Word-Liste** missverständlicher Wörter („üblich“, „ähnlich“, „so wie bisher“, „vergleichsweise“, „modern“ …) und **Checkliste typischer Schwachstellen** (fehlende Fehlerfälle, unklare Grenzen, nicht prüfbare Formulierungen …), je auf Deutsch und Englisch, mitgeliefert und pflegbar. Ein * am Ende trifft jede Wortendung.
+- Handbuch Kapitel 12; die folgenden Kapitel rücken um eins nach hinten.
+
+### 📋 Reviews: Anforderungen sammeln und importieren
+- Neuer Reiter **„Reviews“** im Bereich „Reviews (statischer Test)“: Reviews anlegen und Anforderungen per Text oder Datei (Text, Markdown, Gherkin, Word, PDF, CSV, Excel) importieren.
+- Je Anforderung werden **Bad-Words markiert** (ohne KI), und der **Typ** wird erkannt: User Story („Als … möchte ich …“) oder Anforderung; von Hand änderbar.
 
 ### 🤖 KI-Review von Anforderungen
 - Neue Agenten-Kette **„Review“** (Prüfer → Kritiker → Zusammenführer), wie die anderen Ketten in den Einstellungen anpassbar und im Probelauf testbar; neue Platzhalter `{kriterien}`, `{badwords}`, `{checkliste}`.
@@ -21,10 +31,20 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - Ergebnis je Anforderung: **Bewertung 1–5** je Kriterium nach ISO 29148 (bei User Stories zusätzlich INVEST), **Befunde** mit Schweregrad (kritisch, hoch, mittel, niedrig), Zitat und Verbesserungsvorschlag, Vorschläge für die Listen und der Dialog der Agenten.
 - Befunde annehmen oder ablehnen (mit Grund und Prüfnachweis) wie bei der Anforderungs-Analyse; der Anforderungstext bleibt unverändert.
 
-### 📋 Reviews: Anforderungen sammeln und importieren
-- Neuer Reiter **„Reviews“** im Bereich „Reviews (statischer Test)“: Reviews anlegen und Anforderungen per Text oder Datei (Text, Markdown, Gherkin, Word, PDF, CSV, Excel) importieren.
-- Je Anforderung werden **Bad-Words markiert** (ohne KI), und der **Typ** wird erkannt: User Story („Als … möchte ich …“) oder Anforderung; von Hand änderbar.
-- Grundlage für die KI-Review-Kette (Bewertung nach ISO 29148, bei User Stories zusätzlich INVEST), die in einer späteren Version folgt.
+### 📄 Review-Bericht und Listen-Vorschläge
+- **Bericht** eines Reviews als Markdown oder CSV: je Anforderung Bewertung und angenommene Befunde des jüngsten KI-Reviews (Schweregrad, Zitat, Vorschlag, Prüfnachweis); offene Befunde werden gezählt.
+- **Vorschläge der KI für Bad-Word-Liste und Checkliste** übernehmen (vorher anpassbar) oder verwerfen; übernommene Einträge tragen die Herkunft „KI-Vorschlag“ und wirken sofort.
+
+### ✂️ Story-Splitting
+- Neue Agenten-Kette **„Zerlegen“** (Zerleger → Kritiker → Zusammenführer), wie die anderen Ketten anpassbar und im Probelauf testbar; neue Platzhalter `{muster}` und `{invest}`.
+- Die Kette bewertet eine User Story nach INVEST, empfiehlt, ob sie zerlegt werden sollte, und liefert Teil-Stories mit Muster (Workflow-Schritte, Operationen, Geschäftsregeln, Daten, Schnittstellen, einfacher Kern zuerst, größter Aufwand zuerst, nichtfunktionale Anteile später, Spike), Begründung, INVEST-Bewertung und Abhängigkeiten; höchstens zwei Ebenen unter der Ausgangs-Story.
+- Neuer Reiter **„Story-Splitting“** im Bereich Reviews: Zerlegungen aus eingefügtem Text anlegen, optional mit vorgegebenen Mustern; aus einem Review (User Story) oder der Anforderungs-Analyse direkt über das Baum-Symbol.
+- Ergebnisseite mit Empfehlung, INVEST vorher und dem Baum der Teil-Stories (Muster, Begründung, INVEST, Abhängigkeiten). Teil-Stories annehmen oder ablehnen (mit Prüfnachweis), bearbeiten, verschieben, ergänzen und löschen. Handbuch 12.7.
+- Angenommene Teil-Stories in ein bestehendes oder neues Review (als User Stories) oder eine Analyse (als Baum) übernehmen; Export als Markdown, CSV für den Jira-Import und JSON.
+
+### 🎓 Lernpfad und Rundgang
+- Neues Kapitel **„Reviews und Story-Splitting“** im Lernpfad mit sechs Aufgaben: Schnellprüfung, Review anlegen und befüllen, KI-Review prüfen, Bericht herunterladen, User Story zerlegen, Teil-Stories weiterverwenden. Insgesamt 36 Lernpunkte.
+- Der Rundgang zeigt zusätzlich die Bereiche Anforderungs-Analyse und Reviews.
 
 ### 🌡️ Temperatur je KI-Anbieter
 - Neues Feld **Temperatur** im KI-Anbieter (Einstellungen → KI-Anbindung). Standard **0,2** für gleichbleibendere Ergebnisse; leer = Standard des Anbieters (z. B. für Modelle ohne Temperatur). Anthropic erlaubt höchstens 1.
@@ -37,11 +57,15 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - **„Alle annehmen“ fragt nach**, wenn Vorschläge keinen Beleg im Anforderungstext haben: nur belegte annehmen oder trotzdem alle.
 - **Annahmequote** und Häufigkeit der Ablehnungsgründe je Lauf.
 
-### 📋 Neuer Bereich: Reviews (statischer Test)
-- Eigener Bereich **„Reviews (statischer Test)“** in der Seitenleiste, um Anforderungen zu prüfen, bevor daraus Testfälle entstehen.
-- **Schnellprüfung ohne KI:** Text einfügen, Wörter und Wendungen aus der Bad-Word-Liste werden markiert und mit einem Hinweis erklärt. Der Text verlässt die Installation nicht.
-- **Bad-Word-Liste** missverständlicher Wörter („üblich“, „ähnlich“, „so wie bisher“, „vergleichsweise“, „modern“ …) und **Checkliste typischer Schwachstellen** (fehlende Fehlerfälle, unklare Grenzen, nicht prüfbare Formulierungen …), je auf Deutsch und Englisch, mitgeliefert und pflegbar. Ein * am Ende trifft jede Wortendung.
-- Handbuch Kapitel 12; die folgenden Kapitel rücken um eins nach hinten.
+### 🔧 Qualität
+- Zwei gelegentlich fehlschlagende Oberflächen-Tests stabilisiert (API-Tokens, Regeleditor); die Verwaltung der API-Tokens setzt nach dem Schließen keinen Zustand mehr.
+- Ein Verbindungstest des Servers läuft jetzt auch mit neueren uvicorn-Versionen.
+
+### ⚠️ Hinweis zum Update
+- Die Datenbank wird beim ersten Start von 2.3.0 automatisch um die neuen Tabellen erweitert; vorhandene Projekte, Generierungen und Analysen bleiben unverändert.
+- Bestehende KI-Anbieter erhalten die Temperatur 0,2. KI-Läufe aus älteren Versionen zeigen daher „seitdem geändert“.
+- Wer Agenten-Ketten angepasst hat: Die neuen Ketten „Review“ und „Zerlegen“ starten mit den mitgelieferten Prompts.
+- Handbuch: Kapitel 12 ist neu, die folgenden Kapitel rücken um eins nach hinten.
 
 ## [2.1.0] – 2026-12-09 – Orakel-Regeln, Ergebnisprüfung, Generierungen wiederholen
 

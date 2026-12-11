@@ -13,6 +13,7 @@ import {
 } from "../api/client";
 import { useAuthStore } from "../store/authStore";
 import { useFormattedDate } from "../hooks/useFormattedDate";
+import { useTourStore } from "../store/tourStore";
 import { runErrorText } from "../components/analysis/analysisErrors";
 import { POLL_MS } from "../components/analysis/RunList";
 import RunProgress from "../components/analysis/RunProgress";
@@ -104,6 +105,7 @@ export default function SplitDetailPage() {
   const childrenOf = (nid: number) => nodes.filter((n) => n.parent_id === nid).sort((a, b) => a.position - b.position);
   const refOf = useMemo(() => new Map(nodes.map((n) => [n.id, n.ref])), [nodes]);
 
+  const splitReviewed = (status: AiSuggestionStatus) => { if (status !== "open") useTourStore.getState().complete("story_split"); };
   const act = async (action: () => Promise<StorySplitRun>) => {
     setError(null);
     setBusy(true);
@@ -194,7 +196,7 @@ export default function SplitDetailPage() {
               {writable && (
                 <div className="flex flex-col items-end gap-1 shrink-0">
                   <ReviewButtons s={n} label={n.title} onEdit={() => { setAdding(null); setEditing(n.id); }}
-                    onStatus={(status: AiSuggestionStatus) => void act(() => splitsApi.updateNode(splitId, n.id, { status }))}
+                    onStatus={(status: AiSuggestionStatus) => void act(() => splitsApi.updateNode(splitId, n.id, { status })).then((ok) => ok && splitReviewed(status))}
                     onReason={(reason: AiRejectReason | "", note: string) =>
                       void act(() => splitsApi.updateNode(splitId, n.id, { reject_reason: reason, reject_note: note }))} />
                   <div className="flex items-center gap-0.5">
@@ -420,7 +422,7 @@ export default function SplitDetailPage() {
                       </h2>
                       {canWrite && nodes.length > 0 && (
                         <ReviewToolbar busy={busy} testid="split-nodes-all"
-                          onReview={(status) => void act(() => splitsApi.reviewNodes(splitId, run.id, { status, only_open: status !== "open" }))} />
+                          onReview={(status) => void act(() => splitsApi.reviewNodes(splitId, run.id, { status, only_open: status !== "open" })).then((ok) => ok && splitReviewed(status))} />
                       )}
                     </div>
                     <p className="text-xs text-theme-text-muted mb-2">{t("reviews.split.partsHint")}</p>

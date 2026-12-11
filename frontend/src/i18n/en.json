@@ -1464,7 +1464,8 @@
       "generate": "2. Generate test cases",
       "results": "3. Use the results",
       "advanced": "4. Advanced",
-      "ai": "5. AI requirements analysis"
+      "ai": "5. AI requirements analysis",
+      "review": "6. Reviews and story splitting"
     },
     "overview": {
       "projects": {
@@ -1482,6 +1483,14 @@
       "help": {
         "title": "Help",
         "text": "The manual explains all features in detail. It also opens with F1."
+      },
+      "analysis": {
+        "title": "Requirements analysis",
+        "text": "The AI reads requirements and suggests test models that you review and transfer into a project."
+      },
+      "reviews": {
+        "title": "Reviews (static testing)",
+        "text": "Check requirements before test cases are created: bad words without AI, AI review against ISO 29148 and INVEST, story splitting of large user stories."
       }
     },
     "lessons": {
@@ -1556,6 +1565,30 @@
       "ai_transfer": {
         "title": "Transfer to a project",
         "hint": "In the \"Transfer\" step, transfer the reviewed categories and values to a new project."
+      },
+      "quick_check": {
+        "title": "Try the quick check",
+        "hint": "Paste a requirement text in the \"Quick check\" tab and let ambiguous words be marked – without any AI."
+      },
+      "review_import": {
+        "title": "Create and fill a review",
+        "hint": "Create a review in the \"Reviews\" tab and import requirements as text or file."
+      },
+      "review_ai": {
+        "title": "Check an AI review",
+        "hint": "Start the AI review in a review (an admin must approve an AI provider first) and accept or reject findings."
+      },
+      "review_report": {
+        "title": "Download a review report",
+        "hint": "Download the report of a review as Markdown or CSV."
+      },
+      "story_split": {
+        "title": "Split a user story",
+        "hint": "Create a split in the \"Story splitting\" tab, start \"Split\" and accept or reject parts."
+      },
+      "split_use": {
+        "title": "Use the parts",
+        "hint": "Export a split (e.g. as CSV for Jira) or adopt accepted parts into a review or an analysis."
       }
     },
     "settings": {

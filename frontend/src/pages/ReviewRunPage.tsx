@@ -20,6 +20,7 @@ import { reviewErrorText } from "../components/review/reviewErrors";
 import ListSuggestions from "../components/review/ListSuggestions";
 import { RatingBar, ReviewRunBadge, SeverityBadge, INVEST } from "../components/review/ReviewRunParts";
 import { segments } from "./AnalysisRunPage";
+import { useTourStore } from "../store/tourStore";
 
 export default function ReviewRunPage() {
   const { t } = useTranslation();
@@ -54,18 +55,23 @@ export default function ReviewRunPage() {
     setBusy(true);
     try {
       setRun(await action());
+      return true;
     } catch (e) {
       setError(reviewErrorText(e, t));
+      return false;
     } finally {
       setBusy(false);
     }
   };
+  const reviewed = (status: AiSuggestionStatus) => (ok: boolean) => {
+    if (ok && status !== "open") useTourStore.getState().complete("review_ai");
+  };
   const setStatus = (f: ReviewFinding, status: AiSuggestionStatus) =>
-    void act(() => reviewsApi.updateFinding(reviewId, f.id, { status }));
+    void act(() => reviewsApi.updateFinding(reviewId, f.id, { status })).then(reviewed(status));
   const setReason = (f: ReviewFinding, reason: AiRejectReason | "", note: string) =>
     void act(() => reviewsApi.updateFinding(reviewId, f.id, { reject_reason: reason, reject_note: note }));
   const reviewAll = (status: AiSuggestionStatus, onlyQuoted?: boolean) =>
-    void act(() => reviewsApi.reviewFindings(reviewId, Number(runId), { status, only_open: status !== "open", only_quoted: onlyQuoted }));
+    void act(() => reviewsApi.reviewFindings(reviewId, Number(runId), { status, only_open: status !== "open", only_quoted: onlyQuoted })).then(reviewed(status));
 
   const focus = (f: ReviewFinding) => {
     setActive(f.id);

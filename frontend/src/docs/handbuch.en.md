@@ -2,7 +2,7 @@
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner** (Georg's radically simple automated test case designer)
 
-*Version 2.1.0 | As of December 2026*
+*Version 2.3.0 | As of December 2026*
 
 ---
 
@@ -215,15 +215,15 @@ On your first sign-in (and after **"Reset database"**), G.R.E.A.T. welcomes you 
 
 ![Welcome](./screenshots/01-06-willkommen.png)
 
-- **Start tour:** shows the most important areas of the sidebar in four steps and then opens the learning path.
+- **Start tour:** shows the most important areas of the sidebar in six steps (projects, generations, requirements analysis, reviews, learning path, help) and then opens the learning path.
 - **Later:** closes the dialog for this session; it appears again at the next sign-in.
 - **Don't show again:** hides the dialog permanently. The learning path remains available in the sidebar.
 
-The **learning path** (sidebar, with a score such as "3/27") guides you through test case design in five chapters: build the test model, generate test cases, use the results, advanced topics (including project groups) and **AI requirements analysis** (collect requirements, review AI suggestions, transfer to a project; chapter 11). For the AI lessons an admin must first set up and approve an AI provider.
+The **learning path** (sidebar, with a score such as "3/36") guides you through test case design in six chapters: build the test model, generate test cases, use the results, advanced topics (including project groups), **AI requirements analysis** (collect requirements, review AI suggestions, transfer to a project; chapter 11) and **reviews and story splitting** (quick check without AI, create and fill a review, check an AI review, download the report, split a user story, export or adopt the parts; chapter 12). For the AI lessons an admin must first set up and approve an AI provider.
 
 ![Learning path](./screenshots/01-06-lernpfad.png)
 
-- You only earn **learning points** when you actually perform the task, e.g. create a rule or generate test cases. A message shows the points reached ("+2 learning points ... 7 of 27").
+- You only earn **learning points** when you actually perform the task, e.g. create a rule or generate test cases. A message shows the points reached ("+2 learning points ... 7 of 36").
 - **"Show me where"** switches to the right view and highlights the place. You can practise in the example project "Portoberechnung".
 - Viewers only see tasks that are possible without write access.
 - Progress is stored per user. In **Settings** under "Beginner tour" you open the learning path or restart the tour (this resets your progress).
@@ -1514,6 +1514,8 @@ Every requirement keeps its **origin** (file name and location, e.g. "Zeile 5", 
 
 **Split:** Scissors icon on a requirement without sub-items. Put a separate line with `---` at every split point or choose **Split by paragraphs**. The parts become sub-items; the text itself stays unchanged (change it beforehand via **Edit**).
 
+**Split with AI:** the tree icon on a requirement with text creates a split in story splitting (12.7): the AI suggests smaller user stories. Unlike the scissors, this does not change the analysis; accepted parts can be adopted back later.
+
 **Ungroup** moves the sub-items up one level; a group without own text disappears. Use the arrows to change the order and **Edit** to change title, key and text.
 
 ### 11.5 Analysing categories and values
@@ -1627,7 +1629,7 @@ For each requirement G.R.E.A.T. shows:
 - the text with **marked bad words** (hint on hover), without AI;
 - the **type**: **requirement** or **user story**. G.R.E.A.T. detects user stories by the pattern "As a … I want …" ("Als … möchte ich …"); the note "detected" shows this. If the detection is wrong, switch the type; it then counts as "set manually". When editing, "detect automatically" restores the detection. The AI review (12.3) rates all requirements against ISO 29148, user stories additionally against INVEST.
 
-The pencil changes ID, title, text and type; the bin removes a requirement. A review may be deleted by its creator or an admin. Like analyses, reviews are not part of the backup.
+The pencil changes ID, title, text and type; the bin removes a requirement. The tree icon on a user story creates a split in story splitting (12.7). A review may be deleted by its creator or an admin. Like analyses, reviews are not part of the backup.
 
 ### 12.3 AI review
 

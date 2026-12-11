@@ -179,6 +179,12 @@ describe("RulesPanel - REQ-3003 Regeleditor (Formular + direktes Speichern)", ()
     render(<RulesPanel projectId={1} />);
     await screen.findByText("Neue Regel anlegen");
 
+    // Werte werden nachgeladen; erst waehlen, wenn die Optionen da sind (sonst setzt der Editor den ersten Wert)
+    await waitFor(() => {
+      const [, , ifSel, , thenSel] = comboboxes();
+      expect(within(ifSel).getByRole("option", { name: "gruen" })).toBeInTheDocument();
+      expect(within(thenSel).getByRole("option", { name: "M" })).toBeInTheDocument();
+    });
     const [, , ifValSelect, , thenValSelect] = comboboxes();
     fireEvent.change(ifValSelect, { target: { value: "gruen" } });
     fireEvent.change(thenValSelect, { target: { value: "M" } });
