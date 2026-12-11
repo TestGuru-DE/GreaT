@@ -74,6 +74,7 @@
    - 6.12 Testfaelle benennen
    - 6.13 Testfalltabelle filtern
    - 6.14 Generierungen wiederholen
+   - 6.15 Modell seit der Generierung geaendert
 7. [Risikoabdeckung](#7-risikoabdeckung)
    - 7.1 Risikoabdeckung pro Testfall
    - 7.2 Risikoabdeckungs-Prozentsatz
@@ -1164,6 +1165,26 @@ Jede neue Generierung speichert ihre **Parameter**: Strategie, "Regeln anwenden"
 
 **"Neu generieren"** erzeugt mit genau diesen Parametern eine neue Generierung, z. B. nachdem Sie Werte oder Regeln geaendert haben. Die bisherige Generierung bleibt erhalten, sodass Sie beide vergleichen koennen. Generierungen aus aelteren Versionen und Lueckenschluss-Generierungen haben keine gespeicherten Parameter; bei ihnen fehlt der Knopf. Wurde ein verwendeter Seed-Satz inzwischen geloescht, meldet G.R.E.A.T. das beim Neu-Generieren.
 
+### 6.15 Modell seit der Generierung geaendert
+
+Jede neue Generierung merkt sich den **Stand des Testmodells**, aus dem sie entstanden ist: Kategorien und Werte (mit Risiko, Fehlerwert, Typ und Standardwert), klassische Regeln, logische Constraints und Orakel-Regeln.
+
+Aendern Sie danach etwas davon, erscheint an der Generierung der Hinweis **"Modell geaendert"**, in der Liste im Projekt und auf der Seite **Generierungen**. Ein Klick darauf klappt die Unterschiede auf, nach Bereichen getrennt, z. B.:
+
+- Kategorie "Versandart" heisst jetzt "Versand"
+- Werte: "Express" neu, "Brief" entfernt, Risiko von "Paket" 1 → 5
+- Klassische Regel neu: Verboten, wenn Gewicht = 0 kg, dann Versandart = Express
+
+Die Testfaelle passen dann eventuell nicht mehr zum Modell. Mit **"Neu generieren"** (6.14) erzeugen Sie eine aktuelle Generierung.
+
+Gut zu wissen:
+
+- Nur die **Reihenfolge** von Kategorien und Werten zu aendern, gilt nicht als Aenderung. Bei Orakel-Regeln zaehlt die Reihenfolge, weil die erste passende Regel gilt.
+- Machen Sie eine Aenderung rueckgaengig, verschwindet der Hinweis wieder.
+- Projektinfos, Anhaenge und Seed-Saetze gehoeren nicht zum Modellstand.
+- Generierungen aus aelteren Versionen haben keinen gespeicherten Modellstand und zeigen keinen Hinweis.
+- Datensicherungen enthalten den Modellstand. Nach dem Wiederherstellen ordnet G.R.E.A.T. Kategorien und Werte ueber ihre Namen zu; ein umbenannter Wert erscheint dann als "neu" und "entfernt".
+
 ---
 
 ## 7. Risikoabdeckung
@@ -1973,6 +1994,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/generations/{gid}/testcases/rename` | Alle Testfaelle benennen (`{"prefix": "Portotestfall", "start": 1}`) | Writer |
 | `DELETE` | `/generations/{gid}` | Generierung loeschen | Writer |
 | `PATCH` | `/generations/{gid}/rename` | Generierung umbenennen | Writer |
+| `GET` | `/generations/{gid}/model-diff` | Aenderungen am Testmodell seit der Generierung (`available`, `changed`, `changes` nach Bereichen); die Liste der Generierungen enthaelt dazu `model_changed` | Alle |
 
 **Generierungsstrategien:**
 ```json

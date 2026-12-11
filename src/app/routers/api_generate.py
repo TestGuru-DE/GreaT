@@ -18,7 +18,7 @@ from ..database import get_db
 from ..project_access import project_access
 from ..auth_deps import require_api_capable, require_writer, require_scope
 from ..api_types import DbId
-from .. import models, schemas
+from .. import generation_snapshot, models, schemas
 from ..config import get_max_testcases, get_max_combinations, get_generation_timeout, get_max_tuples  # REQ-4018: konfigurierbare Obergrenze
 from ..export_utils import concrete_assignments, concrete_value, escape_spreadsheet_value  # B-05, REQ-6007
 from combinatorics.utils import compute_cartesian_size
@@ -511,6 +511,7 @@ def generate(
         params_json=json.dumps(generation_params(payload), ensure_ascii=False),
         created_by=getattr(current_user, "id", None),
     )
+    generation_snapshot.stamp(db, gen)
     db.add(gen)
     db.flush()
 

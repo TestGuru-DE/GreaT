@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🔁 Generierungen: Hinweis „Modell geändert“
+- Jede neue Generierung speichert den Stand des Testmodells (Kategorien, Werte, klassische Regeln, logische Constraints, Orakel-Regeln).
+- Wurde das Modell seitdem geändert, zeigt die Generierung den Hinweis „Modell geändert“; ein Klick klappt die Unterschiede nach Bereichen auf.
+- Neuer Endpunkt `GET /api/generations/{gid}/model-diff`; die Liste der Generierungen enthält `model_changed`. Datensicherungen nehmen den Modellstand mit.
+
 ## [2.3.0] – 2026-12-11 – Reviews (statischer Test), KI-Review und Story-Splitting
 
 Anforderungen prüfen, bevor Testfälle entstehen: Der neue Bereich **„Reviews (statischer Test)“** findet missverständliche Formulierungen ohne KI, lässt Anforderungen von einer Agenten-Kette nach ISO 29148 und INVEST bewerten und zerlegt zu große User Stories in kleinere. Alle Vorschläge der KI prüfen Sie selbst; nachvollziehbar ist, wer wann was angenommen oder abgelehnt hat.

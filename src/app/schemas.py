@@ -241,6 +241,8 @@ class GenerationSummary(BaseModel):
     # Gespeicherte Parameter (None bei aelteren Generierungen und Lueckenschluss) und Ersteller
     params: Optional[dict] = None
     created_by_name: Optional[str] = None
+    # Modell seit der Generierung geaendert? None = kein Modellstand gespeichert (aeltere Generierung)
+    model_changed: Optional[bool] = None
     model_config = ConfigDict(from_attributes=True)
 
 # REQ-2002: Bulk-Delete

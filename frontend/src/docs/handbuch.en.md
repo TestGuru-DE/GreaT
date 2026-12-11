@@ -74,6 +74,7 @@
    - 6.12 Naming test cases
    - 6.13 Filtering the test case table
    - 6.14 Repeating a generation
+   - 6.15 Model changed since the generation
 7. [Risk Coverage](#7-risk-coverage)
    - 7.1 Risk coverage per test case
    - 7.2 Risk coverage percentage
@@ -1167,6 +1168,26 @@ Every new generation stores its **parameters**: strategy, "Apply rules", limit, 
 
 **"Regenerate"** creates a new generation with exactly these parameters, e.g. after you changed values or rules. The previous generation is kept so that you can compare both. Generations from older versions and gap-filling generations have no stored parameters; the button is missing for them. If a seed set used in the meantime was deleted, G.R.E.A.T. reports this when regenerating.
 
+### 6.15 Model changed since the generation
+
+Every new generation remembers the **state of the test model** it was created from: categories and values (with risk, error value, type and default value), classic rules, logical constraints and oracle rules.
+
+If you change any of these afterwards, the generation shows the hint **"Model changed"**, both in the list inside the project and on the **Generations** page. Clicking it expands the differences, grouped by area, e.g.:
+
+- Category "Shipping method" is now "Shipping"
+- Values: "Express" added, "Letter" removed, risk of "Parcel" 1 → 5
+- Classic rule added: Forbidden, if weight = 0 kg, then shipping method = Express
+
+The test cases may then no longer match the model. **"Regenerate"** (6.14) creates an up-to-date generation.
+
+Good to know:
+
+- Changing only the **order** of categories and values does not count as a change. For oracle rules the order matters because the first matching rule applies.
+- If you undo a change, the hint disappears again.
+- Project info, attachments and seed sets are not part of the model state.
+- Generations from older versions have no stored model state and show no hint.
+- Backups contain the model state. After a restore, G.R.E.A.T. matches categories and values by name; a renamed value then appears as "added" and "removed".
+
 ---
 
 ## 7. Risk Coverage
@@ -1976,6 +1997,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/generations/{gid}/testcases/rename` | Name all test cases (`{"prefix": "Postage test", "start": 1}`) | Writer |
 | `DELETE` | `/generations/{gid}` | Delete a generation | Writer |
 | `PATCH` | `/generations/{gid}/rename` | Rename a generation | Writer |
+| `GET` | `/generations/{gid}/model-diff` | Changes to the test model since the generation (`available`, `changed`, `changes` by area); the list of generations also contains `model_changed` | All |
 
 **Generation strategies:**
 ```json

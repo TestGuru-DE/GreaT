@@ -307,6 +307,11 @@ def _migrate_db() -> None:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN params_json TEXT")
         if "created_by" not in gen_have:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN created_by INTEGER")
+        # Modellstand bei der Generierung (Hinweis "Modell seitdem geaendert")
+        if "model_snapshot" not in gen_have:
+            conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN model_snapshot TEXT")
+        if "model_hash" not in gen_have:
+            conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN model_hash VARCHAR(64)")
         # REQ-4024: Audit-Trail fuer generations
         if "last_modified_by" not in gen_have:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN last_modified_by INTEGER")

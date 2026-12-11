@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, 
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app import models, schemas
+from app import generation_snapshot, models, schemas
 from app.models.auth import User
 from app.logging_config import get_logger
 from app.services import reset_database_state
@@ -200,6 +200,8 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
                 "t_strength": gen.t_strength,
                 "single_error": bool(gen.single_error),
                 "params_json": gen.params_json,
+                "model_snapshot": gen.model_snapshot,
+                "model_hash": gen.model_hash,
                 "seed_set_name": seed_names.get(gen.seed_set_id),
                 "testcases": [],
             }
@@ -472,6 +474,7 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
 
         # Generierungen + TestCases
         pending_sources: list = []  # Orakel-Regeln: (TestCaseValue, Regelname) nach dem Anlegen der Regeln
+        pending_snapshots: list = []  # Modellstand: IDs erst nach dem Anlegen aller Modellteile umschreiben
         for gen_data in proj_data.generations:
             gen = models.Generation(
                 project_id=project.id,
@@ -483,7 +486,9 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                 params_json=_remap_params_seed_set(
                     gen_data.get("params_json"), seed_ids.get(gen_data.get("seed_set_name") or "")),
                 seed_set_id=seed_ids.get(gen_data.get("seed_set_name") or ""),
+                model_hash=gen_data.get("model_hash"),
             )
+            pending_snapshots.append((gen, gen_data.get("model_snapshot")))
             db.add(gen)
             db.flush()
 
@@ -682,6 +687,17 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
             oracle_ids.setdefault(r_data.name, rule.id)
         for tcval, rule_name in pending_sources:
             tcval.oracle_rule_id = oracle_ids.get(rule_name) if rule_name else None
+        if pending_snapshots:
+            current = generation_snapshot.build(db, project.id)
+            for gen, raw in pending_snapshots:
+                try:
+                    snap = json.loads(raw) if raw else None
+                except ValueError:
+                    snap = None
+                if isinstance(snap, dict):
+                    gen.model_snapshot = json.dumps(generation_snapshot.rebind(snap, current), ensure_ascii=False)
+                else:
+                    gen.model_hash = None      # ohne Schnappschuss kein verlaesslicher Vergleich
 
         restored += 1
 

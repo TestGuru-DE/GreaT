@@ -10,6 +10,7 @@ import { useFormattedDate } from "../hooks/useFormattedDate";
 import ExportFormatDropdown from "./ExportFormatDropdown";
 import CoverageOverviewMatrix from "./CoverageOverviewMatrix";
 import CoverageCurve from "./CoverageCurve";
+import { ModelChangeBadge, ModelChangeDetails } from "./ModelChangeHint";
 import { BarChart3, ClipboardList, Pencil, RotateCcw, Trash2, Wand2 } from "lucide-react";
 import { useTourStore } from "../store/tourStore";
 
@@ -23,6 +24,7 @@ export default function GenerationsPanel({ projectId }: Props) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [coverageId, setCoverageId] = useState<number | null>(null);
+  const [diffId, setDiffId] = useState<number | null>(null);
   const [fillingId, setFillingId] = useState<number | null>(null);
   const [rerunId, setRerunId] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -168,6 +170,8 @@ export default function GenerationsPanel({ projectId }: Props) {
             {paramText(g) && (
               <p className="text-xs text-theme-text-muted mt-0.5" data-testid={`panel-params-${g.id}`}>{paramText(g)}</p>
             )}
+            <ModelChangeBadge generationId={g.id} changed={g.model_changed} open={diffId === g.id}
+              onToggle={() => setDiffId((cur) => (cur === g.id ? null : g.id))} />
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <button onClick={() => startEdit(g)} title={t('generationsPanel.editTitle')} aria-label={t('generationsPanel.editTitle')} className="btn-secondary btn-icon !p-1.5"><Pencil className="w-4 h-4" aria-hidden="true" /></button>
@@ -203,6 +207,7 @@ export default function GenerationsPanel({ projectId }: Props) {
             <button onClick={() => handleDelete(g.id)} title={t('generationsPanel.deleteTitle')} aria-label={t('generationsPanel.deleteTitle')} className="btn-secondary btn-icon !p-1.5 !border-theme-danger-border !text-theme-danger"><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
           </div>
         </div>
+        {diffId === g.id && <ModelChangeDetails generationId={g.id} />}
         {coverageId === g.id && (
           <div className="px-2 pb-2" data-testid={`panel-coverage-detail-${g.id}`}>
             <CoverageOverviewMatrix generationId={g.id} />

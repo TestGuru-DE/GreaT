@@ -20,7 +20,7 @@ from ..name_validation import find_project_by_name
 from ..name_validation import reject_control_chars  # BUG A-02
 from ..auth_deps import require_api_capable, require_writer
 from ..api_types import DbId
-from .. import models, schemas
+from .. import generation_snapshot, models, schemas
 from ..models.auth import User
 from combinatorics.boundary_value import generate_bva_values, BVAError
 
@@ -738,6 +738,7 @@ def list_generations(pid: DbId, db: Session = Depends(get_db)):
         .all()
     )
     fingerprint = project_fingerprint(db, pid)  # BUG K-08
+    model_hash = generation_snapshot.fingerprint(generation_snapshot.build(db, pid))
     creator_ids = {g.created_by for g in gens if g.created_by}
     user_names = dict(
         db.query(User.id, User.username).filter(User.id.in_(creator_ids)).all()
@@ -764,8 +765,25 @@ def list_generations(pid: DbId, db: Session = Depends(get_db)):
             coverage_2wise_pct=coverage_pct,
             params=_generation_params(g),
             created_by_name=user_names.get(g.created_by),
+            model_changed=generation_snapshot.changed(g, model_hash),
         ))
     return result
+
+
+@router.get("/generations/{gid}/model-diff")
+def generation_model_diff(gid: DbId, db: Session = Depends(get_db)) -> dict:
+    """Was sich am Testmodell seit der Generierung geaendert hat (Kategorien, Werte, Regeln,
+    Constraints, Orakel-Regeln). ``available`` ist False bei aelteren Generierungen ohne Modellstand."""
+    g = db.get(models.Generation, gid)
+    if not g:
+        raise HTTPException(status_code=404, detail="Generierung nicht gefunden")
+    old = generation_snapshot.stored(g)
+    if old is None:
+        return {"generation_id": g.id, "available": False, "changed": None, "changes": None}
+    current = generation_snapshot.build(db, g.project_id)
+    changed = generation_snapshot.fingerprint(current) != (g.model_hash or generation_snapshot.fingerprint(old))
+    return {"generation_id": g.id, "available": True, "changed": changed,
+            "changes": generation_snapshot.diff(old, current) if changed else None}
 
 
 @router.post("/projects/bulk-delete", response_model=schemas.BulkDeleteResponse, dependencies=[Depends(require_writer)])

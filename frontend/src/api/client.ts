@@ -248,6 +248,28 @@ export interface GenerationSummary {
   coverage_2wise_pct?: number | null;  // REQ-6008: gespeicherte 2-wise-Abdeckung (sofern berechnet)
   params?: GenerationParams | null;    // gespeicherte Parameter (fehlt bei älteren Generierungen)
   created_by_name?: string | null;
+  model_changed?: boolean | null;      // Modell seit der Generierung geändert (null: kein Modellstand gespeichert)
+}
+
+// Unterschiede zwischen dem Modellstand einer Generierung und dem aktuellen Modell
+export interface ModelChange {
+  change: "added" | "removed" | "renamed" | "modified" | "reordered";
+  name: string;
+  old_name?: string;
+  category?: string;
+  fields?: { field: string; old: unknown; new: unknown }[];
+  type?: string;
+  if_category?: string;
+  if_value?: string;
+  then_category?: string;
+  then_value?: string;
+}
+export type ModelChangeKind = "categories" | "values" | "rules" | "constraints" | "oracle_rules";
+export interface ModelDiff {
+  generation_id: number;
+  available: boolean;
+  changed: boolean | null;
+  changes: Record<ModelChangeKind, ModelChange[]> | null;
 }
 
 // Gespeicherte Parameter einer Generierung, genau so wieder an /generate übergebbar
@@ -276,6 +298,8 @@ export const generateApi = {
       .then((r) => (Array.isArray(r.data) ? r.data : r.data.generations ?? [])),
   renameGeneration: (generationId: number, name: string) =>
     api.patch<GenerationSummary>("/generations/" + generationId + "/rename", { name }).then((r) => r.data),
+  modelDiff: (generationId: number) =>
+    api.get<ModelDiff>("/generations/" + generationId + "/model-diff").then((r) => r.data),
   deleteGeneration: (generationId: number) =>
     api.delete<{ok: boolean}>("/generations/" + generationId).then((r) => r.data),
   updateAssignment: (testcaseId: number, categoryName: string, value: string) =>
