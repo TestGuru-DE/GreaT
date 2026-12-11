@@ -2406,7 +2406,10 @@
       "split_too_deep": "At most two levels: small stories belong below a story, a story with small stories stays on top.",
       "split_too_many_parts": "At most {{value}} parts per run.",
       "split_title_empty": "The title must not be empty.",
-      "run_not_done": "Parts can only be edited in a completed run."
+      "run_not_done": "Parts can only be edited in a completed run.",
+      "split_nothing_accepted": "No part has been accepted yet.",
+      "split_target_full": "The target is full (at most {{value}} entries).",
+      "analysis_not_found": "This analysis does not exist (any more)."
     },
     "ai": {
       "startAll": "Start AI review",
@@ -2651,7 +2654,47 @@
         "childrenOf": "Small stories of \"{{title}}\""
       },
       "splitWithAi": "Split with AI (story splitting)",
-      "splitWithAiNamed": "Split \"{{title}}\" with AI"
+      "splitWithAiNamed": "Split \"{{title}}\" with AI",
+      "use": {
+        "title": "Use the result",
+        "export": "Export",
+        "exportHint": "Original story, rating and parts as a file. The CSV file fits the Jira import: the original story becomes an epic, the parts become stories below it.",
+        "onlyAccepted": "Accepted parts only",
+        "formats": {
+          "md": "Markdown",
+          "csv": "CSV (Jira)",
+          "json": "JSON"
+        },
+        "adopt": "Adopt",
+        "adoptHint": {
+          "review": "Accepted parts go into the review as user stories, with their ID (e.g. S2a). There you can check them with the AI review.",
+          "analysis": "Accepted parts go into the analysis as a tree below a group with the title of the split."
+        },
+        "targetLabel": "Target",
+        "targets": {
+          "review": "Review",
+          "analysis": "Requirements analysis"
+        },
+        "destLabel": {
+          "review": "Review",
+          "analysis": "Analysis"
+        },
+        "createNew": {
+          "review": "Create new review",
+          "analysis": "Create new analysis"
+        },
+        "newTitle": "Title (optional)",
+        "adoptButton_one": "Adopt {{count}} accepted part",
+        "adoptButton_other": "Adopt {{count}} accepted parts",
+        "noneAccepted": "No part accepted yet.",
+        "done": {
+          "review_one": "{{count}} part adopted into the review \"{{title}}\".",
+          "review_other": "{{count}} parts adopted into the review \"{{title}}\".",
+          "analysis_one": "{{count}} part adopted into the analysis \"{{title}}\".",
+          "analysis_other": "{{count}} parts adopted into the analysis \"{{title}}\"."
+        },
+        "open": "Open"
+      }
     }
   }
 }

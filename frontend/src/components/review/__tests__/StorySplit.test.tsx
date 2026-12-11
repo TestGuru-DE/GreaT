@@ -11,6 +11,7 @@ import {
   aiApi, analysisApi, reviewsApi, splitsApi, type ReviewSession, type StorySplit, type StorySplitRun,
 } from "../../../api/client";
 import { useAuthStore } from "../../../store/authStore";
+import { downloadBlob } from "../../../lib/classificationTreeExport";
 
 vi.mock("../../../api/client", async () => {
   const real = await vi.importActual<typeof import("../../../api/client")>("../../../api/client");
@@ -18,13 +19,14 @@ vi.mock("../../../api/client", async () => {
     SPLIT_PATTERNS: real.SPLIT_PATTERNS,
     splitsApi: { list: vi.fn(), create: vi.fn(), get: vi.fn(), update: vi.fn(), remove: vi.fn(), startRun: vi.fn(),
       getRun: vi.fn(), removeRun: vi.fn(), addNode: vi.fn(), reviewNodes: vi.fn(), updateNode: vi.fn(),
-      moveNode: vi.fn(), removeNode: vi.fn() },
+      moveNode: vi.fn(), removeNode: vi.fn(), adopt: vi.fn(), exportRun: vi.fn() },
     reviewsApi: { listSessions: vi.fn(), getSession: vi.fn(), importText: vi.fn(), importFile: vi.fn() },
-    analysisApi: { formats: vi.fn() },
+    analysisApi: { formats: vi.fn(), list: vi.fn() },
     aiApi: { available: vi.fn() },
   };
 });
 vi.mock("../../../store/authStore", () => ({ useAuthStore: vi.fn() }));
+vi.mock("../../../lib/classificationTreeExport", () => ({ downloadBlob: vi.fn() }));
 
 const STORY = "Als Kundin möchte ich Bestellungen verwalten.";
 const RUN_SUMMARY = {
@@ -77,6 +79,8 @@ beforeEach(async () => {
     vi.mocked(fn).mockResolvedValue(structuredClone(RUN));
   }
   vi.mocked(analysisApi.formats).mockResolvedValue({ pdf: true });
+  vi.mocked(reviewsApi.listSessions).mockResolvedValue([{ id: 4, title: "Shop" }] as never);
+  vi.mocked(analysisApi.list).mockResolvedValue([{ id: 8, title: "Porto" }] as never);
   vi.mocked(aiApi.available).mockResolvedValue([{ id: 5, name: "Cloud", kind: "openai", model: "gpt", cloud: true }] as never);
 });
 
@@ -204,5 +208,51 @@ describe("Story-Splitting: Ergebnis", () => {
     expect(screen.queryByTestId("split-start")).not.toBeInTheDocument();
     expect(screen.queryByTestId("split-add-story")).not.toBeInTheDocument();
     expect(screen.queryByTestId("split-run-delete")).not.toBeInTheDocument();
+  });
+
+  it("exportiert als Markdown, CSV und JSON, wahlweise alle Teil-Stories", async () => {
+    const blob = new Blob(["x"]);
+    vi.mocked(splitsApi.exportRun).mockResolvedValue(blob);
+    renderAt("/reviews/splits/3");
+    fireEvent.click(await screen.findByTestId("split-export-md"));
+    await waitFor(() => expect(splitsApi.exportRun).toHaveBeenCalledWith(3, 9, "md", "accepted"));
+    await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith(blob, "story-splitting-Bestellungen.md"));
+    fireEvent.click(screen.getByTestId("split-export-accepted"));
+    fireEvent.click(screen.getByText("CSV (Jira)"));
+    await waitFor(() => expect(splitsApi.exportRun).toHaveBeenCalledWith(3, 9, "csv", "all"));
+  });
+
+  it("übernimmt angenommene Teil-Stories in ein neues Review und in eine bestehende Analyse", async () => {
+    vi.mocked(splitsApi.getRun).mockResolvedValue({ ...structuredClone(RUN), accepted_count: 2 });
+    vi.mocked(splitsApi.adopt).mockResolvedValueOnce({ target: "review", target_id: 12, title: "Sprint 13", added: 2 });
+    renderAt("/reviews/splits/3");
+    expect(await screen.findByText("Angenommene Teil-Stories kommen als User Stories in das Review, mit ihrer Kennung (z. B. S2a). Dort lassen sie sich mit dem KI-Review prüfen.")).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("split-adopt-title"), { target: { value: " Sprint 13 " } });
+    fireEvent.click(screen.getByTestId("split-adopt-go"));
+    await waitFor(() => expect(splitsApi.adopt).toHaveBeenCalledWith(3, 9, { target: "review", target_id: null, title: "Sprint 13" }));
+    expect(await screen.findByTestId("split-adopt-done")).toHaveTextContent("2 Teil-Stories in das Review „Sprint 13“ übernommen.");
+    expect(screen.getByTestId("split-adopt-open")).toHaveAttribute("href", "/reviews/12");
+
+    vi.mocked(splitsApi.adopt).mockResolvedValueOnce({ target: "analysis", target_id: 8, title: "Porto", added: 2 });
+    fireEvent.change(screen.getByTestId("split-adopt-target"), { target: { value: "analysis" } });
+    expect(await within(screen.getByTestId("split-adopt-dest")).findByText("Porto")).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("split-adopt-dest"), { target: { value: "8" } });
+    expect(screen.queryByTestId("split-adopt-title")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("split-adopt-go"));
+    await waitFor(() => expect(splitsApi.adopt).toHaveBeenLastCalledWith(3, 9, { target: "analysis", target_id: 8, title: "" }));
+    expect(await screen.findByTestId("split-adopt-open")).toHaveAttribute("href", "/analysis/8");
+  });
+
+  it("ohne angenommene Teil-Stories ist Übernehmen gesperrt", async () => {
+    renderAt("/reviews/splits/3");
+    expect(await screen.findByTestId("split-adopt-go")).toBeDisabled();
+    expect(screen.getByText("Noch keine Teil-Story angenommen.")).toBeInTheDocument();
+  });
+
+  it("Leser sieht nur den Export", async () => {
+    asRole("viewer");
+    renderAt("/reviews/splits/3");
+    expect(await screen.findByTestId("split-export-json")).toBeInTheDocument();
+    expect(screen.queryByTestId("split-adopt-go")).not.toBeInTheDocument();
   });
 });

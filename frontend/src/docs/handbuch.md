@@ -1705,7 +1705,9 @@ Die Zerlegung merkt sich die Quelle und verweist darauf zurück. Optional geben 
 
 **Prüfen und bearbeiten** (Admin, Editor): Teil-Stories annehmen, ablehnen (optional mit Grund) oder wieder öffnen, einzeln oder mit „Alle annehmen“. Bearbeiten ändert Titel, Text und Muster. Mit den Pfeilen ändern Sie die Reihenfolge, mit den Einrück-Symbolen machen Sie eine Story zur kleinen Story der vorherigen oder umgekehrt; eine Story mit kleinen Stories bleibt oben. Eigene Stories und kleine Stories ergänzen Sie mit „+“; sie gelten als angenommen. Ändern Sie die Ausgangs-Story oder die Muster, starten Sie danach einen neuen Lauf; frühere Läufe bleiben wählbar.
 
-Die Übernahme angenommener Teil-Stories in ein Review oder eine Analyse und der Export folgen in einer späteren Version.
+**Weiterverwenden:** Unter dem Baum steht die Karte „Weiterverwenden“.
+- **Exportieren** (alle Nutzer): Markdown, CSV (Jira) oder JSON, wahlweise nur angenommene oder alle Teil-Stories. Die CSV-Datei (Komma, UTF-8) passt zum Jira-Import: Die Ausgangs-Story wird ein Epic (`Issue Id` E), Stories und kleine Stories werden Stories mit `Parent Id`; das Muster steht in `Labels`. Ordnen Sie die Spalten beim Import in Jira zu.
+- **Übernehmen** (Admin, Editor): angenommene Teil-Stories in ein bestehendes oder neues Review oder eine Analyse übernehmen. Im Review werden sie User Stories mit ihrer Kennung (z. B. S2a) und lassen sich dort mit dem KI-Review prüfen (12.3). In der Analyse entsteht ein Baum unter einer Gruppe mit dem Titel der Zerlegung. Ist eine Story nicht angenommen, ihre kleine Story aber schon, rückt die kleine Story eine Ebene hoch.
 
 ---
 
@@ -2105,6 +2107,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/reviews/splits/{split_id}/runs/{run_id}/nodes/review` | Teil-Stories gesammelt annehmen, ablehnen oder zurücksetzen (`status`, `only_open`) | Writer |
 | `PUT`, `DELETE` | `/reviews/splits/{split_id}/nodes/{node_id}` | Teil-Story prüfen (`status`, `reject_reason`, `reject_note`) oder bearbeiten (`title`, `text`, `pattern`, `depends_on`); löschen mit kleinen Stories | Writer |
 | `POST` | `/reviews/splits/{split_id}/nodes/{node_id}/move` | Teil-Story verschieben (`parent_id`, `position`; höchstens zwei Ebenen) | Writer |
+| `POST` | `/reviews/splits/{split_id}/runs/{run_id}/adopt` | Angenommene Teil-Stories übernehmen (`target` review/analysis, `target_id` leer = neu, `title`) | Writer |
+| `GET` | `/reviews/splits/{split_id}/runs/{run_id}/export` | Export (`format` md/csv/json, `scope` accepted/all) | Alle |
 
 #### Sonstiges
 

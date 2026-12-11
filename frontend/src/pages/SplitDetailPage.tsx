@@ -24,6 +24,7 @@ import ReviewRunStart from "../components/review/ReviewRunStart";
 import { reviewErrorText } from "../components/review/reviewErrors";
 import { INVEST, RatingBar, ReviewRunBadge } from "../components/review/ReviewRunParts";
 import { InvestChips, PatternBadge, PatternPicker } from "../components/review/SplitParts";
+import SplitUse from "../components/review/SplitUse";
 
 type NodeForm = { title: string; text: string; pattern: SplitPattern };
 const EMPTY_FORM: NodeForm = { title: "", text: "", pattern: "other" };
@@ -447,6 +448,7 @@ export default function SplitDetailPage() {
                   </section>
                 </div>
               )}
+              {run.status === "done" && <SplitUse splitId={splitId} splitTitle={split.title} run={run} canWrite={canWrite} />}
 
               {run.steps.length > 0 && (
                 <details className="card bg-theme-surface p-4" data-testid="split-run-dialog">

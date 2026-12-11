@@ -1526,4 +1526,23 @@ export const splitsApi = {
     api.post<StorySplitRun>(`/reviews/splits/${id}/nodes/${nodeId}/move`, data).then((r) => r.data),
   removeNode: (id: number, nodeId: number) =>
     api.delete<StorySplitRun>(`/reviews/splits/${id}/nodes/${nodeId}`).then((r) => r.data),
+  adopt: (id: number, runId: number, data: StorySplitAdoptIn) =>
+    api.post<StorySplitAdoptResult>(`/reviews/splits/${id}/runs/${runId}/adopt`, data).then((r) => r.data),
+  exportRun: (id: number, runId: number, format: StorySplitExportFormat, scope: "accepted" | "all") =>
+    api.get<Blob>(`/reviews/splits/${id}/runs/${runId}/export`, { params: { format, scope }, responseType: "blob" })
+      .then((r) => r.data),
 };
+
+export type StorySplitExportFormat = "md" | "csv" | "json";
+export interface StorySplitAdoptIn {
+  target: "review" | "analysis";
+  /** leer = neues Review bzw. neue Analyse */
+  target_id?: number | null;
+  title?: string;
+}
+export interface StorySplitAdoptResult {
+  target: "review" | "analysis";
+  target_id: number;
+  title: string;
+  added: number;
+}

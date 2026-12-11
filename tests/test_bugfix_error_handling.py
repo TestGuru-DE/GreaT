@@ -66,17 +66,19 @@ def test_connection_survives_500():
     def throw_exception():
         raise ValueError("Test-Exception")
 
-    config = uvicorn.Config(app, host="127.0.0.1", port=0, log_level="error")
+    # Freien Port vorab waehlen (unabhaengig von uvicorn-Interna) und auf den Start warten
+    import socket
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error")
     server = uvicorn.Server(config)
     t = threading.Thread(target=server.run, daemon=True)
     t.start()
-    time.sleep(0.5)
-
-    # Port ermitteln
-    port = 0
-    for sock in server.servers[0].sockets:
-        port = sock.getsockname()[1]
-        break
+    deadline = time.time() + 10
+    while not server.started and time.time() < deadline:
+        time.sleep(0.05)
+    assert server.started, "Server nicht gestartet"
 
     base_url = f"http://127.0.0.1:{port}"
 
