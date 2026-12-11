@@ -1304,7 +1304,9 @@
       "shown": "{{shown}} of {{total}} shown",
       "reset": "Reset filter",
       "none": "No test case matches the filter.",
-      "issues": "With result check findings"
+      "issues": "With result check findings",
+      "changed": "Changed (delta)",
+      "new": "New (delta)"
     },
     "recalc": "Recalculate results",
     "recalcTitle": "Recalculate the result categories from the oracle rules; results entered by hand are kept",
@@ -2783,5 +2785,45 @@
       "modified": "“{{name}}” changed",
       "reordered": "Order changed (the first matching rule applies)"
     }
+  },
+  "stableDelta": {
+    "button": "Regenerate stably",
+    "buttonTitle": "New generation based on this one: test cases keep their names, invalid ones are repaired, only missing coverage is added.",
+    "running": "Generating …",
+    "done": "Regenerated stably: {{unchanged}} unchanged, {{changed}} changed, {{new}} new, {{removed}} removed.",
+    "base": "Base: {{name}}",
+    "baseDeleted": "Base deleted",
+    "counts": "{{unchanged}} unchanged · {{changed}} changed · {{new}} new · {{removed}} removed",
+    "show": "Delta",
+    "loading": "Loading delta …",
+    "error": "The delta could not be loaded.",
+    "intro": "Comparison with the base “{{base}}”. Test cases with the same name correspond.",
+    "introNoBase": "Comparison with the base (since deleted). Test cases with the same name correspond.",
+    "none": "none",
+    "sections": {
+      "changed": "Changed ({{count}})",
+      "new": "New ({{count}})",
+      "removed": "Removed ({{count}})"
+    },
+    "change": "{{category}}: {{old}} → {{new}} ({{reason}})",
+    "duplicateOf": "same as {{name}}",
+    "newTitle": "Added for coverage",
+    "status": {
+      "changed": "changed",
+      "new": "new"
+    },
+    "reasons": {
+      "renamed": "value renamed",
+      "value_removed": "value removed",
+      "category_new": "new category",
+      "category_removed": "category removed",
+      "rule": "rule",
+      "not_repairable": "not repairable",
+      "duplicate": "duplicate"
+    },
+    "export": "Export:",
+    "exportDeltaCsv": "Delta only (CSV)",
+    "exportAllCsv": "All with status (CSV)",
+    "exportJson": "JSON"
   }
 }

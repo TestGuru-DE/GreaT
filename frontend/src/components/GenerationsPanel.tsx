@@ -11,7 +11,8 @@ import ExportFormatDropdown from "./ExportFormatDropdown";
 import CoverageOverviewMatrix from "./CoverageOverviewMatrix";
 import CoverageCurve from "./CoverageCurve";
 import { ModelChangeBadge, ModelChangeDetails } from "./ModelChangeHint";
-import { BarChart3, ClipboardList, Pencil, RotateCcw, Trash2, Wand2 } from "lucide-react";
+import { StableDeltaDetails } from "./StableDelta";
+import { BarChart3, ClipboardList, GitBranch, GitCompare, Pencil, RotateCcw, Trash2, Wand2 } from "lucide-react";
 import { useTourStore } from "../store/tourStore";
 
 interface Props { projectId: number; }
@@ -25,6 +26,8 @@ export default function GenerationsPanel({ projectId }: Props) {
   const [editName, setEditName] = useState("");
   const [coverageId, setCoverageId] = useState<number | null>(null);
   const [diffId, setDiffId] = useState<number | null>(null);
+  const [deltaId, setDeltaId] = useState<number | null>(null);
+  const [stableId, setStableId] = useState<number | null>(null);
   const [fillingId, setFillingId] = useState<number | null>(null);
   const [rerunId, setRerunId] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -90,6 +93,31 @@ export default function GenerationsPanel({ projectId }: Props) {
     }
   };
 
+  // Stabile Neugenerierung: neue Generierung auf Basis dieser, Testfälle behalten ihre Namen
+  const handleStable = async (g: GenerationSummary) => {
+    setStableId(g.id);
+    setError(null);
+    setMsg(null);
+    try {
+      const res = await generateApi.regenerateStable(g.id);
+      setMsg([t("stableDelta.done", { ...res.counts }), ...res.warnings].join(" "));
+      await load();
+      setDeltaId(res.generation_id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setStableId(null);
+    }
+  };
+
+  const deltaText = (g: GenerationSummary): string | null => {
+    if (!g.delta_counts) return null;
+    const base = g.base_generation_name
+      ? t("stableDelta.base", { name: g.base_generation_name })
+      : t("stableDelta.baseDeleted");
+    return `${base} · ${t("stableDelta.counts", { ...g.delta_counts })}`;
+  };
+
   const paramText = (g: GenerationSummary): string => {
     const p: GenerationParams | null | undefined = g.params;
     const parts: string[] = [];
@@ -143,8 +171,8 @@ export default function GenerationsPanel({ projectId }: Props) {
       )}
       {items.map((g) => (
         <Fragment key={g.id}>
-        <div className="flex items-center gap-3 px-4 py-3 border border-theme-border rounded-xl bg-theme-surface-2 hover:bg-theme-surface-hover transition-colors">
-          <div className="flex-1 min-w-0">
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3 border border-theme-border rounded-xl bg-theme-surface-2 hover:bg-theme-surface-hover transition-colors">
+          <div className="flex-1 min-w-[16rem]">
             {editingId === g.id ? (
               <input
                 autoFocus
@@ -170,10 +198,20 @@ export default function GenerationsPanel({ projectId }: Props) {
             {paramText(g) && (
               <p className="text-xs text-theme-text-muted mt-0.5" data-testid={`panel-params-${g.id}`}>{paramText(g)}</p>
             )}
+            {deltaText(g) && (
+              <p className="text-xs text-theme-text-muted mt-0.5 flex flex-wrap items-center gap-2" data-testid={`panel-delta-${g.id}`}>
+                {deltaText(g)}
+                <button type="button" onClick={() => setDeltaId((cur) => (cur === g.id ? null : g.id))}
+                  aria-expanded={deltaId === g.id} data-testid={`panel-delta-toggle-${g.id}`}
+                  className="inline-flex items-center gap-1 text-theme-link underline">
+                  <GitCompare className="w-3.5 h-3.5" aria-hidden="true" />{t("stableDelta.show")}
+                </button>
+              </p>
+            )}
             <ModelChangeBadge generationId={g.id} changed={g.model_changed} open={diffId === g.id}
               onToggle={() => setDiffId((cur) => (cur === g.id ? null : g.id))} />
           </div>
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex flex-wrap items-center gap-1 shrink-0">
             <button onClick={() => startEdit(g)} title={t('generationsPanel.editTitle')} aria-label={t('generationsPanel.editTitle')} className="btn-secondary btn-icon !p-1.5"><Pencil className="w-4 h-4" aria-hidden="true" /></button>
             <ExportFormatDropdown generationId={g.id} generationName={g.name} />
             <button
@@ -204,10 +242,23 @@ export default function GenerationsPanel({ projectId }: Props) {
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />{t('generationsPanel.rerun')}
               </button>
             )}
+            {g.strategy !== "decision_table" && (
+              <button
+                onClick={() => handleStable(g)}
+                disabled={stableId !== null || rerunId !== null || fillingId !== null}
+                title={t('stableDelta.buttonTitle')}
+                data-testid={`panel-stable-${g.id}`}
+                className={"btn-secondary text-xs !px-2 !py-1" + (g.model_changed ? " !border-theme-warning-border" : "")}
+              >
+                <GitBranch className="w-4 h-4" aria-hidden="true" />
+                {stableId === g.id ? t('stableDelta.running') : t('stableDelta.button')}
+              </button>
+            )}
             <button onClick={() => handleDelete(g.id)} title={t('generationsPanel.deleteTitle')} aria-label={t('generationsPanel.deleteTitle')} className="btn-secondary btn-icon !p-1.5 !border-theme-danger-border !text-theme-danger"><Trash2 className="w-4 h-4" aria-hidden="true" /></button>
           </div>
         </div>
         {diffId === g.id && <ModelChangeDetails generationId={g.id} />}
+        {deltaId === g.id && g.delta_counts && <StableDeltaDetails generationId={g.id} generationName={g.name} />}
         {coverageId === g.id && (
           <div className="px-2 pb-2" data-testid={`panel-coverage-detail-${g.id}`}>
             <CoverageOverviewMatrix generationId={g.id} />

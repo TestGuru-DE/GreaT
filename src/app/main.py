@@ -312,6 +312,16 @@ def _migrate_db() -> None:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN model_snapshot TEXT")
         if "model_hash" not in gen_have:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN model_hash VARCHAR(64)")
+        # Stabile Neugenerierung: Basis und Delta
+        if "base_generation_id" not in gen_have:
+            conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN base_generation_id INTEGER")
+        if "delta_json" not in gen_have:
+            conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN delta_json TEXT")
+        tc_have = {c[1] for c in conn.exec_driver_sql("PRAGMA table_info('testcases')").fetchall()}
+        if tc_have and "delta_status" not in tc_have:
+            conn.exec_driver_sql("ALTER TABLE 'testcases' ADD COLUMN delta_status VARCHAR(12)")
+        if tc_have and "delta_json" not in tc_have:
+            conn.exec_driver_sql("ALTER TABLE 'testcases' ADD COLUMN delta_json TEXT")
         # REQ-4024: Audit-Trail fuer generations
         if "last_modified_by" not in gen_have:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN last_modified_by INTEGER")

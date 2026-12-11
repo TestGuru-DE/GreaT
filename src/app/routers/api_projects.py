@@ -739,6 +739,8 @@ def list_generations(pid: DbId, db: Session = Depends(get_db)):
     )
     fingerprint = project_fingerprint(db, pid)  # BUG K-08
     model_hash = generation_snapshot.fingerprint(generation_snapshot.build(db, pid))
+    from ..stable_regeneration import delta as stored_delta
+    names_by_id = {g.id: _generation_display_name(g) for g in gens}
     creator_ids = {g.created_by for g in gens if g.created_by}
     user_names = dict(
         db.query(User.id, User.username).filter(User.id.in_(creator_ids)).all()
@@ -766,6 +768,9 @@ def list_generations(pid: DbId, db: Session = Depends(get_db)):
             params=_generation_params(g),
             created_by_name=user_names.get(g.created_by),
             model_changed=generation_snapshot.changed(g, model_hash),
+            base_generation_id=g.base_generation_id,
+            base_generation_name=names_by_id.get(g.base_generation_id),
+            delta_counts=(stored_delta(g) or {}).get("counts"),
         ))
     return result
 

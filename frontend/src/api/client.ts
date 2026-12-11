@@ -249,6 +249,26 @@ export interface GenerationSummary {
   params?: GenerationParams | null;    // gespeicherte Parameter (fehlt bei älteren Generierungen)
   created_by_name?: string | null;
   model_changed?: boolean | null;      // Modell seit der Generierung geändert (null: kein Modellstand gespeichert)
+  // Stabile Neugenerierung: Basis (Name fehlt, wenn gelöscht) und Zahlen
+  base_generation_id?: number | null;
+  base_generation_name?: string | null;
+  delta_counts?: DeltaCounts | null;
+}
+
+export interface DeltaCounts { unchanged: number; changed: number; new: number; removed: number; }
+export interface RegenerateResult { generation_id: number; counts: DeltaCounts; warnings: string[]; }
+export interface RemovedTestcase {
+  name: string;
+  values: Record<string, string>;
+  reason: "not_repairable" | "duplicate";
+  same_as?: string;
+}
+export interface GenerationDelta {
+  generation_id: number;
+  base_generation_id: number | null;
+  base_generation_name: string | null;
+  counts: DeltaCounts;
+  removed: RemovedTestcase[];
 }
 
 // Unterschiede zwischen dem Modellstand einer Generierung und dem aktuellen Modell
@@ -298,6 +318,13 @@ export const generateApi = {
       .then((r) => (Array.isArray(r.data) ? r.data : r.data.generations ?? [])),
   renameGeneration: (generationId: number, name: string) =>
     api.patch<GenerationSummary>("/generations/" + generationId + "/rename", { name }).then((r) => r.data),
+  regenerateStable: (generationId: number) =>
+    api.post<RegenerateResult>("/generations/" + generationId + "/regenerate").then((r) => r.data),
+  delta: (generationId: number) =>
+    api.get<GenerationDelta>("/generations/" + generationId + "/delta").then((r) => r.data),
+  exportDelta: (generationId: number, format: "csv" | "json", scope: "delta" | "all", lang: string) =>
+    api.get<Blob>("/generations/" + generationId + "/delta/export",
+      { params: { format, scope, lang }, responseType: "blob" }).then((r) => r.data),
   modelDiff: (generationId: number) =>
     api.get<ModelDiff>("/generations/" + generationId + "/model-diff").then((r) => r.data),
   deleteGeneration: (generationId: number) =>

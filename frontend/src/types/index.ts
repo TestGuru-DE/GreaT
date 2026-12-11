@@ -108,6 +108,19 @@ export interface TestCaseOut {
   last_modified_by_name?: string | null;
   /** Orakel-Regeln: Herkunft je Ergebniszelle (fehlt bei leeren Zellen) */
   result_sources?: Record<string, ResultSource>;
+  /** Stabile Neugenerierung: Status gegenüber der Basis und die Änderungen */
+  delta_status?: DeltaStatus | null;
+  delta_changes?: DeltaChange[];
+}
+
+export type DeltaStatus = "unchanged" | "changed" | "new";
+export type DeltaReason = "renamed" | "value_removed" | "category_new" | "category_removed" | "rule"
+  | "not_repairable" | "duplicate";
+export interface DeltaChange {
+  category: string;
+  old: string | null;
+  new: string | null;
+  reason: DeltaReason;
 }
 
 export interface ResultSource {

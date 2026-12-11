@@ -78,6 +78,11 @@ MESSAGES: dict[str, Tuple[str, str]] = {
                               "Exclude/dependency rule needs a target value (then_value)"),
     "backup_password_or_file": ("Falsches Passwort oder beschadigte Datei", "Wrong password or damaged file"),
     "generation_not_found": ("Generierung nicht gefunden", "Generation not found"),
+    "no_delta": ("Diese Generierung ist keine stabile Neugenerierung.",
+                 "This generation is not a stable regeneration."),
+    "regenerate_not_supported": (
+        "Generierungen aus der Entscheidungstabelle werden in der Entscheidungstabelle neu erzeugt.",
+        "Generations from the decision table are regenerated in the decision table."),
     "rule_same_category": ("IF- und THEN-Kategorie dürfen nicht identisch sein",
                            "IF and THEN category must not be identical"),
     "category_not_in_project": ("Kategorie gehört nicht zu diesem Projekt", "Category does not belong to this project"),

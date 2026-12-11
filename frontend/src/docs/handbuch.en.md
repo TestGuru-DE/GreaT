@@ -75,6 +75,7 @@
    - 6.13 Filtering the test case table
    - 6.14 Repeating a generation
    - 6.15 Model changed since the generation
+   - 6.16 Regenerating stably (delta)
 7. [Risk Coverage](#7-risk-coverage)
    - 7.1 Risk coverage per test case
    - 7.2 Risk coverage percentage
@@ -1188,6 +1189,36 @@ Good to know:
 - Generations from older versions have no stored model state and show no hint.
 - Backups contain the model state. After a restore, G.R.E.A.T. matches categories and values by name; a renamed value then appears as "added" and "removed".
 
+**"Regenerate stably"** (6.16) brings the test cases up to date without losing their IDs.
+
+### 6.16 Regenerating stably (delta)
+
+**"Regenerate"** (6.14) creates a completely new set of test cases. If you have already transferred your test cases to a test management tool, they should stay as similar as possible. That is what **"Regenerate stably"** on every generation is for (except decision tables; regenerate those in the decision table). If the model has changed (6.15), the button is highlighted.
+
+G.R.E.A.T. creates a **new generation**; the previous one stays unchanged. The rules are:
+
+1. Every previous test case is taken over and **keeps its name** (TC ID).
+2. A renamed value is carried along.
+3. If a value is missing (value removed, new category) or a rule now forbids the old combination, G.R.E.A.T. replaces only that value. The test case counts as **changed**.
+4. If a test case cannot be repaired, or it is then identical to another one, it is **removed**.
+5. Finally G.R.E.A.T. adds only the test cases still missing for the coverage of the strategy. They are **new** and continue the numbering (e.g. TC_13, TC_14).
+
+Strategy, strength t, "Apply rules", "At most one error value" and the limit are taken from the previous generation.
+
+**Expected results:** Results entered by hand are kept only for test cases whose inputs stayed the same (also when values were only renamed). For test cases whose content changed, the result cell is empty again; oracle rules (5.8) fill it anew.
+
+**Viewing the delta:** Below the new generation you see the base and the number of unchanged, changed, new and removed test cases. **"Delta"** expands the details: which values changed per test case and why, which test cases are new and which were removed. In the test case table, changed and new test cases are marked (tooltip with the changes); the filter offers **"Changed (delta)"** and **"New (delta)"**.
+
+**Exporting the delta:** In the delta details:
+
+| Button | Content |
+|---|---|
+| **Delta only (CSV)** | new, changed and removed test cases with the columns "Status" and "Changes" |
+| **All with status (CSV)** | all test cases, including unchanged ones |
+| **JSON** | all test cases with status and changes, plus base and counts |
+
+This way you only maintain what changed in your test management tool: create new test cases, update changed ones, close removed ones.
+
 ---
 
 ## 7. Risk Coverage
@@ -1997,6 +2028,9 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/generations/{gid}/testcases/rename` | Name all test cases (`{"prefix": "Postage test", "start": 1}`) | Writer |
 | `DELETE` | `/generations/{gid}` | Delete a generation | Writer |
 | `PATCH` | `/generations/{gid}/rename` | Rename a generation | Writer |
+| `POST` | `/generations/{gid}/regenerate` | Regenerate stably (new generation; response with `generation_id`, `counts`, `warnings`) | Writer |
+| `GET` | `/generations/{gid}/delta` | Delta of a stably regenerated generation (base, counts, removed test cases) | All |
+| `GET` | `/generations/{gid}/delta/export` | Delta export (`format=csv\|json`, `scope=delta\|all`, `lang=de\|en`) | All |
 | `GET` | `/generations/{gid}/model-diff` | Changes to the test model since the generation (`available`, `changed`, `changes` by area); the list of generations also contains `model_changed` | All |
 
 **Generation strategies:**
