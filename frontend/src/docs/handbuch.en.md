@@ -361,6 +361,21 @@ Each category can contain any number of values. Values represent the possible in
 | **Rename value** | Right-click → "Rename (F2)" or **F2** |
 | **Delete value** | Right-click → "Delete" |
 | **Sort values** | Drag & drop in the value list |
+| **Paste a value list** | Copy a list (one line per value, also a column or row from a spreadsheet) and paste it into the "New value" field |
+| **Select several values** | **Ctrl**-click (Mac: **Cmd**) single values, **Shift**-click for a range, right-click the category → "Select all values" |
+
+**Pasting a value list:** If the clipboard holds several lines or spreadsheet cells, G.R.E.A.T. creates each entry as a value of its own. Empty lines are ignored, leading and trailing spaces removed. Values that already exist in the category are skipped; the message says how many. A single value is pasted into the field as usual.
+
+**Bulk editing:** As soon as several values are selected (also from different categories), a bar appears above the tree:
+
+| Action | Effect |
+|--------|--------|
+| **Risk** | sets the risk weight (1–10, see 3.7) for all selected values |
+| **Mark as error value** / **Mark as valid** | marks all selected values as error values or back as valid (3.5) |
+| **Delete** (or the **Del** key) | deletes all selected values after a confirmation; rules using these values are deleted as well, referencing constraints are marked invalid after a further confirmation |
+| **Clear selection** | ends the multiple selection (so does a plain click on a value) |
+
+Every bulk action and every pasted value list is **one** step for undo/redo (Ctrl+Z / Ctrl+Y).
 
 **Value counter:** A badge to the right of each category shows the number of values. If the category has not been opened yet, "…" appears; click it to load the values.
 
@@ -1980,6 +1995,9 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `PATCH` | `/values/{vid}/properties` | Change value properties | Writer |
 | `PATCH` | `/values/{vid}/set-default` | Mark as default value | Writer |
 | `PATCH` | `/values/{vid}/unset-default` | Remove the default marking | Writer |
+| `POST` | `/categories/{cid}/values/bulk` | Create a value list (`values`); response `created`, `skipped` (already present) | Writer |
+| `PATCH` | `/projects/{pid}/values/properties` | Risk/error value for several values (`items` with `id`, `risk_weight`, `allowed`) | Writer |
+| `POST` | `/projects/{pid}/values/delete` | Delete several values (`value_ids`, `force` as for a single delete) | Writer |
 | `POST` | `/categories/{cid}/bva` | BVA for a category (boundary value analysis) | Writer |
 | `POST` | `/categories/{cid}/bva/ranges` | BVA with several ranges | Writer |
 

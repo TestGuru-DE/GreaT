@@ -19,6 +19,9 @@ import { useTourStore } from "../store/tourStore";
 import TraceBadge from "./trace/TraceBadge";
 import AuditTooltip from "./AuditTooltip";
 
+// Risiko-Gewichtung 1..10 (Massenbearbeitung)
+const RISK_LEVELS = Array.from({ length: 10 }, (_, i) => i + 1);
+
 interface Props { projectId: number; }
 
 interface CtxState {
@@ -35,6 +38,7 @@ export default function CategoryTree({ projectId }: Props) {
     fetchValues, createValue, deleteValue: storeDeleteValue,
     canUndo, canRedo, undo, redo, // REQ-3053
     renameCategory, renameValue, reorderCategories, reorderValues, // BUG C-18
+    pasteValues, updateValuesBulk, deleteValuesBulk, // Massenbearbeitung
   } = useCategoryStore();
   const toast = useToastStore();
 
@@ -63,6 +67,9 @@ export default function CategoryTree({ projectId }: Props) {
   // REQ-4018: Ziel-Dialog "Datenklasse anwenden auf:" (DataNode-Baum)
   const [dataNodeDialog, setDataNodeDialog] = useState<{ id: number; name: string } | null>(null);
   const [dragOverId, setDragOverId] = useState<number | null>(null);
+  // Massenbearbeitung: Mehrfachauswahl von Werten (Strg/Cmd-Klick, Umschalt-Klick)
+  const [multiSel, setMultiSel] = useState<number[]>([]);
+  const [bulkRisk, setBulkRisk] = useState("");
   const newCatRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { fetchCategories(projectId); }, [projectId, fetchCategories]);
@@ -91,6 +98,7 @@ export default function CategoryTree({ projectId }: Props) {
   // Keyboard Shortcuts (REQ-1210/REQ-3012)
   useKeyboardShortcuts({
     "delete": () => {
+      if (multiSel.length > 0) { void bulkDelete(); return; }
       // Bug-Fix: DEL löscht gewählten Wert ODER gewählte Kategorie
       if (selectedValId) {
         if (confirm(t("categoryTree.contextMenu.deleteValueConfirm"))) {
@@ -150,6 +158,74 @@ export default function CategoryTree({ projectId }: Props) {
       await fetchCategories(projectId);
       toast.add(t("categoryTree.toast.categoryTypeChanged"));
     } catch { toast.add(t("categoryTree.toast.errorTypeChange"), "error"); }
+  };
+
+  // Massenbearbeitung ------------------------------------------------------
+  const clickValue = (e: React.MouseEvent, catId: number, valId: number) => {
+    e.stopPropagation();
+    if (e.ctrlKey || e.metaKey) {
+      // Erster Strg-Klick nimmt den bisher gewaehlten Wert mit
+      setMultiSel((sel) => {
+        const base = sel.length === 0 && selectedValId && selectedValId.valId !== valId ? [selectedValId.valId] : sel;
+        return base.includes(valId) ? base.filter((id) => id !== valId) : [...base, valId];
+      });
+    } else if (e.shiftKey && selectedValId && selectedValId.catId === catId) {
+      const list = (values[catId] ?? []).map((v) => v.id);
+      const a = list.indexOf(selectedValId.valId);
+      const b = list.indexOf(valId);
+      const range = list.slice(Math.min(a, b), Math.max(a, b) + 1);
+      setMultiSel((sel) => [...new Set([...sel, ...range])]);
+      return;
+    } else {
+      setMultiSel([]);
+    }
+    setSelectedValId({ catId, valId });
+    setSelectedCatId(null);
+  };
+
+  const selectAllValues = (catId: number) => {
+    setMultiSel((sel) => [...new Set([...sel, ...(values[catId] ?? []).map((v) => v.id)])]);
+  };
+
+  const bulkUpdate = async (props: { risk_weight?: number; allowed?: boolean }) => {
+    if (multiSel.length === 0) return;
+    try {
+      await updateValuesBulk(multiSel.map((id) => ({ id, ...props })));
+      toast.add(t("categoryTree.bulk.updated", { count: multiSel.length }));
+    } catch { toast.add(t("categoryTree.toast.error"), "error"); }
+  };
+
+  const applyBulkRisk = (raw: string) => {
+    const rw = Number(raw);
+    setBulkRisk("");
+    if (RISK_LEVELS.includes(rw)) void bulkUpdate({ risk_weight: rw });
+  };
+
+  const bulkDelete = async () => {
+    if (multiSel.length === 0) return;
+    const count = multiSel.length;
+    if (!confirm(t("categoryTree.bulk.deleteConfirm", { count }))) return;
+    try {
+      const done = await deleteWithConstraintCheck((force) => deleteValuesBulk(multiSel, force), confirmAffectedConstraints);
+      if (!done) return;
+      toast.add(t("categoryTree.bulk.deleted", { count }));
+      setMultiSel([]);
+      setSelectedValId(null);
+    } catch { toast.add(t("categoryTree.toast.errorDelete"), "error"); }
+  };
+
+  // Werteliste aus der Zwischenablage: mehrere Zeilen (oder Tabellenzellen) werden einzeln angelegt
+  const handlePasteValues = async (e: React.ClipboardEvent<HTMLInputElement>, catId: number) => {
+    const text = e.clipboardData.getData("text");
+    if (!/[\r\n\t]/.test(text.trim())) return; // ein einzelner Wert: normal einfuegen
+    e.preventDefault();
+    const list = text.split(/\r?\n|\r|\t/).map((x) => x.trim()).filter((x) => x !== "");
+    try {
+      const res = await pasteValues(catId, list);
+      toast.add(res.skipped.length > 0
+        ? t("categoryTree.bulk.pastedSkipped", { count: res.created.length, skipped: res.skipped.length })
+        : t("categoryTree.bulk.pasted", { count: res.created.length }));
+    } catch { toast.add(t("categoryTree.toast.errorAdd"), "error"); }
   };
 
   const handleAddValue = async (catId: number) => {
@@ -279,6 +355,14 @@ export default function CategoryTree({ projectId }: Props) {
           setExpanded((s) => ({ ...s, [ctx.id]: true }));
           if (!values[ctx.id]) fetchValues(ctx.id);
         }},
+        { label: t("categoryTree.bulk.selectAll"), action: () => {
+          setExpanded((s) => ({ ...s, [ctx.id]: true }));
+          if (values[ctx.id]) selectAllValues(ctx.id);
+          else void fetchValues(ctx.id).then(() => {
+            const loaded = useCategoryStore.getState().values[ctx.id] ?? [];
+            setMultiSel((sel) => [...new Set([...sel, ...loaded.map((v) => v.id)])]);
+          });
+        }},
         { label: "", separator: true, action: () => {} },
         { label: t("categoryTree.contextMenu.applyDataClass"), action: () => { const c = categories.find((c) => c.id === ctx.id); if (c) setDataNodeDialog({ id: c.id, name: c.name }); } },
         { label: t("categoryTree.contextMenu.bva"), action: () => { const c = categories.find((c) => c.id === ctx.id); if (c) setBvaDialogOpen({ id: c.id, name: c.name }); } },
@@ -320,6 +404,39 @@ export default function CategoryTree({ projectId }: Props) {
         onUndo={undo} 
         onRedo={redo} 
       />
+
+      {/* Massenbearbeitung: Leiste fuer die ausgewaehlten Werte */}
+      {multiSel.length > 0 && (
+        <div role="toolbar" aria-label={t("categoryTree.bulk.toolbar")} data-testid="bulk-toolbar"
+          className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl border border-theme-accent bg-theme-accent-soft text-sm text-theme-text">
+          <span className="font-medium" data-testid="bulk-count">{t("categoryTree.bulk.selected", { count: multiSel.length })}</span>
+          <label className="flex items-center gap-1 text-xs text-theme-text-secondary">
+            {t("categoryTree.bulk.risk")}
+            <select value={bulkRisk} data-testid="bulk-risk" aria-label={t("categoryTree.bulk.risk")}
+              onChange={(e) => applyBulkRisk(e.target.value)}
+              className="text-xs border border-theme-border rounded px-1 py-0.5 bg-theme-surface text-theme-text">
+              <option value="">–</option>
+              {RISK_LEVELS.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <button type="button" data-testid="bulk-error" onClick={() => void bulkUpdate({ allowed: false })}
+            className="px-2 py-0.5 text-xs rounded border border-theme-danger-border bg-theme-danger-soft text-theme-danger">
+            {t("categoryTree.bulk.markError")}
+          </button>
+          <button type="button" data-testid="bulk-valid" onClick={() => void bulkUpdate({ allowed: true })}
+            className="px-2 py-0.5 text-xs rounded border border-theme-border bg-theme-surface text-theme-text">
+            {t("categoryTree.bulk.markValid")}
+          </button>
+          <button type="button" data-testid="bulk-delete" onClick={() => void bulkDelete()}
+            className="px-2 py-0.5 text-xs rounded border border-theme-danger-border text-theme-danger bg-theme-surface">
+            {t("categoryTree.bulk.delete")}
+          </button>
+          <button type="button" data-testid="bulk-clear" onClick={() => setMultiSel([])}
+            className="ml-auto px-2 py-0.5 text-xs rounded text-theme-text-secondary hover:text-theme-text">
+            {t("categoryTree.bulk.clear")}
+          </button>
+        </div>
+      )}
 
       {/* Neue Kategorie */}
       <form onSubmit={handleAddCategory} className="flex gap-2 mb-4">
@@ -479,9 +596,12 @@ export default function CategoryTree({ projectId }: Props) {
                           onDrop={(e) => { void handleValDrop(e, cat.id, v.id); }}
                           onDragEnd={handleValDragEnd}
                           onContextMenu={(e) => openCtxVal(e, cat.id, v.id)}
-                          onClick={(e) => { e.stopPropagation(); setSelectedValId({ catId: cat.id, valId: v.id }); setSelectedCatId(null); }}
+                          onClick={(e) => clickValue(e, cat.id, v.id)}
+                          aria-selected={multiSel.includes(v.id) || selectedValId?.valId === v.id}
+                          data-testid={`value-row-${v.id}`}
                           className={"flex items-center justify-between text-sm py-0.5 px-1 rounded hover:bg-theme-surface-hover group cursor-grab" +
-                            (selectedValId?.valId === v.id ? " bg-theme-accent-soft ring-1 ring-theme-accent" : "") +
+                            (multiSel.includes(v.id) ? " bg-theme-accent-soft ring-2 ring-theme-accent"
+                              : multiSel.length === 0 && selectedValId?.valId === v.id ? " bg-theme-accent-soft ring-1 ring-theme-accent" : "") +
                             (dragOverValId === v.id ? " ring-2 ring-theme-accent" : "")}>
                           {editingVal?.valId === v.id ? (
                             <input autoFocus value={editingValName}
@@ -570,7 +690,10 @@ export default function CategoryTree({ projectId }: Props) {
                     <input value={newValue[cat.id] ?? ""}
                       onChange={(e) => setNewValue((s) => ({ ...s, [cat.id]: e.target.value }))}
                       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddValue(cat.id); } }}
+                      onPaste={(e) => { void handlePasteValues(e, cat.id); }}
                       placeholder={t('categoryTree.newValuePlaceholder')}
+                      title={t('categoryTree.bulk.pasteHint')}
+                      aria-label={t('categoryTree.newValuePlaceholder')}
                       className="flex-1 px-2 py-1 text-xs rounded border border-theme-border focus:outline-none focus:ring-1 focus:ring-theme-accent"
                     />
                     <button onClick={() => handleAddValue(cat.id)}

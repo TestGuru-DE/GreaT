@@ -17,6 +17,9 @@ vi.mock('../../api/client', () => ({
     create: vi.fn(),
     delete: vi.fn(),
     reorder: vi.fn(),
+    createBulk: vi.fn(),
+    updateBulk: vi.fn(),
+    deleteBulk: vi.fn(),
   },
   renameApi: { category: vi.fn(), value: vi.fn() },
   reorderApi: { categories: vi.fn() },
@@ -134,5 +137,61 @@ describe('CategoryStore Undo/Redo (serverseitig)', () => {
     })
     expect(result.current.canUndo).toBe(false)
     expect(result.current.canRedo).toBe(false)
+  })
+})
+
+describe('CategoryStore Massenbearbeitung', () => {
+  const v = (id: number, value: string, extra: Record<string, unknown> = {}) =>
+    ({ id, value, risk_weight: 1, vtype: 'string', allowed: true, is_default: false, ...extra })
+
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    vi.mocked(categoriesApi.list).mockResolvedValue([cat(1, 'A')] as never)
+    vi.mocked(valuesApi.list).mockResolvedValue([v(10, 'a1'), v(11, 'a2')] as never)
+    const { result } = renderHook(() => useCategoryStore())
+    await act(async () => {
+      await result.current.fetchCategories(7)
+      await result.current.fetchValues(1)
+    })
+  })
+
+  test('Werteliste einfuegen; Undo loescht, Redo legt wieder an', async () => {
+    vi.mocked(valuesApi.createBulk)
+      .mockResolvedValueOnce({ created: [v(20, 'x'), v(21, 'y')], skipped: [] } as never)
+      .mockResolvedValueOnce({ created: [v(30, 'x'), v(31, 'y')], skipped: [] } as never)
+    const { result } = renderHook(() => useCategoryStore())
+    await act(async () => { await result.current.pasteValues(1, ['x', 'y']) })
+    expect(result.current.values[1].map((x) => x.value)).toEqual(['a1', 'a2', 'x', 'y'])
+    await act(async () => { await result.current.undo() })
+    expect(valuesApi.deleteBulk).toHaveBeenCalledWith(7, [20, 21], true)
+    await act(async () => { await result.current.redo() })
+    expect(valuesApi.createBulk).toHaveBeenLastCalledWith(1, ['x', 'y'])
+  })
+
+  test('Eigenschaften gesammelt; Undo stellt die alten Werte wieder her', async () => {
+    vi.mocked(valuesApi.list).mockResolvedValue([v(10, 'a1'), v(11, 'a2', { risk_weight: 4 })] as never)
+    const { result } = renderHook(() => useCategoryStore())
+    await act(async () => { await result.current.fetchValues(1) })
+    vi.mocked(valuesApi.updateBulk).mockResolvedValue([v(10, 'a1', { risk_weight: 7 }), v(11, 'a2', { risk_weight: 7 })] as never)
+    await act(async () => { await result.current.updateValuesBulk([{ id: 10, risk_weight: 7 }, { id: 11, risk_weight: 7 }]) })
+    expect(result.current.values[1].map((x) => x.risk_weight)).toEqual([7, 7])
+    await act(async () => { await result.current.undo() })
+    expect(valuesApi.updateBulk).toHaveBeenLastCalledWith(7, [
+      { id: 10, risk_weight: 1, allowed: true }, { id: 11, risk_weight: 4, allowed: true },
+    ])
+  })
+
+  test('Mehrere loeschen; Undo legt sie wieder an und stellt die Reihenfolge her', async () => {
+    vi.mocked(valuesApi.deleteBulk).mockResolvedValue({ ok: true, deleted: [10] } as never)
+    vi.mocked(valuesApi.create).mockResolvedValue(v(40, 'a1') as never)
+    const { result } = renderHook(() => useCategoryStore())
+    await act(async () => { await result.current.deleteValuesBulk([10]) })
+    expect(valuesApi.deleteBulk).toHaveBeenCalledWith(7, [10], false)
+    expect(result.current.values[1].map((x) => x.value)).toEqual(['a2'])
+    await act(async () => { await result.current.undo() })
+    expect(valuesApi.create).toHaveBeenCalledWith(1, { value: 'a1', risk_weight: 1 })
+    expect(valuesApi.reorder).toHaveBeenCalledWith(1, [40, 11])
+    await act(async () => { await result.current.redo() })
+    expect(valuesApi.deleteBulk).toHaveBeenLastCalledWith(7, [40], true)
   })
 })

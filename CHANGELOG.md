@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🗂️ Massenbearbeitung von Werten
+- Mehrfachauswahl im Kategoriebaum: Strg/Cmd-Klick, Umschalt-Klick für einen Bereich, „Alle Werte auswählen“ im Kontextmenü der Kategorie.
+- Leiste für die ausgewählten Werte: Risiko setzen, als Fehlerwert oder gültig markieren, löschen (auch mit Entf); jeweils ein Schritt für Rückgängig/Wiederholen.
+- Werteliste aus der Zwischenablage einfügen: Jede Zeile (oder Tabellenzelle) wird ein Wert, vorhandene werden übersprungen.
+- Neue Endpunkte `POST /api/categories/{cid}/values/bulk`, `PATCH /api/projects/{pid}/values/properties`, `POST /api/projects/{pid}/values/delete`.
+
 ### ✏️ Klassische Regeln bearbeiten und benennen
 - Klassische Regeln lassen sich jetzt bearbeiten (Stift-Symbol in der Regel-Liste): Name, Regeltyp, Wenn und Dann; die Regel behält ihre Nummer.
 - Optionaler Name je Regel, sichtbar in der Regel-Liste und enthalten in Modell-Export, Datensicherung und Modellstand der Generierungen.

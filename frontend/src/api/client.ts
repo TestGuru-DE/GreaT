@@ -211,6 +211,8 @@ export const categoriesApi = {
 };
 
 // --- Werte ---
+export interface ValueBulkItem { id: number; risk_weight?: number; allowed?: boolean }
+
 export const valuesApi = {
   list: (categoryId: number) =>
     api.get<Value[]>("/categories/" + categoryId + "/values").then((r) => r.data),
@@ -222,6 +224,17 @@ export const valuesApi = {
       ? api.delete<{ok: boolean}>("/values/" + valueId, { params: { force: true } })
       : api.delete<{ok: boolean}>("/values/" + valueId)
     ).then((r) => r.data),
+  // Massenbearbeitung: Werteliste anlegen (vorhandene/doppelte werden uebersprungen)
+  createBulk: (categoryId: number, values: string[]) =>
+    api.post<{ created: Value[]; skipped: string[] }>("/categories/" + categoryId + "/values/bulk", { values })
+      .then((r) => r.data),
+  // Massenbearbeitung: Risiko/Fehlerwert fuer mehrere Werte (je Wert eigene Angaben)
+  updateBulk: (projectId: number, items: ValueBulkItem[]) =>
+    api.patch<Value[]>("/projects/" + projectId + "/values/properties", { items }).then((r) => r.data),
+  // Massenbearbeitung: mehrere Werte loeschen; force wie beim einzelnen Loeschen
+  deleteBulk: (projectId: number, valueIds: number[], force = false) =>
+    api.post<{ ok: boolean; deleted: number[] }>("/projects/" + projectId + "/values/delete", { value_ids: valueIds, force })
+      .then((r) => r.data),
   // REQ-6006 / BUG C-17: Reihenfolge der Werte (alle Wert-IDs der Kategorie)
   reorder: (categoryId: number, order: number[]) =>
     api.patch<{ ok: boolean }>("/categories/" + categoryId + "/values/reorder", { order }).then((r) => r.data),

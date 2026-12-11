@@ -361,6 +361,21 @@ Jede Kategorie kann beliebig viele Werte enthalten. Werte stellen die moeglichen
 | **Wert umbenennen** | Rechtsklick → "Umbenennen" oder **F2** |
 | **Wert loeschen** | Rechtsklick → "Loeschen" |
 | **Werte sortieren** | Drag & Drop im Wertelistenbereich |
+| **Werteliste einfuegen** | Liste kopieren (eine Zeile je Wert, auch Spalte oder Zeile aus einer Tabelle) und ins Feld „Neuer Wert“ einfuegen |
+| **Mehrere Werte auswaehlen** | **Strg**-Klick (Mac: **Cmd**) auf einzelne Werte, **Umschalt**-Klick fuer einen Bereich, Rechtsklick auf die Kategorie → „Alle Werte auswaehlen“ |
+
+**Werteliste einfuegen:** Enthaelt die Zwischenablage mehrere Zeilen oder Tabellenzellen, legt G.R.E.A.T. jeden Eintrag als eigenen Wert an. Leere Zeilen werden ignoriert, Leerzeichen am Rand entfernt. Werte, die es in der Kategorie schon gibt, werden uebersprungen; die Meldung nennt, wie viele. Ein einzelner Wert wird wie gewohnt ins Feld eingefuegt.
+
+**Massenbearbeitung:** Sobald mehrere Werte ausgewaehlt sind (auch aus verschiedenen Kategorien), erscheint ueber dem Baum eine Leiste:
+
+| Aktion | Wirkung |
+|--------|---------|
+| **Risiko** | setzt die Risiko-Gewichtung (1–10, siehe 3.7) fuer alle ausgewaehlten Werte |
+| **Als Fehlerwert** / **Als gueltig** | markiert alle ausgewaehlten Werte als Fehlerwert bzw. wieder als gueltig (3.5) |
+| **Loeschen** (oder Taste **Entf**) | loescht alle ausgewaehlten Werte nach Rueckfrage; Regeln mit diesen Werten werden mitgeloescht, verweisende Constraints nach einer weiteren Rueckfrage als ungueltig markiert |
+| **Auswahl aufheben** | beendet die Mehrfachauswahl (ebenso ein normaler Klick auf einen Wert) |
+
+Jede Sammelaktion und das Einfuegen einer Werteliste ist **ein** Schritt fuer Rueckgaengig/Wiederholen (Strg+Z / Strg+Y).
 
 **Werte-Zaehler:** Rechts neben jeder Kategorie zeigt ein Badge die Anzahl der Werte an. Ist die Kategorie noch nicht geoeffnet, erscheint "…" — ein Klick laedt die Werte.
 
@@ -1977,6 +1992,9 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `PATCH` | `/values/{vid}/properties` | Wert-Eigenschaften aendern | Writer |
 | `PATCH` | `/values/{vid}/set-default` | Als Default-Wert markieren | Writer |
 | `PATCH` | `/values/{vid}/unset-default` | Default-Markierung entfernen | Writer |
+| `POST` | `/categories/{cid}/values/bulk` | Werteliste anlegen (`values`); Antwort `created`, `skipped` (schon vorhanden) | Writer |
+| `PATCH` | `/projects/{pid}/values/properties` | Risiko/Fehlerwert fuer mehrere Werte (`items` mit `id`, `risk_weight`, `allowed`) | Writer |
+| `POST` | `/projects/{pid}/values/delete` | Mehrere Werte loeschen (`value_ids`, `force` wie beim einzelnen Loeschen) | Writer |
 | `POST` | `/categories/{cid}/bva` | BVA fuer Kategorie (Grenzwertanalyse) | Writer |
 | `POST` | `/categories/{cid}/bva/ranges` | BVA mit mehreren Bereichen | Writer |
 

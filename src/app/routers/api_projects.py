@@ -424,9 +424,17 @@ def delete_value(vid: int, force: bool = False, db: Session = Depends(get_db)):
     val = db.get(models.Value, vid)
     if not val:
         raise HTTPException(status_code=404, detail="Wert nicht gefunden")
-    cid = val.category_id
     invalidated = _invalidate_referencing_constraints(
         db, val.category.project_id, force, value_ids=[vid])
+    _delete_value_and_rules(db, val)
+    db.commit()
+    return {"ok": True, "id": vid, "invalidated_constraints": invalidated}
+
+
+def _delete_value_and_rules(db: Session, val: models.Value) -> None:
+    """Wert loeschen samt Regeln, die ihn verwenden; Orakel-Regeln werden ungueltig."""
+    cid = val.category_id
+    vid = val.id
     invalidate_oracle_rules(db, val.category.project_id, value_ids=[vid])  # Orakel-Regeln
     # B-19: Regeln die diesen Wert referenzieren (als if_value oder then_value) mitloeschen
     rules_to_delete = db.query(models.Rule).filter(
@@ -440,8 +448,95 @@ def delete_value(vid: int, force: bool = False, db: Session = Depends(get_db)):
     for r in rules_to_delete:
         db.delete(r)
     db.delete(val)
+    db.flush()
+
+
+def _project_values(db: Session, pid: int, ids: List[int]) -> List[models.Value]:
+    """Werte eines Projekts in der angefragten Reihenfolge; 404, wenn einer fehlt oder fremd ist."""
+    if not db.get(models.Project, pid):
+        raise HTTPException(status_code=404, detail="Projekt nicht gefunden")
+    found = {v.id: v for v in db.query(models.Value).join(models.Category)
+             .filter(models.Category.project_id == pid, models.Value.id.in_(set(ids)))}
+    missing = [i for i in ids if i not in found]
+    if missing:
+        raise HTTPException(status_code=404, detail="Wert nicht gefunden")
+    return [found[i] for i in dict.fromkeys(ids)]
+
+
+@router.post("/categories/{cid}/values/bulk", status_code=201, response_model=schemas.ValueBulkCreateResult,
+             dependencies=[Depends(require_writer)])
+def create_values_bulk(cid: DbId, payload: schemas.ValueBulkCreate, db: Session = Depends(get_db)):
+    """Massenbearbeitung: Werteliste anlegen. Leere Eintraege werden ignoriert; vorhandene und
+    doppelte Werte werden uebersprungen und in skipped gemeldet."""
+    cat = db.get(models.Category, cid)
+    if not cat:
+        raise HTTPException(status_code=404, detail="Kategorie nicht gefunden")
+    existing = {v.value for v in cat.values}
+    count = len(existing)
+    max_order = db.query(func.max(models.Value.order_index)).filter(models.Value.category_id == cid).scalar()
+    order = (max_order + 1) if count else 0
+    created, skipped = [], []
+    for raw in payload.values:
+        text = (raw or "").strip()
+        if not text:
+            continue
+        if len(text) > 500:
+            raise HTTPException(status_code=422, detail="Wert darf maximal 500 Zeichen haben.")
+        if text in existing:
+            skipped.append(text)
+            continue
+        v = models.Value(category_id=cid, value=text, risk_weight=1,
+                         is_default=(count == 0), order_index=order)
+        db.add(v)
+        created.append(v)
+        existing.add(text)
+        count += 1
+        order += 1
     db.commit()
-    return {"ok": True, "id": vid, "invalidated_constraints": invalidated}
+    for v in created:
+        db.refresh(v)
+    return {"created": created, "skipped": skipped}
+
+
+@router.patch("/projects/{pid}/values/properties", response_model=List[schemas.ValueRead],
+              dependencies=[Depends(require_writer)])
+def update_values_bulk(pid: DbId, payload: schemas.ValueBulkProperties, db: Session = Depends(get_db),
+                       current_user=Depends(require_writer)):
+    """Massenbearbeitung: Risiko und Fehlerwert fuer mehrere Werte in einem Schritt."""
+    vals = _project_values(db, pid, [i.id for i in payload.items])
+    by_id = {v.id: v for v in vals}
+    for item in payload.items:
+        val = by_id[item.id]
+        if item.risk_weight is not None:
+            val.risk_weight = item.risk_weight
+        if item.allowed is not None:
+            val.allowed = item.allowed
+        _stamp_audit(val, current_user)
+    db.commit()
+    for v in vals:
+        db.refresh(v)
+    return vals
+
+
+@router.post("/projects/{pid}/values/delete", dependencies=[Depends(require_writer)])
+def delete_values_bulk(pid: DbId, payload: schemas.ValueBulkDelete, db: Session = Depends(get_db)):
+    """Massenbearbeitung: mehrere Werte loeschen. Verweisende Constraints wie beim einzelnen
+    Loeschen: ohne force 409 mit Namen, mit force werden sie als ungueltig markiert."""
+    vals = _project_values(db, pid, payload.value_ids)
+    invalidated = _invalidate_referencing_constraints(db, pid, payload.force, value_ids=[v.id for v in vals])
+    ids = [v.id for v in vals]
+    # Unterklassen zuerst, damit ein mitgeloeschter Oberwert sie nicht vorher entfernt
+    depth = {}
+    for v in vals:
+        d, p = 0, v.parent_value
+        while p is not None:
+            d, p = d + 1, p.parent_value
+        depth[v.id] = d
+    for v in sorted(vals, key=lambda x: -depth[x.id]):
+        if db.get(models.Value, v.id) is not None:
+            _delete_value_and_rules(db, v)
+    db.commit()
+    return {"ok": True, "deleted": ids, "invalidated_constraints": invalidated}
 
 
 class RenameValue(BaseModel):
