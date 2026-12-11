@@ -10,6 +10,7 @@ import { useFormattedDate } from "../hooks/useFormattedDate";
 import ExportFormatDropdown from "../components/ExportFormatDropdown";
 import CoverageOverviewMatrix from "../components/CoverageOverviewMatrix";
 import CoverageCurve from "../components/CoverageCurve";
+import { ModelChangeBadge, ModelChangeDetails } from "../components/ModelChangeHint";
 import { ClipboardList } from "lucide-react";
 import { useTourStore } from "../store/tourStore";
 
@@ -28,6 +29,7 @@ export default function GenerationsPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [coverageId, setCoverageId] = useState<number | null>(null);
+  const [diffId, setDiffId] = useState<number | null>(null);
   const [fillingId, setFillingId] = useState<number | null>(null);
 
   // B-47: Fehler werden angezeigt statt als unbehandelte Promise-Fehler zu enden
@@ -177,6 +179,10 @@ export default function GenerationsPage() {
                         {g.name}
                       </span>
                     )}
+                    <div>
+                      <ModelChangeBadge generationId={g.id} changed={g.model_changed} open={diffId === g.id}
+                        onToggle={() => setDiffId((cur) => (cur === g.id ? null : g.id))} />
+                    </div>
                   </td>
                   <td className="px-3 py-2 text-theme-text">{g.projectName}</td>
                   <td className="px-3 py-2">
@@ -211,6 +217,11 @@ export default function GenerationsPage() {
                     </div>
                   </td>
                 </tr>
+                {diffId === g.id && (
+                  <tr className="border-b border-theme-border">
+                    <td colSpan={7} className="px-3 py-3"><ModelChangeDetails generationId={g.id} /></td>
+                  </tr>
+                )}
                 {coverageId === g.id && (
                   <tr className="border-b border-theme-border">
                     <td colSpan={7} className="px-3 py-3">

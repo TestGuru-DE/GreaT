@@ -2729,5 +2729,59 @@
         "open": "Öffnen"
       }
     }
+  },
+  "modelChange": {
+    "badge": "Modell geändert",
+    "badgeTitle": "Das Testmodell wurde seit dieser Generierung geändert. Klicken für die Unterschiede.",
+    "intro": "Seit dieser Generierung hat sich das Testmodell geändert. Die Testfälle passen eventuell nicht mehr dazu:",
+    "loading": "Lade Unterschiede …",
+    "error": "Die Unterschiede konnten nicht geladen werden.",
+    "unavailable": "Für diese Generierung ist kein Modellstand gespeichert.",
+    "none": "Keine Unterschiede gefunden.",
+    "field": "{{field}} {{old}} → {{new}}",
+    "fields": {
+      "risk": "Risiko",
+      "allowed": "gültig",
+      "vtype": "Typ",
+      "default": "Standardwert",
+      "is_result": "Ergebnis",
+      "type": "Art"
+    },
+    "sections": {
+      "categories": "Kategorien",
+      "values": "Werte",
+      "rules": "Klassische Regeln",
+      "constraints": "Logische Constraints",
+      "oracle_rules": "Orakel-Regeln"
+    },
+    "categories": {
+      "added": "„{{name}}“ neu",
+      "removed": "„{{name}}“ entfernt",
+      "renamed": "„{{old}}“ heißt jetzt „{{name}}“",
+      "modified": "„{{name}}“ geändert"
+    },
+    "values": {
+      "added": "{{category}}: „{{name}}“ neu",
+      "removed": "{{category}}: „{{name}}“ entfernt",
+      "renamed": "{{category}}: „{{old}}“ heißt jetzt „{{name}}“",
+      "modified": "{{category}}: „{{name}}“ geändert"
+    },
+    "rules": {
+      "added": "Neu: {{type}}, wenn {{ifCat}} = {{ifVal}}, dann {{thenCat}} = {{thenVal}}",
+      "removed": "Entfernt: {{type}}, wenn {{ifCat}} = {{ifVal}}, dann {{thenCat}} = {{thenVal}}"
+    },
+    "constraints": {
+      "added": "„{{name}}“ neu",
+      "removed": "„{{name}}“ entfernt",
+      "renamed": "„{{old}}“ heißt jetzt „{{name}}“",
+      "modified": "„{{name}}“ geändert"
+    },
+    "oracle_rules": {
+      "added": "„{{name}}“ neu",
+      "removed": "„{{name}}“ entfernt",
+      "renamed": "„{{old}}“ heißt jetzt „{{name}}“",
+      "modified": "„{{name}}“ geändert",
+      "reordered": "Reihenfolge geändert (die erste passende Regel gilt)"
+    }
   }
 }

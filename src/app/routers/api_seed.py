@@ -23,7 +23,7 @@ from ..database import get_db
 from ..project_access import project_access
 from ..auth_deps import require_api_capable, require_writer
 from ..api_types import DbId
-from .. import models, schemas
+from .. import generation_snapshot, models, schemas
 from ..services_seed import (
     create_seed_set,
     get_seed_set,
@@ -322,6 +322,7 @@ def api_gap_fill(
         t_strength=t_strength if strategy == "t_wise" else None,
         single_error=bool(gen.single_error),
     )
+    generation_snapshot.stamp(db, new_gen)
     db.add(new_gen)
     db.flush()
 

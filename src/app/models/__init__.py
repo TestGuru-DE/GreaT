@@ -148,6 +148,10 @@ class Generation(Base):
     t_strength = Column(Integer, nullable=True)
     # Hoechstens ein Fehlerwert je Testfall (Abdeckung der Paare zaehlt dann nur gueltige Werte)
     single_error = Column(Boolean, nullable=False, default=False, server_default="0")
+    # Modellstand bei der Generierung (generation_snapshot): Schnappschuss als JSON und Fingerabdruck;
+    # None bei aelteren Generierungen
+    model_snapshot = Column(Text, nullable=True)
+    model_hash = Column(String(64), nullable=True)
     # REQ-4024: Audit-Trail
     last_modified_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     last_modified_at = Column(DateTime, nullable=True)

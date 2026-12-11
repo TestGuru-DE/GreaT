@@ -21,7 +21,7 @@ from typing import Any, Optional
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from . import models
+from . import generation_snapshot, models
 
 DONT_CARE = "-"
 _WORDS = {
@@ -212,6 +212,7 @@ def create_generation(db: Session, project_id: int, lang: str = "de") -> models.
     yes_no = {c.id: _two_values(db, c, lang) for c in causes + effects}
     generation = models.Generation(project_id=project_id, strategy="decision_table",
                                    name=_words(lang)["generation"])
+    generation_snapshot.stamp(db, generation)
     db.add(generation)
     db.flush()
     for index, rule in enumerate(rules, start=1):

@@ -2729,5 +2729,59 @@
         "open": "Open"
       }
     }
+  },
+  "modelChange": {
+    "badge": "Model changed",
+    "badgeTitle": "The test model has changed since this generation. Click to see the differences.",
+    "intro": "The test model has changed since this generation. The test cases may no longer match it:",
+    "loading": "Loading differences …",
+    "error": "The differences could not be loaded.",
+    "unavailable": "No model state is stored for this generation.",
+    "none": "No differences found.",
+    "field": "{{field}} {{old}} → {{new}}",
+    "fields": {
+      "risk": "risk",
+      "allowed": "valid",
+      "vtype": "type",
+      "default": "default value",
+      "is_result": "result",
+      "type": "kind"
+    },
+    "sections": {
+      "categories": "Categories",
+      "values": "Values",
+      "rules": "Classic rules",
+      "constraints": "Logical constraints",
+      "oracle_rules": "Oracle rules"
+    },
+    "categories": {
+      "added": "“{{name}}” added",
+      "removed": "“{{name}}” removed",
+      "renamed": "“{{old}}” is now “{{name}}”",
+      "modified": "“{{name}}” changed"
+    },
+    "values": {
+      "added": "{{category}}: “{{name}}” added",
+      "removed": "{{category}}: “{{name}}” removed",
+      "renamed": "{{category}}: “{{old}}” is now “{{name}}”",
+      "modified": "{{category}}: “{{name}}” changed"
+    },
+    "rules": {
+      "added": "Added: {{type}}, if {{ifCat}} = {{ifVal}}, then {{thenCat}} = {{thenVal}}",
+      "removed": "Removed: {{type}}, if {{ifCat}} = {{ifVal}}, then {{thenCat}} = {{thenVal}}"
+    },
+    "constraints": {
+      "added": "“{{name}}” added",
+      "removed": "“{{name}}” removed",
+      "renamed": "“{{old}}” is now “{{name}}”",
+      "modified": "“{{name}}” changed"
+    },
+    "oracle_rules": {
+      "added": "“{{name}}” added",
+      "removed": "“{{name}}” removed",
+      "renamed": "“{{old}}” is now “{{name}}”",
+      "modified": "“{{name}}” changed",
+      "reordered": "Order changed (the first matching rule applies)"
+    }
   }
 }
