@@ -21,6 +21,12 @@ Teil-Stories eines Laufs (pruefen und bearbeiten, Admin/Editor):
 - PUT    /api/reviews/splits/{split_id}/nodes/{node_id}              pruefen (Status, Ablehnungsgrund) und bearbeiten
 - POST   /api/reviews/splits/{split_id}/nodes/{node_id}/move         Eltern und Position aendern
 - DELETE /api/reviews/splits/{split_id}/nodes/{node_id}              loeschen (mit kleinen Stories darunter)
+
+Ergebnis weiterverwenden:
+- POST   /api/reviews/splits/{split_id}/runs/{run_id}/adopt    angenommene Teil-Stories in ein Review (flach,
+                                                                 als User Stories) oder eine Analyse (als Baum)
+                                                                 uebernehmen; bestehend oder neu (Admin/Editor)
+- GET    /api/reviews/splits/{split_id}/runs/{run_id}/export   Export als Markdown, CSV (Jira) oder JSON
 """
 from __future__ import annotations
 
@@ -28,19 +34,22 @@ import json
 from datetime import datetime, timezone
 from typing import List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..ai import chain as ai_chain
 from ..auth_deps import get_current_user, require_writer
 from ..database import get_db
+from ..export_utils import content_disposition
 from ..models.ai import AiAnalysis, AiRequirement
 from ..models.auth import User
 from ..models.review import Review, ReviewItem, StorySplit, StorySplitNode, StorySplitRun
 from ..name_validation import reject_control_chars
-from ..review import split_run, splitting
-from .api_ai_analysis import _usable_provider
+from ..review import split_export, split_run, splitting
+from .api_ai_analysis import MAX_REQUIREMENTS, _req_count, _usable_provider
+from .api_reviews import MAX_ITEMS
 
 router = APIRouter(prefix="/api/reviews", tags=["reviews"])
 
@@ -539,3 +548,107 @@ def delete_node(split_id: int, node_id: int, db: Session = Depends(get_db),
     _renumber(_siblings(db, run.id, parent_id))
     db.commit()
     return _run_full(db, run)
+
+
+# ---------------------------------------------------------------------------
+# Uebernahme und Export
+# ---------------------------------------------------------------------------
+
+class AdoptIn(BaseModel):
+    target: Literal["review", "analysis"]
+    target_id: Optional[int] = None               # leer = neues Review bzw. neue Analyse anlegen
+    title: str = Field(default="", max_length=200)  # Titel fuer ein neues Ziel (sonst Titel der Zerlegung)
+
+
+@router.post("/splits/{split_id}/runs/{run_id}/adopt", status_code=201)
+def adopt_parts(split_id: int, run_id: int, payload: AdoptIn, db: Session = Depends(get_db),
+                user: User = Depends(require_writer)) -> dict:
+    """Angenommene Teil-Stories uebernehmen: ins Review als User Stories (flach, Kennung = Ref),
+    in die Analyse als Baum unter einer Gruppe mit dem Titel der Zerlegung."""
+    s = _get_split(db, split_id)
+    run = _done_run(db, split_id, run_id)
+    nodes = db.query(StorySplitNode).filter(StorySplitNode.run_id == run.id).all()
+    parts = split_export.tree(nodes, only_accepted=True)
+    count = sum(1 for _ in split_export.flat(parts))
+    if not count:
+        raise _err(422, "split_nothing_accepted")
+    title = _title(payload.title)[:200] or s.title[:200]
+    source = s.title[:255]
+    now = datetime.now(timezone.utc)
+    if payload.target == "review":
+        if payload.target_id is None:
+            r = Review(title=title, language=s.language, created_by=user.id, created_by_name=user.username)
+            db.add(r)
+            db.flush()
+        else:
+            r = db.get(Review, payload.target_id)
+            if r is None:
+                raise _err(404, "review_not_found")
+        start = db.query(func.count(ReviewItem.id)).filter(ReviewItem.review_id == r.id).scalar() or 0
+        if start + count > MAX_ITEMS:
+            raise _err(422, "split_target_full", str(MAX_ITEMS))
+        for i, (p, _level) in enumerate(split_export.flat(parts)):
+            n = p.node
+            db.add(ReviewItem(review_id=r.id, position=start + i, key=n.ref[:100], title=n.title[:300],
+                              text=n.text.strip() or n.title, item_type="user_story", type_auto=False,
+                              source_name=source, source_kind="split", source_ref=n.ref[:200]))
+        r.updated_at = now
+        db.commit()
+        return {"target": "review", "target_id": r.id, "title": r.title, "added": count}
+    if payload.target_id is None:
+        a = AiAnalysis(title=title, language=s.language, created_by=user.id, created_by_name=user.username)
+        db.add(a)
+        db.flush()
+    else:
+        a = db.get(AiAnalysis, payload.target_id)
+        if a is None:
+            raise _err(404, "analysis_not_found")
+    if _req_count(db, a.id) + count + 1 > MAX_REQUIREMENTS:
+        raise _err(422, "split_target_full", str(MAX_REQUIREMENTS))
+    top = db.query(func.count(AiRequirement.id)).filter(AiRequirement.analysis_id == a.id,
+                                                       AiRequirement.parent_id.is_(None)).scalar() or 0
+    group = AiRequirement(analysis_id=a.id, parent_id=None, position=top, title=s.title[:300], text="",
+                          source_kind="group", source_name=None)
+    db.add(group)
+    db.flush()
+
+    def add(p: split_export.Part, parent_id: int, pos: int) -> None:
+        n = p.node
+        r = AiRequirement(analysis_id=a.id, parent_id=parent_id, position=pos, key=n.ref[:100], title=n.title[:300],
+                          text=n.text.strip() or n.title, source_name=source, source_kind="split",
+                          source_ref=n.ref[:200])
+        db.add(r)
+        db.flush()
+        for j, c in enumerate(p.children):
+            add(c, r.id, j)
+
+    for i, p in enumerate(parts):
+        add(p, group.id, i)
+    a.updated_at = now
+    db.commit()
+    return {"target": "analysis", "target_id": a.id, "title": a.title, "added": count}
+
+
+def _export_name(s: StorySplit, ext: str) -> str:
+    base = "".join(c if c.isalnum() or c in "-_" else "-" for c in s.title).strip("-")[:60] or "split"
+    return f"story-splitting-{base}.{ext}"
+
+
+@router.get("/splits/{split_id}/runs/{run_id}/export")
+def export_run(split_id: int, run_id: int, format: Literal["md", "csv", "json"] = Query("md"),
+               scope: Literal["accepted", "all"] = Query("accepted"), db: Session = Depends(get_db),
+               _: User = Depends(get_current_user)) -> Response:
+    """Ausgangs-Story, Bewertung und Teil-Stories (nur angenommene oder alle) als Datei."""
+    s = _get_split(db, split_id)
+    run = _done_run(db, split_id, run_id)
+    nodes = db.query(StorySplitNode).filter(StorySplitNode.run_id == run.id).all()
+    only = scope == "accepted"
+    if format == "csv":
+        body, media = split_export.csv_text(s, run, nodes, only), "text/csv; charset=utf-8"
+    elif format == "json":
+        body = json.dumps(split_export.json_data(s, run, nodes, only), ensure_ascii=False, indent=2).encode("utf-8")
+        media = "application/json"
+    else:
+        body, media = split_export.markdown(s, run, nodes, only).encode("utf-8"), "text/markdown; charset=utf-8"
+    return Response(content=body, media_type=media,
+                    headers={"Content-Disposition": content_disposition(_export_name(s, format))})

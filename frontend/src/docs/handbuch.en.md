@@ -1708,7 +1708,9 @@ The split remembers its source and links back to it. Optionally give one or more
 
 **Review and edit** (admin, editor): accept, reject (optionally with reason) or reopen parts, one by one or with "Accept all". Editing changes title, text and pattern. The arrows change the order, the indent icons make a story a small story of the previous one or the other way round; a story with small stories stays on top. Add your own stories and small stories with "+"; they count as accepted. If you change the original story or the patterns, start a new run afterwards; earlier runs remain selectable.
 
-Adopting accepted parts into a review or an analysis and the export follow in a later version.
+**Use the result:** below the tree is the "Use the result" card.
+- **Export** (all users): Markdown, CSV (Jira) or JSON, either accepted parts only or all parts. The CSV file (comma, UTF-8) fits the Jira import: the original story becomes an epic (`Issue Id` E), stories and small stories become stories with a `Parent Id`; the pattern is in `Labels`. Map the columns during the Jira import.
+- **Adopt** (admin, editor): adopt accepted parts into an existing or new review or analysis. In a review they become user stories with their ID (e.g. S2a) and can be checked there with the AI review (12.3). In an analysis a tree is created below a group with the title of the split. If a story is not accepted but its small story is, the small story moves up one level.
 
 ---
 
@@ -2108,6 +2110,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/reviews/splits/{split_id}/runs/{run_id}/nodes/review` | Accept, reject or reset parts in bulk (`status`, `only_open`) | Writer |
 | `PUT`, `DELETE` | `/reviews/splits/{split_id}/nodes/{node_id}` | Review a part (`status`, `reject_reason`, `reject_note`) or edit it (`title`, `text`, `pattern`, `depends_on`); delete with its small stories | Writer |
 | `POST` | `/reviews/splits/{split_id}/nodes/{node_id}/move` | Move a part (`parent_id`, `position`; at most two levels) | Writer |
+| `POST` | `/reviews/splits/{split_id}/runs/{run_id}/adopt` | Adopt accepted parts (`target` review/analysis, `target_id` empty = new, `title`) | Writer |
+| `GET` | `/reviews/splits/{split_id}/runs/{run_id}/export` | Export (`format` md/csv/json, `scope` accepted/all) | All |
 
 #### Miscellaneous
 

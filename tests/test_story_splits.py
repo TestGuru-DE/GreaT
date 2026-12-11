@@ -304,3 +304,75 @@ def test_nodes_need_done_run_and_writer(admin_client, viewer_client_review, inli
     assert r.status_code == 409 and r.json()["detail"]["code"] == "run_not_done"
     other = _split(admin_client)["id"]
     assert admin_client.put(f"{BASE}/{other}/nodes/{a['id']}", json={"status": "open"}).status_code == 404
+
+
+def test_adopt_into_review_and_analysis(admin_client, editor_client, inline):
+    pid = _provider(admin_client)
+    sid, run_id, nodes = _done(admin_client, pid)
+    url = f"{BASE}/{sid}/runs/{run_id}"
+    r = editor_client.post(f"{url}/adopt", json={"target": "review"})
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "split_nothing_accepted"
+    s1, s2, s2a = nodes["Bestellung anlegen"], nodes["Bestellung ändern"], nodes["Menge ändern"]
+    for n in (s1, s2a):
+        editor_client.put(f"{BASE}/{sid}/nodes/{n['id']}", json={"status": "accepted"})
+    editor_client.put(f"{BASE}/{sid}/nodes/{s2['id']}", json={"status": "rejected"})
+    # neues Review: flach, User Stories, Kennung = Ref; S2a rueckt ohne angenommene S2 hoch
+    out = editor_client.post(f"{url}/adopt", json={"target": "review", "title": " Sprint 13 "})
+    assert out.status_code == 201, out.text
+    res = out.json()
+    assert (res["target"], res["title"], res["added"]) == ("review", "Sprint 13", 2)
+    review = editor_client.get(f"/api/reviews/sessions/{res['target_id']}").json()
+    items = review["items"]
+    assert [(x["key"], x["title"], x["item_type"], x["source_kind"]) for x in items] == [
+        ("S1", "Bestellung anlegen", "user_story", "split"), ("S2a", "Menge ändern", "user_story", "split")]
+    assert items[0]["text"] == "Als Kundin möchte ich …" and review["created_by_name"] == "editortest"
+    # bestehendes Review: angehaengt
+    again = editor_client.post(f"{url}/adopt", json={"target": "review", "target_id": res["target_id"]}).json()
+    assert again["added"] == 2 and again["title"] == "Sprint 13"
+    assert len(editor_client.get(f"/api/reviews/sessions/{res['target_id']}").json()["items"]) == 4
+    # Analyse: Baum unter einer Gruppe mit dem Titel der Zerlegung
+    editor_client.put(f"{BASE}/{sid}/nodes/{s2['id']}", json={"status": "accepted"})
+    aid, _ = _analysis(admin_client, "Vorhanden", "de")
+    res = editor_client.post(f"{url}/adopt", json={"target": "analysis", "target_id": aid}).json()
+    assert res == {"target": "analysis", "target_id": aid, "title": res["title"], "added": 3}
+    reqs = {r["title"]: r for r in admin_client.get(f"/api/ai/analyses/{aid}").json()["requirements"]}
+    group = next(r for r in reqs.values() if r["source_kind"] == "group")
+    assert reqs["Bestellung anlegen"]["parent_id"] == group["id"] == reqs["Bestellung ändern"]["parent_id"]
+    assert reqs["Menge ändern"]["parent_id"] == reqs["Bestellung ändern"]["id"]
+    assert reqs["Menge ändern"]["key"] == "S2a" and reqs["Menge ändern"]["source_kind"] == "split"
+    # neue Analyse; unbekannte Ziele
+    new = editor_client.post(f"{url}/adopt", json={"target": "analysis"}).json()
+    assert admin_client.get(f"/api/ai/analyses/{new['target_id']}").json()["requirement_count"] == 4
+    assert editor_client.post(f"{url}/adopt", json={"target": "review", "target_id": 999999}).status_code == 404
+    assert editor_client.post(f"{url}/adopt", json={"target": "analysis", "target_id": 999999}).status_code == 404
+    assert editor_client.post(f"{url}/adopt", json={"target": "board"}).status_code == 422
+
+
+def test_export_formats(admin_client, viewer_client_review, inline):  # noqa: F811
+    pid = _provider(admin_client)
+    sid, run_id, nodes = _done(admin_client, pid)
+    url = f"{BASE}/{sid}/runs/{run_id}"
+    s1, s2, s2a = nodes["Bestellung anlegen"], nodes["Bestellung ändern"], nodes["Menge ändern"]
+    for n in (s1, s2, s2a):
+        admin_client.put(f"{BASE}/{sid}/nodes/{n['id']}", json={"status": "accepted"})
+    admin_client.put(f"{BASE}/{sid}/nodes/{s1['id']}", json={"title": "=HYPERLINK(1)"})
+    md = viewer_client_review.get(f"{url}/export")
+    assert md.status_code == 200 and md.headers["content-type"].startswith("text/markdown")
+    assert "story-splitting-" in md.headers["content-disposition"]
+    text = md.text
+    assert "## Ausgangs-Story" in text and "**Empfehlung: zerlegen**" in text and "INVEST vorher: " in text
+    assert "### S2 Bestellung ändern" in text and "#### S2a Menge ändern" in text
+    assert "- Hängt ab von: S1" in text and "Muster: Datenvarianten" in text and "Ring X" not in text
+    assert "Ring X" in admin_client.get(f"{url}/export", params={"scope": "all"}).text
+    raw = admin_client.get(f"{url}/export", params={"format": "csv"}).content
+    assert raw.startswith(b"\xef\xbb\xbf")
+    rows = raw.decode("utf-8-sig").splitlines()
+    assert rows[0] == "Issue Id,Parent Id,Issue Type,Summary,Description,Labels"
+    assert rows[1].startswith("E,,Epic,")
+    assert any(r.startswith("S1,E,Story,'=HYPERLINK(1)") for r in rows)
+    assert any(r.startswith("S2a,S2,Story,Menge ändern") for r in rows)
+    data = admin_client.get(f"{url}/export", params={"format": "json"}).json()
+    assert data["assessment"]["split"] is True and data["only_accepted"] is True
+    assert [x["ref"] for x in data["stories"]] == ["S1", "S2"]
+    assert data["stories"][1]["children"][0]["ref"] == "S2a" and data["stories"][1]["depends_on"] == ["S1"]
+    assert admin_client.get(f"{url}/export", params={"format": "pdf"}).status_code == 422

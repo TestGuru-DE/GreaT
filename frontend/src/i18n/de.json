@@ -2406,7 +2406,10 @@
       "split_too_deep": "Höchstens zwei Ebenen: Kleine Stories gehören unter eine Story, eine Story mit kleinen Stories bleibt oben.",
       "split_too_many_parts": "Höchstens {{value}} Teil-Stories je Lauf.",
       "split_title_empty": "Der Titel darf nicht leer sein.",
-      "run_not_done": "Teil-Stories lassen sich nur in einem abgeschlossenen Lauf bearbeiten."
+      "run_not_done": "Teil-Stories lassen sich nur in einem abgeschlossenen Lauf bearbeiten.",
+      "split_nothing_accepted": "Es ist noch keine Teil-Story angenommen.",
+      "split_target_full": "Das Ziel ist voll (höchstens {{value}} Einträge).",
+      "analysis_not_found": "Die Analyse gibt es nicht (mehr)."
     },
     "ai": {
       "startAll": "KI-Review starten",
@@ -2651,7 +2654,47 @@
         "childrenOf": "Kleine Stories von „{{title}}“"
       },
       "splitWithAi": "Mit KI zerlegen (Story-Splitting)",
-      "splitWithAiNamed": "„{{title}}“ mit KI zerlegen"
+      "splitWithAiNamed": "„{{title}}“ mit KI zerlegen",
+      "use": {
+        "title": "Weiterverwenden",
+        "export": "Exportieren",
+        "exportHint": "Ausgangs-Story, Bewertung und Teil-Stories als Datei. Die CSV-Datei passt zum Jira-Import: Die Ausgangs-Story wird ein Epic, die Teil-Stories werden Stories darunter.",
+        "onlyAccepted": "Nur angenommene Teil-Stories",
+        "formats": {
+          "md": "Markdown",
+          "csv": "CSV (Jira)",
+          "json": "JSON"
+        },
+        "adopt": "Übernehmen",
+        "adoptHint": {
+          "review": "Angenommene Teil-Stories kommen als User Stories in das Review, mit ihrer Kennung (z. B. S2a). Dort lassen sie sich mit dem KI-Review prüfen.",
+          "analysis": "Angenommene Teil-Stories kommen als Baum unter einer Gruppe mit dem Titel der Zerlegung in die Analyse."
+        },
+        "targetLabel": "Ziel",
+        "targets": {
+          "review": "Review",
+          "analysis": "Anforderungs-Analyse"
+        },
+        "destLabel": {
+          "review": "Review",
+          "analysis": "Analyse"
+        },
+        "createNew": {
+          "review": "Neues Review anlegen",
+          "analysis": "Neue Analyse anlegen"
+        },
+        "newTitle": "Titel (optional)",
+        "adoptButton_one": "{{count}} angenommene Teil-Story übernehmen",
+        "adoptButton_other": "{{count}} angenommene Teil-Stories übernehmen",
+        "noneAccepted": "Noch keine Teil-Story angenommen.",
+        "done": {
+          "review_one": "{{count}} Teil-Story in das Review „{{title}}“ übernommen.",
+          "review_other": "{{count}} Teil-Stories in das Review „{{title}}“ übernommen.",
+          "analysis_one": "{{count}} Teil-Story in die Analyse „{{title}}“ übernommen.",
+          "analysis_other": "{{count}} Teil-Stories in die Analyse „{{title}}“ übernommen."
+        },
+        "open": "Öffnen"
+      }
     }
   }
 }
