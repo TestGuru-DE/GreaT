@@ -718,7 +718,8 @@
     "editBtnTitle": "Edit rule",
     "deadValues": "These values can no longer occur in any test case because of the rules: {{values}}.",
     "unsatisfiable": "With this rule, no combination of values satisfies all rules any more.",
-    "checkIncomplete": "The check for dead values was incomplete (model too large)."
+    "checkIncomplete": "The check for dead values was incomplete (model too large).",
+    "deleted": "Rule deleted."
   },
   "decisionTableHelp": {
     "title": "Decision Table – Help",
@@ -865,7 +866,10 @@
     "undo": "Undo",
     "redo": "Redo",
     "undoTitle": "Undo (Ctrl+Z)",
-    "redoTitle": "Redo (Ctrl+Y)"
+    "redoTitle": "Redo (Ctrl+Y)",
+    "undoWhat": "Undo: {{what}} (Ctrl+Z)",
+    "redoWhat": "Redo: {{what}} (Ctrl+Y)",
+    "failed": "Undo was not possible because the data has changed in the meantime. The history was cleared."
   },
   "contextMenu": {
     "rename": "Rename (F2)",
@@ -2850,5 +2854,27 @@
     "exportDeltaCsv": "Delta only (CSV)",
     "exportAllCsv": "All with status (CSV)",
     "exportJson": "JSON"
+  },
+  "history": {
+    "createCategory": "Category created",
+    "deleteCategory": "Category deleted",
+    "renameCategory": "Category renamed",
+    "reorderCategories": "Categories sorted",
+    "createValue": "Value created",
+    "deleteValue": "Value deleted",
+    "renameValue": "Value renamed",
+    "reorderValues": "Values sorted",
+    "pasteValues": "Value list pasted",
+    "updateValuesBulk": "Several values changed",
+    "deleteValuesBulk": "Several values deleted",
+    "valueProperties": "Value property changed",
+    "setDefault": "Default value set",
+    "unsetDefault": "Default value removed",
+    "categoryWeight": "Category weight changed",
+    "categoryType": "Category type changed",
+    "addValues": "Values added",
+    "createRule": "Rule created",
+    "updateRule": "Rule edited",
+    "deleteRule": "Rule deleted"
   }
 }

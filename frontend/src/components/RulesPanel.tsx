@@ -8,6 +8,9 @@ import type { Category } from "../types";
 import { Pencil, TriangleAlert } from "lucide-react";
 import RuleVisualization from "./RuleVisualization";
 import { useTourStore } from "../store/tourStore";
+import { useProjectHistory } from "../store/projectHistoryStore";
+import { useToastStore } from "./Toast";
+import { ruleRefs, refFor, moveRef, snapshotRule, ruleInput } from "../store/modelRefs";
 
 interface Props { projectId: number; }
 
@@ -77,7 +80,9 @@ export default function RulesPanel({ projectId }: Props) {
     }
   }, [projectId]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  // Nach Rueckgaengig/Wiederholen (projektweit) neu laden
+  const revision = useProjectHistory((h) => h.revision);
+  useEffect(() => { loadData(); }, [loadData, revision]);
 
   // Werte für if_cat / then_cat automatisch füllen; ein passender Wert (z. B. beim Bearbeiten) bleibt
   useEffect(() => {
@@ -134,14 +139,33 @@ export default function RulesPanel({ projectId }: Props) {
     };
     try {
       if (editingId !== null) {
+        const before = rules.find((r) => r.id === editingId);
         const saved = await rulesApi.update(projectId, editingId, data);
         setRules((prev) => prev.map((r) => (r.id === editingId ? saved : r)));
+        if (before) {
+          const old = snapshotRule(before);
+          const now = snapshotRule(saved);
+          useProjectHistory.getState().push({
+            label: "updateRule",
+            undo: async () => { await rulesApi.update(projectId, old.ref.id, ruleInput(old)); },
+            redo: async () => { await rulesApi.update(projectId, now.ref.id, ruleInput(now)); },
+          });
+        }
         setEditingId(null);
         setForm((f) => ({ ...f, name: "" }));
         savedMessage(saved);
       } else {
         const created = await rulesApi.create(projectId, data);
         setRules((prev) => [...prev, created]);
+        const snap = snapshotRule(created);
+        useProjectHistory.getState().push({
+          label: "createRule",
+          undo: async () => { await rulesApi.delete(projectId, snap.ref.id); },
+          redo: async () => {
+            const again = await rulesApi.create(projectId, ruleInput(snap));
+            moveRef(ruleRefs, snap.ref, again.id);
+          },
+        });
         useTourStore.getState().complete("create_rule");
         setForm((f) => ({ ...f, name: "" }));
         savedMessage(created);
@@ -174,9 +198,25 @@ export default function RulesPanel({ projectId }: Props) {
 
   const handleDelete = async (rid: number) => {
     if (!confirm(t("rulesPanel.deleteConfirm"))) return;
+    const rule = rules.find((r) => r.id === rid);
     await rulesApi.delete(projectId, rid);
     setRules((prev) => prev.filter((r) => r.id !== rid));
     if (editingId === rid) cancelEdit();
+    if (!rule) return;
+    const snap = snapshotRule(rule);
+    const history = useProjectHistory.getState();
+    const id = history.push({
+      label: "deleteRule",
+      undo: async () => {
+        const again = await rulesApi.create(projectId, ruleInput(snap));
+        moveRef(ruleRefs, snap.ref, again.id);
+      },
+      redo: async () => { await rulesApi.delete(projectId, refFor(ruleRefs, snap.ref.id).id); },
+    });
+    useToastStore.getState().add(t("rulesPanel.deleted"), "success", 6000, {
+      label: t("undoRedo.undo"),
+      run: () => { void useProjectHistory.getState().undoIfLast(id); },
+    });
   };
 
   const toggleCombineVal = (val: string) => {

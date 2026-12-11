@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### ↩️ Rückgängig und Wiederholen im ganzen Projekt (Teil 1)
+- Eine gemeinsame Historie je Projekt: Strg+Z / Strg+Y und die Knöpfe neben „Testmodell / Projektinformationen“ wirken auf die letzte Änderung im Projekt, egal in welchem Reiter.
+- Neu rückgängig zu machen: Eigenschaften von Werten (Risiko, Datentyp, Fehlerwert, Default) und Kategorien (Typ, Gewicht), Grenzwertanalyse, Datenklasse übernehmen, klassische Regeln (anlegen, bearbeiten, löschen).
+- Beim Rückgängigmachen eines gelöschten Werts oder einer Kategorie werden auch die dabei gelöschten Regeln wiederhergestellt.
+- Nach dem Löschen bietet der Hinweis unten rechts „Rückgängig“ an. Der Tooltip der Knöpfe nennt, was zurückgenommen wird.
+
 ### 🗂️ Massenbearbeitung von Werten
 - Mehrfachauswahl im Kategoriebaum: Strg/Cmd-Klick, Umschalt-Klick für einen Bereich, „Alle Werte auswählen“ im Kontextmenü der Kategorie.
 - Leiste für die ausgewählten Werte: Risiko setzen, als Fehlerwert oder gültig markieren, löschen (auch mit Entf); jeweils ein Schritt für Rückgängig/Wiederholen.

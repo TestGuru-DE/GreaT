@@ -26,6 +26,7 @@ import { ApiError } from "../api/ApiError";
 import { useToastStore } from "../components/Toast";
 import { Info, Pencil, ScrollText, Shapes, Upload, Users } from "lucide-react";
 import ProjectTracePanel from "../components/trace/ProjectTracePanel";
+import ProjectUndoRedo from "../components/ProjectUndoRedo";
 import { useProjectTraces, useTraceStore } from "../store/traceStore";
 import { useTourStore } from "../store/tourStore";
 
@@ -177,7 +178,7 @@ export default function ProjectDetailPage() {
       {showMembers && <ProjectMembers projectId={projectId} onClose={() => setShowMembers(false)} />}
 
       {/* Umschalter Testmodell / Projektinformationen (beide bleiben geladen, Entwuerfe gehen nicht verloren) */}
-      <div className="px-6 md:px-8 pt-2">
+      <div className="px-6 md:px-8 pt-2 flex flex-wrap items-center gap-3">
         <div className="segmented" role="tablist" aria-label={t('projectInfo.viewSwitch')}>
           <button type="button" role="tab" aria-selected={view === "model"} onClick={() => setView("model")}
             className="inline-flex items-center gap-1.5" data-testid="view-model">
@@ -198,6 +199,8 @@ export default function ProjectDetailPage() {
             </button>
           )}
         </div>
+        {/* Eine Historie fuer alle Aenderungen am Testmodell (Kategorien, Werte, Regeln, ...) */}
+        {view === "model" && <div className="ml-auto"><ProjectUndoRedo projectId={projectId} /></div>}
       </div>
 
       <div className={view === "info" ? "" : "hidden"}>

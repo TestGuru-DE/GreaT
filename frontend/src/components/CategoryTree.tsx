@@ -5,15 +5,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCategoryStore } from "../store/categoryStore";
-import { categoriesApi } from "../api/client";
-import { categoryPropertiesApi } from "../api/client";
 import { useToastStore } from "./Toast";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { useKeyboardNav } from "../hooks/useKeyboardNav";
 import ContextMenu, { type ContextMenuItem } from "./ContextMenu";
 import { BVADialog } from "./bva/BVADialog";
 import DataNodeApplyDialog from "./DataNodeApplyDialog";
-import UndoRedoToolbar from "./ui/UndoRedoToolbar";
+import { useProjectHistory } from "../store/projectHistoryStore";
 import { deleteWithConstraintCheck } from "../lib/constraintReference";
 import { useTourStore } from "../store/tourStore";
 import TraceBadge from "./trace/TraceBadge";
@@ -36,10 +34,25 @@ export default function CategoryTree({ projectId }: Props) {
     categories, values, loading, error,
     fetchCategories, createCategory, deleteCategory: storeDeleteCategory,
     fetchValues, createValue, deleteValue: storeDeleteValue,
-    canUndo, canRedo, undo, redo, // REQ-3053
     renameCategory, renameValue, reorderCategories, reorderValues, // BUG C-18
     pasteValues, updateValuesBulk, deleteValuesBulk, // Massenbearbeitung
+    updateValueProperties, toggleDefault: storeToggleDefault, setCategoryWeight, setCategoryType,
+    recordCreatedValues,
   } = useCategoryStore();
+  // Hinweis nach dem Loeschen mit "Rueckgaengig" (nimmt genau diese Aenderung zurueck)
+  const undoAction = () => {
+    const past = useProjectHistory.getState().past;
+    const id = past.length > 0 ? past[past.length - 1].id : undefined;
+    if (id === undefined) return undefined;
+    return { label: t("undoRedo.undo"), run: () => { void useProjectHistory.getState().undoIfLast(id); } };
+  };
+  const bvaBefore = useRef<Set<number>>(new Set());
+  const openBva = async (cat: { id: number; name: string }) => {
+    let list = values[cat.id] ?? [];
+    try { list = (await fetchValues(cat.id)) ?? list; } catch { /* Anzeige laedt beim Oeffnen erneut */ }
+    bvaBefore.current = new Set(list.map((v) => v.id));
+    setBvaDialogOpen({ id: cat.id, name: cat.name });
+  };
   const toast = useToastStore();
 
   // REQ-6001 AK-10: Bei verweisenden Constraints vor dem Loeschen nachfragen.
@@ -86,7 +99,7 @@ export default function CategoryTree({ projectId }: Props) {
       onDelete: () => {
         if (confirm(t("categoryTree.contextMenu.deleteCategoryConfirm"))) {
           deleteCategory(cat.id)
-            .then((done) => { if (!done) return; toast.add(t("categoryTree.toast.categoryDeleted")); setSelectedCatId(null); })
+            .then((done) => { if (!done) return; toast.add(t("categoryTree.toast.categoryDeleted"), "success", 6000, undoAction()); setSelectedCatId(null); })
             .catch(() => toast.add(t("categoryTree.toast.errorDelete"), "error"));
         }
       },
@@ -103,13 +116,13 @@ export default function CategoryTree({ projectId }: Props) {
       if (selectedValId) {
         if (confirm(t("categoryTree.contextMenu.deleteValueConfirm"))) {
           deleteValue(selectedValId.catId, selectedValId.valId)
-            .then((done) => { if (!done) return; toast.add(t("categoryTree.toast.valueDeleted")); setSelectedValId(null); })
+            .then((done) => { if (!done) return; toast.add(t("categoryTree.toast.valueDeleted"), "success", 6000, undoAction()); setSelectedValId(null); })
             .catch(() => toast.add(t("categoryTree.toast.errorDelete"), "error"));
         }
       } else if (selectedCatId) {
         if (confirm(t("categoryTree.contextMenu.deleteCategoryConfirm"))) {
           deleteCategory(selectedCatId)
-            .then((done) => { if (!done) return; toast.add(t("categoryTree.toast.categoryDeleted")); setSelectedCatId(null); })
+            .then((done) => { if (!done) return; toast.add(t("categoryTree.toast.categoryDeleted"), "success", 6000, undoAction()); setSelectedCatId(null); })
             .catch(() => toast.add(t("categoryTree.toast.errorDelete"), "error"));
         }
       }
@@ -122,13 +135,10 @@ export default function CategoryTree({ projectId }: Props) {
 
   // Default-Wert setzen bzw. entfernen (Kontextmenue und Taste D)
   const toggleDefault = async (catId: number, valId: number) => {
-    const isDefault = (values[catId] ?? []).find((v) => v.id === valId)?.is_default === true;
     try {
-      if (isDefault) await categoriesApi.unsetDefault(valId);
-      else await categoriesApi.setDefault(valId);
-      await fetchValues(catId);
-      if (!isDefault) useTourStore.getState().complete("set_default");
-      toast.add(t(isDefault ? "categoryTree.toast.defaultRemoved" : "categoryTree.toast.defaultSet"));
+      const nowDefault = await storeToggleDefault(catId, valId);
+      if (nowDefault) useTourStore.getState().complete("set_default");
+      toast.add(t(nowDefault ? "categoryTree.toast.defaultSet" : "categoryTree.toast.defaultRemoved"));
     } catch { toast.add(t("categoryTree.toast.errorDefault"), "error"); }
   };
 
@@ -154,8 +164,7 @@ export default function CategoryTree({ projectId }: Props) {
 
   const changeCategoryType = async (catId: number, type: "standard" | "cause" | "effect") => {
     try {
-      await categoryPropertiesApi.updateCategoryType(catId, type);
-      await fetchCategories(projectId);
+      await setCategoryType(catId, type);
       toast.add(t("categoryTree.toast.categoryTypeChanged"));
     } catch { toast.add(t("categoryTree.toast.errorTypeChange"), "error"); }
   };
@@ -208,7 +217,7 @@ export default function CategoryTree({ projectId }: Props) {
     try {
       const done = await deleteWithConstraintCheck((force) => deleteValuesBulk(multiSel, force), confirmAffectedConstraints);
       if (!done) return;
-      toast.add(t("categoryTree.bulk.deleted", { count }));
+      toast.add(t("categoryTree.bulk.deleted", { count }), "success", 6000, undoAction());
       setMultiSel([]);
       setSelectedValId(null);
     } catch { toast.add(t("categoryTree.toast.errorDelete"), "error"); }
@@ -358,19 +367,18 @@ export default function CategoryTree({ projectId }: Props) {
         { label: t("categoryTree.bulk.selectAll"), action: () => {
           setExpanded((s) => ({ ...s, [ctx.id]: true }));
           if (values[ctx.id]) selectAllValues(ctx.id);
-          else void fetchValues(ctx.id).then(() => {
-            const loaded = useCategoryStore.getState().values[ctx.id] ?? [];
+          else void fetchValues(ctx.id).then((loaded = []) => {
             setMultiSel((sel) => [...new Set([...sel, ...loaded.map((v) => v.id)])]);
           });
         }},
         { label: "", separator: true, action: () => {} },
         { label: t("categoryTree.contextMenu.applyDataClass"), action: () => { const c = categories.find((c) => c.id === ctx.id); if (c) setDataNodeDialog({ id: c.id, name: c.name }); } },
-        { label: t("categoryTree.contextMenu.bva"), action: () => { const c = categories.find((c) => c.id === ctx.id); if (c) setBvaDialogOpen({ id: c.id, name: c.name }); } },
+        { label: t("categoryTree.contextMenu.bva"), action: () => { const c = categories.find((c) => c.id === ctx.id); if (c) void openBva(c); } },
         { label: "", separator: true, action: () => {} },
         { label: t("categoryTree.contextMenu.delete"), danger: true, action: () => {
           if (confirm(t("categoryTree.contextMenu.deleteCategoryConfirm")))
             deleteCategory(ctx.id)
-              .then((done) => { if (done) toast.add(t("categoryTree.toast.categoryDeleted")); })
+              .then((done) => { if (done) toast.add(t("categoryTree.toast.categoryDeleted"), "success", 6000, undoAction()); })
               .catch(() => toast.add(t("categoryTree.toast.error"), "error"));
         }},
       ];
@@ -386,7 +394,7 @@ export default function CategoryTree({ projectId }: Props) {
       { label: t("categoryTree.contextMenu.delete"), danger: true, action: () => {
         if (confirm(t("categoryTree.contextMenu.deleteValueConfirm")))
           deleteValue(ctx.catId!, ctx.id)
-            .then((done) => { if (done) toast.add(t("categoryTree.toast.valueDeleted")); })
+            .then((done) => { if (done) toast.add(t("categoryTree.toast.valueDeleted"), "success", 6000, undoAction()); })
             .catch(() => toast.add(t("categoryTree.toast.error"), "error"));
       }},
     ];
@@ -397,14 +405,6 @@ export default function CategoryTree({ projectId }: Props) {
 
   return (
     <div>
-      {/* REQ-3053: Undo/Redo Toolbar */}
-      <UndoRedoToolbar 
-        canUndo={canUndo} 
-        canRedo={canRedo} 
-        onUndo={undo} 
-        onRedo={redo} 
-      />
-
       {/* Massenbearbeitung: Leiste fuer die ausgewaehlten Werte */}
       {multiSel.length > 0 && (
         <div role="toolbar" aria-label={t("categoryTree.bulk.toolbar")} data-testid="bulk-toolbar"
@@ -552,7 +552,7 @@ export default function CategoryTree({ projectId }: Props) {
                 <span className="flex items-center gap-2 ml-2 flex-shrink-0">
                   {/* BUG-1 Fix: BVA-Button direkt sichtbar */}
                   <button
-                    onClick={(e) => { e.stopPropagation(); setBvaDialogOpen({ id: cat.id, name: cat.name }); }}
+                    onClick={(e) => { e.stopPropagation(); void openBva(cat); }}
                     title={t('categoryTree.contextMenu.bva')}
                     className="text-theme-text-muted hover:text-theme-link text-xs px-1.5 py-0.5 rounded hover:bg-theme-accent-soft transition-colors"
                   >
@@ -576,8 +576,7 @@ export default function CategoryTree({ projectId }: Props) {
                       onChange={async (e) => {
                         const weight = Math.max(1, Math.min(10, Number(e.target.value) || 1));
                         try {
-                          await categoryPropertiesApi.updateRiskWeight(cat.id, weight);
-                          await fetchCategories(projectId);
+                          await setCategoryWeight(cat.id, weight);
                           if (weight > 1) useTourStore.getState().complete("risk_weight");
                         } catch { toast.add(t("categoryTree.toast.error"), "error"); }
                       }}
@@ -641,8 +640,7 @@ export default function CategoryTree({ projectId }: Props) {
                                   onClick={(e) => e.stopPropagation()}
                                   onChange={async (e) => {
                                     const rw = Math.max(1, Math.min(10, Number(e.target.value)));
-                                    await categoriesApi.updateProperties(v.id, { risk_weight: rw });
-                                    fetchValues(cat.id);
+                                    await updateValueProperties(cat.id, v.id, { risk_weight: rw });
                                     if (rw > 1) useTourStore.getState().complete("risk_weight");
                                   }}
                                   className="w-10 px-1 py-0.5 text-xs border border-theme-border rounded text-center focus:outline-none focus:ring-1 focus:ring-theme-accent"
@@ -652,8 +650,7 @@ export default function CategoryTree({ projectId }: Props) {
                                   title={t('categoryTree.categoryType.normal')}
                                   onClick={(e) => e.stopPropagation()}
                                   onChange={async (e) => {
-                                    await categoriesApi.updateProperties(v.id, { vtype: e.target.value });
-                                    fetchValues(cat.id);
+                                    await updateValueProperties(cat.id, v.id, { vtype: e.target.value });
                                   }}
                                   className="text-xs border border-theme-border rounded px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-theme-accent"
                                 >
@@ -667,14 +664,13 @@ export default function CategoryTree({ projectId }: Props) {
                                   title={t('categoryTree.keyboardHelp.delete')}
                                   onClick={(e) => e.stopPropagation()}
                                   onChange={async (e) => {
-                                    await categoriesApi.updateProperties(v.id, { allowed: !e.target.checked });
-                                    fetchValues(cat.id);
+                                    await updateValueProperties(cat.id, v.id, { allowed: !e.target.checked });
                                   }}
                                   className="rounded border-theme-border text-theme-danger"
                                 />
                               </div>
                               <button onClick={() => deleteValue(cat.id, v.id)
-                                .then((done) => { if (done) toast.add(t("categoryTree.toast.valueDeleted")); })
+                                .then((done) => { if (done) toast.add(t("categoryTree.toast.valueDeleted"), "success", 6000, undoAction()); })
                                 .catch(() => toast.add(t("categoryTree.toast.error"), "error"))}
                                 className="opacity-0 group-hover:opacity-100 text-theme-danger hover:text-theme-danger text-xs ml-2 transition-opacity">
                                 x
@@ -715,11 +711,8 @@ export default function CategoryTree({ projectId }: Props) {
           onClose={() => setDataNodeDialog(null)}
           onApply={async (values) => {
             const catId = dataNodeDialog.id;
-            for (const v of values) {
-              await createValue(catId, v);
-            }
-            toast.add(t('categoryTree.toast.valuesApplied', { count: values.length }));
-            fetchValues(catId);
+            const res = await pasteValues(catId, values);
+            toast.add(t('categoryTree.toast.valuesApplied', { count: res.created.length }));
             setDataNodeDialog(null);
           }}
         />
@@ -737,10 +730,14 @@ export default function CategoryTree({ projectId }: Props) {
             if (expanded[bvaDialogOpen.id]) fetchValues(bvaDialogOpen.id);
             setBvaDialogOpen(null);
           }}
-          onApply={(newValues) => {
-            toast.add(t('categoryTree.toast.boundaryValuesAdded', { count: newValues.length }));
-            if (expanded[bvaDialogOpen.id]) fetchValues(bvaDialogOpen.id);
+          onApply={async (newValues) => {
+            const catId = bvaDialogOpen.id;
             setBvaDialogOpen(null);
+            toast.add(t('categoryTree.toast.boundaryValuesAdded', { count: newValues.length }));
+            const list = (await fetchValues(catId)) ?? [];
+            // als ein Rueckgaengig-Schritt: alle neu entstandenen Werte
+            const created = list.filter((v) => !bvaBefore.current.has(v.id));
+            recordCreatedValues(catId, created);
           }}
         />
       )}

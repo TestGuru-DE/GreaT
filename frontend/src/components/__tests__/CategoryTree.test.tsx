@@ -134,7 +134,7 @@ describe("CategoryTree - REQ-4019 Refresh nach Dialog-Schluss", () => {
     expandCategory();
 
     fireEvent.click(screen.getByTitle("Grenzwertanalyse..."));
-    expect(screen.getByTestId("bva-dialog-mock")).toBeInTheDocument();
+    expect(await screen.findByTestId("bva-dialog-mock")).toBeInTheDocument();
 
     fetchValues.mockClear();
     fireEvent.click(screen.getByText("MockAbbrechen"));
@@ -148,6 +148,7 @@ describe("CategoryTree - REQ-4019 Refresh nach Dialog-Schluss", () => {
     expandCategory();
 
     fireEvent.click(screen.getByTitle("Grenzwertanalyse..."));
+    await screen.findByTestId("bva-dialog-mock");
     fetchValues.mockClear();
     fireEvent.click(screen.getByText("MockAnwenden"));
 

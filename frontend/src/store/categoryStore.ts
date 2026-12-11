@@ -5,28 +5,23 @@
 // Wiederhergestellte Kategorien/Werte bekommen neue IDs; Befehle verweisen deshalb ueber
 // "Refs" auf Elemente, deren ID beim Wiederherstellen nachgefuehrt wird.
 import { create } from "zustand";
-import { categoriesApi, valuesApi, renameApi, reorderApi } from "../api/client";
+// 2.4: Die Historie liegt jetzt projektweit in projectHistoryStore (eine fuer alle Bereiche);
+// dieser Store legt nur seine Befehle dort ab und laedt nach Undo/Redo neu.
+import { categoriesApi, valuesApi, renameApi, reorderApi, categoryPropertiesApi } from "../api/client";
 import type { ValueBulkItem } from "../api/client";
 import type { Category, Value, CategoryType } from "../types";
 import { useTourStore } from "./tourStore";
+import { useProjectHistory, type HistoryCommand } from "./projectHistoryStore";
+import { catRefs, valRefs, refFor, moveRef, clearRefs, rulesTouching, restoreRules, type Ref } from "./modelRefs";
 
-/** Stabiler Verweis auf ein Element, dessen Server-ID sich durch Undo/Redo aendern kann. */
-interface Ref { id: number }
-
-interface Command {
-  label: string;
-  undo: () => Promise<void>;
-  redo: () => Promise<void>;
-}
+export type ValuePropsUpdate = { risk_weight?: number; vtype?: string; allowed?: boolean };
 
 interface CategoryStore {
   categories: Category[];
   values: Record<number, Value[]>;
   loading: boolean;
   error: string | null;
-  // REQ-3053: Undo/Redo (serverseitig)
-  past: Command[];
-  future: Command[];
+  // REQ-3053: Undo/Redo (serverseitig, projektweite Historie; hier gespiegelt)
   canUndo: boolean;
   canRedo: boolean;
   busy: boolean;
@@ -35,7 +30,8 @@ interface CategoryStore {
   resetHistory: () => void;
   // Laden
   fetchCategories: (projectId: number) => Promise<void>;
-  fetchValues: (categoryId: number) => Promise<void>;
+  /** Laedt die Werte einer Kategorie neu und liefert sie */
+  fetchValues: (categoryId: number) => Promise<Value[]>;
   fetchAllValues: () => Promise<void>;  // BUG C-15
   // Aenderungen (jeweils mit Undo)
   createCategory: (projectId: number, name: string, categoryType?: CategoryType, isResult?: boolean) => Promise<Category>;
@@ -50,29 +46,16 @@ interface CategoryStore {
   pasteValues: (categoryId: number, values: string[]) => Promise<{ created: Value[]; skipped: string[] }>;
   updateValuesBulk: (items: ValueBulkItem[]) => Promise<void>;
   deleteValuesBulk: (valueIds: number[], force?: boolean) => Promise<void>;
+  // Eigenschaften (jeweils mit Undo)
+  updateValueProperties: (categoryId: number, valueId: number, props: ValuePropsUpdate) => Promise<void>;
+  toggleDefault: (categoryId: number, valueId: number) => Promise<boolean>;
+  setCategoryWeight: (categoryId: number, weight: number) => Promise<void>;
+  setCategoryType: (categoryId: number, type: "standard" | "cause" | "effect") => Promise<void>;
+  /** Von aussen angelegte Werte (z. B. Grenzwertanalyse) als ein Undo-Schritt eintragen */
+  recordCreatedValues: (categoryId: number, created: Value[]) => void;
 }
 
-const MAX_HISTORY = 50;
-
-// Refs je Server-ID; beim Wiederherstellen wird die ID im Ref ersetzt
-const catRefs = new Map<number, Ref>();
-const valRefs = new Map<number, Ref>();
 let currentProjectId: number | null = null;
-
-function refFor(map: Map<number, Ref>, id: number): Ref {
-  let ref = map.get(id);
-  if (!ref) {
-    ref = { id };
-    map.set(id, ref);
-  }
-  return ref;
-}
-
-function moveRef(map: Map<number, Ref>, ref: Ref, newId: number) {
-  map.delete(ref.id);
-  ref.id = newId;
-  map.set(newId, ref);
-}
 
 export const useCategoryStore = create<CategoryStore>((set, get) => {
   /** Kategorien und alle bereits geladenen Werte neu vom Server holen (ohne History-Reset). */
@@ -95,13 +78,15 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
     }));
   };
 
-  const push = (cmd: Command) =>
-    set((s) => ({
-      past: [...s.past.slice(-(MAX_HISTORY - 1)), cmd],
-      future: [],
-      canUndo: true,
-      canRedo: false,
-    }));
+  const push = (cmd: HistoryCommand) => { useProjectHistory.getState().push(cmd); };
+
+  // Projektweite Historie spiegeln und nach jedem Undo/Redo neu laden
+  useProjectHistory.subscribe((h, prev) => {
+    if (h.canUndo !== prev.canUndo || h.canRedo !== prev.canRedo || h.busy !== prev.busy) {
+      set({ canUndo: h.canUndo, canRedo: h.canRedo, busy: h.busy });
+    }
+    if (h.revision !== prev.revision) void reload();
+  });
 
   /** Werte einer Kategorie inkl. Eigenschaften wiederherstellen; aktualisiert die Refs. */
   const restoreValues = async (categoryId: number, saved: { ref: Ref; value: Value }[]) => {
@@ -116,55 +101,32 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
     }
   };
 
-  const runHistory = async (direction: "undo" | "redo") => {
-    const s = get();
-    const stack = direction === "undo" ? s.past : s.future;
-    if (stack.length === 0 || s.busy) return;
-    const cmd = direction === "undo" ? stack[stack.length - 1] : stack[0];
-    set({ busy: true, error: null });
-    try {
-      await (direction === "undo" ? cmd.undo() : cmd.redo());
-      set((st) => {
-        const past = direction === "undo" ? st.past.slice(0, -1) : [...st.past, cmd];
-        const future = direction === "undo" ? [cmd, ...st.future] : st.future.slice(1);
-        return { past, future, canUndo: past.length > 0, canRedo: future.length > 0 };
-      });
-    } catch (e) {
-      // Server-Stand passt nicht mehr zur Historie: Historie verwerfen statt Inkonsistenzen
-      set({ error: e instanceof Error ? e.message : String(e), past: [], future: [], canUndo: false, canRedo: false });
-    } finally {
-      try { await reload(); } finally { set({ busy: false }); }
-    }
-  };
-
   return {
     categories: [],
     values: {},
     loading: false,
     error: null,
-    past: [],
-    future: [],
     canUndo: false,
     canRedo: false,
     busy: false,
 
-    undo: () => runHistory("undo"),
-    redo: () => runHistory("redo"),
+    undo: () => useProjectHistory.getState().undo(),
+    redo: () => useProjectHistory.getState().redo(),
 
-    resetHistory: () => set({ past: [], future: [], canUndo: false, canRedo: false }),
+    resetHistory: () => useProjectHistory.getState().reset(),
 
     fetchCategories: async (projectId) => {
       if (currentProjectId !== projectId) {
         set({ values: {} });
-        catRefs.clear();
-        valRefs.clear();
+        clearRefs();
       }
       currentProjectId = projectId;
+      // Neue Historie nur beim Projektwechsel (erneutes Laden behaelt sie)
+      useProjectHistory.getState().setProject(projectId);
       set({ loading: true, error: null });
       try {
         const categories = await categoriesApi.list(projectId);
         set({ categories, loading: false });
-        get().resetHistory();
       } catch (e) {
         set({ error: String(e), loading: false });
       }
@@ -173,6 +135,7 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
     fetchValues: async (categoryId) => {
       const vals = await valuesApi.list(categoryId);
       set((s) => ({ values: { ...s.values, [categoryId]: vals } }));
+      return vals;
     },
 
     // BUG C-15: alle Klassen laden (der Baum zeigt alle Kategorien gleichzeitig)
@@ -202,6 +165,7 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
       const cat = get().categories.find((c) => c.id === categoryId);
       const vals = get().values[categoryId] ?? (await valuesApi.list(categoryId));
       const order = get().categories.map((c) => refFor(catRefs, c.id));
+      const rules = currentProjectId === null ? [] : await rulesTouching(currentProjectId, (cid) => cid === categoryId);
       await (force ? categoriesApi.delete(categoryId, true) : categoriesApi.delete(categoryId));
       set((s) => ({
         categories: s.categories.filter((c) => c.id !== categoryId),
@@ -220,8 +184,10 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
             is_result: cat.is_result,
           });
           moveRef(catRefs, ref, again.id);
+          if ((cat.risk_weight ?? 1) !== 1) await categoryPropertiesApi.updateRiskWeight(again.id, cat.risk_weight ?? 1);
           await restoreValues(again.id, saved);
           await reorderApi.categories(projectId, order.map((r) => r.id));
+          await restoreRules(projectId, rules);
         },
         redo: async () => { await categoriesApi.delete(ref.id, true); },
       });
@@ -274,6 +240,8 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
       const list = get().values[categoryId] ?? [];
       const val = list.find((v) => v.id === valueId);
       const order = list.map((v) => refFor(valRefs, v.id));
+      const rules = val && currentProjectId !== null
+        ? await rulesTouching(currentProjectId, (cid, value) => cid === categoryId && value === val.value) : [];
       await (force ? valuesApi.delete(valueId, true) : valuesApi.delete(valueId));
       set((s) => ({
         values: { ...s.values, [categoryId]: (s.values[categoryId] ?? []).filter((v) => v.id !== valueId) },
@@ -286,6 +254,7 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
         undo: async () => {
           await restoreValues(catRef.id, [{ ref, value: val }]);
           await valuesApi.reorder(catRef.id, order.map((r) => r.id));
+          if (currentProjectId !== null) await restoreRules(currentProjectId, rules);
         },
         redo: async () => { await valuesApi.delete(ref.id, true); },
       });
@@ -382,6 +351,8 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
           removed: list.filter((v) => ids.has(v.id)).map((v) => ({ ref: refFor(valRefs, v.id), value: v })),
         }))
         .filter((e) => e.removed.length > 0);
+      const removedKeys = new Set(saved.flatMap((e) => e.removed.map((r) => `${e.catRef.id}\u0000${r.value.value}`)));
+      const rules = await rulesTouching(currentProjectId, (cid, value) => removedKeys.has(`${cid}\u0000${value}`));
       await valuesApi.deleteBulk(currentProjectId, valueIds, force);
       set((s) => ({
         values: Object.fromEntries(Object.entries(s.values).map(([k, list]) => [k, list.filter((v) => !ids.has(v.id))])),
@@ -395,8 +366,97 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
             await restoreValues(e.catRef.id, e.removed);
             await valuesApi.reorder(e.catRef.id, e.order.map((r) => r.id));
           }
+          await restoreRules(pid, rules);
         },
         redo: async () => { await valuesApi.deleteBulk(pid, refs.map((r) => r.id), true); },
+      });
+    },
+
+    updateValueProperties: async (categoryId, valueId, props) => {
+      const old = (get().values[categoryId] ?? []).find((v) => v.id === valueId);
+      const updated = await categoriesApi.updateProperties(valueId, props);
+      set((s) => ({
+        values: {
+          ...s.values,
+          [categoryId]: (s.values[categoryId] ?? []).map((v) => (v.id === valueId ? { ...v, ...updated } : v)),
+        },
+      }));
+      if (!old) return;
+      const before: ValuePropsUpdate = {};
+      if (props.risk_weight !== undefined) before.risk_weight = old.risk_weight;
+      if (props.vtype !== undefined) before.vtype = old.vtype;
+      if (props.allowed !== undefined) before.allowed = old.allowed;
+      const ref = refFor(valRefs, valueId);
+      push({
+        label: "valueProperties",
+        undo: async () => { await categoriesApi.updateProperties(ref.id, before); },
+        redo: async () => { await categoriesApi.updateProperties(ref.id, props); },
+      });
+    },
+
+    toggleDefault: async (categoryId, valueId) => {
+      const list = get().values[categoryId] ?? [];
+      const wasDefault = list.find((v) => v.id === valueId)?.is_default === true;
+      const previous = list.find((v) => v.is_default && v.id !== valueId);
+      const ref = refFor(valRefs, valueId);
+      const prevRef = previous ? refFor(valRefs, previous.id) : null;
+      const apply = async (on: boolean) => {
+        if (on) await categoriesApi.setDefault(ref.id);
+        else await categoriesApi.unsetDefault(ref.id);
+      };
+      await apply(!wasDefault);
+      await get().fetchValues(categoryId);
+      push({
+        label: wasDefault ? "unsetDefault" : "setDefault",
+        undo: async () => {
+          if (wasDefault) await apply(true);
+          else if (prevRef) await categoriesApi.setDefault(prevRef.id);
+          else await apply(false);
+        },
+        redo: async () => { await apply(!wasDefault); },
+      });
+      return !wasDefault;
+    },
+
+    setCategoryWeight: async (categoryId, weight) => {
+      const old = get().categories.find((c) => c.id === categoryId)?.risk_weight ?? 1;
+      const updated = await categoryPropertiesApi.updateRiskWeight(categoryId, weight);
+      set((s) => ({ categories: s.categories.map((c) => (c.id === categoryId ? { ...c, ...updated } : c)) }));
+      if (old === weight) return;
+      const ref = refFor(catRefs, categoryId);
+      push({
+        label: "categoryWeight",
+        undo: async () => { await categoryPropertiesApi.updateRiskWeight(ref.id, old); },
+        redo: async () => { await categoryPropertiesApi.updateRiskWeight(ref.id, weight); },
+      });
+    },
+
+    setCategoryType: async (categoryId, type) => {
+      const old = (get().categories.find((c) => c.id === categoryId)?.category_type ?? "standard") as
+        "standard" | "cause" | "effect";
+      await categoryPropertiesApi.updateCategoryType(categoryId, type);
+      if (currentProjectId !== null) {
+        const categories = await categoriesApi.list(currentProjectId);
+        set({ categories });
+      }
+      if (old === type) return;
+      const ref = refFor(catRefs, categoryId);
+      push({
+        label: "categoryType",
+        undo: async () => { await categoryPropertiesApi.updateCategoryType(ref.id, old); },
+        redo: async () => { await categoryPropertiesApi.updateCategoryType(ref.id, type); },
+      });
+    },
+
+    recordCreatedValues: (categoryId, created) => {
+      if (created.length === 0 || currentProjectId === null) return;
+      const pid = currentProjectId;
+      const catRef = refFor(catRefs, categoryId);
+      const saved = created.map((v) => ({ ref: refFor(valRefs, v.id), value: v }));
+      push({
+        label: "addValues",
+        undo: async () => { await valuesApi.deleteBulk(pid, saved.map((x) => x.ref.id), true); },
+        redo: async () => { await restoreValues(catRef.id, saved); },
       });
     },
   };

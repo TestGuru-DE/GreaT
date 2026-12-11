@@ -23,6 +23,7 @@
    - 2.5 Project information
    - 2.6 Archiving projects
    - 2.7 Project groups
+   - 2.8 Undo and redo
 3. [Categories & Values](#3-categories-values)
    - 3.1 Creating categories
    - 3.2 Renaming & deleting categories
@@ -311,6 +312,22 @@ A **project group** brings related projects together, e.g. all projects created 
 - **Rename** and **Dissolve** are in the group's row. Dissolving only removes the group; its projects are kept unchanged.
 
 **Rights:** A group has no permissions of its own; every project keeps its own. You see a group if you can see at least one of its projects (admins and its creator always), and within it only your projects. Assigning requires write access to the project; renaming and dissolving are for the creator, an admin or anyone who may edit all projects of the group. Archive files and backups keep the group name; on import the group is created if needed.
+
+### 2.8 Undo and redo
+
+Changes to the test model can be undone. Every project has **one shared history** for all tabs: **Ctrl+Z** (Mac: Cmd+Z) or **↩ Undo** to the right of "Test model / Project information" undoes the last change in the project, whether it was made in the category tree, the classification tree or the rules. **Ctrl+Y** (or Ctrl+Shift+Z) or **↪ Redo** applies it again. The buttons' tooltip says what will be undone, e.g. "Undo: Rule deleted".
+
+| Area | Undo available for |
+|------|--------------------|
+| Categories | create, delete (including values and the rules deleted with them), rename, sort, type, category weight |
+| Values | create, delete (including the rules deleted with them), rename, sort, risk, data type, error value, default value, pasting a value list, bulk editing (3.4), boundary value analysis (3.9), applying a data class |
+| Classic rules | create, edit, delete (5.1) |
+
+- After a deletion a notice with **Undo** appears at the bottom right; clicking it undoes exactly that deletion, as long as nothing else has been changed since.
+- In an input field Ctrl+Z and Ctrl+Y only affect the typed text, not the model.
+- The history lasts for the session in the open project (up to 100 steps). It starts empty after reloading the page or when you switch to another project.
+- Restored categories and values get new internal numbers. Logical constraints and oracle rules that referred to a deleted value therefore stay marked invalid and must be reassigned.
+- If the data has changed differently in the meantime (e.g. by another person), G.R.E.A.T. reports that undo was not possible and clears the history.
 
 ## 3. Categories & Values
 
