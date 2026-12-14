@@ -5,6 +5,11 @@ import type { GenerationSummary } from "../api/client";
 import type { TestCaseOut, Strategy, RiskSummary, ResultCategory } from "../types";
 import { readMaxTestCases } from "../lib/maxTestCasesSetting"; // REQ-4018
 import { useTourStore } from "./tourStore";
+import { useProjectHistory } from "./projectHistoryStore";
+import { renameGenerationUndoable } from "./generationHistory";
+
+// Projekt der zuletzt geladenen Generierungsliste (zum Neuladen nach Rückgängig/Wiederholen)
+let lastProjectId: number | null = null;
 
 interface GenerateStore {
   testcases: TestCaseOut[];
@@ -81,6 +86,7 @@ export const useGenerateStore = create<GenerateStore>((set, get) => ({
   },
 
   fetchGenerations: async (projectId) => {
+    lastProjectId = projectId;
     set({ generationsLoading: true });
     try {
       const generations = await generateApi.listGenerations(projectId);
@@ -108,7 +114,11 @@ export const useGenerateStore = create<GenerateStore>((set, get) => ({
   },
 
   renameGeneration: async (generationId, name) => {
-    const updated = await generateApi.renameGeneration(generationId, name);
+    const old = get().generations.find((g) => g.id === generationId)?.name ?? "";
+    const pid = useProjectHistory.getState().projectId;
+    const updated = pid === null
+      ? await generateApi.renameGeneration(generationId, name)
+      : await renameGenerationUndoable(pid, generationId, old, name);
     set((state) => ({
       generations: state.generations.map((g) => g.id === generationId ? updated : g),
     }));
@@ -152,3 +162,8 @@ export const useGenerateStore = create<GenerateStore>((set, get) => ({
     }));
   },
 }));
+
+// Nach Rückgängig/Wiederholen die Liste der Generierungen neu laden
+useProjectHistory.subscribe((h, prev) => {
+  if (h.revision !== prev.revision && lastProjectId !== null) void useGenerateStore.getState().fetchGenerations(lastProjectId);
+});

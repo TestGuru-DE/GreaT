@@ -342,6 +342,12 @@ export const generateApi = {
     api.get<ModelDiff>("/generations/" + generationId + "/model-diff").then((r) => r.data),
   deleteGeneration: (generationId: number) =>
     api.delete<{ok: boolean}>("/generations/" + generationId).then((r) => r.data),
+  /** Löschen mit signiertem Schnappschuss für Rückgängig */
+  deleteGenerationForUndo: (generationId: number) =>
+    api.delete<{ ok: boolean; restore: GenerationRestoreData }>("/generations/" + generationId, { params: { undo: true } })
+      .then((r) => r.data.restore),
+  restoreGeneration: (projectId: number, data: GenerationRestoreData) =>
+    api.post<{ id: number; name: string | null }>(`/projects/${projectId}/generations/restore`, data).then((r) => r.data),
   updateAssignment: (testcaseId: number, categoryName: string, value: string) =>
     api.patch<{ testcase_id: number; category_name: string; value: string }>(
       "/testcases/" + testcaseId + "/assignments",
@@ -621,6 +627,12 @@ export { authClient };
 
 
 
+/** Signierter Schnappschuss einer gelöschten Generierung (nur zum Zurückgeben an den Server) */
+export interface GenerationRestoreData {
+  data: Record<string, unknown>;
+  signature: string;
+}
+
 export interface ConstraintCreatePayload {
   name: string;
   kind: ConstraintKind;
@@ -633,6 +645,7 @@ export interface ConstraintUpdatePayload {
   kind?: ConstraintKind;
   expression?: ConstraintNode;
   consequence?: ConstraintNode | null;
+  is_valid?: boolean;
 }
 
 export interface ConstraintValidateResponse {

@@ -78,6 +78,8 @@ MESSAGES: dict[str, Tuple[str, str]] = {
                               "Exclude/dependency rule needs a target value (then_value)"),
     "backup_password_or_file": ("Falsches Passwort oder beschadigte Datei", "Wrong password or damaged file"),
     "generation_not_found": ("Generierung nicht gefunden", "Generation not found"),
+    "generation_restore_failed": ("Die Generierung kann nicht wiederhergestellt werden.",
+                                  "The generation cannot be restored."),
     "no_delta": ("Diese Generierung ist keine stabile Neugenerierung.",
                  "This generation is not a stable regeneration."),
     "regenerate_not_supported": (

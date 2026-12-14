@@ -20,7 +20,7 @@ from ..name_validation import find_project_by_name
 from ..name_validation import reject_control_chars  # BUG A-02
 from ..auth_deps import require_api_capable, require_writer
 from ..api_types import DbId
-from .. import generation_snapshot, models, schemas
+from .. import generation_restore, generation_snapshot, models, schemas
 from ..models.auth import User
 from combinatorics.boundary_value import generate_bva_values, BVAError
 
@@ -967,14 +967,33 @@ def rename_generation(gid: int, payload: schemas.GenerationRenameRequest, db: Se
 
 # REQ-3009: Einzelne Generierung löschen
 @router.delete("/generations/{gid}", dependencies=[Depends(require_writer)])
-def delete_generation(gid: int, db: Session = Depends(get_db)):
-    """REQ-3009: Löscht eine Generierung inkl. aller Testfälle."""
+def delete_generation(gid: int, undo: bool = False, db: Session = Depends(get_db)):
+    """REQ-3009: Löscht eine Generierung inkl. aller Testfälle.
+    Mit ``undo=true`` enthaelt die Antwort einen signierten Schnappschuss fuer Rueckgaengig."""
     g = db.get(models.Generation, gid)
     if not g:
         raise HTTPException(status_code=404, detail="Generierung nicht gefunden.")
+    restore_data = generation_restore.snapshot(db, g, _generation_display_name(g)) if undo else None
     db.delete(g)
     db.commit()
-    return {"ok": True, "id": gid}
+    result: dict = {"ok": True, "id": gid}
+    if restore_data is not None:
+        result["restore"] = restore_data
+    return result
+
+
+@router.post("/projects/{pid}/generations/restore", status_code=201, dependencies=[Depends(require_writer)])
+def restore_generation(pid: DbId, payload: schemas.GenerationRestoreRequest, db: Session = Depends(get_db)) -> dict:
+    """Rueckgaengig: legt eine geloeschte Generierung aus ihrem Schnappschuss wieder an."""
+    if not db.get(models.Project, pid):
+        raise HTTPException(status_code=404, detail="Projekt nicht gefunden")
+    try:
+        gen = generation_restore.restore(db, pid, payload.model_dump())
+    except (generation_restore.RestoreError, ValueError, TypeError):
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Die Generierung kann nicht wiederhergestellt werden.")
+    db.commit()
+    return {"id": gen.id, "name": gen.name}
 
 
 # ---------------------------------------------------------------------------

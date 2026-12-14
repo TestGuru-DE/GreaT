@@ -14,6 +14,10 @@ import { ApiError } from "../api/ApiError";
 import type { Category, Value } from "../types";
 import { useToastStore } from "./Toast";
 import AuditTooltip from "./AuditTooltip";
+import { useProjectHistory } from "../store/projectHistoryStore";
+import {
+  oracleRefs, ruleRefs, refFor, moveRef, snapshotOracle, oracleInput, snapshotRule, restoreRules,
+} from "../store/modelRefs";
 import {
   ConditionBuilder,
   conditionToNodes,
@@ -79,7 +83,8 @@ export default function OracleRulesPanel({ projectId }: Props) {
     }
   }, [projectId, showError]);
 
-  useEffect(() => { void load(); }, [load]);
+  const revision = useProjectHistory((h) => h.revision);
+  useEffect(() => { void load(); }, [load, revision]);
 
   const inputCategories = useMemo(() => categories.filter((c) => !c.is_result), [categories]);
   const resultCategories = useMemo(() => categories.filter((c) => c.is_result), [categories]);
@@ -113,8 +118,30 @@ export default function OracleRulesPanel({ projectId }: Props) {
     };
     setBusy(true);
     try {
-      if (form.id === null) await oracleRulesApi.create(projectId, payload);
-      else await oracleRulesApi.update(projectId, form.id, payload);
+      if (form.id === null) {
+        const created = await oracleRulesApi.create(projectId, payload);
+        const snap = snapshotOracle(created);
+        useProjectHistory.getState().push({
+          label: "createOracleRule",
+          undo: async () => { await oracleRulesApi.remove(projectId, snap.ref.id); },
+          redo: async () => {
+            const again = await oracleRulesApi.create(projectId, oracleInput(snap));
+            moveRef(oracleRefs, snap.ref, again.id);
+          },
+        });
+      } else {
+        const before = rules.find((r) => r.id === form.id);
+        const updated = await oracleRulesApi.update(projectId, form.id, payload);
+        if (before) {
+          const old = snapshotOracle(before);
+          const now = snapshotOracle(updated);
+          useProjectHistory.getState().push({
+            label: "updateOracleRule",
+            undo: async () => { await oracleRulesApi.update(projectId, old.ref.id, oracleInput(old)); },
+            redo: async () => { await oracleRulesApi.update(projectId, now.ref.id, oracleInput(now)); },
+          });
+        }
+      }
       setForm(null);
       addToast(t("oracleRules.saved"), "success");
       await load();
@@ -128,8 +155,23 @@ export default function OracleRulesPanel({ projectId }: Props) {
   const remove = async (rule: OracleRule) => {
     if (!confirm(t("oracleRules.deleteConfirm", { name: rule.name }))) return;
     try {
+      const snap = snapshotOracle(rule);
+      const order = rules.map((r) => refFor(oracleRefs, r.id));
       await oracleRulesApi.remove(projectId, rule.id);
       setRules((prev) => prev.filter((r) => r.id !== rule.id));
+      const id = useProjectHistory.getState().push({
+        label: "deleteOracleRule",
+        undo: async () => {
+          const again = await oracleRulesApi.create(projectId, oracleInput(snap));
+          moveRef(oracleRefs, snap.ref, again.id);
+          await oracleRulesApi.reorder(projectId, order.map((r) => r.id));
+        },
+        redo: async () => { await oracleRulesApi.remove(projectId, snap.ref.id); },
+      });
+      addToast(t("oracleRules.deleted"), "success", 6000, {
+        label: t("undoRedo.undo"),
+        run: () => { void useProjectHistory.getState().undoIfLast(id); },
+      });
     } catch (e) { showError(e); }
   };
 
@@ -138,12 +180,34 @@ export default function OracleRulesPanel({ projectId }: Props) {
     if (target < 0 || target >= rules.length) return;
     const ids = rules.map((r) => r.id);
     [ids[index], ids[target]] = [ids[target], ids[index]];
-    try { setRules(await oracleRulesApi.reorder(projectId, ids)); } catch (e) { showError(e); }
+    const before = rules.map((r) => refFor(oracleRefs, r.id));
+    const after = ids.map((id) => refFor(oracleRefs, id));
+    try {
+      setRules(await oracleRulesApi.reorder(projectId, ids));
+      useProjectHistory.getState().push({
+        label: "reorderOracleRules",
+        undo: async () => { await oracleRulesApi.reorder(projectId, before.map((r) => r.id)); },
+        redo: async () => { await oracleRulesApi.reorder(projectId, after.map((r) => r.id)); },
+      });
+    } catch (e) { showError(e); }
   };
 
   const convert = async (rule: Rule) => {
     try {
-      await oracleRulesApi.fromRule(projectId, rule.id);
+      const classic = snapshotRule(rule);
+      const created = await oracleRulesApi.fromRule(projectId, rule.id);
+      const oracle = refFor(oracleRefs, created.id);
+      useProjectHistory.getState().push({
+        label: "convertRule",
+        undo: async () => {
+          await oracleRulesApi.remove(projectId, oracle.id);
+          await restoreRules(projectId, [classic]);
+        },
+        redo: async () => {
+          const again = await oracleRulesApi.fromRule(projectId, refFor(ruleRefs, classic.ref.id).id);
+          moveRef(oracleRefs, oracle, again.id);
+        },
+      });
       addToast(t("oracleRules.converted"), "success");
       await load();
     } catch (e) { showError(e); }

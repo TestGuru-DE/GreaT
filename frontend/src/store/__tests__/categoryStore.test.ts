@@ -2,7 +2,7 @@
 import { renderHook, act } from '@testing-library/react'
 import { useCategoryStore } from '../categoryStore'
 import { useProjectHistory } from '../projectHistoryStore'
-import { categoriesApi, valuesApi, renameApi, reorderApi, rulesApi, categoryPropertiesApi } from '../../api/client'
+import { categoriesApi, valuesApi, renameApi, reorderApi, rulesApi, categoryPropertiesApi, logicalConstraintsApi } from '../../api/client'
 
 vi.mock('../../api/client', () => ({
   categoriesApi: {
@@ -25,6 +25,8 @@ vi.mock('../../api/client', () => ({
   renameApi: { category: vi.fn(), value: vi.fn() },
   rulesApi: { list: vi.fn().mockResolvedValue([]), create: vi.fn() },
   categoryPropertiesApi: { updateRiskWeight: vi.fn(), updateCategoryType: vi.fn() },
+  logicalConstraintsApi: { list: vi.fn().mockResolvedValue([]), update: vi.fn() },
+  oracleRulesApi: { list: vi.fn().mockResolvedValue([]), update: vi.fn(), create: vi.fn(), reorder: vi.fn() },
   reorderApi: { categories: vi.fn() },
   generateApi: {},
 }))
@@ -246,6 +248,21 @@ describe('CategoryStore: Eigenschaften und Regeln rueckgaengig', () => {
     await act(async () => { await result.current.setCategoryWeight(1, 5) })
     await act(async () => { await result.current.undo() })
     expect(categoryPropertiesApi.updateRiskWeight).toHaveBeenLastCalledWith(1, 2)
+  })
+
+  test('Wert loeschen: Undo stellt Constraints auf die neue Wert-ID um', async () => {
+    vi.mocked(logicalConstraintsApi.list).mockResolvedValue([
+      { id: 3, name: 'C', kind: 'forbid', expression: { op: 'eq', category_id: 1, value_id: 11 }, is_valid: true },
+    ] as never)
+    vi.mocked(valuesApi.delete).mockResolvedValue({ ok: true } as never)
+    vi.mocked(valuesApi.create).mockResolvedValue(v(20, 'a2') as never)
+    const { result } = renderHook(() => useCategoryStore())
+    await act(async () => { await result.current.deleteValue(1, 11, true) })
+    await act(async () => { await result.current.undo() })
+    expect(logicalConstraintsApi.update).toHaveBeenCalledWith(9, 3, {
+      name: 'C', kind: 'forbid', expression: { op: 'eq', category_id: 1, value_id: 20 },
+    })
+    vi.mocked(logicalConstraintsApi.list).mockResolvedValue([] as never)
   })
 
   test('Wert loeschen: Undo legt auch die mitgeloeschten Regeln wieder an', async () => {

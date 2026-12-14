@@ -330,7 +330,8 @@
       "singleError": "max. 1 error value",
       "seeds": "with seeds",
       "by": "by {{name}}"
-    }
+    },
+    "deleted": "Generation deleted."
   },
   "dataClasses": {
     "title": "Data Class Library",
@@ -968,7 +969,8 @@
     "projectNotFound": "Project not found.",
     "unauthorized": "Not authorized. Please log in again.",
     "saveHttp": "Save error (HTTP {{status}}). Please try again.",
-    "errorPrefix": "Error: {{message}}"
+    "errorPrefix": "Error: {{message}}",
+    "deleted": "Constraint deleted."
   },
   "export": {
     "columns": {
@@ -2332,7 +2334,8 @@
     "recalcHint": "New generations are filled automatically. For existing generations: \"Recalculate results\" above the test case table.",
     "legacyIntro": "These classic dependency rules also set a result, but only with \"Apply rules\". As oracle rules they always apply:",
     "convert": "Convert to oracle rule",
-    "converted": "Rule converted"
+    "converted": "Rule converted",
+    "deleted": "Oracle rule deleted."
   },
   "oracleCheck": {
     "title": "Result check",
@@ -2875,6 +2878,23 @@
     "addValues": "Values added",
     "createRule": "Rule created",
     "updateRule": "Rule edited",
-    "deleteRule": "Rule deleted"
+    "deleteRule": "Rule deleted",
+    "createConstraint": "Constraint created",
+    "updateConstraint": "Constraint edited",
+    "deleteConstraint": "Constraint deleted",
+    "createOracleRule": "Oracle rule created",
+    "updateOracleRule": "Oracle rule edited",
+    "deleteOracleRule": "Oracle rule deleted",
+    "reorderOracleRules": "Oracle rules sorted",
+    "convertRule": "Rule converted to oracle rule",
+    "createSeedSet": "Seed set created",
+    "importSeedSet": "Seed set imported",
+    "updateSeedSet": "Seed set changed",
+    "deleteSeedSet": "Seed set deleted",
+    "editDecisionTable": "Decision table changed",
+    "generateDecisionTable": "Decision table generated",
+    "collapseDecisionTable": "Decision table collapsed",
+    "renameGeneration": "Generation renamed",
+    "deleteGeneration": "Generation deleted"
   }
 }

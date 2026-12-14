@@ -25,6 +25,7 @@ import { generateApi, seedApi, testcaseCheckApi } from "../api/client";
 import type { TestcaseCheckResult } from "../api/client";
 import type { TestCaseOut } from "../types";
 import { deleteWithConstraintCheck } from "../lib/constraintReference";
+import { pushCreated } from "../store/seedStore";
 
 interface Props {
   projectId: number;
@@ -332,6 +333,7 @@ export default function ClassificationTreeView({ projectId }: Props) {
     try {
       const seeds = manualRows.map((r) => Object.fromEntries(categories.map((c) => [c.name, r.assignment[c.name] ?? null])));
       const res = await seedApi.create(projectId, { name, seeds });
+      pushCreated(projectId, res.id, "createSeedSet");
       setMessage({ text: t("classificationTree.manualSaved", { name: res.name, count: res.seed_count }) });
       setManualRows([]);
       setSeedName("");

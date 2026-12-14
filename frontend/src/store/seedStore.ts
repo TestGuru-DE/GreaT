@@ -1,6 +1,8 @@
 // REQ-6009: Zustand Store fuer Seed-Saetze und Lueckenschluss
 import { create } from "zustand";
 import { seedApi } from "../api/client";
+import { useProjectHistory } from "./projectHistoryStore";
+import { seedRefs, refFor, moveRef, type Ref } from "./modelRefs";
 import type {
   SeedSet,
   SeedSetList,
@@ -39,6 +41,30 @@ interface SeedStore {
   clearMsg: () => void;
 }
 
+// Projekt der zuletzt geladenen Liste (zum Neuladen nach Rückgängig/Wiederholen)
+let lastProjectId: number | null = null;
+
+/** Inhalt eines Seed-Satzes, um ihn nach dem Löschen oder Ändern wiederherzustellen */
+const contentOf = (s: SeedSet): SeedSetCreate => ({ name: s.name, seeds: s.seed_cases.map((c) => c.assignment) });
+
+/** Rückgängig für einen neu angelegten Seed-Satz (Anlegen, CSV-Import, Klassifikationsbaum) */
+export const pushCreated = (projectId: number, id: number, label: string) => {
+  const ref = refFor(seedRefs, id);
+  let content: SeedSetCreate | null = null;
+  useProjectHistory.getState().push({
+    label,
+    undo: async () => {
+      content = contentOf(await seedApi.get(projectId, ref.id));
+      await seedApi.delete(projectId, ref.id);
+    },
+    redo: async () => {
+      if (!content) return;
+      const again = await seedApi.create(projectId, content);
+      moveRef(seedRefs, ref, again.id);
+    },
+  });
+};
+
 export const useSeedStore = create<SeedStore>((set, get) => ({
   seedSets: [],
   currentSet: null,
@@ -47,6 +73,7 @@ export const useSeedStore = create<SeedStore>((set, get) => ({
   msg: null,
 
   fetchSeedSets: async (projectId) => {
+    lastProjectId = projectId;
     set({ loading: true, error: null });
     try {
       const sets = await seedApi.list(projectId);
@@ -60,6 +87,7 @@ export const useSeedStore = create<SeedStore>((set, get) => ({
     set({ loading: true, error: null, msg: null });
     try {
       const res = await seedApi.create(projectId, data);
+      pushCreated(projectId, res.id, "createSeedSet");
       if (res.warnings.length > 0) {
         set({ msg: { text: res.warnings.join("; "), type: "warn" } });
       } else {
@@ -88,7 +116,14 @@ export const useSeedStore = create<SeedStore>((set, get) => ({
   updateSeedSet: async (projectId, seedSetId, data) => {
     set({ loading: true, error: null, msg: null });
     try {
+      const before = contentOf(await seedApi.get(projectId, seedSetId));
       const res = await seedApi.update(projectId, seedSetId, data);
+      const ref: Ref = refFor(seedRefs, seedSetId);
+      useProjectHistory.getState().push({
+        label: "updateSeedSet",
+        undo: async () => { await seedApi.update(projectId, ref.id, before); },
+        redo: async () => { await seedApi.update(projectId, ref.id, data); },
+      });
       if (res.warnings.length > 0) {
         set({ msg: { text: res.warnings.join("; "), type: "warn" } });
       } else {
@@ -106,7 +141,17 @@ export const useSeedStore = create<SeedStore>((set, get) => ({
   deleteSeedSet: async (projectId, seedSetId) => {
     set({ loading: true, error: null });
     try {
+      const before = contentOf(await seedApi.get(projectId, seedSetId));
       await seedApi.delete(projectId, seedSetId);
+      const ref: Ref = refFor(seedRefs, seedSetId);
+      useProjectHistory.getState().push({
+        label: "deleteSeedSet",
+        undo: async () => {
+          const again = await seedApi.create(projectId, before);
+          moveRef(seedRefs, ref, again.id);
+        },
+        redo: async () => { await seedApi.delete(projectId, ref.id); },
+      });
       set({
         seedSets: get().seedSets.filter((s) => s.id !== seedSetId),
         currentSet: get().currentSet?.id === seedSetId ? null : get().currentSet,
@@ -122,6 +167,7 @@ export const useSeedStore = create<SeedStore>((set, get) => ({
     set({ loading: true, error: null, msg: null });
     try {
       const res = await seedApi.importCsv(projectId, name, file);
+      pushCreated(projectId, res.id, "importSeedSet");
       if (res.warnings.length > 0) {
         set({ msg: { text: res.warnings.join("; "), type: "warn" } });
       } else {
@@ -206,3 +252,16 @@ export const useSeedStore = create<SeedStore>((set, get) => ({
 
   clearMsg: () => set({ msg: null }),
 }));
+
+// Nach Rückgängig/Wiederholen: Liste und geöffneten Satz neu laden
+useProjectHistory.subscribe((h, prev) => {
+  if (h.revision === prev.revision || lastProjectId === null) return;
+  const pid = lastProjectId;
+  const open = useSeedStore.getState().currentSet;
+  void useSeedStore.getState().fetchSeedSets(pid);
+  if (open) {
+    seedApi.get(pid, open.id)
+      .then((fresh) => useSeedStore.setState({ currentSet: fresh }))
+      .catch(() => useSeedStore.setState({ currentSet: null }));
+  }
+});

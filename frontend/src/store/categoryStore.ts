@@ -12,7 +12,9 @@ import type { ValueBulkItem } from "../api/client";
 import type { Category, Value, CategoryType } from "../types";
 import { useTourStore } from "./tourStore";
 import { useProjectHistory, type HistoryCommand } from "./projectHistoryStore";
-import { catRefs, valRefs, refFor, moveRef, clearRefs, rulesTouching, restoreRules, type Ref } from "./modelRefs";
+import {
+  catRefs, valRefs, refFor, moveRef, clearRefs, rulesTouching, restoreRules, dependentsTouching, restoreDependents, type Ref,
+} from "./modelRefs";
 
 export type ValuePropsUpdate = { risk_weight?: number; vtype?: string; allowed?: boolean };
 
@@ -166,6 +168,8 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
       const vals = get().values[categoryId] ?? (await valuesApi.list(categoryId));
       const order = get().categories.map((c) => refFor(catRefs, c.id));
       const rules = currentProjectId === null ? [] : await rulesTouching(currentProjectId, (cid) => cid === categoryId);
+      const deps = currentProjectId === null ? null
+        : await dependentsTouching(currentProjectId, [categoryId], vals.map((v) => v.id));
       await (force ? categoriesApi.delete(categoryId, true) : categoriesApi.delete(categoryId));
       set((s) => ({
         categories: s.categories.filter((c) => c.id !== categoryId),
@@ -188,6 +192,7 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
           await restoreValues(again.id, saved);
           await reorderApi.categories(projectId, order.map((r) => r.id));
           await restoreRules(projectId, rules);
+          if (deps) await restoreDependents(projectId, deps);
         },
         redo: async () => { await categoriesApi.delete(ref.id, true); },
       });
@@ -242,6 +247,7 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
       const order = list.map((v) => refFor(valRefs, v.id));
       const rules = val && currentProjectId !== null
         ? await rulesTouching(currentProjectId, (cid, value) => cid === categoryId && value === val.value) : [];
+      const deps = val && currentProjectId !== null ? await dependentsTouching(currentProjectId, [], [valueId]) : null;
       await (force ? valuesApi.delete(valueId, true) : valuesApi.delete(valueId));
       set((s) => ({
         values: { ...s.values, [categoryId]: (s.values[categoryId] ?? []).filter((v) => v.id !== valueId) },
@@ -255,6 +261,7 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
           await restoreValues(catRef.id, [{ ref, value: val }]);
           await valuesApi.reorder(catRef.id, order.map((r) => r.id));
           if (currentProjectId !== null) await restoreRules(currentProjectId, rules);
+          if (deps && currentProjectId !== null) await restoreDependents(currentProjectId, deps);
         },
         redo: async () => { await valuesApi.delete(ref.id, true); },
       });
@@ -353,6 +360,7 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
         .filter((e) => e.removed.length > 0);
       const removedKeys = new Set(saved.flatMap((e) => e.removed.map((r) => `${e.catRef.id}\u0000${r.value.value}`)));
       const rules = await rulesTouching(currentProjectId, (cid, value) => removedKeys.has(`${cid}\u0000${value}`));
+      const deps = await dependentsTouching(currentProjectId, [], valueIds);
       await valuesApi.deleteBulk(currentProjectId, valueIds, force);
       set((s) => ({
         values: Object.fromEntries(Object.entries(s.values).map(([k, list]) => [k, list.filter((v) => !ids.has(v.id))])),
@@ -367,6 +375,7 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
             await valuesApi.reorder(e.catRef.id, e.order.map((r) => r.id));
           }
           await restoreRules(pid, rules);
+          await restoreDependents(pid, deps);
         },
         redo: async () => { await valuesApi.deleteBulk(pid, refs.map((r) => r.id), true); },
       });

@@ -319,6 +319,12 @@ class GenerationRenameRequest(BaseModel):
     name: str = Field(min_length=1, max_length=300)
 
 
+class GenerationRestoreRequest(BaseModel):
+    """Signierter Schnappschuss aus DELETE /generations/{gid}?undo=true."""
+    data: dict
+    signature: str = Field(max_length=128)
+
+
 # REQ-2006: Bulk-Delete Datenklassen
 class DataclassBulkDeleteRequest(BaseModel):
     dataclass_ids: List[int]

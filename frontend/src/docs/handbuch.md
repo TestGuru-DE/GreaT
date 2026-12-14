@@ -315,18 +315,25 @@ Eine **Projektgruppe** fasst zusammengehoerige Projekte zusammen, z. B. alle Pro
 
 ### 2.8 Rueckgaengig und Wiederholen
 
-Aenderungen am Testmodell lassen sich zuruecknehmen. Jedes Projekt hat **eine gemeinsame Historie** fuer alle Reiter: **Strg+Z** (Mac: Cmd+Z) oder **↩ Rueckgaengig** rechts neben „Testmodell / Projektinformationen“ nimmt die letzte Aenderung im Projekt zurueck, egal ob sie im Kategoriebaum, im Klassifikationsbaum oder bei den Regeln war. **Strg+Y** (oder Strg+Umschalt+Z) bzw. **↪ Wiederholen** fuehrt sie erneut aus. Der Tooltip der Knoepfe nennt, was zurueckgenommen wird, z. B. „Rueckgaengig: Regel geloescht“.
+Aenderungen am Testmodell lassen sich zuruecknehmen. Jedes Projekt hat **eine gemeinsame Historie** fuer alle Reiter: **Strg+Z** (Mac: Cmd+Z) oder **↩ Rueckgaengig** rechts neben „Testmodell / Projektinformationen“ nimmt die letzte Aenderung im Projekt zurueck, egal in welchem Reiter sie war. **Strg+Y** (oder Strg+Umschalt+Z) bzw. **↪ Wiederholen** fuehrt sie erneut aus. Der Tooltip der Knoepfe nennt, was zurueckgenommen wird, z. B. „Rueckgaengig: Regel geloescht“.
 
 | Bereich | Rueckgaengig moeglich fuer |
 |---------|----------------------------|
 | Kategorien | Anlegen, Loeschen (samt Werten und den dabei geloeschten Regeln), Umbenennen, Sortieren, Typ, Kategoriegewicht |
 | Werte | Anlegen, Loeschen (samt den dabei geloeschten Regeln), Umbenennen, Sortieren, Risiko, Datentyp, Fehlerwert, Default-Wert, Werteliste einfuegen, Massenbearbeitung (3.4), Grenzwertanalyse (3.9), Datenklasse uebernehmen |
 | Klassische Regeln | Anlegen, Bearbeiten, Loeschen (5.1) |
+| Logische Constraints | Anlegen, Bearbeiten, Loeschen (5.7) |
+| Orakel-Regeln | Anlegen, Bearbeiten, Loeschen, Reihenfolge, Umwandeln einer klassischen Regel (5.8) |
+| Seed-Saetze | Anlegen, CSV-Import, Aendern, Loeschen (6.10), Speichern als Seed-Satz im Klassifikationsbaum |
+| Entscheidungstabelle | Zellen aendern, Tabelle erzeugen, Zusammenfassen (4.3); kurz hintereinander geaenderte Zellen bilden einen Schritt |
+| Generierungen | Umbenennen, Loeschen samt Testfaellen und Ergebniswerten |
 
 - Nach dem Loeschen erscheint unten rechts ein Hinweis mit **Rueckgaengig**; ein Klick nimmt genau dieses Loeschen zurueck, solange danach nichts anderes geaendert wurde.
 - In einem Eingabefeld wirken Strg+Z und Strg+Y nur auf den getippten Text, nicht auf das Modell.
 - Die Historie gilt fuer die Sitzung im geoeffneten Projekt (bis zu 100 Schritte). Nach dem Neuladen der Seite oder beim Wechsel in ein anderes Projekt beginnt sie leer.
-- Wiederhergestellte Kategorien und Werte erhalten neue interne Nummern. Logische Constraints und Orakel-Regeln, die auf einen geloeschten Wert verwiesen, bleiben deshalb als ungueltig markiert und muessen neu zugeordnet werden.
+- Wird ein geloeschter Wert oder eine geloeschte Kategorie zurueckgeholt, zeigen logische Constraints und Orakel-Regeln, die dadurch ungueltig wurden, wieder darauf und sind wieder gueltig. Orakel-Regeln, die mit ihrer Ergebniskategorie entfallen sind, kommen an ihrer alten Stelle zurueck.
+- Eine geloeschte Generierung kehrt mit Namen, Testfaellen und Ergebniswerten zurueck; die Rueckgabe ist bis zu 12 Stunden nach dem Loeschen moeglich. Auf der Seite „Generierungen“ (ausserhalb eines Projekts) geht das nur ueber den Hinweis direkt nach dem Loeschen.
+- Ein wiederhergestellter Seed-Satz ist nicht mehr mit den Generierungen verknuepft, die ihn verwendet haben.
 - Hat sich der Stand inzwischen anders geaendert (z. B. durch eine andere Person), meldet G.R.E.A.T., dass Rueckgaengig nicht moeglich war, und leert die Historie.
 
 ## 3. Kategorien & Werte
@@ -2061,7 +2068,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `PATCH` | `/testcases/{tcid}/assignments` | Testfall-Assignments aendern | Writer |
 | `PATCH` | `/testcases/{tcid}/name` | Testfall umbenennen (`{"name": "..."}`; 409 bei doppeltem Namen) | Writer |
 | `POST` | `/generations/{gid}/testcases/rename` | Alle Testfaelle benennen (`{"prefix": "Portotestfall", "start": 1}`) | Writer |
-| `DELETE` | `/generations/{gid}` | Generierung loeschen | Writer |
+| `DELETE` | `/generations/{gid}` | Generierung loeschen; mit `?undo=true` enthaelt die Antwort einen signierten Schnappschuss fuer Rueckgaengig | Writer |
+| `POST` | `/projects/{pid}/generations/restore` | Geloeschte Generierung aus dem Schnappschuss wiederherstellen (2.8) | Writer |
 | `PATCH` | `/generations/{gid}/rename` | Generierung umbenennen | Writer |
 | `POST` | `/generations/{gid}/regenerate` | Stabil neu generieren (neue Generierung; Antwort mit `generation_id`, `counts`, `warnings`) | Writer |
 | `GET` | `/generations/{gid}/delta` | Delta einer stabil neu generierten Generierung (Basis, Zahlen, entfallene Testfaelle) | Alle |
