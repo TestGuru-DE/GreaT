@@ -78,6 +78,7 @@ def export_model(db: Session, project_id: int) -> GreatModel:
 
         rules.append(ModelRule(
             type=rule.type,
+            name=rule.name or None,
             if_category_name=if_cat_name,
             if_value=rule.if_value,
             then_category_name=then_cat_name,

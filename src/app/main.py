@@ -312,6 +312,10 @@ def _migrate_db() -> None:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN model_snapshot TEXT")
         if "model_hash" not in gen_have:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN model_hash VARCHAR(64)")
+        # Klassische Regeln: frei vergebener Name
+        rule_have = {c[1] for c in conn.exec_driver_sql("PRAGMA table_info('rules')").fetchall()}
+        if rule_have and "name" not in rule_have:
+            conn.exec_driver_sql("ALTER TABLE 'rules' ADD COLUMN name VARCHAR(200)")
         # Stabile Neugenerierung: Basis und Delta
         if "base_generation_id" not in gen_have:
             conn.exec_driver_sql("ALTER TABLE 'generations' ADD COLUMN base_generation_id INTEGER")

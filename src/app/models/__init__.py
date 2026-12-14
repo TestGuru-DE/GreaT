@@ -219,6 +219,7 @@ class Rule(Base):
     version = Column(Integer, default=0, server_default="0", nullable=False)  # REQ-4021
 
     type = Column(String(20), nullable=False, default="dependency")
+    name = Column(String(200), nullable=True)  # frei vergebener Name (optional)
 
     if_category_id = Column(Integer, ForeignKey("categories.id", ondelete="CASCADE"), nullable=False)
     if_value       = Column(String, nullable=False)

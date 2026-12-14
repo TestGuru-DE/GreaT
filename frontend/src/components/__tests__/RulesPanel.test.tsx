@@ -194,6 +194,7 @@ describe("RulesPanel - REQ-3003 Regeleditor (Formular + direktes Speichern)", ()
     await waitFor(() => {
       expect(rulesApi.create).toHaveBeenCalledWith(1, {
         type: "dependency",
+        name: "",
         if_category_id: 1,
         if_value: "gruen",
         then_category_id: 2,

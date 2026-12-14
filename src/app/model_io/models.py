@@ -74,6 +74,7 @@ class ModelCategory(BaseModel):
 class ModelRule(BaseModel):
     """Abhaengigkeitsregel (Referenzen ueber Namen, nicht IDs)."""
     type: str = Field(default="dependency")
+    name: Optional[str] = Field(default=None, max_length=200)
     if_category_name: str = Field(alias="ifCategoryName")
     if_value: str = Field(alias="ifValue")
     then_category_name: str = Field(alias="thenCategoryName")

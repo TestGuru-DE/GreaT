@@ -818,6 +818,8 @@ Rules define relationships between values of different categories. They reduce t
 | **Dependent** (Dependency) | → | If A=X, then B=Y | Violet |
 | **Combine** | ⊂ | If A=X, then B in [Y,Z,...] | Green |
 
+**Naming and editing:** Every rule can have a freely chosen **name** (optional, e.g. "No cash for shipping abroad"); it appears above the rule in the rule list. The pencil icon on a rule loads it into the form, where you change name, rule type, if and then; **"Save changes"** applies them, **"Cancel"** discards them. The rule keeps its number. Saving runs the same checks as creating (5.6). Name and changes are included in the model export, the backup and the model snapshot of generations (6.15).
+
 ### 5.2 Forbidden combinations (Forbidden)
 
 A forbidden combination says: "If category A has value X, category B must **not** have value Y."
@@ -877,7 +879,7 @@ G.R.E.A.T. checks rules at these points:
 
 - **Duplicates:** A rule that already exists is rejected when you create it. The rule is not saved, and an error message appears.
 - **Contradictions:** If a new rule enforces a different value than an existing one, saving shows the notice "Rule contradiction with rule #…". The affected rules stay marked in the list.
-- **Dead values:** Values that the rules prevent from appearing in any test case are reported after generation (6.9). When you save a logical constraint, G.R.E.A.T. lists such values right away (5.7). Creating a classic rule does not show this notice yet.
+- **Dead values:** Values that the rules prevent from appearing in any test case are listed right away when you create or edit a classic rule and when you save a logical constraint (5.7), e.g. "These values can no longer occur in any test case because of the rules: Payment = Cash." If no combination of values satisfies all rules any more, G.R.E.A.T. points this out as well. The rule is saved anyway. After generation, G.R.E.A.T. also reports dead values (6.9).
 
 ---
 
@@ -1986,7 +1988,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | Method | Endpoint | Description | Role |
 |---------|----------|-------------|-------|
 | `GET` | `/projects/{pid}/rules` | All rules of a project | All |
-| `POST` | `/projects/{pid}/rules` | Create a new rule | Writer |
+| `POST` | `/projects/{pid}/rules` | Create a new rule (optionally with `name`); response with `conflict_with`, `unreachable_values`, `unsatisfiable` | Writer |
+| `PUT` | `/projects/{pid}/rules/{rid}` | Edit a rule (same fields and checks as creating) | Writer |
 | `DELETE` | `/projects/{pid}/rules/{rid}` | Delete a rule | Writer |
 
 **Rule types:** `exclude` (forbidden), `dependency`, `combine`

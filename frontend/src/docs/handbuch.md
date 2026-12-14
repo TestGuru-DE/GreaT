@@ -818,6 +818,8 @@ Regeln definieren Zusammenhaenge zwischen Werten verschiedener Kategorien. Sie r
 | **Abhaengig** (Dependency) | → | Wenn A=X, dann B=Y | Violett |
 | **Kombinieren** (Combine) | ⊂ | Wenn A=X, dann B in [Y,Z,...] | Gruen |
 
+**Benennen und bearbeiten:** Jede Regel kann einen frei waehlbaren **Namen** tragen (optional, z. B. „Kein Bargeld bei Auslandsversand“); er steht in der Regel-Liste ueber der Regel. Mit dem Stift-Symbol an einer Regel laden Sie sie ins Formular und aendern Name, Regeltyp, Wenn und Dann; **„Aenderungen speichern“** uebernimmt sie, **„Abbrechen“** verwirft sie. Die Regel behaelt ihre Nummer. Beim Speichern gelten dieselben Pruefungen wie beim Anlegen (5.6). Name und Aenderungen gehen in Modell-Export, Datensicherung und den Modellstand der Generierungen ein (6.15).
+
 ### 5.2 Verbotene Kombinationen (Forbidden)
 
 Eine verbotene Kombination sagt: "Wenn Kategorie A den Wert X hat, darf Kategorie B **nicht** den Wert Y haben."
@@ -877,7 +879,7 @@ G.R.E.A.T. prueft Regeln an diesen Stellen:
 
 - **Duplikate:** Beim Anlegen wird eine Regel, die es schon gibt, abgelehnt. Die Regel wird nicht gespeichert, und es erscheint eine Fehlermeldung.
 - **Widersprueche:** Erzwingt eine neue Regel einen anderen Wert als eine bestehende, erscheint beim Speichern der Hinweis „Regelwiderspruch mit Regel #…“. Die betroffenen Regeln bleiben in der Liste markiert.
-- **Tote Werte:** Werte, die durch die Regeln in keinem Testfall vorkommen koennen, meldet G.R.E.A.T. nach der Generierung (6.9). Beim Speichern eines logischen Constraints nennt G.R.E.A.T. solche Werte sofort (5.7). Beim Anlegen einer klassischen Regel gibt es dazu noch keinen Hinweis.
+- **Tote Werte:** Werte, die durch die Regeln in keinem Testfall mehr vorkommen koennen, nennt G.R.E.A.T. sofort beim Anlegen oder Bearbeiten einer klassischen Regel und beim Speichern eines logischen Constraints (5.7), z. B. „Diese Werte koennen durch die Regeln in keinem Testfall mehr vorkommen: Zahlart = Bar.“ Erfuellt keine Wertekombination mehr alle Regeln, weist G.R.E.A.T. ebenfalls darauf hin. Die Regel wird trotzdem gespeichert. Nach der Generierung meldet G.R.E.A.T. tote Werte zusaetzlich (6.9).
 
 ---
 
@@ -1983,7 +1985,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | Methode | Endpoint | Beschreibung | Rolle |
 |---------|----------|-------------|-------|
 | `GET` | `/projects/{pid}/rules` | Alle Regeln eines Projekts | Alle |
-| `POST` | `/projects/{pid}/rules` | Neue Regel anlegen | Writer |
+| `POST` | `/projects/{pid}/rules` | Neue Regel anlegen (optional mit `name`); Antwort mit `conflict_with`, `unreachable_values`, `unsatisfiable` | Writer |
+| `PUT` | `/projects/{pid}/rules/{rid}` | Regel bearbeiten (gleiche Felder und Pruefungen wie beim Anlegen) | Writer |
 | `DELETE` | `/projects/{pid}/rules/{rid}` | Regel loeschen | Writer |
 
 **Regeltypen:** `exclude` (verboten), `dependency`, `combine`

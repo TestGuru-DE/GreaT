@@ -279,6 +279,7 @@ def _apply_rules(
         rule = models.Rule(
             project_id=project.id,
             type=rule_data.type,
+            name=rule_data.name or None,
             if_category_id=if_cat_id,
             if_value=rule_data.if_value,
             then_category_id=then_cat_id,

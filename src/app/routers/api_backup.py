@@ -169,6 +169,7 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
             then_cat_name = cat_id_to_name.get(rule.then_category_id, "")
             rule_data: dict = {
                 "type": rule.type,
+                "name": rule.name,
                 "if_category_name": if_cat_name,
                 "if_value": rule.if_value,
                 "then_category_name": then_cat_name,
@@ -459,6 +460,7 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                 rule = models.Rule(
                     project_id=project.id,
                     type=rule_data.type,
+                    name=rule_data.name or None,
                     if_category_id=if_cat_id,
                     if_value=rule_data.if_value,
                     then_category_id=then_cat_id,
