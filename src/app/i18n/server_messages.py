@@ -127,6 +127,7 @@ MESSAGES: dict[str, Tuple[str, str]] = {
     "rate_limit_exceeded": ("Rate-Limit fuer API-Token ueberschritten", "Rate limit for API token exceeded"),
     "refresh_token_expired": ("Refresh-Token abgelaufen", "Refresh token expired"),
     "rule_not_found": ("Regel nicht gefunden", "Rule not found"),
+    "value_too_long": ("Wert darf maximal 500 Zeichen haben.", "A value can have at most 500 characters."),
     "not_found": ("Ressource nicht gefunden", "Resource not found"),
     "restore_failed": ("Restore fehlgeschlagen. Datenbank wurde nicht geaendert",
                        "Restore failed. The database was not changed"),

@@ -664,7 +664,23 @@
     },
     "categoryWeight": "Kategoriegewicht",
     "categoryWeightHint": "Gewicht der Kategorie für die risikobasierte Generierung (1–10). Ihr Anteil wird nach den Wertgewichten auf die Werte verteilt.",
-    "categoryWeightBadge": "Kategoriegewicht {{weight}}"
+    "categoryWeightBadge": "Kategoriegewicht {{weight}}",
+    "bulk": {
+      "toolbar": "Ausgewählte Werte bearbeiten",
+      "selected": "{{count}} Werte ausgewählt",
+      "risk": "Risiko",
+      "markError": "Als Fehlerwert",
+      "markValid": "Als gültig",
+      "delete": "Löschen",
+      "clear": "Auswahl aufheben",
+      "selectAll": "Alle Werte auswählen",
+      "updated": "{{count}} Werte geändert",
+      "deleted": "{{count}} Werte gelöscht",
+      "deleteConfirm": "{{count}} Werte löschen? Regeln mit diesen Werten werden mitgelöscht.",
+      "pasted": "{{count}} Werte eingefügt",
+      "pastedSkipped": "{{count}} Werte eingefügt, {{skipped}} schon vorhanden",
+      "pasteHint": "Enter legt einen Wert an. Eine Liste aus der Zwischenablage (eine Zeile je Wert) legt alle Werte auf einmal an."
+    }
   },
   "rulesPanel": {
     "loading": "Lade Regeln...",

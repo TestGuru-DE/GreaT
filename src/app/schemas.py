@@ -99,6 +99,32 @@ class ValueRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class ValueBulkCreate(BaseModel):
+    """Massenbearbeitung: mehrere Werte auf einmal anlegen (z. B. aus der Zwischenablage)."""
+    values: List[str] = Field(..., min_length=1, max_length=1000)
+
+
+class ValueBulkCreateResult(BaseModel):
+    created: List["ValueRead"] = []
+    skipped: List[str] = []  # schon vorhanden oder doppelt in der Liste
+
+
+class ValueBulkPropertiesItem(BaseModel):
+    id: int
+    risk_weight: Optional[int] = Field(default=None, ge=1, le=10)
+    allowed: Optional[bool] = None
+
+
+class ValueBulkProperties(BaseModel):
+    """Massenbearbeitung: Risiko und Fehlerwert fuer mehrere Werte (je Wert eigene Angaben moeglich)."""
+    items: List[ValueBulkPropertiesItem] = Field(..., min_length=1, max_length=5000)
+
+
+class ValueBulkDelete(BaseModel):
+    value_ids: List[int] = Field(..., min_length=1, max_length=5000)
+    force: bool = False
+
+
 class ValuePropertiesUpdate(BaseModel):
     """REQ-3007: Partielle Aktualisierung von Wert-Eigenschaften."""
     risk_weight: Optional[int] = None

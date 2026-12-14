@@ -6,6 +6,7 @@
 // "Refs" auf Elemente, deren ID beim Wiederherstellen nachgefuehrt wird.
 import { create } from "zustand";
 import { categoriesApi, valuesApi, renameApi, reorderApi } from "../api/client";
+import type { ValueBulkItem } from "../api/client";
 import type { Category, Value, CategoryType } from "../types";
 import { useTourStore } from "./tourStore";
 
@@ -45,6 +46,10 @@ interface CategoryStore {
   deleteValue: (categoryId: number, valueId: number, force?: boolean) => Promise<void>;
   renameValue: (categoryId: number, valueId: number, name: string) => Promise<void>;
   reorderValues: (categoryId: number, order: number[]) => Promise<void>;
+  // Massenbearbeitung (jeweils ein Undo-Schritt)
+  pasteValues: (categoryId: number, values: string[]) => Promise<{ created: Value[]; skipped: string[] }>;
+  updateValuesBulk: (items: ValueBulkItem[]) => Promise<void>;
+  deleteValuesBulk: (valueIds: number[], force?: boolean) => Promise<void>;
 }
 
 const MAX_HISTORY = 50;
@@ -317,6 +322,81 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
         label: "reorderValues",
         undo: async () => { await valuesApi.reorder(catRef.id, before.map((r) => r.id)); },
         redo: async () => { await valuesApi.reorder(catRef.id, after.map((r) => r.id)); },
+      });
+    },
+
+    pasteValues: async (categoryId, list) => {
+      const res = await valuesApi.createBulk(categoryId, list);
+      set((s) => ({ values: { ...s.values, [categoryId]: [...(s.values[categoryId] ?? []), ...res.created] } }));
+      if (res.created.length === 0) return res;
+      useTourStore.getState().complete("create_values");
+      const catRef = refFor(catRefs, categoryId);
+      const refs = res.created.map((v) => refFor(valRefs, v.id));
+      const names = res.created.map((v) => v.value);
+      push({
+        label: "pasteValues",
+        undo: async () => { await valuesApi.deleteBulk(currentProjectId!, refs.map((r) => r.id), true); },
+        redo: async () => {
+          const again = await valuesApi.createBulk(catRef.id, names);
+          again.created.forEach((v, i) => { if (refs[i]) moveRef(valRefs, refs[i], v.id); });
+        },
+      });
+      return res;
+    },
+
+    updateValuesBulk: async (items) => {
+      if (currentProjectId === null || items.length === 0) return;
+      const all = Object.values(get().values).flat();
+      const before = items.map((it) => {
+        const v = all.find((x) => x.id === it.id);
+        return { ref: refFor(valRefs, it.id), risk_weight: v?.risk_weight, allowed: v?.allowed };
+      });
+      const after = items.map((it) => ({ ...it, ref: refFor(valRefs, it.id) }));
+      const updated = await valuesApi.updateBulk(currentProjectId, items);
+      const byId = new Map(updated.map((v) => [v.id, v]));
+      set((s) => ({
+        values: Object.fromEntries(Object.entries(s.values).map(([k, list]) =>
+          [k, list.map((v) => (byId.has(v.id) ? { ...v, ...byId.get(v.id) } : v))])),
+      }));
+      if (items.some((it) => (it.risk_weight ?? 1) > 1)) useTourStore.getState().complete("risk_weight");
+      const pid = currentProjectId;
+      push({
+        label: "updateValuesBulk",
+        undo: async () => {
+          await valuesApi.updateBulk(pid, before.map((b) => ({ id: b.ref.id, risk_weight: b.risk_weight, allowed: b.allowed })));
+        },
+        redo: async () => {
+          await valuesApi.updateBulk(pid, after.map(({ ref, ...rest }) => ({ ...rest, id: ref.id })));
+        },
+      });
+    },
+
+    deleteValuesBulk: async (valueIds, force = false) => {
+      if (currentProjectId === null || valueIds.length === 0) return;
+      const ids = new Set(valueIds);
+      // je Kategorie: geloeschte Werte und die Reihenfolge davor (fuer Undo)
+      const saved = Object.entries(get().values)
+        .map(([k, list]) => ({
+          catRef: refFor(catRefs, Number(k)),
+          order: list.map((v) => refFor(valRefs, v.id)),
+          removed: list.filter((v) => ids.has(v.id)).map((v) => ({ ref: refFor(valRefs, v.id), value: v })),
+        }))
+        .filter((e) => e.removed.length > 0);
+      await valuesApi.deleteBulk(currentProjectId, valueIds, force);
+      set((s) => ({
+        values: Object.fromEntries(Object.entries(s.values).map(([k, list]) => [k, list.filter((v) => !ids.has(v.id))])),
+      }));
+      const pid = currentProjectId;
+      const refs = saved.flatMap((e) => e.removed.map((r) => r.ref));
+      push({
+        label: "deleteValuesBulk",
+        undo: async () => {
+          for (const e of saved) {
+            await restoreValues(e.catRef.id, e.removed);
+            await valuesApi.reorder(e.catRef.id, e.order.map((r) => r.id));
+          }
+        },
+        redo: async () => { await valuesApi.deleteBulk(pid, refs.map((r) => r.id), true); },
       });
     },
   };

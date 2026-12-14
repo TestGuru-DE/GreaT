@@ -664,7 +664,23 @@
     },
     "categoryWeight": "Category weight",
     "categoryWeightHint": "Weight of the category for risk-based generation (1–10). Its share is distributed to the values according to their weights.",
-    "categoryWeightBadge": "Category weight {{weight}}"
+    "categoryWeightBadge": "Category weight {{weight}}",
+    "bulk": {
+      "toolbar": "Edit selected values",
+      "selected": "{{count}} values selected",
+      "risk": "Risk",
+      "markError": "Mark as error value",
+      "markValid": "Mark as valid",
+      "delete": "Delete",
+      "clear": "Clear selection",
+      "selectAll": "Select all values",
+      "updated": "{{count}} values changed",
+      "deleted": "{{count}} values deleted",
+      "deleteConfirm": "Delete {{count}} values? Rules using these values are deleted as well.",
+      "pasted": "{{count}} values pasted",
+      "pastedSkipped": "{{count}} values pasted, {{skipped}} already existed",
+      "pasteHint": "Enter adds one value. A list from the clipboard (one line per value) adds all values at once."
+    }
   },
   "rulesPanel": {
     "loading": "Loading rules...",
