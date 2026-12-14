@@ -101,10 +101,12 @@ describe("CategoryTree - REQ-4019 Refresh nach Dialog-Schluss", () => {
 
   let fetchValues: ReturnType<typeof vi.fn>;
   let fetchCategories: ReturnType<typeof vi.fn>;
+  let recordCreatedValues: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     fetchValues = vi.fn().mockResolvedValue(undefined);
     fetchCategories = vi.fn().mockResolvedValue(undefined);
+    recordCreatedValues = vi.fn();
 
     vi.mocked(useCategoryStore).mockReturnValue({
       categories: [category],
@@ -117,6 +119,7 @@ describe("CategoryTree - REQ-4019 Refresh nach Dialog-Schluss", () => {
       fetchValues,
       createValue: vi.fn(),
       deleteValue: vi.fn(),
+      recordCreatedValues,
       canUndo: false,
       canRedo: false,
       undo: vi.fn(),
@@ -134,7 +137,7 @@ describe("CategoryTree - REQ-4019 Refresh nach Dialog-Schluss", () => {
     expandCategory();
 
     fireEvent.click(screen.getByTitle("Grenzwertanalyse..."));
-    expect(screen.getByTestId("bva-dialog-mock")).toBeInTheDocument();
+    expect(await screen.findByTestId("bva-dialog-mock")).toBeInTheDocument();
 
     fetchValues.mockClear();
     fireEvent.click(screen.getByText("MockAbbrechen"));
@@ -148,10 +151,13 @@ describe("CategoryTree - REQ-4019 Refresh nach Dialog-Schluss", () => {
     expandCategory();
 
     fireEvent.click(screen.getByTitle("Grenzwertanalyse..."));
+    await screen.findByTestId("bva-dialog-mock");
     fetchValues.mockClear();
     fireEvent.click(screen.getByText("MockAnwenden"));
 
     expect(fetchValues).toHaveBeenCalledWith(1);
+    // die neu entstandenen Werte werden als ein Rueckgaengig-Schritt erfasst
+    await waitFor(() => expect(recordCreatedValues).toHaveBeenCalledWith(1, []));
   });
 });
 
@@ -175,6 +181,7 @@ describe("CategoryTree - Legacy-DataClassDialog entfernt (Tech-Debt-Cleanup, Spr
       fetchValues: vi.fn().mockResolvedValue(undefined),
       createValue: vi.fn(),
       deleteValue: vi.fn(),
+      recordCreatedValues: vi.fn(),
       canUndo: false,
       canRedo: false,
       undo: vi.fn(),

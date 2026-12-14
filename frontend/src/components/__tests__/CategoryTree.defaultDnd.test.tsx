@@ -22,6 +22,8 @@ const val = (id: number, value: string, is_default = false) =>
   ({ id, value, risk_weight: 1, vtype: "string", allowed: true, is_default });
 
 let reorderValues: ReturnType<typeof vi.fn>;
+let toggleDefault: ReturnType<typeof vi.fn>;
+let setCategoryWeight: ReturnType<typeof vi.fn>;
 let reorderCategories: ReturnType<typeof vi.fn>;
 let fetchValues: ReturnType<typeof vi.fn>;
 
@@ -30,6 +32,8 @@ beforeEach(async () => {
   vi.mocked(categoriesApi.setDefault).mockClear();
   vi.mocked(categoriesApi.unsetDefault).mockClear();
   reorderValues = vi.fn().mockResolvedValue(undefined);
+  toggleDefault = vi.fn().mockResolvedValue(true);
+  setCategoryWeight = vi.fn().mockResolvedValue(undefined);
   reorderCategories = vi.fn().mockResolvedValue(undefined);
   fetchValues = vi.fn().mockResolvedValue(undefined);
   vi.mocked(useCategoryStore).mockReturnValue({
@@ -50,6 +54,8 @@ beforeEach(async () => {
     renameValue: vi.fn(),
     reorderCategories,
     reorderValues,
+    toggleDefault,
+    setCategoryWeight,
     canUndo: false,
     canRedo: false,
     undo: vi.fn(),
@@ -72,15 +78,14 @@ describe("Default-Wert", () => {
     expect(screen.getByText("★ Als Default markieren (D)")).toBeInTheDocument();
     expect(screen.queryByText("Typ: Ursache")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("★ Als Default markieren (D)"));
-    await waitFor(() => expect(categoriesApi.setDefault).toHaveBeenCalledWith(11));
-    expect(fetchValues).toHaveBeenCalledWith(1);
+    await waitFor(() => expect(toggleDefault).toHaveBeenCalledWith(1, 11));
   });
 
   it("bietet beim Default-Wert 'Default entfernen' an", async () => {
     renderExpanded();
     fireEvent.contextMenu(valueRow("leicht"));
     fireEvent.click(screen.getByText("✕ Default entfernen (D)"));
-    await waitFor(() => expect(categoriesApi.unsetDefault).toHaveBeenCalledWith(10));
+    await waitFor(() => expect(toggleDefault).toHaveBeenCalledWith(1, 10));
   });
 
   it("Rechtsklick auf die Kategorie zeigt weiterhin das Kategorie-Menue", () => {
@@ -94,7 +99,7 @@ describe("Default-Wert", () => {
     renderExpanded();
     fireEvent.click(valueRow("schwer"));
     fireEvent.keyDown(window, { key: "d" });
-    await waitFor(() => expect(categoriesApi.setDefault).toHaveBeenCalledWith(11));
+    await waitFor(() => expect(toggleDefault).toHaveBeenCalledWith(1, 11));
   });
 
   it("Tippen von 'd' oder Entf in einem Eingabefeld loest keine Kuerzel aus", () => {
@@ -104,7 +109,7 @@ describe("Default-Wert", () => {
     const input = screen.getAllByPlaceholderText(/Neuer Wert/)[0];
     fireEvent.keyDown(input, { key: "d" });
     fireEvent.keyDown(input, { key: "Delete" });
-    expect(categoriesApi.setDefault).not.toHaveBeenCalled();
+    expect(toggleDefault).not.toHaveBeenCalled();
     expect(confirmSpy).not.toHaveBeenCalled();
     confirmSpy.mockRestore();
   });
@@ -156,8 +161,8 @@ describe("Kategoriegewicht (risikobasierte Generierung)", () => {
     const input = screen.getByLabelText("Kategoriegewicht Zone");
     expect(input).toHaveValue(1);
     fireEvent.change(input, { target: { value: "4" } });
-    await waitFor(() => expect(categoryPropertiesApi.updateRiskWeight).toHaveBeenCalledWith(2, 4));
+    await waitFor(() => expect(setCategoryWeight).toHaveBeenCalledWith(2, 4));
     fireEvent.change(input, { target: { value: "42" } });
-    await waitFor(() => expect(categoryPropertiesApi.updateRiskWeight).toHaveBeenLastCalledWith(2, 10));
+    await waitFor(() => expect(setCategoryWeight).toHaveBeenLastCalledWith(2, 10));
   });
 });

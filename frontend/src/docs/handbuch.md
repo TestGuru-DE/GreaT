@@ -23,6 +23,7 @@
    - 2.5 Projektinformationen
    - 2.6 Projekte archivieren
    - 2.7 Projektgruppen
+   - 2.8 Rueckgaengig und Wiederholen
 3. [Kategorien & Werte](#3-kategorien-werte)
    - 3.1 Kategorien anlegen
    - 3.2 Kategorien umbenennen & loeschen
@@ -312,6 +313,22 @@ Eine **Projektgruppe** fasst zusammengehoerige Projekte zusammen, z. B. alle Pro
 
 **Rechte:** Eine Gruppe hat keine eigenen Freigaben; jedes Projekt behaelt seine. Sie sehen eine Gruppe, wenn Sie mindestens eines ihrer Projekte sehen (Admins und der Ersteller immer), und darin nur Ihre Projekte. Zuordnen darf, wer Schreibrecht auf das Projekt hat; Umbenennen und Aufloesen der Ersteller, ein Admin oder wer alle Projekte der Gruppe bearbeiten darf. Archivdatei und Datensicherung merken sich den Gruppennamen; beim Import wird die Gruppe bei Bedarf angelegt.
 
+### 2.8 Rueckgaengig und Wiederholen
+
+Aenderungen am Testmodell lassen sich zuruecknehmen. Jedes Projekt hat **eine gemeinsame Historie** fuer alle Reiter: **Strg+Z** (Mac: Cmd+Z) oder **↩ Rueckgaengig** rechts neben „Testmodell / Projektinformationen“ nimmt die letzte Aenderung im Projekt zurueck, egal ob sie im Kategoriebaum, im Klassifikationsbaum oder bei den Regeln war. **Strg+Y** (oder Strg+Umschalt+Z) bzw. **↪ Wiederholen** fuehrt sie erneut aus. Der Tooltip der Knoepfe nennt, was zurueckgenommen wird, z. B. „Rueckgaengig: Regel geloescht“.
+
+| Bereich | Rueckgaengig moeglich fuer |
+|---------|----------------------------|
+| Kategorien | Anlegen, Loeschen (samt Werten und den dabei geloeschten Regeln), Umbenennen, Sortieren, Typ, Kategoriegewicht |
+| Werte | Anlegen, Loeschen (samt den dabei geloeschten Regeln), Umbenennen, Sortieren, Risiko, Datentyp, Fehlerwert, Default-Wert, Werteliste einfuegen, Massenbearbeitung (3.4), Grenzwertanalyse (3.9), Datenklasse uebernehmen |
+| Klassische Regeln | Anlegen, Bearbeiten, Loeschen (5.1) |
+
+- Nach dem Loeschen erscheint unten rechts ein Hinweis mit **Rueckgaengig**; ein Klick nimmt genau dieses Loeschen zurueck, solange danach nichts anderes geaendert wurde.
+- In einem Eingabefeld wirken Strg+Z und Strg+Y nur auf den getippten Text, nicht auf das Modell.
+- Die Historie gilt fuer die Sitzung im geoeffneten Projekt (bis zu 100 Schritte). Nach dem Neuladen der Seite oder beim Wechsel in ein anderes Projekt beginnt sie leer.
+- Wiederhergestellte Kategorien und Werte erhalten neue interne Nummern. Logische Constraints und Orakel-Regeln, die auf einen geloeschten Wert verwiesen, bleiben deshalb als ungueltig markiert und muessen neu zugeordnet werden.
+- Hat sich der Stand inzwischen anders geaendert (z. B. durch eine andere Person), meldet G.R.E.A.T., dass Rueckgaengig nicht moeglich war, und leert die Historie.
+
 ## 3. Kategorien & Werte
 
 Kategorien sind die Grundbausteine eines Testprojekts. Jede Kategorie entspricht einem Testparameter (z. B. "Betriebssystem", "Browser", "Datenbank").
@@ -448,7 +465,7 @@ Kategorien und Werte koennen per **Drag & Drop** sortiert werden:
 - **Kategorien:** Ziehen Sie eine Kategorie im Baum nach oben/unten
 - **Werte:** Ziehen Sie einen Wert in der Werteliste um. Werte lassen sich nur innerhalb ihrer Kategorie verschieben.
 
-Beide Aktionen lassen sich mit **Strg+Z** rueckgaengig machen. Waehrend der Eingabe in einem Feld wirken Strg+Z und Strg+Y nur auf den getippten Text, nicht auf das Modell.
+Beide Aktionen lassen sich mit **Strg+Z** rueckgaengig machen (2.8). Waehrend der Eingabe in einem Feld wirken Strg+Z und Strg+Y nur auf den getippten Text, nicht auf das Modell.
 
 Die Sortierung bestimmt die Reihenfolge in generierten Testfaellen und Exporten.
 

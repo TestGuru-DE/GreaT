@@ -5,15 +5,22 @@ import { tr } from "../lib/i18nText";
 
 type ToastType = "success" | "error" | "info";
 
+/** Optionale Aktion im Hinweis, z. B. "Rückgängig" nach dem Löschen */
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
+
 interface Toast {
   id: number;
   message: string;
   type: ToastType;
+  action?: ToastAction;
 }
 
 interface ToastStore {
   toasts: Toast[];
-  add: (message: string, type?: ToastType, duration?: number) => void;
+  add: (message: string, type?: ToastType, duration?: number, action?: ToastAction) => void;
   remove: (id: number) => void;
 }
 
@@ -21,9 +28,9 @@ let nextId = 0;
 
 export const useToastStore = create<ToastStore>((set) => ({
   toasts: [],
-  add: (message, type = "success", duration = 3000) => {
+  add: (message, type = "success", duration = 3000, action) => {
     const id = ++nextId;
-    set((s) => ({ toasts: [...s.toasts, { id, message, type }] }));
+    set((s) => ({ toasts: [...s.toasts, { id, message, type, action }] }));
     setTimeout(() => {
       set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
     }, type === "error" ? 5000 : duration);
@@ -51,7 +58,14 @@ export function ToastContainer() {
           ) : (
             <Info className="w-5 h-5 shrink-0 text-theme-link" aria-label={tr("toast.info", "Hinweis")} />
           )}
-          <span>{t.message}</span>
+          <span className="flex-1">{t.message}</span>
+          {t.action && (
+            <button type="button"
+              onClick={(e) => { e.stopPropagation(); t.action!.run(); remove(t.id); }}
+              className="shrink-0 text-theme-link font-semibold hover:underline">
+              {t.action.label}
+            </button>
+          )}
         </div>
       ))}
     </div>

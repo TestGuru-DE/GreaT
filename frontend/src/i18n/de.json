@@ -718,7 +718,8 @@
     "editBtnTitle": "Regel bearbeiten",
     "deadValues": "Diese Werte können durch die Regeln in keinem Testfall mehr vorkommen: {{values}}.",
     "unsatisfiable": "Mit dieser Regel erfüllt keine Wertekombination mehr alle Regeln.",
-    "checkIncomplete": "Die Prüfung auf tote Werte war unvollständig (Modell zu groß)."
+    "checkIncomplete": "Die Prüfung auf tote Werte war unvollständig (Modell zu groß).",
+    "deleted": "Regel gelöscht."
   },
   "decisionTableHelp": {
     "title": "Entscheidungstabelle – Hilfe",
@@ -865,7 +866,10 @@
     "undo": "Rückgängig",
     "redo": "Wiederholen",
     "undoTitle": "Rückgängig (Strg+Z)",
-    "redoTitle": "Wiederholen (Strg+Y)"
+    "redoTitle": "Wiederholen (Strg+Y)",
+    "undoWhat": "Rückgängig: {{what}} (Strg+Z)",
+    "redoWhat": "Wiederholen: {{what}} (Strg+Y)",
+    "failed": "Rückgängig war nicht möglich, weil sich der Stand inzwischen geändert hat. Der Verlauf wurde geleert."
   },
   "contextMenu": {
     "rename": "Umbenennen (F2)",
@@ -2850,5 +2854,27 @@
     "exportDeltaCsv": "Nur Delta (CSV)",
     "exportAllCsv": "Alle mit Status (CSV)",
     "exportJson": "JSON"
+  },
+  "history": {
+    "createCategory": "Kategorie angelegt",
+    "deleteCategory": "Kategorie gelöscht",
+    "renameCategory": "Kategorie umbenannt",
+    "reorderCategories": "Kategorien sortiert",
+    "createValue": "Wert angelegt",
+    "deleteValue": "Wert gelöscht",
+    "renameValue": "Wert umbenannt",
+    "reorderValues": "Werte sortiert",
+    "pasteValues": "Werteliste eingefügt",
+    "updateValuesBulk": "Mehrere Werte geändert",
+    "deleteValuesBulk": "Mehrere Werte gelöscht",
+    "valueProperties": "Werteigenschaft geändert",
+    "setDefault": "Default-Wert gesetzt",
+    "unsetDefault": "Default-Wert entfernt",
+    "categoryWeight": "Kategoriegewicht geändert",
+    "categoryType": "Kategorie-Typ geändert",
+    "addValues": "Werte hinzugefügt",
+    "createRule": "Regel angelegt",
+    "updateRule": "Regel bearbeitet",
+    "deleteRule": "Regel gelöscht"
   }
 }

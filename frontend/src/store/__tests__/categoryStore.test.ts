@@ -1,7 +1,8 @@
 ﻿// REQ-3053 / BUG C-18: Undo/Redo des Kategorie-Stores wirkt auf dem Server
 import { renderHook, act } from '@testing-library/react'
 import { useCategoryStore } from '../categoryStore'
-import { categoriesApi, valuesApi, renameApi, reorderApi } from '../../api/client'
+import { useProjectHistory } from '../projectHistoryStore'
+import { categoriesApi, valuesApi, renameApi, reorderApi, rulesApi, categoryPropertiesApi } from '../../api/client'
 
 vi.mock('../../api/client', () => ({
   categoriesApi: {
@@ -22,6 +23,8 @@ vi.mock('../../api/client', () => ({
     deleteBulk: vi.fn(),
   },
   renameApi: { category: vi.fn(), value: vi.fn() },
+  rulesApi: { list: vi.fn().mockResolvedValue([]), create: vi.fn() },
+  categoryPropertiesApi: { updateRiskWeight: vi.fn(), updateCategoryType: vi.fn() },
   reorderApi: { categories: vi.fn() },
   generateApi: {},
 }))
@@ -31,6 +34,7 @@ const cat = (id: number, name: string) => ({ id, name, order_index: 0, category_
 describe('CategoryStore Undo/Redo (serverseitig)', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
+    useProjectHistory.getState().reset()
     vi.mocked(categoriesApi.list).mockResolvedValue([])
     vi.mocked(valuesApi.list).mockResolvedValue([])
     const { result } = renderHook(() => useCategoryStore())
@@ -125,7 +129,7 @@ describe('CategoryStore Undo/Redo (serverseitig)', () => {
     expect(renameApi.category).toHaveBeenLastCalledWith(1, 'A')
   })
 
-  test('fetchCategories resets history', async () => {
+  test('erneutes Laden behaelt die Historie, ein Projektwechsel leert sie', async () => {
     vi.mocked(categoriesApi.create).mockResolvedValue(cat(102, 'X') as never)
     const { result } = renderHook(() => useCategoryStore())
     await act(async () => {
@@ -134,6 +138,10 @@ describe('CategoryStore Undo/Redo (serverseitig)', () => {
     expect(result.current.canUndo).toBe(true)
     await act(async () => {
       await result.current.fetchCategories(1)
+    })
+    expect(result.current.canUndo).toBe(true)
+    await act(async () => {
+      await result.current.fetchCategories(2)
     })
     expect(result.current.canUndo).toBe(false)
     expect(result.current.canRedo).toBe(false)
@@ -146,6 +154,7 @@ describe('CategoryStore Massenbearbeitung', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks()
+    useProjectHistory.getState().reset()
     vi.mocked(categoriesApi.list).mockResolvedValue([cat(1, 'A')] as never)
     vi.mocked(valuesApi.list).mockResolvedValue([v(10, 'a1'), v(11, 'a2')] as never)
     const { result } = renderHook(() => useCategoryStore())
@@ -193,5 +202,66 @@ describe('CategoryStore Massenbearbeitung', () => {
     expect(valuesApi.reorder).toHaveBeenCalledWith(1, [40, 11])
     await act(async () => { await result.current.redo() })
     expect(valuesApi.deleteBulk).toHaveBeenLastCalledWith(7, [40], true)
+  })
+})
+
+describe('CategoryStore: Eigenschaften und Regeln rueckgaengig', () => {
+  const v = (id: number, value: string, extra: Record<string, unknown> = {}) =>
+    ({ id, value, risk_weight: 1, vtype: 'string', allowed: true, is_default: false, ...extra })
+
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    useProjectHistory.getState().reset()
+    vi.mocked(categoriesApi.list).mockResolvedValue([{ ...cat(1, 'A'), risk_weight: 2 }] as never)
+    vi.mocked(valuesApi.list).mockResolvedValue([v(10, 'a1', { is_default: true }), v(11, 'a2')] as never)
+    const { result } = renderHook(() => useCategoryStore())
+    await act(async () => {
+      await result.current.fetchCategories(9)
+      await result.current.fetchValues(1)
+    })
+  })
+
+  test('Werteigenschaft: Undo setzt nur die geaenderte Eigenschaft zurueck', async () => {
+    vi.mocked(categoriesApi.updateProperties).mockResolvedValue(v(11, 'a2', { allowed: false }) as never)
+    const { result } = renderHook(() => useCategoryStore())
+    await act(async () => { await result.current.updateValueProperties(1, 11, { allowed: false }) })
+    expect(result.current.values[1][1].allowed).toBe(false)
+    await act(async () => { await result.current.undo() })
+    expect(categoriesApi.updateProperties).toHaveBeenLastCalledWith(11, { allowed: true })
+  })
+
+  test('Default: Undo gibt den Default dem vorherigen Wert zurueck', async () => {
+    const { result } = renderHook(() => useCategoryStore())
+    let now = false
+    await act(async () => { now = await result.current.toggleDefault(1, 11) })
+    expect(now).toBe(true)
+    expect(categoriesApi.setDefault).toHaveBeenCalledWith(11)
+    await act(async () => { await result.current.undo() })
+    expect(categoriesApi.setDefault).toHaveBeenLastCalledWith(10)
+  })
+
+  test('Kategoriegewicht: Undo stellt das alte Gewicht her', async () => {
+    vi.mocked(categoryPropertiesApi.updateRiskWeight).mockResolvedValue({ ...cat(1, 'A'), risk_weight: 5 } as never)
+    const { result } = renderHook(() => useCategoryStore())
+    await act(async () => { await result.current.setCategoryWeight(1, 5) })
+    await act(async () => { await result.current.undo() })
+    expect(categoryPropertiesApi.updateRiskWeight).toHaveBeenLastCalledWith(1, 2)
+  })
+
+  test('Wert loeschen: Undo legt auch die mitgeloeschten Regeln wieder an', async () => {
+    vi.mocked(rulesApi.list).mockResolvedValue([
+      { id: 5, type: 'exclude', name: 'R', if_category_id: 1, if_value: 'a2', then_category_id: 2, then_value: 'b', then_values_json: null },
+      { id: 6, type: 'exclude', name: null, if_category_id: 1, if_value: 'a1', then_category_id: 2, then_value: 'b', then_values_json: null },
+    ] as never)
+    vi.mocked(valuesApi.delete).mockResolvedValue({ ok: true } as never)
+    vi.mocked(valuesApi.create).mockResolvedValue(v(20, 'a2') as never)
+    vi.mocked(rulesApi.create).mockResolvedValue({ id: 50 } as never)
+    const { result } = renderHook(() => useCategoryStore())
+    await act(async () => { await result.current.deleteValue(1, 11) })
+    await act(async () => { await result.current.undo() })
+    expect(rulesApi.create).toHaveBeenCalledTimes(1)
+    expect(rulesApi.create).toHaveBeenCalledWith(9, expect.objectContaining({
+      type: 'exclude', name: 'R', if_category_id: 1, if_value: 'a2', then_category_id: 2, then_value: 'b',
+    }))
   })
 })
