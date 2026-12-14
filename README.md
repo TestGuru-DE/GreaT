@@ -1,7 +1,7 @@
 # G.R.E.A.T.
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner**  
-**Version 2.3.0** – Reviews (statischer Test), KI-Review und Story-Splitting (2026-12-11)
+**Version 2.4.0** – Pflegbar im Projekt: Modellstand, stabile Neugenerierung, Rückgängig im ganzen Projekt (2026-12-14)
 
 Open-Source-Tool fuer strukturiertes Testfall-Design nach ISTQB-Methodik – von der Anforderung bis zum exportierten Testfall.  
 Unterstuetzt Aequivalenzklassen, Grenzwertanalyse, Entscheidungstabellen, Constraints, Pairwise und weitere Kombinatorik-Strategien.
