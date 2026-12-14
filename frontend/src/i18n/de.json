@@ -330,7 +330,8 @@
       "singleError": "max. 1 Fehlerwert",
       "seeds": "mit Seeds",
       "by": "von {{name}}"
-    }
+    },
+    "deleted": "Generierung gelöscht."
   },
   "dataClasses": {
     "title": "Datenklassen-Bibliothek",
@@ -968,7 +969,8 @@
     "projectNotFound": "Projekt nicht gefunden.",
     "unauthorized": "Nicht autorisiert. Bitte erneut anmelden.",
     "saveHttp": "Speicherfehler (HTTP {{status}}). Bitte erneut versuchen.",
-    "errorPrefix": "Fehler: {{message}}"
+    "errorPrefix": "Fehler: {{message}}",
+    "deleted": "Constraint gelöscht."
   },
   "export": {
     "columns": {
@@ -2332,7 +2334,8 @@
     "recalcHint": "Neue Generierungen werden automatisch gefüllt. Für bestehende Generierungen: „Ergebnisse neu berechnen“ über der Testfalltabelle.",
     "legacyIntro": "Diese klassischen Abhängigkeitsregeln setzen ebenfalls ein Ergebnis, aber nur mit „Regeln anwenden“. Als Orakel-Regel wirken sie immer:",
     "convert": "In Orakel-Regel umwandeln",
-    "converted": "Regel umgewandelt"
+    "converted": "Regel umgewandelt",
+    "deleted": "Orakel-Regel gelöscht."
   },
   "oracleCheck": {
     "title": "Ergebnisprüfung",
@@ -2875,6 +2878,23 @@
     "addValues": "Werte hinzugefügt",
     "createRule": "Regel angelegt",
     "updateRule": "Regel bearbeitet",
-    "deleteRule": "Regel gelöscht"
+    "deleteRule": "Regel gelöscht",
+    "createConstraint": "Constraint angelegt",
+    "updateConstraint": "Constraint bearbeitet",
+    "deleteConstraint": "Constraint gelöscht",
+    "createOracleRule": "Orakel-Regel angelegt",
+    "updateOracleRule": "Orakel-Regel bearbeitet",
+    "deleteOracleRule": "Orakel-Regel gelöscht",
+    "reorderOracleRules": "Orakel-Regeln sortiert",
+    "convertRule": "Regel in Orakel-Regel umgewandelt",
+    "createSeedSet": "Seed-Satz angelegt",
+    "importSeedSet": "Seed-Satz importiert",
+    "updateSeedSet": "Seed-Satz geändert",
+    "deleteSeedSet": "Seed-Satz gelöscht",
+    "editDecisionTable": "Entscheidungstabelle geändert",
+    "generateDecisionTable": "Entscheidungstabelle erzeugt",
+    "collapseDecisionTable": "Entscheidungstabelle zusammengefasst",
+    "renameGeneration": "Generierung umbenannt",
+    "deleteGeneration": "Generierung gelöscht"
   }
 }

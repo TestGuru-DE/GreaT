@@ -14,6 +14,9 @@ import { ModelChangeBadge, ModelChangeDetails } from "./ModelChangeHint";
 import { StableDeltaDetails } from "./StableDelta";
 import { BarChart3, ClipboardList, GitBranch, GitCompare, Pencil, RotateCcw, Trash2, Wand2 } from "lucide-react";
 import { useTourStore } from "../store/tourStore";
+import { useProjectHistory } from "../store/projectHistoryStore";
+import { deleteGenerationUndoable, renameGenerationUndoable } from "../store/generationHistory";
+import { useToastStore } from "./Toast";
 
 interface Props { projectId: number; }
 
@@ -43,12 +46,17 @@ export default function GenerationsPanel({ projectId }: Props) {
     }
   }, [projectId]);
 
-  useEffect(() => { load(); }, [load]);
+  const revision = useProjectHistory((h) => h.revision);
+  useEffect(() => { load(); }, [load, revision]);
 
   const handleDelete = async (gid: number) => {
     if (!confirm(t("generationsPanel.deleteConfirm"))) return;
-    await generateApi.deleteGeneration(gid);
+    const undo = await deleteGenerationUndoable(projectId, gid);
     setItems((prev) => prev.filter((g) => g.id !== gid));
+    useToastStore.getState().add(t("generationsPanel.deleted"), "success", 6000, {
+      label: t("undoRedo.undo"),
+      run: () => { void undo(); },
+    });
   };
 
   // Lücken schließen erzeugt eine neue Generierung (Strategie und Stärke übernimmt der Server)
@@ -144,7 +152,8 @@ export default function GenerationsPanel({ projectId }: Props) {
 
   const saveEdit = async (gid: number) => {
     if (!editName.trim()) return;
-    const updated = await generateApi.renameGeneration(gid, editName.trim());
+    const old = items.find((g) => g.id === gid)?.name ?? "";
+    const updated = await renameGenerationUndoable(projectId, gid, old, editName.trim());
     setItems((prev) => prev.map((g) => g.id === gid ? { ...g, name: updated.name } : g));
     setEditingId(null);
   };

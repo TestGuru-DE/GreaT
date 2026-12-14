@@ -315,18 +315,25 @@ A **project group** brings related projects together, e.g. all projects created 
 
 ### 2.8 Undo and redo
 
-Changes to the test model can be undone. Every project has **one shared history** for all tabs: **Ctrl+Z** (Mac: Cmd+Z) or **↩ Undo** to the right of "Test model / Project information" undoes the last change in the project, whether it was made in the category tree, the classification tree or the rules. **Ctrl+Y** (or Ctrl+Shift+Z) or **↪ Redo** applies it again. The buttons' tooltip says what will be undone, e.g. "Undo: Rule deleted".
+Changes to the test model can be undone. Every project has **one shared history** for all tabs: **Ctrl+Z** (Mac: Cmd+Z) or **↩ Undo** to the right of "Test model / Project information" undoes the last change in the project, whichever tab it was made in. **Ctrl+Y** (or Ctrl+Shift+Z) or **↪ Redo** applies it again. The buttons' tooltip says what will be undone, e.g. "Undo: Rule deleted".
 
 | Area | Undo available for |
 |------|--------------------|
 | Categories | create, delete (including values and the rules deleted with them), rename, sort, type, category weight |
 | Values | create, delete (including the rules deleted with them), rename, sort, risk, data type, error value, default value, pasting a value list, bulk editing (3.4), boundary value analysis (3.9), applying a data class |
 | Classic rules | create, edit, delete (5.1) |
+| Logical constraints | create, edit, delete (5.7) |
+| Oracle rules | create, edit, delete, order, converting a classic rule (5.8) |
+| Seed sets | create, CSV import, change, delete (6.10), saving as a seed set in the classification tree |
+| Decision table | changing cells, generating the table, collapsing (4.3); cells changed in quick succession form one step |
+| Generations | rename, delete including test cases and result values |
 
 - After a deletion a notice with **Undo** appears at the bottom right; clicking it undoes exactly that deletion, as long as nothing else has been changed since.
 - In an input field Ctrl+Z and Ctrl+Y only affect the typed text, not the model.
 - The history lasts for the session in the open project (up to 100 steps). It starts empty after reloading the page or when you switch to another project.
-- Restored categories and values get new internal numbers. Logical constraints and oracle rules that referred to a deleted value therefore stay marked invalid and must be reassigned.
+- When a deleted value or category is restored, logical constraints and oracle rules that became invalid point to it again and are valid again. Oracle rules removed together with their result category come back at their old position.
+- A deleted generation returns with its name, test cases and result values; this is possible for up to 12 hours after the deletion. On the "Generations" page (outside a project) this only works through the notice shown right after the deletion.
+- A restored seed set is no longer linked to the generations that used it.
 - If the data has changed differently in the meantime (e.g. by another person), G.R.E.A.T. reports that undo was not possible and clears the history.
 
 ## 3. Categories & Values
@@ -2064,7 +2071,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `PATCH` | `/testcases/{tcid}/assignments` | Change test case assignments | Writer |
 | `PATCH` | `/testcases/{tcid}/name` | Rename a test case (`{"name": "..."}`; 409 for a duplicate name) | Writer |
 | `POST` | `/generations/{gid}/testcases/rename` | Name all test cases (`{"prefix": "Postage test", "start": 1}`) | Writer |
-| `DELETE` | `/generations/{gid}` | Delete a generation | Writer |
+| `DELETE` | `/generations/{gid}` | Delete a generation; with `?undo=true` the response contains a signed snapshot for undo | Writer |
+| `POST` | `/projects/{pid}/generations/restore` | Restore a deleted generation from its snapshot (2.8) | Writer |
 | `PATCH` | `/generations/{gid}/rename` | Rename a generation | Writer |
 | `POST` | `/generations/{gid}/regenerate` | Regenerate stably (new generation; response with `generation_id`, `counts`, `warnings`) | Writer |
 | `GET` | `/generations/{gid}/delta` | Delta of a stably regenerated generation (base, counts, removed test cases) | All |

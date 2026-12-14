@@ -4,6 +4,11 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### ↩️ Rückgängig und Wiederholen im ganzen Projekt (Teil 2)
+- Rückgängig jetzt auch für logische Constraints, Orakel-Regeln (inkl. Reihenfolge und Umwandeln), Seed-Sätze, die Entscheidungstabelle sowie Umbenennen und Löschen von Generierungen.
+- Eine gelöschte Generierung kommt mit Testfällen und Ergebniswerten zurück. Neu: `DELETE /api/generations/{gid}?undo=true` liefert einen signierten Schnappschuss, `POST /api/projects/{pid}/generations/restore` stellt daraus wieder her.
+- Wird ein gelöschter Wert oder eine gelöschte Kategorie zurückgeholt, sind Constraints und Orakel-Regeln, die darauf verwiesen, wieder gültig.
+
 ### ↩️ Rückgängig und Wiederholen im ganzen Projekt (Teil 1)
 - Eine gemeinsame Historie je Projekt: Strg+Z / Strg+Y und die Knöpfe neben „Testmodell / Projektinformationen“ wirken auf die letzte Änderung im Projekt, egal in welchem Reiter.
 - Neu rückgängig zu machen: Eigenschaften von Werten (Risiko, Datentyp, Fehlerwert, Default) und Kategorien (Typ, Gewicht), Grenzwertanalyse, Datenklasse übernehmen, klassische Regeln (anlegen, bearbeiten, löschen).

@@ -12,6 +12,7 @@ import type {
   DecisionTableRow,
 } from "../api/client";
 import { useTourStore } from "./tourStore";
+import { useProjectHistory } from "./projectHistoryStore";
 
 interface DecisionTableChecksum {
   checksum: number;
@@ -92,6 +93,14 @@ function schedulePersist(persist: () => Promise<void>) {
   persistTimer = setTimeout(() => { void persist(); }, 400);
 }
 
+// Zuletzt gespeicherter Stand je Projekt: Grundlage für Rückgängig. Schnell aufeinander folgende
+// Zelländerungen werden gemeinsam gespeichert und bilden so einen Rückgängig-Schritt.
+interface SavedTable { projectId: number; rules: DecisionTableRow[]; effectMode: "binary" | "text" }
+let lastSaved: SavedTable | null = null;
+let nextLabel = "editDecisionTable";
+
+const copyRules = (rules: DecisionTableRow[]) => JSON.parse(JSON.stringify(rules)) as DecisionTableRow[];
+
 export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
   mode: false,
   projectId: null,
@@ -105,9 +114,20 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
     try {
       const saved = await decisionTableApi.saveState(projectId, rules, effectMode);
       set({ stale: saved.stale });
+      const prev = lastSaved?.projectId === projectId ? lastSaved : { projectId, rules: [], effectMode: "binary" as const };
+      const now: SavedTable = { projectId, rules: copyRules(rules), effectMode };
+      lastSaved = now;
+      if (JSON.stringify(prev.rules) !== JSON.stringify(now.rules) || prev.effectMode !== now.effectMode) {
+        useProjectHistory.getState().push({
+          label: nextLabel,
+          undo: async () => { await decisionTableApi.saveState(projectId, prev.rules, prev.effectMode); },
+          redo: async () => { await decisionTableApi.saveState(projectId, now.rules, now.effectMode); },
+        });
+      }
     } catch (e: unknown) {
       set({ saveError: e instanceof Error ? e.message : String(e) });
     } finally {
+      nextLabel = "editDecisionTable";
       set({ saving: false });
     }
   },
@@ -165,6 +185,7 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
         stale: false,
       });
       useTourStore.getState().complete("decision_table");
+      nextLabel = "generateDecisionTable";
       await get().persist();
     } catch (e: unknown) {
       set({ error: e instanceof Error ? e.message : String(e) });
@@ -211,6 +232,7 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
         collapsedCount: data.collapsed_count || 0,
         projectId,
       });
+      nextLabel = "collapseDecisionTable";
       await get().persist();
     } finally {
       set({ loading: false });
@@ -226,6 +248,8 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
         decisionTableApi.getState(projectId),
         constraintsApi.list(projectId).catch(() => [] as Constraint[]),
       ]);
+      const loadedRules = data.saved ? data.rules ?? [] : [];
+      lastSaved = { projectId, rules: copyRules(loadedRules), effectMode: data.effect_mode ?? "binary" };
       set({
         constraints,
         causes: data.causes ?? [],
@@ -269,3 +293,12 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
   setEffectMode: (mode) => set({ effectMode: mode }),
   setEnableOverride: (val) => set({ enableOverride: val }),
 }));
+
+// Nach Rückgängig/Wiederholen: offene Zelländerung verwerfen und gespeicherte Tabelle neu laden
+useProjectHistory.subscribe((h, prev) => {
+  if (h.revision === prev.revision) return;
+  const { projectId } = useDecisionTableStore.getState();
+  if (projectId === null || projectId !== h.projectId) return;
+  if (persistTimer) clearTimeout(persistTimer);
+  void useDecisionTableStore.getState().loadCategories(projectId);
+});

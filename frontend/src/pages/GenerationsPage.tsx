@@ -14,6 +14,8 @@ import { ModelChangeBadge, ModelChangeDetails } from "../components/ModelChangeH
 import { StableDeltaDetails } from "../components/StableDelta";
 import { ClipboardList } from "lucide-react";
 import { useTourStore } from "../store/tourStore";
+import { deleteGenerationUndoable, renameGenerationUndoable } from "../store/generationHistory";
+import { useToastStore } from "../components/Toast";
 
 interface GenWithProject extends GenerationSummary {
   projectId: number;
@@ -64,10 +66,19 @@ export default function GenerationsPage() {
     if (!confirm(t("generations.deleteConfirm"))) return;
     setError(null);
     try {
-      await generateApi.deleteGeneration(gid);
+      const gen = items.find((g) => g.id === gid);
+      if (gen) {
+        const undo = await deleteGenerationUndoable(gen.projectId, gid);
+        useToastStore.getState().add(t("generations.deleteSuccess"), "success", 6000, {
+          label: t("undoRedo.undo"),
+          run: () => { void undo().then((ok) => { if (ok) void load(); }); },
+        });
+      } else {
+        await generateApi.deleteGeneration(gid);
+        setMsg(t("generations.deleteSuccess"));
+        setTimeout(() => setMsg(null), 3000);
+      }
       setItems((prev) => prev.filter((g) => g.id !== gid));
-      setMsg(t("generations.deleteSuccess"));
-      setTimeout(() => setMsg(null), 3000);
     } catch (e) {
       showError(e);
     }
@@ -127,7 +138,10 @@ export default function GenerationsPage() {
   const saveEdit = async (gid: number) => {
     if (!editName.trim()) return;
     try {
-      const updated = await generateApi.renameGeneration(gid, editName.trim());
+      const gen = items.find((g) => g.id === gid);
+      const updated = gen
+        ? await renameGenerationUndoable(gen.projectId, gid, gen.name, editName.trim())
+        : await generateApi.renameGeneration(gid, editName.trim());
       setItems((prev) => prev.map((g) => g.id === gid ? { ...g, name: updated.name } : g));
       setEditingId(null);
     } catch (e) {

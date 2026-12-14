@@ -20,6 +20,9 @@ import type {
 import type { Category, Value } from "../types";
 import { Pencil, TriangleAlert } from "lucide-react";
 import TraceBadge from "./trace/TraceBadge";
+import { useProjectHistory } from "../store/projectHistoryStore";
+import { constraintRefs, moveRef, snapshotConstraint, constraintInput } from "../store/modelRefs";
+import { useToastStore } from "./Toast";
 
 /* ------------------------------------------------------------------ */
 /*  Helper types for the builder's editable state                     */
@@ -645,7 +648,8 @@ export default function ConstraintBuilder({ projectId }: Props) {
     }
   }, [projectId, t]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  const revision = useProjectHistory((h) => h.revision);
+  useEffect(() => { loadData(); }, [loadData, revision]);
 
   // Reset form
   const resetForm = useCallback(() => {
@@ -737,11 +741,30 @@ export default function ConstraintBuilder({ projectId }: Props) {
       }
 
       if (editingId) {
+        const before = constraints.find((c) => c.id === editingId);
         const updated = await logicalConstraintsApi.update(projectId, editingId, payload);
         setConstraints((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+        if (before) {
+          const old = snapshotConstraint(before);
+          const now = snapshotConstraint(updated);
+          useProjectHistory.getState().push({
+            label: "updateConstraint",
+            undo: async () => { await logicalConstraintsApi.update(projectId, old.ref.id, { ...constraintInput(old), is_valid: before.is_valid }); },
+            redo: async () => { await logicalConstraintsApi.update(projectId, now.ref.id, constraintInput(now)); },
+          });
+        }
       } else {
         const created = await logicalConstraintsApi.create(projectId, payload);
         setConstraints((prev) => [...prev, created]);
+        const snap = snapshotConstraint(created);
+        useProjectHistory.getState().push({
+          label: "createConstraint",
+          undo: async () => { await logicalConstraintsApi.delete(projectId, snap.ref.id); },
+          redo: async () => {
+            const again = await logicalConstraintsApi.create(projectId, constraintInput(snap));
+            moveRef(constraintRefs, snap.ref, again.id);
+          },
+        });
       }
       // Reset form state first (without clearing msg)
       setEditingId(null);
@@ -788,8 +811,23 @@ export default function ConstraintBuilder({ projectId }: Props) {
   const handleDelete = async (c: LogicalConstraint) => {
     if (!confirm(t("constraintBuilder.deleteConfirm", { name: c.name }))) return;
     try {
+      const snap = snapshotConstraint(c);
       await logicalConstraintsApi.delete(projectId, c.id);
       setConstraints((prev) => prev.filter((x) => x.id !== c.id));
+      const history = useProjectHistory.getState();
+      const id = history.push({
+        label: "deleteConstraint",
+        undo: async () => {
+          const again = await logicalConstraintsApi.create(projectId, constraintInput(snap));
+          moveRef(constraintRefs, snap.ref, again.id);
+          if (!c.is_valid) await logicalConstraintsApi.update(projectId, again.id, { is_valid: false });
+        },
+        redo: async () => { await logicalConstraintsApi.delete(projectId, snap.ref.id); },
+      });
+      useToastStore.getState().add(t("constraintBuilder.deleted"), "success", 6000, {
+        label: t("undoRedo.undo"),
+        run: () => { void useProjectHistory.getState().undoIfLast(id); },
+      });
     } catch {
       setMsg({ text: t("constraintBuilder.saveError"), type: "error" });
     }
