@@ -2,41 +2,68 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
-## [Unreleased]
+## [2.4.0] – 2026-12-14 – Pflegbar im Projekt: Modellstand, stabile Neugenerierung, Rückgängig im ganzen Projekt
 
-### ↩️ Rückgängig und Wiederholen im ganzen Projekt (Teil 2)
-- Rückgängig jetzt auch für logische Constraints, Orakel-Regeln (inkl. Reihenfolge und Umwandeln), Seed-Sätze, die Entscheidungstabelle sowie Umbenennen und Löschen von Generierungen.
-- Eine gelöschte Generierung kommt mit Testfällen und Ergebniswerten zurück. Neu: `DELETE /api/generations/{gid}?undo=true` liefert einen signierten Schnappschuss, `POST /api/projects/{pid}/generations/restore` stellt daraus wieder her.
-- Wird ein gelöschter Wert oder eine gelöschte Kategorie zurückgeholt, sind Constraints und Orakel-Regeln, die darauf verwiesen, wieder gültig.
+Testfälle wachsen mit dem Modell: Jede Generierung merkt sich, aus welchem Testmodell sie entstand, und zeigt an, wenn sich das Modell seitdem geändert hat. **„Stabil neu generieren“** bringt die Testfälle auf den neuen Stand, ohne ihre IDs zu verlieren. Ins Testmanagement geht nur das Delta: neue, geänderte und entfallene Testfälle.
 
-### ↩️ Rückgängig und Wiederholen im ganzen Projekt (Teil 1)
-- Eine gemeinsame Historie je Projekt: Strg+Z / Strg+Y und die Knöpfe neben „Testmodell / Projektinformationen“ wirken auf die letzte Änderung im Projekt, egal in welchem Reiter.
-- Neu rückgängig zu machen: Eigenschaften von Werten (Risiko, Datentyp, Fehlerwert, Default) und Kategorien (Typ, Gewicht), Grenzwertanalyse, Datenklasse übernehmen, klassische Regeln (anlegen, bearbeiten, löschen).
-- Beim Rückgängigmachen eines gelöschten Werts oder einer Kategorie werden auch die dabei gelöschten Regeln wiederhergestellt.
-- Nach dem Löschen bietet der Hinweis unten rechts „Rückgängig“ an. Der Tooltip der Knöpfe nennt, was zurückgenommen wird.
+**Höhepunkte**
+- Hinweis „Modell geändert“ an jeder Generierung, mit den Unterschieden nach Bereichen
+- Stabil neu generieren: TC-IDs bleiben, ungültige Testfälle werden repariert, nur fehlende Abdeckung wird ergänzt
+- Status je Testfall (unverändert, geändert, neu, entfallen) mit Grund
+- Delta-Export als CSV oder JSON für den Abgleich im Testmanagement
+- Klassische Regeln bearbeiten und benennen, mit sofortigem Hinweis auf tote Werte
+- Massenbearbeitung: viele Werte auf einmal auswählen, ändern oder löschen; Wertelisten aus der Zwischenablage einfügen
+- Rückgängig und Wiederholen im ganzen Projekt mit einer gemeinsamen Historie, auch für Constraints, Orakel-Regeln, Seed-Sätze, Entscheidungstabelle und Generierungen
 
-### 🗂️ Massenbearbeitung von Werten
-- Mehrfachauswahl im Kategoriebaum: Strg/Cmd-Klick, Umschalt-Klick für einen Bereich, „Alle Werte auswählen“ im Kontextmenü der Kategorie.
-- Leiste für die ausgewählten Werte: Risiko setzen, als Fehlerwert oder gültig markieren, löschen (auch mit Entf); jeweils ein Schritt für Rückgängig/Wiederholen.
-- Werteliste aus der Zwischenablage einfügen: Jede Zeile (oder Tabellenzelle) wird ein Wert, vorhandene werden übersprungen.
-- Neue Endpunkte `POST /api/categories/{cid}/values/bulk`, `PATCH /api/projects/{pid}/values/properties`, `POST /api/projects/{pid}/values/delete`.
-
-### ✏️ Klassische Regeln bearbeiten und benennen
-- Klassische Regeln lassen sich jetzt bearbeiten (Stift-Symbol in der Regel-Liste): Name, Regeltyp, Wenn und Dann; die Regel behält ihre Nummer.
-- Optionaler Name je Regel, sichtbar in der Regel-Liste und enthalten in Modell-Export, Datensicherung und Modellstand der Generierungen.
-- Beim Anlegen und Bearbeiten nennt G.R.E.A.T. sofort Werte, die durch die Regeln in keinem Testfall mehr vorkommen können, und weist auf ein unerfüllbares Modell hin.
-- Neuer Endpunkt `PUT /api/projects/{pid}/rules/{rid}`; Feld `name` im Modellformat (Schema ergänzt).
+### 🔁 Hinweis „Modell geändert“
+- Jede neue Generierung speichert den **Stand des Testmodells**: Kategorien und Werte (mit Risiko, Fehlerwert, Typ und Standardwert), klassische Regeln, logische Constraints und Orakel-Regeln.
+- Wird das Modell danach geändert, zeigt die Generierung den Hinweis **„Modell geändert“**, im Projekt und auf der Seite „Generierungen“. Ein Klick klappt die Unterschiede auf, z. B. „Versandart: ‚Brief‘ heißt jetzt ‚Großbrief‘“ oder „Neu: Verboten, wenn Gewicht = 0 kg, dann Versandart = Express“.
+- Nur umsortieren gilt nicht als Änderung; wird eine Änderung zurückgenommen, verschwindet der Hinweis wieder.
+- Handbuch 6.15.
 
 ### 🧬 Stabil neu generieren mit Delta
-- Neuer Knopf „Stabil neu generieren“ an jeder Generierung: Die bisherigen Testfälle bleiben mit ihren Namen (TC-IDs) erhalten, ungültig gewordene werden repariert, nur fehlende Abdeckung wird ergänzt.
-- Jeder Testfall erhält einen Status (unverändert, geändert, neu); entfallene Testfälle werden mit Grund aufgeführt.
-- Delta-Ansicht zur Basis, Markierung und Filter in der Testfalltabelle, Export „Nur Delta“ oder „Alle mit Status“ als CSV oder JSON.
-- Neue Endpunkte `POST /api/generations/{gid}/regenerate`, `GET /api/generations/{gid}/delta` und `GET /api/generations/{gid}/delta/export`.
+- Neuer Knopf **„Stabil neu generieren“** an jeder Generierung (außer Entscheidungstabellen), hervorgehoben bei „Modell geändert“. Es entsteht eine neue Generierung; die bisherige bleibt unverändert.
+- Bisherige Testfälle **behalten ihre Namen (TC-IDs)**. Umbenannte Werte werden mitgeführt; fehlende Werte und Werte, die eine Regel jetzt verbietet, werden einzeln ersetzt. Lässt sich ein Testfall nicht reparieren oder ist er danach doppelt, entfällt er.
+- Ergänzt wird **nur die fehlende Abdeckung** der Strategie; neue Testfälle setzen die Nummerierung fort (z. B. TC_13, TC_14). Strategie, Stärke, Regeln, „Höchstens ein Fehlerwert“ und Limit werden übernommen.
+- Von Hand eingetragene erwartete Ergebnisse bleiben erhalten, wenn die Eingaben gleich geblieben sind; sonst füllen die Orakel-Regeln neu.
+- **Delta-Ansicht** zur Basis: geänderte Testfälle mit den Änderungen und dem Grund, neue und entfallene Testfälle. In der Testfalltabelle sind geänderte und neue Testfälle markiert und filterbar.
+- **Export** „Nur Delta“ oder „Alle mit Status“ als CSV sowie JSON.
+- Handbuch 6.16.
 
-### 🔁 Generierungen: Hinweis „Modell geändert“
-- Jede neue Generierung speichert den Stand des Testmodells (Kategorien, Werte, klassische Regeln, logische Constraints, Orakel-Regeln).
-- Wurde das Modell seitdem geändert, zeigt die Generierung den Hinweis „Modell geändert“; ein Klick klappt die Unterschiede nach Bereichen auf.
-- Neuer Endpunkt `GET /api/generations/{gid}/model-diff`; die Liste der Generierungen enthält `model_changed`. Datensicherungen nehmen den Modellstand mit.
+### ✏️ Klassische Regeln bearbeiten und benennen
+- Klassische Regeln lassen sich jetzt **bearbeiten**: Stift-Symbol in der Regel-Liste, dann Name, Regeltyp, Wenn und Dann ändern. Die Regel behält ihre Nummer; es gelten dieselben Prüfungen wie beim Anlegen (Duplikat, Widerspruch).
+- Optionaler **Name** je Regel (z. B. „Kein Bargeld bei Auslandsversand“), sichtbar in der Regel-Liste und enthalten in Modell-Export, Datensicherung und Modellstand der Generierungen.
+- **Tote Werte sofort sehen:** Beim Anlegen und Bearbeiten nennt G.R.E.A.T. Werte, die durch die Regeln in keinem Testfall mehr vorkommen können, und weist auf ein unerfüllbares Modell hin. Bisher gab es diesen Hinweis nur bei logischen Constraints und nach der Generierung.
+- Handbuch 5.1 und 5.6.
+
+### 🗂️ Massenbearbeitung von Werten
+- **Mehrere Werte auswählen** im Kategoriebaum: Strg-Klick (Mac: Cmd) auf einzelne Werte, Umschalt-Klick für einen Bereich oder „Alle Werte auswählen“ im Kontextmenü der Kategorie, auch über Kategorien hinweg.
+- Eine Leiste über dem Baum setzt für alle ausgewählten Werte das **Risiko**, markiert sie **als Fehlerwert** oder **als gültig** oder **löscht** sie (auch mit Entf), mit derselben Rückfrage zu Constraints wie beim einzelnen Löschen.
+- **Werteliste aus der Zwischenablage:** Eine kopierte Liste (eine Zeile je Wert, auch Spalte oder Zeile aus Excel) ins Feld „Neuer Wert“ einfügen legt alle Werte auf einmal an; vorhandene werden übersprungen und gezählt.
+- Jede Sammelaktion ist ein Schritt für Rückgängig und Wiederholen.
+- Handbuch 3.4.
+
+### ↩️ Rückgängig und Wiederholen im ganzen Projekt
+- **Eine Historie je Projekt:** Strg+Z (Mac: Cmd+Z) und Strg+Y oder die Knöpfe oben neben „Testmodell / Projektinformationen“ nehmen die letzte Änderung im Projekt zurück bzw. wiederholen sie, egal in welchem Reiter sie war. Der Tooltip nennt, was zurückgenommen wird.
+- **Neu rückgängig zu machen:** Eigenschaften von Werten (Risiko, Datentyp, Fehlerwert, Default-Wert) und Kategorien (Typ, Gewicht), Grenzwertanalyse, Datenklasse übernehmen, Massenbearbeitung und klassische Regeln (anlegen, bearbeiten, löschen).
+- **Gelöschtes zurückholen:** Wird ein gelöschter Wert oder eine gelöschte Kategorie wiederhergestellt, kommen auch die dabei gelöschten Regeln zurück. Nach jedem Löschen bietet der Hinweis unten rechts „Rückgängig“ an.
+- **Auch für:** logische Constraints, Orakel-Regeln (inkl. Reihenfolge und Umwandeln einer klassischen Regel), Seed-Sätze, die Entscheidungstabelle (kurz hintereinander geänderte Zellen sind ein Schritt) sowie Umbenennen und Löschen von Generierungen.
+- **Generierung zurückholen:** Eine gelöschte Generierung kommt mit Namen, Testfällen und Ergebniswerten zurück (bis 12 Stunden nach dem Löschen).
+- **Verweise bleiben gültig:** Wird ein gelöschter Wert oder eine Kategorie zurückgeholt, sind Constraints und Orakel-Regeln, die darauf verwiesen, wieder gültig.
+- Handbuch 2.8.
+
+### 🔌 API
+- `GET /api/generations/{gid}/model-diff`, Feld `model_changed` in der Liste der Generierungen
+- `POST /api/generations/{gid}/regenerate`, `GET /api/generations/{gid}/delta`, `GET /api/generations/{gid}/delta/export`
+- `PUT /api/projects/{pid}/rules/{rid}`; `POST` und `PUT` auf Regeln liefern `unreachable_values`, `unsatisfiable`, `check_incomplete`; Feld `name` an Regeln und im Modellformat
+- `POST /api/categories/{cid}/values/bulk`, `PATCH /api/projects/{pid}/values/properties`, `POST /api/projects/{pid}/values/delete`
+- `DELETE /api/generations/{gid}?undo=true` (signierter Schnappschuss), `POST /api/projects/{pid}/generations/restore`
+- Liste der Generierungen zusätzlich mit `base_generation_id`, `base_generation_name`, `delta_counts`; Testfälle mit `delta_status` und `delta_changes`
+
+### ⚠️ Hinweis zum Update
+- Die Datenbank wird beim ersten Start von 2.4.0 automatisch um die neuen Spalten erweitert; vorhandene Projekte und Generierungen bleiben unverändert.
+- Generierungen aus älteren Versionen haben keinen gespeicherten Modellstand und zeigen daher keinen Hinweis „Modell geändert“. „Stabil neu generieren“ funktioniert trotzdem; umbenannte Werte werden dann über den Namen zugeordnet.
+- Datensicherungen enthalten Modellstand, Status, Delta und Basis. Nach dem Wiederherstellen werden Kategorien und Werte über ihre Namen zugeordnet.
 
 ## [2.3.0] – 2026-12-11 – Reviews (statischer Test), KI-Review und Story-Splitting
 
