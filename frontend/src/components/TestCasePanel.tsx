@@ -706,7 +706,7 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
                 const hasError = tc?.has_error_value ?? false;
                 const risk = Number(row["Risiko"] ?? 0);
                 return (
-                  <tr key={i} className={
+                  <tr key={testcaseId || `row-${i}`} className={
                     "border-b border-theme-border hover:bg-theme-accent-soft transition-colors " +
                     (hasError 
                       ? "bg-theme-danger-soft border-l-4 border-l-theme-danger" 

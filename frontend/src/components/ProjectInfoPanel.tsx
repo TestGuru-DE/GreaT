@@ -13,6 +13,7 @@ import type {
   ProjectAttachment, ProjectInfo, ProjectRisk, ProjectRiskLevel, RequirementRef, Stakeholder,
 } from "../types";
 import { useTourStore } from "../store/tourStore";
+import { useListKeys } from "../hooks/useListKeys";
 
 export const EMPTY_PROJECT_INFO: ProjectInfo = {
   description: "", test_object: "", test_object_version: "", objectives: "", scope_in: "", scope_out: "",
@@ -76,11 +77,16 @@ function RowList<T extends object>({ rows, columns, empty, addLabel, removeLabel
   const update = (index: number, patch: Partial<T>) =>
     onChange(rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
   const setField = (index: number, key: keyof T, value: string) => update(index, { [key]: value } as Partial<T>);
+  const { keys, removeKey } = useListKeys(rows.length);
+  const remove = (index: number) => {
+    removeKey(index);
+    onChange(rows.filter((_, i) => i !== index));
+  };
   return (
     <div className="flex flex-col gap-2" data-testid={testId}>
       {rows.length === 0 && <p className="text-sm text-theme-text-secondary">{empty}</p>}
       {rows.map((row, index) => (
-        <div key={index} className="flex flex-wrap items-start gap-2" data-testid={`${testId}-row`}>
+        <div key={keys[index]} className="flex flex-wrap items-start gap-2" data-testid={`${testId}-row`}>
           {columns.map((col) => (
             <div key={col.key} className={col.className ?? "flex-1 min-w-[8rem]"}>
               {col.render ? col.render(row, (p) => update(index, p), index) : (
@@ -99,7 +105,7 @@ function RowList<T extends object>({ rows, columns, empty, addLabel, removeLabel
             className="btn-icon btn-ghost"
             title={removeLabel}
             aria-label={`${removeLabel} ${index + 1}`}
-            onClick={() => onChange(rows.filter((_, i) => i !== index))}
+            onClick={() => remove(index)}
           >
             <Trash2 className="w-4 h-4" aria-hidden="true" />
           </button>

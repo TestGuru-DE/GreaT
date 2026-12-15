@@ -1,7 +1,7 @@
 // REQ-6001: Logischer Constraint-Editor (Builder)
 // ADR-020: AST-Format fuer logische Constraints
 // AK-1..4, AK-10
-import { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   logicalConstraintsApi,
@@ -24,6 +24,7 @@ import { useProjectHistory } from "../store/projectHistoryStore";
 import { constraintRefs, moveRef, snapshotConstraint, constraintInput } from "../store/modelRefs";
 import { useToastStore } from "./Toast";
 import { useTimeout } from "../hooks/useTimeout";
+import { useListKeys } from "../hooks/useListKeys";
 
 /* ------------------------------------------------------------------ */
 /*  Helper types for the builder's editable state                     */
@@ -325,21 +326,6 @@ function AtomEditor({ atom, categories, catValues, onChange, onRemove, onWrapNot
 /** NICHT umschalten: ein negierter Knoten wird wieder zu seinem Kind. */
 export function toggleNot(node: BuilderNode): BuilderNode {
   return node._type === "not" ? node.child : { _type: "not", child: node };
-}
-
-/**
- * Stabile Schlüssel für eine Liste ohne eigene IDs: Beim Entfernen rücken die übrigen Einträge
- * nach, ihre Schlüssel bleiben aber erhalten (kein Neuaufbau, Fokus bleibt stehen).
- */
-function useListKeys(length: number) {
-  const next = useRef(0);
-  const keys = useRef<number[]>([]);
-  while (keys.current.length < length) keys.current.push(next.current++);
-  if (keys.current.length > length) keys.current = keys.current.slice(0, length);
-  const removeKey = (index: number) => {
-    keys.current = keys.current.filter((_, i) => i !== index);
-  };
-  return { keys: keys.current, removeKey };
 }
 
 interface NodeListEditorProps {
