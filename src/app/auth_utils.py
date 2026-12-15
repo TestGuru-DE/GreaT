@@ -3,7 +3,6 @@
 REQ-4001: Token-Erzeugung und -Validierung
 """
 from datetime import datetime, timedelta, timezone
-from typing import Optional
 import secrets
 import jwt  # PyJWT
 

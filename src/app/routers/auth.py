@@ -12,7 +12,7 @@ import jwt
 from ..database import get_db
 from ..models.auth import User, RefreshToken
 from ..auth_utils import create_access_token, create_refresh_token, decode_access_token, decode_refresh_token
-from ..auth_deps import get_current_user, get_current_user_unrestricted, password_change_required, require_admin, require_writer, require_api_capable
+from ..auth_deps import get_current_user_unrestricted, password_change_required
 from ..config import JWT_ACCESS_TOKEN_EXPIRE_MINUTES, JWT_REFRESH_TOKEN_EXPIRE_DAYS, GREAT_COOKIE_SECURE
 from ..rate_limiter import (login_rate_limiter, login_ip_rate_limiter, login_account_rate_limiter,
                             first_start_hint_rate_limiter, password_change_rate_limiter)

@@ -5,7 +5,6 @@ REQ-4020: Rollen-Modell (Admin/Editor/Viewer)
 REQ-6012: API-Tokens fuer CI und Testwerkzeuge
 """
 from datetime import datetime, timezone
-from typing import Optional
 from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Text
 from sqlalchemy.orm import relationship
 from ..database import Base
@@ -107,7 +106,7 @@ class ApiToken(Base):
 
     Format: great_pat_<zufaellig> (mindestens 256 Bit Zufall).
     Gespeichert wird nur der Hash (argon2id) und ein Salt (32 Byte).
-    Die ersten 8 Zeichen des Tokens werden als Praefix gespeichert.
+    Die ersten 16 Zeichen des Tokens werden als Praefix gespeichert.
 
     Tokens werden ungueltig bei:
     - Ablauf (expires_at)
