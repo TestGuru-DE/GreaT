@@ -1859,6 +1859,8 @@ Wurde eine Kategorie, ein Wert oder ein Testfall geaendert (z. B. umbenannt, Ris
 | **Alt+N** | Fokus in das Feld „Neue Kategorie“ |
 | **Tab** | Zwischen Elementen navigieren |
 | **Pfeiltasten** | Im Export-Menue zwischen den Formaten wechseln |
+| **Enter** oder **Leertaste** (Abdeckungs-Matrix) | Fokussierte Zelle bzw. Kachel öffnen, wie ein Klick |
+| **Pfeil nach oben/unten** (Höhen-Griff der Regelgrafik) | Ansicht verkleinern bzw. vergrößern |
 
 ---
 

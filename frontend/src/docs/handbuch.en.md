@@ -1862,6 +1862,8 @@ If a category, a value or a test case was changed (e.g. renamed, risk or error v
 | **Alt+N** | Focus the "New category" field |
 | **Tab** | Move between elements |
 | **Arrow keys** | Switch between formats in the export menu |
+| **Enter** or **Space** (coverage matrix) | Open the focused cell or tile, like a click |
+| **Up/Down arrow** (height handle of the rule graphic) | Make the view smaller or larger |
 
 ---
 

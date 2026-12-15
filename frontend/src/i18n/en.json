@@ -1162,7 +1162,8 @@
     "empty": "No points to show",
     "error": "Error",
     "boundary": "Boundary",
-    "inside": "Inside"
+    "inside": "Inside",
+    "ariaLabel": "Number line of test values: {{values}}"
   },
   "previewTable": {
     "empty": "No preview available",
@@ -1300,7 +1301,8 @@
     "then": "→ then",
     "onlyWith": "⊂ only with",
     "resize": "Adjust height (drag)",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "resizeLabel": "Adjust view height"
   },
   "testCasePanel": {
     "strategy": "Strategy",

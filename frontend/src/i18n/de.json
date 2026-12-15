@@ -1162,7 +1162,8 @@
     "empty": "Keine Punkte zum Anzeigen",
     "error": "Fehler",
     "boundary": "Grenzwert",
-    "inside": "Innen"
+    "inside": "Innen",
+    "ariaLabel": "Zahlenstrahl der Testwerte: {{values}}"
   },
   "previewTable": {
     "empty": "Keine Vorschau verfügbar",
@@ -1300,7 +1301,8 @@
     "then": "→ dann",
     "onlyWith": "⊂ nur mit",
     "resize": "Höhe anpassen (ziehen)",
-    "refresh": "Aktualisieren"
+    "refresh": "Aktualisieren",
+    "resizeLabel": "Höhe der Ansicht anpassen"
   },
   "testCasePanel": {
     "strategy": "Strategie",
