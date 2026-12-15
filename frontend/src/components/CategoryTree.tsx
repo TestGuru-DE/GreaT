@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCategoryStore } from "../store/categoryStore";
 import { useToastStore } from "./Toast";
+import { useShallow } from "zustand/react/shallow";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { useKeyboardNav } from "../hooks/useKeyboardNav";
 import ContextMenu, { type ContextMenuItem } from "./ContextMenu";
@@ -44,7 +45,31 @@ export default function CategoryTree({ projectId, readOnly = false }: Props) {
     pasteValues, updateValuesBulk, deleteValuesBulk, // Massenbearbeitung
     updateValueProperties, toggleDefault: storeToggleDefault, setCategoryWeight, setCategoryType,
     recordCreatedValues,
-  } = useCategoryStore();
+  } = useCategoryStore(useShallow((s) => ({
+    categories: s.categories,
+    values: s.values,
+    loading: s.loading,
+    error: s.error,
+    fetchCategories: s.fetchCategories,
+    createCategory: s.createCategory,
+    deleteCategory: s.deleteCategory,
+    fetchValues: s.fetchValues,
+    fetchAllValues: s.fetchAllValues,
+    createValue: s.createValue,
+    deleteValue: s.deleteValue,
+    renameCategory: s.renameCategory,
+    renameValue: s.renameValue,
+    reorderCategories: s.reorderCategories,
+    reorderValues: s.reorderValues,
+    pasteValues: s.pasteValues,
+    updateValuesBulk: s.updateValuesBulk,
+    deleteValuesBulk: s.deleteValuesBulk,
+    updateValueProperties: s.updateValueProperties,
+    toggleDefault: s.toggleDefault,
+    setCategoryWeight: s.setCategoryWeight,
+    setCategoryType: s.setCategoryType,
+    recordCreatedValues: s.recordCreatedValues,
+  })));
   // Hinweis nach dem Loeschen mit "Rueckgaengig" (nimmt genau diese Aenderung zurueck)
   const undoAction = () => {
     const past = useProjectHistory.getState().past;
@@ -59,7 +84,7 @@ export default function CategoryTree({ projectId, readOnly = false }: Props) {
     bvaBefore.current = new Set(list.map((v) => v.id));
     setBvaDialogOpen({ id: cat.id, name: cat.name });
   };
-  const toast = useToastStore();
+  const toast = useToastStore(useShallow((s) => ({ add: s.add })));
   // Wert-Eigenschaften speichern; ein Fehler wird gemeldet statt still verworfen
   const saveValueProps = async (catId: number, valId: number, props: Parameters<typeof updateValueProperties>[2]) => {
     try {

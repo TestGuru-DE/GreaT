@@ -11,6 +11,7 @@ import DecisionTableHelp from "./DecisionTableHelp";
 import { CircleHelp, ClipboardList, Download, ListChecks, Search, ToggleLeft, TriangleAlert, Type } from "lucide-react";
 import { decisionTableApi } from "../api/client";
 import { useToastStore } from "./Toast";
+import { useShallow } from "zustand/react/shallow";
 import ModalFrame from "./ui/ModalFrame";
 import { downloadBlob } from "../lib/classificationTreeExport";
 
@@ -37,7 +38,7 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
   const saving = useDecisionTableStore((s) => s.saving);
   const saveError = useDecisionTableStore((s) => s.saveError);
   const persist = useDecisionTableStore((s) => s.persist);
-  const toast = useToastStore();
+  const toast = useToastStore(useShallow((s) => ({ add: s.add })));
   const [busy, setBusy] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   // Rueckfrage vor "Regeln generieren", wenn schon Wirkungen eingetragen sind (sonst gingen sie verloren)

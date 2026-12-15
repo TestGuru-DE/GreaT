@@ -13,6 +13,7 @@ import { useFormattedNumber } from "../hooks/useFormattedNumber";
 import type { Strategy } from "../types";
 import { CircleAlert, Download, Hand, ListChecks, ListOrdered, Pencil, RefreshCw, Search, TriangleAlert, Wand2 } from "lucide-react";
 import { useToastStore } from "./Toast";
+import { useShallow } from "zustand/react/shallow";
 import { ApiError } from "../api/ApiError";
 import { errorText } from "../lib/errorText";
 import { downloadBlob } from "../lib/classificationTreeExport";
@@ -34,6 +35,9 @@ const STRATEGIES: { value: Strategy }[] = [
 // REQ-6009: Seeds bei Pairwise, T-Wise, Each Choice oder Linear
 const SEED_STRATEGIES: Strategy[] = ["each", "linear", "pairwise", "t_wise"];
 
+/** Fehlertext für Hinweise: Servermeldung eines ApiError, sonst der Text des Fehlers */
+const messageOf = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
+
 interface Props { projectId: number; /** Leser: Generieren nicht anbieten */ readOnly?: boolean; }
 
 export default function TestCasePanel({ projectId, readOnly = false }: Props) {
@@ -48,13 +52,35 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
     renameTestcase, renameAllTestcases,
     warnings, // BUG R-05
     singleError, setSingleError,
-  } = useGenerateStore();
-  const toast = useToastStore();
+  } = useGenerateStore(useShallow((s) => ({
+    testcases: s.testcases,
+    count: s.count,
+    loading: s.loading,
+    error: s.error,
+    strategy: s.strategy,
+    setStrategy: s.setStrategy,
+    generate: s.generate,
+    generations: s.generations,
+    generationsLoading: s.generationsLoading,
+    fetchGenerations: s.fetchGenerations,
+    loadGeneration: s.loadGeneration,
+    generationId: s.generationId,
+    renameGeneration: s.renameGeneration,
+    riskSummary: s.riskSummary,
+    resultCategories: s.resultCategories,
+    updateAssignment: s.updateAssignment,
+    renameTestcase: s.renameTestcase,
+    renameAllTestcases: s.renameAllTestcases,
+    warnings: s.warnings,
+    singleError: s.singleError,
+    setSingleError: s.setSingleError,
+  })));
+  const toast = useToastStore(useShallow((s) => ({ add: s.add })));
   // Testfall per Doppelklick umbenennen
   const [editingTc, setEditingTc] = useState<{ id: number; text: string } | null>(null);
   // Alle Testfaelle der Generierung benennen ("Portotestfall 1, 2, ...")
   const [bulk, setBulk] = useState<{ prefix: string; start: number } | null>(null);
-  const showError = (e: unknown) => toast.add(e instanceof ApiError ? e.message : String(e), "error");
+  const showError = (e: unknown) => toast.add(messageOf(e), "error");
   // Orakel-Regeln: Ergebnisse der angezeigten Generierung neu berechnen (Handeintraege bleiben)
   const [recalculating, setRecalculating] = useState(false);
   const currentStrategy = generations.find((g) => g.id === generationId)?.strategy;
@@ -85,10 +111,10 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
     setCheckLoading(true);
     oracleRulesApi.check(projectId, generationId)
       .then((r) => { if (!cancelled) setCheck(r); })
-      .catch((e) => { if (!cancelled) { showError(e); setCheckOpen(false); } })
+      .catch((e) => { if (!cancelled) { useToastStore.getState().add(messageOf(e), "error"); setCheckOpen(false); } })
       .finally(() => { if (!cancelled) setCheckLoading(false); });
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- showError ist eine stabile Hilfsfunktion
+    // testcases: nach jeder Änderung der Tabelle neu prüfen
   }, [checkOpen, canRecalculate, projectId, generationId, testcases]);
   const issuesByCell = new Map<string, OracleCheckIssue[]>();
   for (const issue of check?.issues ?? []) {
