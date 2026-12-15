@@ -1,7 +1,7 @@
 // REQ-6001: Logischer Constraint-Editor (Builder)
 // ADR-020: AST-Format fuer logische Constraints
 // AK-1..4, AK-10
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   logicalConstraintsApi,
@@ -313,6 +313,7 @@ function AtomEditor({ atom, categories, catValues, onChange, onRemove, onWrapNot
         onClick={onRemove}
         className="text-theme-text-muted hover:text-theme-danger text-lg leading-none ml-1"
         title={t("common.delete")}
+        aria-label={t("common.delete")}
       >
         ×
       </button>
@@ -320,215 +321,70 @@ function AtomEditor({ atom, categories, catValues, onChange, onRemove, onWrapNot
   );
 }
 
-interface GroupEditorProps {
-  group: BuilderGroup;
-  categories: Category[];
-  catValues: Record<number, Value[]>;
-  onChange: (g: BuilderGroup) => void;
-  onRemove: () => void;
+/** NICHT umschalten: ein negierter Knoten wird wieder zu seinem Kind. */
+export function toggleNot(node: BuilderNode): BuilderNode {
+  return node._type === "not" ? node.child : { _type: "not", child: node };
 }
 
-function GroupEditor({ group, categories, catValues, onChange, onRemove }: GroupEditorProps) {
-  const { t } = useTranslation();
-
-  function setChildren(children: BuilderNode[]) {
-    onChange({ ...group, children });
-  }
-
-  function setChild(index: number, child: BuilderNode) {
-    setChildren(group.children.map((c, i) => (i === index ? child : c)));
-  }
-
-  function addChild(node: BuilderNode) {
-    setChildren([...group.children, node]);
-  }
-
-  function removeChild(index: number) {
-    setChildren(group.children.filter((_, i) => i !== index));
-  }
-
-  function wrapInNot(index: number) {
-    const child = group.children[index];
-    const existing: BuilderNot = child._type === "not"
-      ? { _type: "not", child: child.child }
-      : { _type: "not", child };
-    setChild(index, existing);
-  }
-
-  const isNegated = (index: number) => group.children[index]?._type === "not";
-
-  return (
-    <div className="ml-4 border-l-2 border-theme-border pl-3 space-y-2">
-      <div className="flex items-center gap-2">
-        <span className={`text-xs font-bold px-2 py-0.5 rounded ${
-          group.op === "and" ? "bg-theme-accent-soft text-theme-link" : "bg-theme-accent-soft text-theme-link"
-        }`}>
-          {group.op === "and" ? t("constraintBuilder.andGroup") : t("constraintBuilder.orGroup")}
-        </span>
-        <button
-          type="button"
-          onClick={() => onChange({ ...group, op: group.op === "and" ? "or" : "and" })}
-          className="text-xs text-theme-text-muted hover:text-theme-text-secondary"
-          title={t("constraintBuilder.addGroup")}
-        >
-          {t("constraintBuilder.addGroup")}
-        </button>
-        <button
-          type="button"
-          onClick={onRemove}
-          className="text-theme-text-muted hover:text-theme-danger text-sm"
-          title={t("common.delete")}
-        >
-          ×
-        </button>
-      </div>
-
-      {group.children.map((child, i) => {
-        if (child._type === "atom") {
-          return (
-            <AtomEditor
-              key={i}
-              atom={child}
-              categories={categories}
-              catValues={catValues}
-              isNegated={isNegated(i)}
-              onChange={(a) => setChild(i, a)}
-              onRemove={() => removeChild(i)}
-              onWrapNot={() => wrapInNot(i)}
-            />
-          );
-        }
-        if (child._type === "group") {
-          return (
-            <GroupEditor
-              key={i}
-              group={child}
-              categories={categories}
-              catValues={catValues}
-              onChange={(g) => setChild(i, g)}
-              onRemove={() => removeChild(i)}
-            />
-          );
-        }
-        if (child._type === "not") {
-          return (
-            <div key={i} className="flex items-center gap-2">
-              <span className="text-xs font-bold text-theme-warning">{t("constraintBuilder.not")}</span>
-              {child.child._type === "atom" && (
-                <AtomEditor
-                  atom={child.child}
-                  categories={categories}
-                  catValues={catValues}
-                  isNegated={true}
-                  onChange={(a) => setChild(i, { _type: "not", child: a })}
-                  onRemove={() => removeChild(i)}
-                  onWrapNot={() => wrapInNot(i)}
-                />
-              )}
-              {child.child._type === "group" && (
-                <GroupEditor
-                  group={child.child}
-                  categories={categories}
-                  catValues={catValues}
-                  onChange={(g) => setChild(i, { _type: "not", child: g })}
-                  onRemove={() => removeChild(i)}
-                />
-              )}
-            </div>
-          );
-        }
-        return null;
-      })}
-
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            const firstCat = categories[0]?.id ?? 0;
-            const firstVal = catValues[firstCat]?.[0]?.id ?? 0;
-            addChild(createAtom(firstCat, firstVal));
-          }}
-          className="text-xs text-theme-link hover:text-theme-link"
-        >
-          + {t("constraintBuilder.addCondition")}
-        </button>
-        <button
-          type="button"
-          onClick={() => addChild(createAndGroup())}
-          className="text-xs text-theme-link hover:text-theme-link"
-        >
-          + {t("constraintBuilder.andGroup")}
-        </button>
-        <button
-          type="button"
-          onClick={() => addChild(createOrGroup())}
-          className="text-xs text-theme-link hover:text-theme-link"
-        >
-          + {t("constraintBuilder.orGroup")}
-        </button>
-      </div>
-    </div>
-  );
+/**
+ * Stabile Schlüssel für eine Liste ohne eigene IDs: Beim Entfernen rücken die übrigen Einträge
+ * nach, ihre Schlüssel bleiben aber erhalten (kein Neuaufbau, Fokus bleibt stehen).
+ */
+function useListKeys(length: number) {
+  const next = useRef(0);
+  const keys = useRef<number[]>([]);
+  while (keys.current.length < length) keys.current.push(next.current++);
+  if (keys.current.length > length) keys.current = keys.current.slice(0, length);
+  const removeKey = (index: number) => {
+    keys.current = keys.current.filter((_, i) => i !== index);
+  };
+  return { keys: keys.current, removeKey };
 }
 
-interface ConditionBuilderProps {
+interface NodeListEditorProps {
   nodes: BuilderNode[];
   categories: Category[];
   catValues: Record<number, Value[]>;
   onChange: (nodes: BuilderNode[]) => void;
-  label: string;
+  /** Zusätzliche Klassen für die Zeile mit den Hinzufügen-Knöpfen */
+  addRowClassName?: string;
 }
 
-export function ConditionBuilder({ nodes, categories, catValues, onChange, label }: ConditionBuilderProps) {
+/** Gemeinsamer Editor einer Knotenliste (oberste Bedingung und Gruppeninhalt). */
+function NodeListEditor({ nodes, categories, catValues, onChange, addRowClassName = "" }: NodeListEditorProps) {
   const { t } = useTranslation();
+  const { keys, removeKey } = useListKeys(nodes.length);
 
-  function setNode(index: number, node: BuilderNode) {
-    onChange(nodes.map((n, i) => (i === index ? node : n)));
-  }
-
-  function addNode(node: BuilderNode) {
-    onChange([...nodes, node]);
-  }
-
-  function removeNode(index: number) {
+  const setNode = (index: number, node: BuilderNode) => onChange(nodes.map((n, i) => (i === index ? node : n)));
+  const addNode = (node: BuilderNode) => onChange([...nodes, node]);
+  const removeNode = (index: number) => {
+    removeKey(index);
     onChange(nodes.filter((_, i) => i !== index));
-  }
-
-  function wrapInNot(index: number) {
-    const node = nodes[index];
-    const existing: BuilderNot = node._type === "not"
-      ? { _type: "not", child: node.child }
-      : { _type: "not", child: node };
-    setNode(index, existing);
-  }
-
-  const isNegated = (index: number) => nodes[index]?._type === "not";
+  };
+  const toggleNotAt = (index: number) => setNode(index, toggleNot(nodes[index]));
 
   return (
-    <div className="space-y-2">
-      <h4 className="text-xs font-semibold text-theme-text-secondary uppercase tracking-wide">{label}</h4>
-      {nodes.length === 0 && (
-        <p className="text-xs text-theme-text-muted italic">{t("constraintBuilder.emptyCondition")}</p>
-      )}
+    <>
       {nodes.map((node, i) => {
+        const key = keys[i];
         if (node._type === "atom") {
           return (
             <AtomEditor
-              key={i}
+              key={key}
               atom={node}
               categories={categories}
               catValues={catValues}
-              isNegated={isNegated(i)}
+              isNegated={false}
               onChange={(a) => setNode(i, a)}
               onRemove={() => removeNode(i)}
-              onWrapNot={() => wrapInNot(i)}
+              onWrapNot={() => toggleNotAt(i)}
             />
           );
         }
         if (node._type === "group") {
           return (
             <GroupEditor
-              key={i}
+              key={key}
               group={node}
               categories={categories}
               catValues={catValues}
@@ -537,36 +393,33 @@ export function ConditionBuilder({ nodes, categories, catValues, onChange, label
             />
           );
         }
-        if (node._type === "not") {
-          return (
-            <div key={i} className="flex items-center gap-2">
-              <span className="text-xs font-bold text-theme-warning">{t("constraintBuilder.not")}</span>
-              {node.child._type === "atom" && (
-                <AtomEditor
-                  atom={node.child}
-                  categories={categories}
-                  catValues={catValues}
-                  isNegated={true}
-                  onChange={(a) => setNode(i, { _type: "not", child: a })}
-                  onRemove={() => removeNode(i)}
-                  onWrapNot={() => wrapInNot(i)}
-                />
-              )}
-              {node.child._type === "group" && (
-                <GroupEditor
-                  group={node.child}
-                  categories={categories}
-                  catValues={catValues}
-                  onChange={(g) => setNode(i, { _type: "not", child: g })}
-                  onRemove={() => removeNode(i)}
-                />
-              )}
-            </div>
-          );
-        }
-        return null;
+        return (
+          <div key={key} className="flex items-center gap-2">
+            <span className="text-xs font-bold text-theme-warning">{t("constraintBuilder.not")}</span>
+            {node.child._type === "atom" && (
+              <AtomEditor
+                atom={node.child}
+                categories={categories}
+                catValues={catValues}
+                isNegated={true}
+                onChange={(a) => setNode(i, { _type: "not", child: a })}
+                onRemove={() => removeNode(i)}
+                onWrapNot={() => toggleNotAt(i)}
+              />
+            )}
+            {node.child._type === "group" && (
+              <GroupEditor
+                group={node.child}
+                categories={categories}
+                catValues={catValues}
+                onChange={(g) => setNode(i, { _type: "not", child: g })}
+                onRemove={() => removeNode(i)}
+              />
+            )}
+          </div>
+        );
       })}
-      <div className="flex gap-2 flex-wrap">
+      <div className={`flex gap-2 ${addRowClassName}`}>
         <button
           type="button"
           onClick={() => {
@@ -593,6 +446,74 @@ export function ConditionBuilder({ nodes, categories, catValues, onChange, label
           + {t("constraintBuilder.orGroup")}
         </button>
       </div>
+    </>
+  );
+}
+
+interface GroupEditorProps {
+  group: BuilderGroup;
+  categories: Category[];
+  catValues: Record<number, Value[]>;
+  onChange: (g: BuilderGroup) => void;
+  onRemove: () => void;
+}
+
+function GroupEditor({ group, categories, catValues, onChange, onRemove }: GroupEditorProps) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="ml-4 border-l-2 border-theme-border pl-3 space-y-2">
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-bold px-2 py-0.5 rounded bg-theme-accent-soft text-theme-link">
+          {group.op === "and" ? t("constraintBuilder.andGroup") : t("constraintBuilder.orGroup")}
+        </span>
+        <button
+          type="button"
+          onClick={() => onChange({ ...group, op: group.op === "and" ? "or" : "and" })}
+          className="text-xs text-theme-text-muted hover:text-theme-text-secondary"
+          title={t("constraintBuilder.addGroup")}
+        >
+          {t("constraintBuilder.addGroup")}
+        </button>
+        <button
+          type="button"
+          onClick={onRemove}
+          className="text-theme-text-muted hover:text-theme-danger text-sm"
+          title={t("common.delete")}
+          aria-label={t("common.delete")}
+        >
+          ×
+        </button>
+      </div>
+      <NodeListEditor
+        nodes={group.children}
+        categories={categories}
+        catValues={catValues}
+        onChange={(children) => onChange({ ...group, children })}
+      />
+    </div>
+  );
+}
+
+interface ConditionBuilderProps {
+  nodes: BuilderNode[];
+  categories: Category[];
+  catValues: Record<number, Value[]>;
+  onChange: (nodes: BuilderNode[]) => void;
+  label: string;
+}
+
+export function ConditionBuilder({ nodes, categories, catValues, onChange, label }: ConditionBuilderProps) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="space-y-2">
+      <h4 className="text-xs font-semibold text-theme-text-secondary uppercase tracking-wide">{label}</h4>
+      {nodes.length === 0 && (
+        <p className="text-xs text-theme-text-muted italic">{t("constraintBuilder.emptyCondition")}</p>
+      )}
+      <NodeListEditor nodes={nodes} categories={categories} catValues={catValues} onChange={onChange}
+        addRowClassName="flex-wrap" />
     </div>
   );
 }
