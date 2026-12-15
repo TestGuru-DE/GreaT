@@ -1,8 +1,8 @@
 // KI-Review: Start aus dem Review, Stand je Anforderung, Ergebnisseite mit Bewertung und Befunden
 import "../../../i18n";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import i18n from "../../../i18n";
 import ReviewDetailPage from "../../../pages/ReviewDetailPage";
 import ReviewRunPage from "../../../pages/ReviewRunPage";
@@ -117,6 +117,35 @@ describe("Ergebnis eines KI-Reviews", () => {
     expect(screen.getByTestId("review-list-suggestions")).toHaveTextContent("ehestmöglich");
     expect(screen.getByTestId("list-sugg-state-1")).toHaveTextContent("Steht schon in der Liste.");
     expect(screen.getByTestId("list-sugg-adopt-1")).toBeDisabled();
+  });
+
+  it("Befund laesst sich per Tastatur auswaehlen (Knopf statt klickbarer Listeneintrag)", async () => {
+    renderAt("/reviews/4/runs/7");
+    const item = await screen.findByTestId("finding-1");
+    const btn = within(item).getByRole("button", { name: "„schnell“ ist nicht messbar." });
+    btn.focus();
+    fireEvent.click(btn);
+    expect(item.className).toMatch(/ring-2/);
+  });
+
+  it("eine verspaetete Antwort des vorigen Laufs ueberschreibt den neuen nicht", async () => {
+    let lateResolve!: (r: ReviewRun) => void;
+    vi.mocked(reviewsApi.getRun).mockImplementation(((_id: number, runId: number) => runId === 7
+      ? new Promise<ReviewRun>((r) => { lateResolve = r; })
+      : Promise.resolve({ ...structuredClone(RUN), id: 8, summary: "Neuer Lauf." })) as never);
+    function Jump() {
+      const navigate = useNavigate();
+      return <button onClick={() => navigate("/reviews/4/runs/8")}>springen</button>;
+    }
+    render(
+      <MemoryRouter initialEntries={["/reviews/4/runs/7"]}>
+        <Jump />
+        <Routes><Route path="/reviews/:id/runs/:runId" element={<ReviewRunPage />} /></Routes>
+      </MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "springen" }));
+    expect(await screen.findByTestId("review-run-summary")).toHaveTextContent("Neuer Lauf.");
+    await act(async () => { lateResolve({ ...structuredClone(RUN), summary: "Alter Lauf." }); });
+    expect(screen.getByTestId("review-run-summary")).toHaveTextContent("Neuer Lauf.");
   });
 
   it("nimmt einzeln an und fragt bei unbelegten Befunden nach", async () => {

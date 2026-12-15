@@ -8,7 +8,7 @@ import { ScrollText } from "lucide-react";
 import type { AiTrace, AiTraceElement } from "../../api/client";
 import { tracesOf, useProjectTraces } from "../../store/traceStore";
 
-export function TraceDetails({ trace }: { trace: AiTrace }) {
+function TraceDetails({ trace }: { trace: AiTrace }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-0.5">

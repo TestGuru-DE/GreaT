@@ -61,7 +61,7 @@ export function DataNodeTree({
                   className="text-theme-text-muted w-4 text-xs"
                   aria-label={isExpanded ? t('dataNodeTree.collapse') : t('dataNodeTree.expand')}
                 >
-                  {isExpanded ? '▼' : '▶'}
+                  <span aria-hidden="true">{isExpanded ? '▼' : '▶'}</span>
                 </button>
               ) : (
                 <span className="w-4" />
@@ -82,7 +82,7 @@ export function DataNodeTree({
 
               {/* Aktionen (nur on hover, nicht system) */}
               {!node.is_system && (
-                <div className="hidden group-hover:flex gap-1">
+                <div className="flex gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 transition-opacity">
                   <button
                     title={t('dataNodeTree.addChild')}
                     onClick={() => { setAddingChild(node.id); setAddingValue(null); }}
@@ -99,10 +99,11 @@ export function DataNodeTree({
                   </button>
                   <button
                     title={t('dataNodeTree.delete')}
+                    aria-label={t('dataNodeTree.deleteNamed', { name: node.name })}
                     onClick={() => onDelete?.(node.id)}
                     className="text-xs px-1.5 py-0.5 rounded text-theme-danger hover:bg-theme-danger-soft"
                   >
-                    ✕
+                    <span aria-hidden="true">✕</span>
                   </button>
                 </div>
               )}
@@ -128,6 +129,7 @@ export function DataNodeTree({
                     }
                   }}
                   placeholder={t('dataNodeTree.childPlaceholder')}
+                  aria-label={t('dataNodeTree.childPlaceholder')}
                   className="px-2 py-1 text-xs border border-theme-border rounded bg-theme-surface flex-1"
                 />
                 <button 
@@ -139,14 +141,16 @@ export function DataNodeTree({
                     }
                   }} 
                   className="text-xs px-2 py-1 bg-theme-accent text-white rounded"
+                  aria-label={t('dataNodeTree.confirmAdd')}
                 >
-                  ✓
+                  <span aria-hidden="true">✓</span>
                 </button>
                 <button 
                   onClick={() => { setChildName(''); setAddingChild(null); }}
                   className="text-xs px-2 py-1 text-theme-text-muted"
+                  aria-label={t('dataNodeTree.cancelAdd')}
                 >
-                  ✕
+                  <span aria-hidden="true">✕</span>
                 </button>
               </div>
             )}
@@ -171,6 +175,7 @@ export function DataNodeTree({
                     }
                   }}
                   placeholder={t('dataNodeTree.valuePlaceholder')}
+                  aria-label={t('dataNodeTree.valuePlaceholder')}
                   className="px-2 py-1 text-xs border border-theme-border rounded bg-theme-surface flex-1"
                 />
                 <button 
@@ -182,14 +187,16 @@ export function DataNodeTree({
                     }
                   }} 
                   className="text-xs px-2 py-1 bg-theme-accent text-white rounded"
+                  aria-label={t('dataNodeTree.confirmAdd')}
                 >
-                  ✓
+                  <span aria-hidden="true">✓</span>
                 </button>
                 <button 
                   onClick={() => { setValueName(''); setAddingValue(null); }}
                   className="text-xs px-2 py-1 text-theme-text-muted"
+                  aria-label={t('dataNodeTree.cancelAdd')}
                 >
-                  ✕
+                  <span aria-hidden="true">✕</span>
                 </button>
               </div>
             )}

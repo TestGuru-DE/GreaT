@@ -11,6 +11,7 @@ import {
   changePassword,
   type AppUser,
 } from "../api/usersApi";
+import ModalFrame from "./ui/ModalFrame";
 
 const ROLES = ["admin", "editor", "viewer"] as const;
 type Role = (typeof ROLES)[number];
@@ -174,10 +175,10 @@ export default function UserManagement() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-theme-border">
-              <th className="text-left py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.username')}</th>
-              <th className="text-left py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.role')}</th>
-              <th className="text-left py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.status')}</th>
-              <th className="text-right py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.actions')}</th>
+              <th scope="col" className="text-left py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.username')}</th>
+              <th scope="col" className="text-left py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.role')}</th>
+              <th scope="col" className="text-left py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.status')}</th>
+              <th scope="col" className="text-right py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -242,14 +243,14 @@ export default function UserManagement() {
 
       {/* Dialog: Neuen Nutzer anlegen */}
       {showCreateDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="dialog" aria-label={t('userManagement.createDialog.title')}>
-          <div className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <ModalFrame aria-label={t('userManagement.createDialog.title')} onClose={() => { setShowCreateDialog(false); setError(null); }} className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
             <h3 className="text-lg font-semibold text-theme-text mb-4">{t('userManagement.createDialog.title')}</h3>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.createDialog.username')}</label>
-                <input
+                <label htmlFor="um-field-1" className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.createDialog.username')}</label>
+                <input id="um-field-1"
                   type="text"
                   value={newUsername}
                   onChange={(e) => setNewUsername(e.target.value)}
@@ -259,8 +260,8 @@ export default function UserManagement() {
               </div>
 
               <div>
-                <label className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.createDialog.password')}</label>
-                <input
+                <label htmlFor="um-field-2" className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.createDialog.password')}</label>
+                <input id="um-field-2"
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
@@ -270,8 +271,8 @@ export default function UserManagement() {
               </div>
 
               <div>
-                <label className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.createDialog.role')}</label>
-                <select
+                <label htmlFor="um-field-3" className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.createDialog.role')}</label>
+                <select id="um-field-3"
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as Role)}
                   className="w-full px-3 py-2 rounded border border-theme-border bg-theme-bg text-theme-text"
@@ -302,14 +303,14 @@ export default function UserManagement() {
                 {t('userManagement.createDialog.cancel')}
               </button>
             </div>
-          </div>
+          </ModalFrame>
         </div>
       )}
 
       {/* Dialog: Nutzer loeschen */}
       {showDeleteDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="dialog" aria-label={t('userManagement.deleteDialog.title')}>
-          <div className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <ModalFrame aria-label={t('userManagement.deleteDialog.title')} onClose={() => setShowDeleteDialog(null)} className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
             <h3 className="text-lg font-semibold text-theme-text mb-3">{t('userManagement.deleteDialog.title')}</h3>
             <p className="text-sm text-theme-text-secondary mb-2">
               {t('userManagement.deleteDialog.confirm', { username: showDeleteDialog.username })}
@@ -333,22 +334,22 @@ export default function UserManagement() {
                 {t('userManagement.deleteDialog.cancel')}
               </button>
             </div>
-          </div>
+          </ModalFrame>
         </div>
       )}
 
       {/* Dialog: Passwort aendern */}
       {showPasswordDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="dialog" aria-label={t('userManagement.passwordDialog.title', { username: showPasswordDialog.username })}>
-          <div className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <ModalFrame aria-label={t('userManagement.passwordDialog.title', { username: showPasswordDialog.username })} onClose={() => { setShowPasswordDialog(null); setChangePasswordValue(""); }} className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
             <h3 className="text-lg font-semibold text-theme-text mb-3">
               {t('userManagement.passwordDialog.title', { username: showPasswordDialog.username })}
             </h3>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.passwordDialog.newPassword')}</label>
-                <input
+                <label htmlFor="um-field-4" className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.passwordDialog.newPassword')}</label>
+                <input id="um-field-4"
                   type="password"
                   value={changePasswordValue}
                   onChange={(e) => setChangePasswordValue(e.target.value)}
@@ -377,7 +378,7 @@ export default function UserManagement() {
                 {t('userManagement.passwordDialog.cancel')}
               </button>
             </div>
-          </div>
+          </ModalFrame>
         </div>
       )}
     </section>

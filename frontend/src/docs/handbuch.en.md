@@ -179,7 +179,7 @@ After your first login you are automatically redirected to the password change p
 
 ### 1.4 Project overview
 
-After logging in, you see the **sidebar** on the left (Overview, Projects, Generations, Data Classes, Settings, Help). Under **Projects** you find all projects you have access to. The search field at the top of the sidebar (Ctrl+K) filters the project list by name.
+After logging in, you see the **sidebar** on the left (Overview, Projects, Generations, Data Classes, Settings, Help). Under **Projects** you find all projects you have access to. The search field at the top of the sidebar (Ctrl+K) filters the project list by name. The button next to the logo collapses or expands the sidebar. In a narrow window or at high zoom (e.g. 200 %) it collapses automatically; when the window becomes wider again, your saved choice applies again.
 
 ![Project overview](./screenshots/03-projektuebersicht.png)
 
@@ -330,7 +330,7 @@ Changes to the test model can be undone. Every project has **one shared history*
 | Decision table | changing cells, generating the table, collapsing (4.3); cells changed in quick succession form one step |
 | Generations | rename, delete including test cases and result values |
 
-- After a deletion a notice with **Undo** appears at the bottom right; clicking it undoes exactly that deletion, as long as nothing else has been changed since.
+- After a deletion a notice with **Undo** appears at the bottom right; clicking it undoes exactly that deletion, as long as nothing else has been changed since. Notices with "Undo" stay until you close them with **✕**; other notices disappear after a few seconds unless the mouse pointer or keyboard focus is on them.
 - In an input field Ctrl+Z and Ctrl+Y only affect the typed text, not the model.
 - The history lasts for the session in the open project (up to 100 steps). It starts empty after reloading the page or when you switch to another project.
 - When a deleted value or category is restored, logical constraints and oracle rules that became invalid point to it again and are valid again. Oracle rules removed together with their result category come back at their old position.
@@ -473,6 +473,7 @@ You can sort categories and values by **drag & drop**:
 
 - **Categories:** Drag a category up or down in the tree
 - **Values:** Drag a value to a new position in the value list. Values can only be moved within their category.
+- **With the keyboard:** Move to the category or value with **Tab** or the **arrow keys** and press **Alt+Up/Down arrow**. Alternatively choose "Move up" or "Move down" in the menu of the category or value.
 
 Both actions can be undone with **Ctrl+Z**. While typing in a field, Ctrl+Z and Ctrl+Y only affect the typed text, not the model.
 
@@ -1833,7 +1834,7 @@ Everyone only sees the projects shared with them. **Administrators see all proje
 
 - Whoever creates a project or imports it as a model file automatically gets the access **"Edit"**.
 - **"Sharing"** in the header of the project view shows who has access. Administrators and editors with "Edit" access can add people, change their role or remove access there. Only the creator of the project (the oldest "Edit" access) and administrators may remove another person's "Edit" access or downgrade it to "Read"; everyone may remove their own access.
-- **"Edit"** allows changes if the person is an editor; **"Read"** only viewing and exporting. A viewer cannot change anything even with "Edit".
+- **"Edit"** allows changes if the person is an editor; **"Read"** only viewing and exporting. A viewer cannot change anything even with "Edit". Viewers see the notice "Read-only access" on the project page; fields and buttons for changes (e.g. New category, Rename, Import model, Regenerate) are hidden or disabled, and the "API Docs" menu item is not shown. If a change fails because of a missing share, the notice states the reason.
 - The **example projects** are shared with all users, including users created later.
 - Technical users (API tokens) also need access to the projects their pipeline uses.
 
@@ -1865,8 +1866,13 @@ If a category, a value or a test case was changed (e.g. renamed, risk or error v
 | **Enter** | Confirm / expand category |
 | **Escape** | Close / cancel |
 | **Right-click** | Open the context menu |
+| **Menu key** or **Shift+F10** | Open the context menu of the focused category or value; in the menu the **arrow keys** select an entry, **Enter** runs it, **Escape** closes |
+| **⋯ (Actions)** | Button next to every category; opens the same menu as a right-click |
+| **Alt+arrow keys** (category tree, up/down) | Move the focused category or value (alternative to drag & drop) |
 | **Drag** | Sort categories and values (chapter 3.8) |
 | **Tab** | Move between elements |
+| **Enter** or **Space** (coverage matrix) | Open the focused cell or tile, like a click |
+| **Up/Down arrow** (height handle of the rule graphic) | Make the view smaller or larger |
 
 Single keys such as **D** and **Del** have no effect while an input field has the focus; there **Ctrl+Z** and **Ctrl+Y** apply to the text in the field.
 

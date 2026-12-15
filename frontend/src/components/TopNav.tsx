@@ -34,15 +34,24 @@ const ACCOUNT_ITEMS: Item[] = [
 
 const COLLAPSE_KEY = "great-sidebar-collapsed";
 
-function readCollapsed(): boolean {
+// Unter dieser Breite (CSS-Pixel; 200 % Zoom halbiert sie) klappt die Seitenleiste automatisch ein
+const NARROW_PX = 900;
+const isNarrow = () => typeof window !== "undefined" && window.innerWidth < NARROW_PX;
+
+function readStoredCollapsed(): boolean | null {
   try {
     const stored = localStorage.getItem(COLLAPSE_KEY);
     if (stored !== null) return stored === "1";
   } catch {
     // Speicher nicht verfuegbar
   }
-  // Ohne gespeicherte Wahl: auf schmalen Bildschirmen eingeklappt starten
-  return typeof window !== "undefined" && window.innerWidth < 900;
+  return null;
+}
+
+function readCollapsed(): boolean {
+  // Schmales Fenster: immer eingeklappt starten; sonst gespeicherte Wahl (Standard: ausgeklappt)
+  if (isNarrow()) return true;
+  return readStoredCollapsed() ?? false;
 }
 
 const itemClass = (collapsed: boolean) => ({ isActive }: { isActive: boolean }) =>
@@ -91,12 +100,29 @@ export default function TopNav() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [navigate]);
 
+  // Fensterbreite/Zoom aendert sich: beim Unterschreiten einklappen, beim Verbreitern die
+  // gespeicherte Wahl wiederherstellen
+  useEffect(() => {
+    let narrow = isNarrow();
+    const onResize = () => {
+      const now = isNarrow();
+      if (now === narrow) return;
+      narrow = now;
+      setCollapsed(now ? true : readStoredCollapsed() ?? false);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
-      try {
-        localStorage.setItem(COLLAPSE_KEY, prev ? "0" : "1");
-      } catch {
-        // Speicher nicht verfuegbar – Zustand gilt nur fuer diese Sitzung
+      // Im schmalen Fenster nur vorübergehend aufklappen, ohne die gespeicherte Wahl zu ändern
+      if (!isNarrow()) {
+        try {
+          localStorage.setItem(COLLAPSE_KEY, prev ? "0" : "1");
+        } catch {
+          // Speicher nicht verfuegbar – Zustand gilt nur fuer diese Sitzung
+        }
       }
       return !prev;
     });
@@ -164,7 +190,7 @@ export default function TopNav() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("nav.search")}
               aria-label={t("nav.search")}
-              className="!bg-transparent flex-1 min-w-0 text-sm outline-none"
+              className="!bg-transparent flex-1 min-w-0 text-sm rounded"
             />
             <kbd className="text-[0.6875rem] font-medium text-theme-text-secondary border border-theme-border rounded px-1.5 py-0.5">
               {t("nav.searchShortcut")}
@@ -196,7 +222,8 @@ export default function TopNav() {
               <span className="ml-auto badge" data-testid="tour-points">{tourPoints.done}/{tourPoints.total}</span>
             )}
           </button>
-          <a
+          {/* API-Docs nur fuer Rollen mit Zugriff (der Server sperrt /docs fuer Leser) */}
+          {(user?.role === "admin" || user?.role === "editor") && <a
             href="/docs"
             target="_blank"
             rel="noopener noreferrer"
@@ -205,7 +232,7 @@ export default function TopNav() {
           >
             <span className="icon-tile icon-tile-sm tile-pink" aria-hidden="true"><FileCode2 className="w-3.5 h-3.5" /></span>
             {!collapsed && <span>{t("nav.apiDocs")}</span>}
-          </a>
+          </a>}
         </div>
       </nav>
 

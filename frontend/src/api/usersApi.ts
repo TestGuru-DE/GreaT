@@ -9,13 +9,13 @@ export interface AppUser {
   is_active: boolean;
 }
 
-export interface CreateUserRequest {
+interface CreateUserRequest {
   username: string;
   password: string;
   role: string;
 }
 
-export interface UpdateUserRequest {
+interface UpdateUserRequest {
   role?: string;
   is_active?: boolean;
 }

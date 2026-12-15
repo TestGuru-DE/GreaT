@@ -7,6 +7,7 @@ import { expiresAtToDays, localDateInDays } from '../lib/tokenExpiry';
 import { useAuthStore } from '../store/authStore';
 import { usersApi, type AppUser } from '../api/usersApi';
 import { TriangleAlert } from "lucide-react";
+import ModalFrame from './ui/ModalFrame';
 
 const ALL_SCOPES = [
   'projects:read',
@@ -87,20 +88,24 @@ export default function ApiTokenCreateDialog({ open, onClose, onCreated }: Props
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" role="dialog" aria-modal="true">
-      <div className="bg-theme-surface rounded-lg shadow-xl p-6 w-full max-w-lg">
-        <h2 className="text-xl font-bold mb-4 ">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+      <ModalFrame aria-labelledby="api-token-create-title" onClose={createdToken ? handleConfirm : handleClose}
+        className="bg-theme-surface rounded-lg shadow-xl p-6 w-full max-w-lg max-h-[90vh] overflow-auto">
+        <h2 id="api-token-create-title" className="text-xl font-bold mb-4 ">
           {t('settings.apiTokens.createTitle')}
         </h2>
 
         {!createdToken ? (
           <>
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1 ">
+              <label htmlFor="token-name" className="block text-sm font-medium mb-1 ">
                 {t('settings.apiTokens.name')} *
               </label>
               <input
+                id="token-name"
                 type="text"
+                required
+                aria-required="true"
                 value={name}
                 onChange={e => setName(e.target.value)}
                 className="w-full border rounded px-3 py-2 "
@@ -129,10 +134,12 @@ export default function ApiTokenCreateDialog({ open, onClose, onCreated }: Props
             )}
 
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-1 ">
+              <label htmlFor="token-expires" className="block text-sm font-medium mb-1 ">
                 {t('settings.apiTokens.expiresAt')} *
               </label>
               <input
+                id="token-expires"
+                aria-describedby="token-expires-hint"
                 type="date"
                 value={expiresAt}
                 onChange={e => setExpiresAt(e.target.value)}
@@ -140,13 +147,13 @@ export default function ApiTokenCreateDialog({ open, onClose, onCreated }: Props
                 max={localDateInDays(365)}
                 className="w-full border rounded px-3 py-2 "
               />
-              <p className="text-xs text-theme-text-secondary mt-1">{t('settings.apiTokens.expiresAtHint')}</p>
+              <p id="token-expires-hint" className="text-xs text-theme-text-secondary mt-1">{t('settings.apiTokens.expiresAtHint')}</p>
             </div>
 
-            <div className="mb-4">
-              <label className="block text-sm font-medium mb-2 ">
+            <fieldset className="mb-4">
+              <legend className="block text-sm font-medium mb-2 ">
                 {t('settings.apiTokens.scopes')}
-              </label>
+              </legend>
               <div className="space-y-2">
                 {ALL_SCOPES.map(scope => (
                   <label key={scope} className="flex items-center gap-2">
@@ -163,9 +170,9 @@ export default function ApiTokenCreateDialog({ open, onClose, onCreated }: Props
                   </label>
                 ))}
               </div>
-            </div>
+            </fieldset>
 
-            {error && <p className="text-theme-danger text-sm mb-4">{error}</p>}
+            {error && <p role="alert" className="text-theme-danger text-sm mb-4">{error}</p>}
 
             <div className="flex justify-end gap-2">
               <button onClick={handleClose} className="px-4 py-2 rounded border ">
@@ -205,7 +212,7 @@ export default function ApiTokenCreateDialog({ open, onClose, onCreated }: Props
             </div>
           </>
         )}
-      </div>
+      </ModalFrame>
     </div>
   );
 }

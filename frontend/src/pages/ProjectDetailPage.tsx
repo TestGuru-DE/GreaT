@@ -1,7 +1,7 @@
 // REQ-1207 + REQ-1208 + REQ-1215 + REQ-1216 + REQ-3001 + REQ-3009: Projektdetail – dreispaltige Ansicht
 // REQ-6005: i18n
 // REQ-6013: Modell-Export/Import
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useProjectStore } from "../store/projectStore";
@@ -29,6 +29,7 @@ import ProjectTracePanel from "../components/trace/ProjectTracePanel";
 import ProjectUndoRedo from "../components/ProjectUndoRedo";
 import { useProjectTraces, useTraceStore } from "../store/traceStore";
 import { useTourStore } from "../store/tourStore";
+import { useAuthStore } from "../store/authStore";
 
 type RightTab = "generate" | "rules" | "constraints" | "oracle" | "generations" | "seeds" | "decision" | "classification";
 
@@ -60,6 +61,9 @@ export default function ProjectDetailPage() {
   }, [projectId]);
   const project = projects.find((p) => p.id === projectId);
   const projectName = project?.name ?? `#${projectId}`;
+  // Leser (Rolle viewer) duerfen nichts aendern: Bearbeitungsfunktionen ausblenden
+  const role = useAuthStore((s) => s.user?.role);
+  const readOnly = role !== undefined && role !== "admin" && role !== "editor";
 
   // REQ-4022: Konflikt-Banner (409 Version-Konflikt)
   const conflict = useConflictStore((s) => s.conflict);
@@ -71,6 +75,13 @@ export default function ProjectDetailPage() {
   // REQ-4021/REQ-4022: Projekt umbenennen mit Konflikt-Erkennung
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
+  // Nach dem Umbenennen/Abbrechen Fokus zurueck auf "Umbenennen"
+  const renameButtonRef = useRef<HTMLButtonElement>(null);
+  const wasRenaming = useRef(false);
+  useEffect(() => {
+    if (!renaming && wasRenaming.current) renameButtonRef.current?.focus();
+    wasRenaming.current = renaming;
+  }, [renaming]);
 
   // REQ-6013: Import-Dialog
   const [showImportDialog, setShowImportDialog] = useState(false);
@@ -110,7 +121,7 @@ export default function ProjectDetailPage() {
   const tabClass = (tab: RightTab) => "whitespace-nowrap transition-colors " + (rightTab === tab ? "is-active" : "");
 
   return (
-    <div className="flex flex-col bg-theme-bg min-h-screen">
+    <main className="flex flex-col bg-theme-bg min-h-screen">
       <StaleDataWarning
         visible={conflictVisible}
         modifiedBy={conflict?.modifiedBy}
@@ -128,8 +139,10 @@ export default function ProjectDetailPage() {
           <form
             className="flex items-center gap-2"
             onSubmit={(e) => { e.preventDefault(); if (nameDraft.trim()) saveName(nameDraft.trim(), project?.version); }}
+            onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); setRenaming(false); } }}
           >
             <input
+              autoFocus
               aria-label={t('projectDetail.projectNameLabel')}
               value={nameDraft}
               onChange={(e) => setNameDraft(e.target.value)}
@@ -143,9 +156,10 @@ export default function ProjectDetailPage() {
             <h1 className="page-title text-theme-text !text-3xl">
               {t('projectDetail.title', { name: projectName })}
             </h1>
-            {project && (
+            {project && !readOnly && (
               <button
                 type="button"
+                ref={renameButtonRef}
                 className="btn-ghost text-sm"
                 onClick={() => { setNameDraft(project.name); setRenaming(true); }}
               >
@@ -154,32 +168,40 @@ export default function ProjectDetailPage() {
               </button>
             )}
             {/* REQ-6013: Export/Import im Header */}
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => setShowMembers(true)} className="btn-secondary"
                 data-testid="open-project-members">
                 <Users className="w-4 h-4" aria-hidden="true" />
                 <span>{t("projectMembers.button")}</span>
               </button>
               <ModelExportDropdown projectId={projectId} projectName={projectName} />
-              <button
-                type="button"
-                onClick={() => setShowImportDialog(true)}
-                className="btn-secondary"
-                title={t("modelImport.button")}
-              >
-                <Upload className="w-4 h-4" aria-hidden="true" />
-                <span>{t("modelImport.button")}</span>
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  onClick={() => setShowImportDialog(true)}
+                  className="btn-secondary"
+                  title={t("modelImport.button")}
+                >
+                  <Upload className="w-4 h-4" aria-hidden="true" />
+                  <span>{t("modelImport.button")}</span>
+                </button>
+              )}
             </div>
           </>
         )}
       </header>
 
+      {readOnly && (
+        <div className="mx-6 md:mx-8 mt-2 banner banner-info text-sm" role="status" data-testid="read-only-banner">
+          <Info className="w-4 h-4 shrink-0" aria-hidden="true" />{t('projectDetail.readOnly')}
+        </div>
+      )}
+
       {showMembers && <ProjectMembers projectId={projectId} onClose={() => setShowMembers(false)} />}
 
       {/* Umschalter Testmodell / Projektinformationen (beide bleiben geladen, Entwuerfe gehen nicht verloren) */}
       <div className="px-6 md:px-8 pt-2 flex flex-wrap items-center gap-3">
-        <div className="segmented" role="tablist" aria-label={t('projectInfo.viewSwitch')}>
+        <div className="segmented max-w-full overflow-x-auto" role="tablist" aria-label={t('projectInfo.viewSwitch')}>
           <button type="button" role="tab" aria-selected={view === "model"} onClick={() => setView("model")}
             className="inline-flex items-center gap-1.5" data-testid="view-model">
             <Shapes className="w-4 h-4" aria-hidden="true" />
@@ -200,7 +222,7 @@ export default function ProjectDetailPage() {
           )}
         </div>
         {/* Eine Historie fuer alle Aenderungen am Testmodell (Kategorien, Werte, Regeln, ...) */}
-        {view === "model" && <div className="ml-auto"><ProjectUndoRedo projectId={projectId} /></div>}
+        {view === "model" && !readOnly && <div className="ml-auto"><ProjectUndoRedo projectId={projectId} /></div>}
       </div>
 
       <div className={view === "info" ? "" : "hidden"}>
@@ -215,7 +237,7 @@ export default function ProjectDetailPage() {
           <h2 className="text-lg font-bold text-theme-text mb-3">
             {t('projectDetail.categoriesTitle')}
           </h2>
-          <CategoryTree projectId={projectId} />
+          <CategoryTree projectId={projectId} readOnly={readOnly} />
         </div>
 
         {/* Rechte Spalte: Tabs */}
@@ -251,7 +273,7 @@ export default function ProjectDetailPage() {
           </div>
 
           <div className="flex-1 p-4 flex flex-col min-h-0 min-w-0 overflow-auto">
-            {rightTab === "generate" && <TestCasePanel projectId={projectId} />}
+            {rightTab === "generate" && <TestCasePanel projectId={projectId} readOnly={readOnly} />}
             {rightTab === "rules" && <RulesPanel projectId={projectId} />}
             {rightTab === "constraints" && <ConstraintBuilder projectId={projectId} />}
             {rightTab === "oracle" && <OracleRulesPanel projectId={projectId} />}
@@ -277,6 +299,6 @@ export default function ProjectDetailPage() {
           onProjectUpdated={() => fetchProjects()}
         />
       )}
-    </div>
+    </main>
   );
 }

@@ -1,5 +1,6 @@
 ﻿// REQ-1203: Unit-Tests fuer API-Client
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import api from "../api/client";
 import { projectsApi, renameApi, reorderApi, logicalConstraintsApi } from "../api/client";
 
 describe("API-Client Exports", () => {
@@ -32,5 +33,14 @@ describe("API-Client Exports", () => {
       const source = logicalConstraintsApi.list.toString();
       expect(source).toContain("/v1/projects/");
     });
+  });
+
+  it("projectsApi.delete loescht ohne force; nur forceDelete erzwingt", async () => {
+    const del = vi.spyOn(api, "delete").mockResolvedValue({ data: { ok: true } });
+    await projectsApi.delete(5);
+    expect(del).toHaveBeenLastCalledWith("/projects/5");
+    await projectsApi.forceDelete(5);
+    expect(del).toHaveBeenLastCalledWith("/projects/5", { params: { force: true } });
+    del.mockRestore();
   });
 });

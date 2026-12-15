@@ -1,7 +1,7 @@
 ﻿// REQ-NEU: Tests fuer RuleVisualization (grafische Regeldarstellung)
 import "../../i18n"; // Texte in deutscher Sprache (A-14: Komponente nutzt t())
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import RuleVisualization from "../RuleVisualization";
 import { rulesApi, categoriesApi, valuesApi } from "../../api/client";
 
@@ -168,5 +168,23 @@ describe("RuleVisualization - grafische Regeldarstellung", () => {
       const refreshButton = document.querySelector('button[title="Aktualisieren"]');
       expect(refreshButton).toBeInTheDocument();
     });
+  });
+
+  it("Hoehe laesst sich nach dem Laden per Maus und Tastatur aendern", async () => {
+    render(<RuleVisualization projectId={1} />);
+    const handle = await screen.findByRole("separator", { name: "Höhe der Ansicht anpassen" });
+    const area = handle.previousElementSibling as HTMLElement;
+    expect(area.style.maxHeight).toBe("500px");
+    // Maus: ziehen (Griff ist erst nach dem Laden im DOM)
+    vi.spyOn(handle.parentElement!, "getBoundingClientRect").mockReturnValue({ bottom: 900 } as DOMRect);
+    fireEvent.mouseDown(handle);
+    fireEvent.mouseMove(document, { clientY: 500 });
+    fireEvent.mouseUp(document);
+    expect(area.style.maxHeight).toBe("400px");
+    // Tastatur: Pfeil runter vergroessert
+    handle.focus();
+    fireEvent.keyDown(handle, { key: "ArrowDown" });
+    expect(area.style.maxHeight).toBe("420px");
+    expect(handle).toHaveAttribute("aria-valuenow", "420");
   });
 });

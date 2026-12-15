@@ -1,7 +1,7 @@
 ﻿// REQ-3041: Tests fuer BVAInputPanel-Komponente
 import "../../../i18n"; // Texte in deutscher Sprache (A-14: Komponente nutzt t())
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BVAInputPanel } from "../BVAInputPanel";
 import type { BVAConfig } from "../../../lib/bva-calc";
@@ -35,17 +35,13 @@ describe("BVAInputPanel", () => {
     expect(screen.getByLabelText(/Fehlerfall/i)).toBeInTheDocument();
   });
 
-  // NOTE: Flaky test - timing-dependent, kann in CI fehlschlagen
-  it.skip("Min-Eingabe triggert onChange", async () => {
+  // Gesteuerte Komponente: ohne neuen config-Prop bleibt das Feld leer, daher den Wert
+  // in einem Schritt setzen (zeichenweises Tippen meldete nur "1" und "0" einzeln)
+  it("Min-Eingabe triggert onChange", () => {
+    mockOnChange.mockClear();
     render(<BVAInputPanel config={defaultConfig} onChange={mockOnChange} />);
-    const minInput = screen.getByLabelText(/Minimum/i) as HTMLInputElement;
-    await userEvent.clear(minInput);
-    await userEvent.type(minInput, "10");
-    expect(mockOnChange).toHaveBeenCalled();
-    // Prüfe, dass mindestens ein onChange mit "10" am Ende aufgerufen wurde
-    const calls = mockOnChange.mock.calls;
-    const lastCall = calls[calls.length - 1][0];
-    expect(lastCall.min).toContain("10");
+    fireEvent.change(screen.getByLabelText(/Minimum/i), { target: { value: "10" } });
+    expect(mockOnChange).toHaveBeenLastCalledWith(expect.objectContaining({ min: "10" }));
   });
 
   it("Punkte-Auswahl triggert onChange", async () => {

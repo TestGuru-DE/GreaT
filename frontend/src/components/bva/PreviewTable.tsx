@@ -22,10 +22,10 @@ export function PreviewTable({ points, markAsErrorCase }: PreviewTableProps) {
       <table className="w-full text-sm">
         <thead className="bg-theme-surface-2 border-b border-theme-border">
           <tr>
-            <th className="px-3 py-2 text-left font-semibold text-theme-text">{t('previewTable.value')}</th>
-            <th className="px-3 py-2 text-left font-semibold text-theme-text">{t('previewTable.type')}</th>
-            <th className="px-3 py-2 text-left font-semibold text-theme-text">{t('previewTable.range')}</th>
-            <th className="px-3 py-2 text-left font-semibold text-theme-text">{t('previewTable.status')}</th>
+            <th scope="col" className="px-3 py-2 text-left font-semibold text-theme-text">{t('previewTable.value')}</th>
+            <th scope="col" className="px-3 py-2 text-left font-semibold text-theme-text">{t('previewTable.type')}</th>
+            <th scope="col" className="px-3 py-2 text-left font-semibold text-theme-text">{t('previewTable.range')}</th>
+            <th scope="col" className="px-3 py-2 text-left font-semibold text-theme-text">{t('previewTable.status')}</th>
           </tr>
         </thead>
         <tbody>

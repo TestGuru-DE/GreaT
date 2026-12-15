@@ -5,7 +5,7 @@ import type { TFunction } from "i18next";
 import { CircleCheck, X } from "lucide-react";
 import type { OracleCheckIssue, OracleCheckResult, OracleIssueKind } from "../api/client";
 
-export const ORACLE_ISSUE_KINDS: OracleIssueKind[] = ["missing", "conflict", "manual_differs", "stale"];
+const ORACLE_ISSUE_KINDS: OracleIssueKind[] = ["missing", "conflict", "manual_differs", "stale"];
 
 /** Text eines Befunds, z. B. „Regeln widersprechen sich: A = 5,00, B = 3,00“. */
 export function describeIssue(issue: OracleCheckIssue, t: TFunction): string {

@@ -156,7 +156,9 @@ Browser: **http://localhost:5173**
 | **Entf** | Ausgewählte Kategorie bzw. ausgewählten Wert löschen |
 | **D** | Default-Wert des ausgewählten Werts setzen oder entfernen |
 | **Strg+Z** / **Strg+Y** | Rückgängig / Wiederholen |
-| **Rechtsklick** | Kontextmenü öffnen |
+| **Rechtsklick** / **Menütaste** / **Umschalt+F10** | Kontextmenü öffnen |
+| **Pfeiltasten** | Kategoriebaum: Kategorie oder Wert wechseln; Enter klappt auf oder zu |
+| **Alt+Pfeiltasten** | Kategorie oder Wert verschieben |
 | **Ziehen** | Kategorien und Werte sortieren |
 | **Enter** | Eingabe bestätigen |
 | **Esc** | Eingabe abbrechen |

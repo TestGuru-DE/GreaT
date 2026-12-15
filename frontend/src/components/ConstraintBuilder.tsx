@@ -92,7 +92,7 @@ function createOrGroup(): BuilderGroup {
 }
 
 // Convert AST (ConstraintNode) back to BuilderNode for editing
-export function astToBuilderNode(node: ConstraintNode): BuilderNode {
+function astToBuilderNode(node: ConstraintNode): BuilderNode {
   if (!node) {
     // Fallback: should not happen, but return a dummy atom
     return { _type: "atom", op: "eq", category_id: 0, value_id: 0, value_ids: [] };
@@ -728,16 +728,13 @@ export default function ConstraintBuilder({ projectId }: Props) {
     }
 
     try {
-      // Validate first
-      try {
-        const validation = await logicalConstraintsApi.validate(projectId, payload);
-        if (!validation.is_valid && validation.errors.length > 0) {
-          setMsg({ text: t("constraintBuilder.validationError", { errors: validation.errors.join("; ") }), type: "error" });
-          return;
-        }
-      } catch (validationErr: unknown) {
-        // Validation endpoint might not exist yet; proceed with save
-        console.warn("[ConstraintBuilder] Validation failed, proceeding with save:", validationErr);
+      // Erst pruefen: Ohne erfolgreiche Pruefung wird nicht gespeichert (Fehler der Pruefung
+      // landen im catch unten und werden angezeigt)
+      const validation = await logicalConstraintsApi.validate(projectId, payload);
+      if (!validation.is_valid) {
+        const errors = validation.errors.length > 0 ? validation.errors.join("; ") : t("constraintBuilder.invalidNoDetails");
+        setMsg({ text: t("constraintBuilder.validationError", { errors }), type: "error" });
+        return;
       }
 
       if (editingId) {
@@ -869,7 +866,7 @@ export default function ConstraintBuilder({ projectId }: Props) {
           </h3>
 
           {msg && (
-            <div className={`px-3 py-2 rounded-lg text-sm ${
+            <div role={msg.type === "error" ? "alert" : "status"} className={`px-3 py-2 rounded-lg text-sm ${
               msg.type === "ok" ? "bg-theme-success-soft border border-theme-success-border text-theme-success" :
               msg.type === "warn" ? "bg-theme-warning-soft border border-theme-warning-border text-theme-warning" :
               "bg-theme-danger-soft border border-theme-danger-border text-theme-danger"
@@ -880,8 +877,8 @@ export default function ConstraintBuilder({ projectId }: Props) {
 
           {/* Name */}
           <div>
-            <label className="text-xs font-medium text-theme-text-secondary mb-1 block">{t("constraintBuilder.name")}</label>
-            <input
+            <label htmlFor="cb-field-1" className="text-xs font-medium text-theme-text-secondary mb-1 block">{t("constraintBuilder.name")}</label>
+            <input id="cb-field-1"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -892,8 +889,8 @@ export default function ConstraintBuilder({ projectId }: Props) {
 
           {/* Kind */}
           <div>
-            <label className="text-xs font-medium text-theme-text-secondary mb-1 block">{t("constraintBuilder.kind")}</label>
-            <select
+            <label htmlFor="cb-field-2" className="text-xs font-medium text-theme-text-secondary mb-1 block">{t("constraintBuilder.kind")}</label>
+            <select id="cb-field-2"
               value={kind}
               onChange={(e) => setKind(e.target.value as ConstraintKind)}
               className="w-full px-3 py-1.5 text-sm border border-theme-border rounded-lg focus:outline-none focus:ring-1 focus:ring-theme-accent bg-theme-surface text-theme-text"

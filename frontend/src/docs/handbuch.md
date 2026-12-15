@@ -179,7 +179,7 @@ Nach der Erstanmeldung werden Sie automatisch zur Passwortwechsel-Seite weiterge
 
 ### 1.4 Projektübersicht
 
-Nach der Anmeldung sehen Sie links die **Seitenleiste** (Übersicht, Projekte, Generierungen, Datenklassen, Einstellungen, Hilfe). Unter **Projekte** finden Sie alle Projekte, auf die Sie Zugriff haben. Die Suche oben in der Seitenleiste (Strg+K) filtert die Projektliste nach Namen.
+Nach der Anmeldung sehen Sie links die **Seitenleiste** (Übersicht, Projekte, Generierungen, Datenklassen, Einstellungen, Hilfe). Unter **Projekte** finden Sie alle Projekte, auf die Sie Zugriff haben. Die Suche oben in der Seitenleiste (Strg+K) filtert die Projektliste nach Namen. Mit dem Knopf neben dem Logo klappen Sie die Seitenleiste ein oder aus. In einem schmalen Fenster oder bei starker Vergrößerung (z. B. 200 % Zoom) klappt sie automatisch ein; wird das Fenster wieder breiter, gilt wieder Ihre gespeicherte Wahl.
 
 ![Projektübersicht](./screenshots/03-projektuebersicht.png)
 
@@ -330,7 +330,7 @@ Eine **Projektgruppe** fasst zusammengehörige Projekte zusammen, z. B. alle Pro
 | Entscheidungstabelle | Zellen ändern, Tabelle erzeugen, Zusammenfassen (4.3); kurz hintereinander geänderte Zellen bilden einen Schritt |
 | Generierungen | Umbenennen, Löschen samt Testfällen und Ergebniswerten |
 
-- Nach dem Löschen erscheint unten rechts ein Hinweis mit **Rückgängig**; ein Klick nimmt genau dieses Löschen zurück, solange danach nichts anderes geändert wurde.
+- Nach dem Löschen erscheint unten rechts ein Hinweis mit **Rückgängig**; ein Klick nimmt genau dieses Löschen zurück, solange danach nichts anderes geändert wurde. Hinweise mit „Rückgängig“ bleiben stehen, bis Sie sie über **✕** schließen; andere Hinweise verschwinden nach einigen Sekunden, solange Maus oder Tastaturfokus nicht darauf liegen.
 - In einem Eingabefeld wirken Strg+Z und Strg+Y nur auf den getippten Text, nicht auf das Modell.
 - Die Historie gilt für die Sitzung im geöffneten Projekt (bis zu 100 Schritte). Nach dem Neuladen der Seite oder beim Wechsel in ein anderes Projekt beginnt sie leer.
 - Wird ein gelöschter Wert oder eine gelöschte Kategorie zurückgeholt, zeigen logische Constraints und Orakel-Regeln, die dadurch ungültig wurden, wieder darauf und sind wieder gültig. Orakel-Regeln, die mit ihrer Ergebniskategorie entfallen sind, kommen an ihrer alten Stelle zurück.
@@ -473,6 +473,7 @@ Kategorien und Werte können per **Drag & Drop** sortiert werden:
 
 - **Kategorien:** Ziehen Sie eine Kategorie im Baum nach oben/unten
 - **Werte:** Ziehen Sie einen Wert in der Werteliste um. Werte lassen sich nur innerhalb ihrer Kategorie verschieben.
+- **Per Tastatur:** Kategorie oder Wert mit **Tab** bzw. den **Pfeiltasten** ansteuern und **Alt+Pfeil nach oben/unten** drücken. Alternativ im Menü der Kategorie bzw. des Werts „Nach oben verschieben“ oder „Nach unten verschieben“ wählen.
 
 Beide Aktionen lassen sich mit **Strg+Z** rückgängig machen (2.8). Während der Eingabe in einem Feld wirken Strg+Z und Strg+Y nur auf den getippten Text, nicht auf das Modell.
 
@@ -1830,7 +1831,7 @@ Jeder sieht nur die Projekte, die für ihn freigegeben sind. **Admins sehen alle
 
 - Wer ein Projekt anlegt oder als Modelldatei importiert, erhält automatisch die Freigabe **"Bearbeiten"**.
 - **"Freigaben"** im Kopf der Projektansicht zeigt, wer Zugriff hat. Admins und Editoren mit der Freigabe "Bearbeiten" können dort Personen hinzufügen, ihre Rolle ändern oder die Freigabe entfernen. Einer anderen Person die Freigabe "Bearbeiten" entziehen oder sie auf "Lesen" herabstufen dürfen nur der Ersteller des Projekts (die älteste Freigabe "Bearbeiten") und Admins; die eigene Freigabe kann jeder entfernen.
-- **"Bearbeiten"** erlaubt Änderungen, sofern die Person Editor ist; **"Lesen"** nur das Ansehen und Exportieren. Ein Leser (Rolle Viewer) kann auch mit "Bearbeiten" nichts ändern.
+- **"Bearbeiten"** erlaubt Änderungen, sofern die Person Editor ist; **"Lesen"** nur das Ansehen und Exportieren. Ein Leser (Rolle Viewer) kann auch mit "Bearbeiten" nichts ändern. Leser sehen auf der Projektseite den Hinweis „Nur Lesezugriff“; Felder und Knöpfe zum Ändern (z. B. Neue Kategorie, Umbenennen, Modell importieren, Neu generieren) sind ausgeblendet oder gesperrt, der Menüpunkt „API-Docs“ fehlt. Scheitert eine Änderung an einer fehlenden Freigabe, nennt der Hinweis den Grund.
 - Die **Beispielprojekte** sind für alle Benutzer freigegeben, auch für später angelegte.
 - Technische Benutzer (API-Tokens) brauchen ebenfalls eine Freigabe für die Projekte, auf die ihre Pipeline zugreift.
 
@@ -1858,12 +1859,18 @@ Wurde eine Kategorie, ein Wert oder ein Testfall geändert (z. B. umbenannt, Ris
 | **D** | Kategoriebaum: Default-Wert setzen oder entfernen (Kapitel 3.6) |
 | **Strg+Z** | Rückgängig (Kapitel 2.8) |
 | **Strg+Y** | Wiederholen (auch **Strg+Umschalt+Z**) |
-| **Pfeiltasten** | Kategoriebaum: zwischen Kategorien wechseln; im Export-Menü zwischen den Formaten wechseln |
+| **Pfeil nach oben/unten** (Kategoriebaum) | Zur vorigen/nächsten Kategorie bzw. zum vorigen/nächsten Wert wechseln; **Enter** oder **Leertaste** klappt eine Kategorie auf oder zu |
+| **Alt+Pfeiltasten** (Kategoriebaum, nach oben/unten) | Fokussierte Kategorie bzw. fokussierten Wert verschieben (Alternative zu Drag & Drop) |
+| **Pfeiltasten** | Im Export-Menü zwischen den Formaten wechseln |
 | **Enter** | Bestätigen / Kategorie aufklappen |
 | **Escape** | Schließen / Abbrechen |
 | **Rechtsklick** | Kontextmenü öffnen |
+| **Menütaste** oder **Umschalt+F10** | Kontextmenü der fokussierten Kategorie bzw. des fokussierten Werts öffnen; im Menü wählen **Pfeiltasten** den Eintrag, **Enter** führt ihn aus, **Escape** schließt |
+| **⋯ (Aktionen)** | Knopf neben jeder Kategorie; öffnet dasselbe Menü wie der Rechtsklick |
 | **Ziehen** | Kategorien und Werte sortieren (Kapitel 3.8) |
 | **Tab** | Zwischen Elementen navigieren |
+| **Enter** oder **Leertaste** (Abdeckungs-Matrix) | Fokussierte Zelle bzw. Kachel öffnen, wie ein Klick |
+| **Pfeil nach oben/unten** (Höhen-Griff der Regelgrafik) | Ansicht verkleinern bzw. vergrößern |
 
 Einfache Tasten wie **D** und **Entf** wirken nicht, solange ein Eingabefeld den Fokus hat; dort gehören **Strg+Z** und **Strg+Y** dem Text im Feld.
 

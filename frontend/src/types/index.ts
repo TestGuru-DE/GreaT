@@ -53,14 +53,6 @@ export interface DecisionTableRow {
   effects: Record<string, string | null>;
 }
 
-export interface DecisionTableGenerateResponse {
-  causes: DecisionTableCause[];
-  effects: DecisionTableEffect[];
-  rules: DecisionTableRow[];
-  total_rules: number;
-  rules_after_constraints?: number;
-}
-
 export interface Value {
   id: number;
   value: string;
@@ -115,7 +107,7 @@ export interface TestCaseOut {
 }
 
 export type DeltaStatus = "unchanged" | "changed" | "new";
-export type DeltaReason = "renamed" | "value_removed" | "category_new" | "category_removed" | "rule"
+type DeltaReason = "renamed" | "value_removed" | "category_new" | "category_removed" | "rule"
   | "not_repairable" | "duplicate";
 export interface DeltaChange {
   category: string;
@@ -129,7 +121,7 @@ export interface ResultSource {
   rule_name?: string | null;
 }
 
-export interface ResultCategoryValue {
+interface ResultCategoryValue {
   id: number;
   value: string;
 }
@@ -309,25 +301,6 @@ export interface SeedCSVImportResponse {
   warnings: string[];
 }
 
-/** Antwort nach Seed-Generierung */
-export interface SeedGenerateResponse {
-  generation_id: number;
-  count: number;
-  seeds_count: number;
-  supplemented_count: number;
-  coverage_before: number;
-  coverage_after: number;
-  warnings: string[];
-  report: Record<string, unknown>;
-}
-
-/** Lueckenschluss-Request */
-export interface GapFillRequest {
-  strategy: string;
-  t_strength?: number;
-  apply_rules?: boolean;
-}
-
 /** Antwort nach Lueckenschluss */
 export interface GapFillResponse {
   new_generation_id: number;
@@ -345,7 +318,7 @@ export interface GapFillResponse {
 // REQ-6016: Hierarchische Klassen (Verfeinerung)
 // ============================================================================
 
-export interface HierarchyNode {
+interface HierarchyNode {
   id: number;
   value: string;
   children: HierarchyNode[];

@@ -272,8 +272,8 @@ export default function RulesPanel({ projectId }: Props) {
 
           {/* Typ */}
           <div>
-            <label className="text-xs font-medium text-theme-text-secondary mb-1 block">{t('rulesPanel.typeLabel')}</label>
-            <select
+            <label htmlFor="rp-field-1" className="text-xs font-medium text-theme-text-secondary mb-1 block">{t('rulesPanel.typeLabel')}</label>
+            <select id="rp-field-1"
               value={form.type}
               onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
               className="w-full px-3 py-1.5 text-sm border border-theme-border rounded-lg focus:outline-none focus:ring-1 focus:ring-theme-accent bg-theme-surface text-theme-text"
@@ -291,8 +291,8 @@ export default function RulesPanel({ projectId }: Props) {
           {/* Wenn-Block */}
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-xs font-medium text-theme-text-secondary mb-1 block">{t('rulesPanel.ifCategoryLabel')}</label>
-              <select
+              <label htmlFor="rp-field-2" className="text-xs font-medium text-theme-text-secondary mb-1 block">{t('rulesPanel.ifCategoryLabel')}</label>
+              <select id="rp-field-2"
                 value={form.if_cat}
                 onChange={(e) => setForm((f) => ({ ...f, if_cat: Number(e.target.value) }))}
                 className="w-full px-3 py-1.5 text-sm border border-theme-border rounded-lg focus:outline-none focus:ring-1 focus:ring-theme-accent bg-theme-surface text-theme-text"
@@ -301,8 +301,8 @@ export default function RulesPanel({ projectId }: Props) {
               </select>
             </div>
             <div>
-              <label className="text-xs font-medium text-theme-text-secondary mb-1 block">{t('rulesPanel.valueLabel')}</label>
-              <select
+              <label htmlFor="rp-field-3" className="text-xs font-medium text-theme-text-secondary mb-1 block">{t('rulesPanel.valueLabel')}</label>
+              <select id="rp-field-3"
                 value={form.if_val}
                 onChange={(e) => setForm((f) => ({ ...f, if_val: e.target.value }))}
                 className="w-full px-3 py-1.5 text-sm border border-theme-border rounded-lg focus:outline-none focus:ring-1 focus:ring-theme-accent bg-theme-surface text-theme-text"

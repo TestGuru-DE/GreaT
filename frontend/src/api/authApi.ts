@@ -2,7 +2,7 @@
 // Cookies werden automatisch vom Browser mitgesendet (withCredentials: true)
 import { authClient } from "./client";
 
-export interface AuthResponse {
+interface AuthResponse {
   user_id: number;
   username: string;
   role: string;
@@ -88,7 +88,6 @@ export const tourApi = {
 // Legacy exports for backwards compatibility during migration
 export const login = authApi.login;
 export const logout = authApi.logout;
-export const refreshToken = authApi.refresh;
 export const me = authApi.me;
 export const getFirstStartHint = authApi.getFirstStartHint;
 export const changePassword = authApi.changePassword;

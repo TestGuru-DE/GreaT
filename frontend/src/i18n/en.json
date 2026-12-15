@@ -41,31 +41,16 @@
     "loading": "Loading...",
     "error": "Error",
     "cancel": "Cancel",
-    "save": "Save",
     "delete": "Delete",
-    "confirm": "Confirm",
     "close": "Close",
-    "back": "Back",
-    "next": "Next",
-    "create": "Create",
-    "rename": "Rename",
     "edit": "Edit",
-    "search": "Search",
-    "yes": "Yes",
-    "no": "No",
-    "ok": "OK",
-    "undo": "Undo",
-    "redo": "Redo",
     "linked": "linked"
   },
   "errors": {
-    "invalidCredentials": "Invalid credentials",
-    "accountDeactivated": "Account is deactivated",
-    "sessionExpired": "Session expired, please log in again",
-    "internalError": "Internal server error",
-    "passwordChangeRequired": "Password change required",
-    "tooManyAttempts": "Too many attempts. Please try again later.",
-    "unknown": "Unknown error"
+    "unknown": "Unknown error",
+    "serverUnreachable": "Server not reachable",
+    "status": "Error ({{status}})",
+    "readOnly": "No permission: you only have read access to this project."
   },
   "home": {
     "title": "G.R.E.A.T.",
@@ -172,7 +157,10 @@
     "archivedAt": "Archived on",
     "restore": "Restore",
     "archiveFileDownload": "Archive file",
-    "deleteFinal": "Delete permanently"
+    "deleteFinal": "Delete permanently",
+    "selectProject": "Select project {{name}}",
+    "tableCaption": "Projects",
+    "archiveCaption": "Archived projects"
   },
   "projectDetail": {
     "invalidId": "Invalid project ID",
@@ -191,7 +179,8 @@
     "projectNameLabel": "Project name",
     "tabSeeds": "Seeds",
     "tabClassification": "Classification tree",
-    "tabOracle": "Oracle rules"
+    "tabOracle": "Oracle rules",
+    "readOnly": "Read-only access: you can view and export this project but not change it."
   },
   "projectInfo": {
     "viewSwitch": "View",
@@ -297,9 +286,6 @@
     },
     "actions": {
       "edit": "Rename",
-      "json": "JSON",
-      "excel": "Excel",
-      "csv": "CSV",
       "delete": "Delete",
       "coverage": "Coverage",
       "gapFill": "Fill gaps"
@@ -374,7 +360,8 @@
         "passwordPlaceholder": "Password (optional, for encryption)",
         "downloadBtn": "Download backup",
         "downloadBtnLoading": "Loading...",
-        "passwordTooShort": "The password must have at least {{count}} characters."
+        "passwordTooShort": "The password must have at least {{count}} characters.",
+        "error": "The backup could not be created."
       },
       "restore": {
         "title": "Restore backup",
@@ -415,7 +402,6 @@
     },
     "apiTokens": {
       "title": "API Tokens",
-      "description": "API tokens allow CI/CD systems to access G.R.E.A.T. without user login.",
       "createButton": "Create new token",
       "createTitle": "Create new API token",
       "name": "Name",
@@ -489,7 +475,6 @@
   "errorBoundary": {
     "title": "An error occurred",
     "message": "The application could not be loaded correctly.",
-    "unknownError": "Unknown error",
     "reload": "Reload page",
     "unknown": "Unknown error"
   },
@@ -597,16 +582,18 @@
     "noCategoriesHint": "Enter a name above and click +",
     "noValues": "No values yet",
     "valuesCount": "{{count}} values",
-    "loadValues": "Load values (click)",
+    "loadValues": "Loading values …",
     "keyboardHelp": {
       "newCategory": "Alt+N: New category",
       "delete": "Del: Delete",
       "rename": "F2/Double-click: Rename",
-      "contextMenu": "Right-click: Context menu",
-      "sort": "Drag: Sort categories and values",
+      "contextMenu": "Right-click/Menu key/Shift+F10: context menu",
+      "sort": "Drag: sort categories and values",
       "undo": "Ctrl+Z: Undo",
       "redo": "Ctrl+Y: Redo",
-      "setDefault": "D: Set/remove default value"
+      "setDefault": "D: Set/remove default value",
+      "navigate": "Arrow keys: switch category or value, Enter: expand/collapse",
+      "move": "Alt+arrow keys: move"
     },
     "contextMenu": {
       "rename": "Rename (F2)",
@@ -620,7 +607,9 @@
       "deleteCategoryConfirm": "Delete category?",
       "deleteValueConfirm": "Delete value?",
       "setDefault": "★ Mark as default (D)",
-      "unsetDefault": "✕ Remove default (D)"
+      "unsetDefault": "✕ Remove default (D)",
+      "moveUp": "Move up (Alt+↑)",
+      "moveDown": "Move down (Alt+↓)"
     },
     "categoryType": {
       "normal": "Normal",
@@ -668,7 +657,26 @@
       "pasted": "{{count}} values pasted",
       "pastedSkipped": "{{count}} values pasted, {{skipped}} already existed",
       "pasteHint": "Enter adds one value. A list from the clipboard (one line per value) adds all values at once."
-    }
+    },
+    "newCategoryType": "Type of the new category",
+    "newCategoryName": "Name of the new category",
+    "addCategory": "Add category",
+    "renameCategory": "Rename category",
+    "renameValue": "Rename value",
+    "bvaFor": "Boundary value analysis for {{name}}",
+    "actions": "Actions",
+    "actionsFor": "Actions for category {{name}}",
+    "categoryMenu": "Category actions",
+    "valueMenu": "Value actions",
+    "addValueTo": "Add value to {{name}}",
+    "deleteValueNamed": "Delete value {{name}}",
+    "defaultValue": "Default value",
+    "errorValue": "Error value",
+    "errorValueFor": "Mark value {{name}} as error value",
+    "valueRisk": "Risk weight (1–10)",
+    "valueRiskFor": "Risk weight for value {{name}}",
+    "valueType": "Data type",
+    "valueTypeFor": "Data type for value {{name}}"
   },
   "rulesPanel": {
     "loading": "Loading rules...",
@@ -762,15 +770,10 @@
     }
   },
   "dataNodeTree": {
-    "loading": "Loading...",
-    "noNodes": "No nodes yet",
     "addChild": "Sub-item",
     "addValue": "Value",
     "delete": "Delete",
     "deleteConfirm": "Delete node and all sub-items?",
-    "errorCreate": "Error creating: {{error}}",
-    "errorDelete": "Error deleting: {{error}}",
-    "errorAddValue": "Error adding: {{error}}",
     "category": "Category",
     "group": "Group",
     "class": "Class",
@@ -779,14 +782,16 @@
     "valuePlaceholder": "New value...",
     "expand": "Expand",
     "collapse": "Collapse",
-    "value": "Value"
+    "value": "Value",
+    "deleteNamed": "Delete {{name}}",
+    "confirmAdd": "Add",
+    "cancelAdd": "Cancel"
   },
   "dataNodeApplyDialog": {
     "title": "Apply data class to: {{categoryName}}",
     "search": "Search...",
     "apply": "Apply",
     "cancel": "Cancel",
-    "success": "{{count}} values applied",
     "loading": "Loading data classes...",
     "empty": "No data classes available."
   },
@@ -866,8 +871,9 @@
   "toast": {
     "success": "Success",
     "error": "Error",
-    "warning": "Warning",
-    "info": "Info"
+    "info": "Info",
+    "region": "Notifications",
+    "close": "Close notification"
   },
   "modelExport": {
     "button": "Export model",
@@ -944,28 +950,19 @@
     "noConstraints": "No logical constraints yet.",
     "needOneCategory": "At least one category required.",
     "loadError": "Error loading data: {{error}}",
-    "ifThen": "IF",
-    "thenNot": "THEN NOT",
-    "then": "THEN",
-    "forbidNot": "NOT",
     "emptyCondition": "(empty condition)",
-    "valuesCheckbox": "Values (multiple selection)",
-    "addGroupAnd": "AND group",
-    "addGroupOr": "OR group",
     "saveInvalid": "Save error: invalid constraint. Please check condition and consequence.",
     "projectNotFound": "Project not found.",
     "unauthorized": "Not authorized. Please log in again.",
     "saveHttp": "Save error (HTTP {{status}}). Please try again.",
     "errorPrefix": "Error: {{message}}",
-    "deleted": "Constraint deleted."
+    "deleted": "Constraint deleted.",
+    "invalidNoDetails": "The constraint is invalid."
   },
   "export": {
     "columns": {
       "id": "#",
       "risk": "Risk",
-      "testCaseId": "TC-ID",
-      "generationId": "Generation ID",
-      "strategy": "Strategy",
       "errorValue": "Error Value",
       "yes": "YES",
       "no": "NO",
@@ -998,9 +995,6 @@
     "fit": "Fit",
     "addCategory": "Classification",
     "newCategory": "New classification",
-    "deleteConfirm": "Delete category?",
-    "subCategory": "Sub-Category",
-    "hierarchy": "Hierarchy",
     "title": "Classification tree",
     "canvasLabel": "Classification tree and test case matrix",
     "addClass": "Class",
@@ -1093,9 +1087,6 @@
     "importing": "Importing …",
     "cancel": "Cancel"
   },
-  "app": {
-    "helpLoading": "Loading help …"
-  },
   "bvaInput": {
     "ranges": "Ranges",
     "addRange": "Add range",
@@ -1114,7 +1105,8 @@
     "empty": "No points to show",
     "error": "Error",
     "boundary": "Boundary",
-    "inside": "Inside"
+    "inside": "Inside",
+    "ariaLabel": "Number line of test values: {{values}}"
   },
   "previewTable": {
     "empty": "No preview available",
@@ -1128,8 +1120,7 @@
   "causeEffect": {
     "empty": "No cause/effect for the graph",
     "cause": "Cause",
-    "effect": "Effect",
-    "loading": "Loading graph …"
+    "effect": "Effect"
   },
   "constraintDialog": {
     "title": "Add constraint",
@@ -1238,7 +1229,8 @@
     "regenerateText": "The table already contains effects. Should they be kept for matching rules?",
     "regenerateKeep": "Keep effects",
     "regenerateDiscard": "Discard all effects",
-    "regenerateCancel": "Cancel"
+    "regenerateCancel": "Cancel",
+    "caption": "Decision table: causes and effects per rule"
   },
   "ruleVisualization": {
     "exclude": "Forbidden",
@@ -1251,7 +1243,8 @@
     "then": "→ then",
     "onlyWith": "⊂ only with",
     "resize": "Adjust height (drag)",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "resizeLabel": "Adjust view height"
   },
   "testCasePanel": {
     "strategy": "Strategy",
@@ -1332,7 +1325,8 @@
     "fromRule": "From oracle rule \"{{name}}\"",
     "manualResult": "Entered by hand (not overwritten when recalculating)",
     "check": "Check results",
-    "checkTitle": "Find test cases without a result, conflicting oracle rules, differing manual entries and outdated values"
+    "checkTitle": "Find test cases without a result, conflicting oracle rules, differing manual entries and outdated values",
+    "tableCaption": "Generated test cases"
   },
   "bvaValidation": {
     "outside": "outside",
@@ -1392,7 +1386,6 @@
     "removeFor": "Remove access for {{name}}",
     "removeConfirm": "Remove access for “{{name}}”? The person will no longer see the project.",
     "roleFor": "Role for {{name}}",
-    "userIdPlaceholder": "User ID",
     "userFallback": "User #{{id}}",
     "add": "Share",
     "person": "Person",
@@ -2000,10 +1993,8 @@
       "suggestionCount_other": "{{count}} suggestions",
       "back": "Back to analysis",
       "tokens": "{{tokens}} tokens",
-      "progress": "The AI is working: step {{done}} of {{total}} finished. The page refreshes itself.",
       "failedStep": "Stopped at step {{step}}: {{text}}",
       "failed": "Stopped: {{text}}",
-      "questions": "Open questions",
       "questionsHint": "The AI could not find these points clearly in the text. Clarify them with the business side.",
       "text": "Analysed text",
       "suggestions": "Suggestions",
@@ -2014,7 +2005,6 @@
       "noSource": "no source",
       "sourceMissing": "Passage not found verbatim: “{{quote}}”",
       "name": "Name",
-      "kind": "Kind",
       "kinds": {
         "valid": "valid",
         "invalid": "invalid",
@@ -2029,8 +2019,6 @@
       "reopenName": "Set “{{name}}” back to open",
       "edit": "Edit",
       "editName": "Edit “{{name}}”",
-      "dialog_one": "Agent dialogue ({{count}} step)",
-      "dialog_other": "Agent dialogue ({{count}} steps)",
       "refinements": "Sub-classes of “{{name}}”",
       "progressStep": "The AI is working: step {{current}} of {{total}}",
       "progressHint": "The page refreshes itself. You can leave it; the run continues.",
@@ -2160,7 +2148,6 @@
       "rules": "Constraints from the rules run",
       "noRules": "Without rules run",
       "withConstraints": "Constraints",
-      "withTable": "Decision table",
       "preview": "Preview",
       "nothing": "There is nothing new to transfer.",
       "submit": "Transfer",
@@ -2891,5 +2878,19 @@
     "collapseDecisionTable": "Decision table collapsed",
     "renameGeneration": "Generation renamed",
     "deleteGeneration": "Generation deleted"
+  },
+  "pageTitle": {
+    "app": "G.R.E.A.T.",
+    "login": "Sign in",
+    "changePassword": "Change password",
+    "home": "Overview",
+    "projects": "Projects",
+    "project": "Project",
+    "dataclasses": "Data classes",
+    "generations": "Generations",
+    "analysis": "Requirements analysis",
+    "reviews": "Reviews",
+    "settings": "Settings",
+    "help": "Help"
   }
 }

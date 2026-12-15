@@ -16,7 +16,7 @@ import {
   catRefs, valRefs, refFor, moveRef, clearRefs, rulesTouching, restoreRules, dependentsTouching, restoreDependents, type Ref,
 } from "./modelRefs";
 
-export type ValuePropsUpdate = { risk_weight?: number; vtype?: string; allowed?: boolean };
+type ValuePropsUpdate = { risk_weight?: number; vtype?: string; allowed?: boolean };
 
 interface CategoryStore {
   categories: Category[];

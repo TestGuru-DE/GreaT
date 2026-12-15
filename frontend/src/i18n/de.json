@@ -41,31 +41,16 @@
     "loading": "Wird geladen...",
     "error": "Fehler",
     "cancel": "Abbrechen",
-    "save": "Speichern",
     "delete": "Löschen",
-    "confirm": "Bestätigen",
     "close": "Schließen",
-    "back": "Zurück",
-    "next": "Weiter",
-    "create": "Erstellen",
-    "rename": "Umbenennen",
     "edit": "Bearbeiten",
-    "search": "Suchen",
-    "yes": "Ja",
-    "no": "Nein",
-    "ok": "OK",
-    "undo": "Rückgängig",
-    "redo": "Wiederholen",
     "linked": "verknüpft"
   },
   "errors": {
-    "invalidCredentials": "Ungültige Anmeldedaten",
-    "accountDeactivated": "Konto ist deaktiviert",
-    "sessionExpired": "Sitzung abgelaufen, bitte neu anmelden",
-    "internalError": "Interner Serverfehler",
-    "passwordChangeRequired": "Passwortwechsel erforderlich",
-    "tooManyAttempts": "Zu viele Versuche. Bitte versuche es später erneut.",
-    "unknown": "Unbekannter Fehler"
+    "unknown": "Unbekannter Fehler",
+    "serverUnreachable": "Server nicht erreichbar",
+    "status": "Fehler ({{status}})",
+    "readOnly": "Keine Berechtigung: Für dieses Projekt haben Sie nur Lesezugriff."
   },
   "home": {
     "title": "G.R.E.A.T.",
@@ -172,7 +157,10 @@
     "archivedAt": "Archiviert am",
     "restore": "Wiederherstellen",
     "archiveFileDownload": "Archivdatei",
-    "deleteFinal": "Endgültig löschen"
+    "deleteFinal": "Endgültig löschen",
+    "selectProject": "Projekt {{name}} auswählen",
+    "tableCaption": "Projekte",
+    "archiveCaption": "Archivierte Projekte"
   },
   "projectDetail": {
     "invalidId": "Ungültige Projekt-ID",
@@ -191,7 +179,8 @@
     "projectNameLabel": "Projektname",
     "tabSeeds": "Seeds",
     "tabClassification": "Klassifikationsbaum",
-    "tabOracle": "Orakel-Regeln"
+    "tabOracle": "Orakel-Regeln",
+    "readOnly": "Nur Lesezugriff: Sie können dieses Projekt ansehen und exportieren, aber nicht ändern."
   },
   "projectInfo": {
     "viewSwitch": "Ansicht",
@@ -297,9 +286,6 @@
     },
     "actions": {
       "edit": "Umbenennen",
-      "json": "JSON",
-      "excel": "Excel",
-      "csv": "CSV",
       "delete": "Löschen",
       "coverage": "Abdeckung",
       "gapFill": "Lücken schließen"
@@ -374,7 +360,8 @@
         "passwordPlaceholder": "Passwort (optional, für Verschlüsselung)",
         "downloadBtn": "Sicherung herunterladen",
         "downloadBtnLoading": "Lädt...",
-        "passwordTooShort": "Das Passwort muss mindestens {{count}} Zeichen haben."
+        "passwordTooShort": "Das Passwort muss mindestens {{count}} Zeichen haben.",
+        "error": "Die Sicherung konnte nicht erstellt werden."
       },
       "restore": {
         "title": "Sicherung wiederherstellen",
@@ -415,7 +402,6 @@
     },
     "apiTokens": {
       "title": "API-Tokens",
-      "description": "API-Tokens erlauben CI/CD-Systemen den Zugriff auf G.R.E.A.T. ohne Benutzeranmeldung.",
       "createButton": "Neues Token erstellen",
       "createTitle": "Neues API-Token erstellen",
       "name": "Name",
@@ -489,7 +475,6 @@
   "errorBoundary": {
     "title": "Ein Fehler ist aufgetreten",
     "message": "Die Anwendung konnte nicht korrekt geladen werden.",
-    "unknownError": "Unbekannter Fehler",
     "reload": "Seite neu laden",
     "unknown": "Unbekannter Fehler"
   },
@@ -597,16 +582,18 @@
     "noCategoriesHint": "Gib oben einen Namen ein und klicke +",
     "noValues": "Noch keine Werte",
     "valuesCount": "{{count}} Werte",
-    "loadValues": "Werte laden (klick)",
+    "loadValues": "Werte werden geladen …",
     "keyboardHelp": {
       "newCategory": "Alt+N: Neue Kategorie",
       "delete": "Entf: Löschen",
       "rename": "F2/Doppelklick: Umbenennen",
-      "contextMenu": "Rechtsklick: Kontextmenü",
+      "contextMenu": "Rechtsklick/Menütaste/Umschalt+F10: Kontextmenü",
       "sort": "Ziehen: Kategorien und Werte sortieren",
       "undo": "Strg+Z: Rückgängig",
       "redo": "Strg+Y: Wiederholen",
-      "setDefault": "D: Default-Wert setzen/entfernen"
+      "setDefault": "D: Default-Wert setzen/entfernen",
+      "navigate": "Pfeiltasten: Kategorie oder Wert wechseln, Enter: auf-/zuklappen",
+      "move": "Alt+Pfeiltasten: verschieben"
     },
     "contextMenu": {
       "rename": "Umbenennen (F2)",
@@ -620,7 +607,9 @@
       "deleteCategoryConfirm": "Kategorie löschen?",
       "deleteValueConfirm": "Wert löschen?",
       "setDefault": "★ Als Default markieren (D)",
-      "unsetDefault": "✕ Default entfernen (D)"
+      "unsetDefault": "✕ Default entfernen (D)",
+      "moveUp": "Nach oben verschieben (Alt+↑)",
+      "moveDown": "Nach unten verschieben (Alt+↓)"
     },
     "categoryType": {
       "normal": "Normal",
@@ -668,7 +657,26 @@
       "pasted": "{{count}} Werte eingefügt",
       "pastedSkipped": "{{count}} Werte eingefügt, {{skipped}} schon vorhanden",
       "pasteHint": "Enter legt einen Wert an. Eine Liste aus der Zwischenablage (eine Zeile je Wert) legt alle Werte auf einmal an."
-    }
+    },
+    "newCategoryType": "Typ der neuen Kategorie",
+    "newCategoryName": "Name der neuen Kategorie",
+    "addCategory": "Kategorie anlegen",
+    "renameCategory": "Kategorie umbenennen",
+    "renameValue": "Wert umbenennen",
+    "bvaFor": "Grenzwertanalyse für {{name}}",
+    "actions": "Aktionen",
+    "actionsFor": "Aktionen für Kategorie {{name}}",
+    "categoryMenu": "Aktionen der Kategorie",
+    "valueMenu": "Aktionen des Werts",
+    "addValueTo": "Wert zu {{name}} hinzufügen",
+    "deleteValueNamed": "Wert {{name}} löschen",
+    "defaultValue": "Default-Wert",
+    "errorValue": "Fehlerwert",
+    "errorValueFor": "Wert {{name}} als Fehlerwert markieren",
+    "valueRisk": "Risikogewicht (1–10)",
+    "valueRiskFor": "Risikogewicht für Wert {{name}}",
+    "valueType": "Datentyp",
+    "valueTypeFor": "Datentyp für Wert {{name}}"
   },
   "rulesPanel": {
     "loading": "Lade Regeln...",
@@ -762,15 +770,10 @@
     }
   },
   "dataNodeTree": {
-    "loading": "Lade...",
-    "noNodes": "Noch keine Knoten",
     "addChild": "Unterpunkt",
     "addValue": "Wert",
     "delete": "Löschen",
     "deleteConfirm": "Knoten und alle Unterpunkte löschen?",
-    "errorCreate": "Fehler beim Anlegen: {{error}}",
-    "errorDelete": "Fehler beim Löschen: {{error}}",
-    "errorAddValue": "Fehler beim Hinzufügen: {{error}}",
     "category": "Kategorie",
     "group": "Gruppe",
     "class": "Klasse",
@@ -779,14 +782,16 @@
     "valuePlaceholder": "Neuer Wert...",
     "expand": "Aufklappen",
     "collapse": "Zuklappen",
-    "value": "Wert"
+    "value": "Wert",
+    "deleteNamed": "{{name}} löschen",
+    "confirmAdd": "Hinzufügen",
+    "cancelAdd": "Abbrechen"
   },
   "dataNodeApplyDialog": {
     "title": "Datenklasse anwenden auf: {{categoryName}}",
     "search": "Suche...",
     "apply": "Übernehmen",
     "cancel": "Abbrechen",
-    "success": "{{count}} Werte übernommen",
     "loading": "Lade Datenklassen...",
     "empty": "Keine Datenklassen vorhanden."
   },
@@ -866,8 +871,9 @@
   "toast": {
     "success": "Erfolg",
     "error": "Fehler",
-    "warning": "Warnung",
-    "info": "Hinweis"
+    "info": "Hinweis",
+    "region": "Benachrichtigungen",
+    "close": "Hinweis schließen"
   },
   "modelExport": {
     "button": "Modell exportieren",
@@ -944,28 +950,19 @@
     "noConstraints": "Noch keine logischen Constraints.",
     "needOneCategory": "Mindestens eine Kategorie erforderlich.",
     "loadError": "Fehler beim Laden der Daten: {{error}}",
-    "ifThen": "WENN",
-    "thenNot": "DANN NICHT",
-    "then": "DANN",
-    "forbidNot": "NICHT",
     "emptyCondition": "(leere Bedingung)",
-    "valuesCheckbox": "Werte (Mehrfachauswahl)",
-    "addGroupAnd": "UND-Gruppe",
-    "addGroupOr": "ODER-Gruppe",
     "saveInvalid": "Speicherfehler: Ungültiges Constraint. Bitte Bedingung und Folge prüfen.",
     "projectNotFound": "Projekt nicht gefunden.",
     "unauthorized": "Nicht autorisiert. Bitte erneut anmelden.",
     "saveHttp": "Speicherfehler (HTTP {{status}}). Bitte erneut versuchen.",
     "errorPrefix": "Fehler: {{message}}",
-    "deleted": "Constraint gelöscht."
+    "deleted": "Constraint gelöscht.",
+    "invalidNoDetails": "Das Constraint ist ungültig."
   },
   "export": {
     "columns": {
       "id": "#",
       "risk": "Risiko",
-      "testCaseId": "TC-ID",
-      "generationId": "Generierungs-ID",
-      "strategy": "Strategie",
       "errorValue": "Fehlerwert",
       "yes": "JA",
       "no": "NEIN",
@@ -998,9 +995,6 @@
     "fit": "Einpassen",
     "addCategory": "Klassifikation",
     "newCategory": "Neue Klassifikation",
-    "deleteConfirm": "Kategorie löschen?",
-    "subCategory": "Unter-Kategorie",
-    "hierarchy": "Hierarchie",
     "title": "Klassifikationsbaum",
     "canvasLabel": "Klassifikationsbaum und Testfallmatrix",
     "addClass": "Klasse",
@@ -1093,9 +1087,6 @@
     "importing": "Importiere …",
     "cancel": "Abbrechen"
   },
-  "app": {
-    "helpLoading": "Hilfe wird geladen …"
-  },
   "bvaInput": {
     "ranges": "Bereiche",
     "addRange": "Bereich hinzufügen",
@@ -1114,7 +1105,8 @@
     "empty": "Keine Punkte zum Anzeigen",
     "error": "Fehler",
     "boundary": "Grenzwert",
-    "inside": "Innen"
+    "inside": "Innen",
+    "ariaLabel": "Zahlenstrahl der Testwerte: {{values}}"
   },
   "previewTable": {
     "empty": "Keine Vorschau verfügbar",
@@ -1128,8 +1120,7 @@
   "causeEffect": {
     "empty": "Keine Ursache/Wirkung für den Graphen",
     "cause": "Ursache",
-    "effect": "Wirkung",
-    "loading": "Graph lädt …"
+    "effect": "Wirkung"
   },
   "constraintDialog": {
     "title": "Constraint hinzufügen",
@@ -1238,7 +1229,8 @@
     "regenerateText": "In der Tabelle sind bereits Wirkungen eingetragen. Sollen sie für passende Regeln übernommen werden?",
     "regenerateKeep": "Wirkungen übernehmen",
     "regenerateDiscard": "Alle Wirkungen verwerfen",
-    "regenerateCancel": "Abbrechen"
+    "regenerateCancel": "Abbrechen",
+    "caption": "Entscheidungstabelle: Ursachen und Wirkungen je Regel"
   },
   "ruleVisualization": {
     "exclude": "Verboten",
@@ -1251,7 +1243,8 @@
     "then": "→ dann",
     "onlyWith": "⊂ nur mit",
     "resize": "Höhe anpassen (ziehen)",
-    "refresh": "Aktualisieren"
+    "refresh": "Aktualisieren",
+    "resizeLabel": "Höhe der Ansicht anpassen"
   },
   "testCasePanel": {
     "strategy": "Strategie",
@@ -1332,7 +1325,8 @@
     "fromRule": "Aus Orakel-Regel „{{name}}“",
     "manualResult": "Von Hand eingetragen (wird beim Neuberechnen nicht überschrieben)",
     "check": "Ergebnisse prüfen",
-    "checkTitle": "Testfälle ohne Ergebnis, widersprüchliche Orakel-Regeln, abweichende Handeinträge und veraltete Werte finden"
+    "checkTitle": "Testfälle ohne Ergebnis, widersprüchliche Orakel-Regeln, abweichende Handeinträge und veraltete Werte finden",
+    "tableCaption": "Generierte Testfälle"
   },
   "bvaValidation": {
     "outside": "außerhalb",
@@ -1392,7 +1386,6 @@
     "removeFor": "Freigabe für {{name}} entfernen",
     "removeConfirm": "Freigabe für „{{name}}“ entfernen? Die Person sieht das Projekt danach nicht mehr.",
     "roleFor": "Rolle für {{name}}",
-    "userIdPlaceholder": "Benutzer-ID",
     "userFallback": "Benutzer #{{id}}",
     "add": "Freigeben",
     "person": "Person",
@@ -2000,10 +1993,8 @@
       "suggestionCount_other": "{{count}} Vorschläge",
       "back": "Zur Analyse",
       "tokens": "{{tokens}} Tokens",
-      "progress": "Die KI arbeitet: Schritt {{done}} von {{total}} abgeschlossen. Die Seite aktualisiert sich selbst.",
       "failedStep": "Abgebrochen in Schritt {{step}}: {{text}}",
       "failed": "Abgebrochen: {{text}}",
-      "questions": "Offene Fragen",
       "questionsHint": "Diese Punkte hat die KI im Text nicht eindeutig gefunden. Klären Sie sie mit dem Fachbereich.",
       "text": "Analysierter Text",
       "suggestions": "Vorschläge",
@@ -2014,7 +2005,6 @@
       "noSource": "ohne Beleg",
       "sourceMissing": "Textstelle nicht wörtlich gefunden: „{{quote}}“",
       "name": "Name",
-      "kind": "Art",
       "kinds": {
         "valid": "gültig",
         "invalid": "ungültig",
@@ -2029,8 +2019,6 @@
       "reopenName": "„{{name}}“ wieder auf offen setzen",
       "edit": "Bearbeiten",
       "editName": "„{{name}}“ bearbeiten",
-      "dialog_one": "Agenten-Dialog ({{count}} Schritt)",
-      "dialog_other": "Agenten-Dialog ({{count}} Schritte)",
       "refinements": "Unterklassen von „{{name}}“",
       "progressStep": "Die KI arbeitet: Schritt {{current}} von {{total}}",
       "progressHint": "Die Seite aktualisiert sich selbst. Sie können sie verlassen; der Lauf geht weiter.",
@@ -2160,7 +2148,6 @@
       "rules": "Constraints aus dem Regel-Lauf",
       "noRules": "Ohne Regel-Lauf",
       "withConstraints": "Constraints",
-      "withTable": "Entscheidungstabelle",
       "preview": "Vorschau",
       "nothing": "Es gibt nichts Neues zu übernehmen.",
       "submit": "Übernehmen",
@@ -2891,5 +2878,19 @@
     "collapseDecisionTable": "Entscheidungstabelle zusammengefasst",
     "renameGeneration": "Generierung umbenannt",
     "deleteGeneration": "Generierung gelöscht"
+  },
+  "pageTitle": {
+    "app": "G.R.E.A.T.",
+    "login": "Anmelden",
+    "changePassword": "Passwort ändern",
+    "home": "Übersicht",
+    "projects": "Projekte",
+    "project": "Projekt",
+    "dataclasses": "Datenklassen",
+    "generations": "Generierungen",
+    "analysis": "Anforderungs-Analyse",
+    "reviews": "Reviews",
+    "settings": "Einstellungen",
+    "help": "Hilfe"
   }
 }

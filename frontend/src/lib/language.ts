@@ -4,7 +4,7 @@
 import i18next from "i18next";
 
 export type AppLanguage = "de" | "en";
-export const LANGUAGE_STORAGE_KEY = "great_language";
+const LANGUAGE_STORAGE_KEY = "great_language";
 
 /** Erste unterstuetzte Browsersprache (de*, en*), sonst Deutsch. */
 export function languageFromBrowser(languages: readonly string[] | undefined): AppLanguage {

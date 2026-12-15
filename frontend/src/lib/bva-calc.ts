@@ -7,7 +7,7 @@ function normalizeDecimalInput(value: string): string {
   return value.replace(/,/g, ".").trim();
 }
 
-export type BVAPointType = "boundary" | "inside" | "outside";
+type BVAPointType = "boundary" | "inside" | "outside";
 
 export interface BVAPoint {
   value: string;

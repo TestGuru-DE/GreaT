@@ -11,7 +11,7 @@ export type LessonId =
   | "quick_check" | "review_import" | "review_ai" | "review_report" | "story_split" | "split_use";
 
 /** Wo die Lektion stattfindet: Projektliste, Generierungsuebersicht, Anforderungs-Analyse, Reviews oder in einem Projekt. */
-export type LessonPlace = "projects" | "generations" | "analysis" | "reviews" | "project";
+type LessonPlace = "projects" | "generations" | "analysis" | "reviews" | "project";
 
 export interface Lesson {
   id: LessonId;

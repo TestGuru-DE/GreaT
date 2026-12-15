@@ -52,7 +52,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-theme-bg">
-      <div className="card max-w-md w-full space-y-7 p-8 mx-4">
+      <main className="card max-w-md w-full space-y-7 p-8 mx-4">
         <div className="flex items-center gap-3">
           <span className="icon-tile icon-tile-lg tile-blue" aria-hidden="true"><LayoutGrid className="w-6 h-6" /></span>
           <h1 className="text-2xl font-bold tracking-tight text-theme-text flex-1">
@@ -78,6 +78,9 @@ export default function LoginPage() {
             </label>
             <input
               id="username"
+              name="username"
+              autoComplete="username"
+              aria-describedby={showHint ? "username-hint" : undefined}
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -87,7 +90,7 @@ export default function LoginPage() {
             />
             {/* REQ-4027 AK-2: Standardbenutzer-Hinweis unter dem Feld "Benutzername" */}
             {showHint && (
-              <p className="mt-1 text-xs text-theme-text-secondary">
+              <p id="username-hint" className="mt-1 text-xs text-theme-text-secondary">
                 {t("login.defaultUser", { username: DEFAULT_ADMIN_USERNAME })}
               </p>
             )}
@@ -102,6 +105,9 @@ export default function LoginPage() {
             </label>
             <input
               id="password"
+              name="password"
+              autoComplete="current-password"
+              aria-describedby={showHint ? "password-hint" : undefined}
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -110,7 +116,7 @@ export default function LoginPage() {
             />
             {/* REQ-4027 AK-2: Standardpasswort-Hinweis unter dem Feld "Passwort" */}
             {showHint && (
-              <p className="mt-1 text-xs text-theme-text-secondary">
+              <p id="password-hint" className="mt-1 text-xs text-theme-text-secondary">
                 {t("login.defaultPassword", { password: DEFAULT_ADMIN_PASSWORD })}
               </p>
             )}
@@ -124,7 +130,7 @@ export default function LoginPage() {
             {isLoading ? t("login.submitLoading") : t("login.submit")}
           </button>
         </form>
-      </div>
+      </main>
     </div>
   );
 }

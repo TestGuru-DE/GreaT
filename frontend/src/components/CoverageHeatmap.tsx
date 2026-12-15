@@ -181,6 +181,10 @@ export default function CoverageHeatmap({
                   data-count={cell.count}
                   style={{ backgroundColor: bgColor }}
                   onClick={() => handleCellClick(row, col, cell)}
+                  onKeyDown={(e) => {
+                    // Tastatur: Enter/Leertaste wirken wie ein Klick
+                    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleCellClick(row, col, cell); }
+                  }}
                   title={t("coverage.cellTitle", { row, col, count: cell.count, status: cell.status })}
                   role="gridcell"
                   tabIndex={0}

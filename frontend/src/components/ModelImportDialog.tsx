@@ -15,6 +15,7 @@ import {
 import { useToastStore } from "./Toast";
 import { useFormattedNumber } from "../hooks/useFormattedNumber";
 import ModelDiffPreview from "./ModelDiffPreview";
+import ModalFrame from "./ui/ModalFrame";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
@@ -203,14 +204,11 @@ export default function ModelImportDialog({ projects, onClose, onProjectCreated,
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("modelImport.title")}
     >
-      <div className="bg-theme-surface rounded-2xl shadow-xl max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto border border-theme-border">
+      <ModalFrame aria-labelledby="model-import-title" onClose={onClose} className="bg-theme-surface rounded-2xl shadow-xl max-w-lg w-full mx-4 max-h-[90vh] overflow-y-auto border border-theme-border">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-theme-border">
-          <h3 className="text-lg font-semibold text-theme-text">
+          <h3 id="model-import-title" className="text-lg font-semibold text-theme-text">
             {t("modelImport.title")}
           </h3>
           <button
@@ -393,7 +391,7 @@ export default function ModelImportDialog({ projects, onClose, onProjectCreated,
             )}
           </button>
         </div>
-      </div>
+      </ModalFrame>
     </div>
   );
 }

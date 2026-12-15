@@ -24,7 +24,7 @@ const MD: Components = {
     </div>
   ),
   thead: ({ children }) => <thead className="bg-theme-surface-2">{children}</thead>,
-  th: ({ children }) => <th className="border-b border-theme-border px-2.5 py-1.5 text-left font-semibold text-theme-text">{children}</th>,
+  th: ({ children }) => <th scope="col" className="border-b border-theme-border px-2.5 py-1.5 text-left font-semibold text-theme-text">{children}</th>,
   td: ({ children }) => <td className="border-t border-theme-border px-2.5 py-1.5 text-theme-text-secondary align-top">{children}</td>,
   code: ({ children }) => <code className="bg-theme-surface-2 text-theme-text px-1 py-0.5 rounded text-xs font-mono">{children}</code>,
   pre: ({ children }) => <pre className="bg-theme-surface-2 text-theme-text p-3 rounded-lg my-2 overflow-x-auto text-xs font-mono">{children}</pre>,
@@ -34,7 +34,7 @@ const MD: Components = {
 };
 
 /** JSON-Antwort (auch im Markdown-Codeblock) eingerueckt; sonst null. */
-export function prettyJson(text: string): string | null {
+function prettyJson(text: string): string | null {
   const t = text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/, "$1");
   if (!t.startsWith("{") && !t.startsWith("[")) return null;
   try {
@@ -44,7 +44,7 @@ export function prettyJson(text: string): string | null {
   }
 }
 
-export function AgentOutput({ text }: { text: string }) {
+function AgentOutput({ text }: { text: string }) {
   const json = prettyJson(text);
   if (json != null) {
     return <pre className="bg-theme-surface-2 text-theme-text p-3 rounded-lg overflow-auto max-h-[28rem] text-xs font-mono" data-testid="agent-json">{json}</pre>;

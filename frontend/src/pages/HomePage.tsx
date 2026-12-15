@@ -73,7 +73,7 @@ export default function HomePage() {
   const subtitleTranslation = t('home.subtitleTranslation', { defaultValue: '' });
 
   return (
-    <div className="max-w-6xl px-6 md:px-10 py-10">
+    <main className="max-w-6xl px-6 md:px-10 py-10">
       {/* Kopf: grosser Titel und Untertitel (Redesign) */}
       <header className="mb-10">
         <h1 className="text-4xl md:text-5xl font-bold text-theme-text tracking-tight mb-3">
@@ -125,6 +125,6 @@ export default function HomePage() {
       <p className="mt-12 text-xs text-theme-text-muted">
         {t('home.footer', { version: __APP_VERSION__ })}
       </p>
-    </div>
+    </main>
   );
 }

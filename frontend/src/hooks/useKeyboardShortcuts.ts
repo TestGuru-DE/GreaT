@@ -17,6 +17,8 @@ export function isEditableTarget(target: EventTarget | null): boolean {
 export function useKeyboardShortcuts(shortcuts: ShortcutMap) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      // Schon von einem Element behandelt (z. B. Entf auf einem Wert im Kategorienbaum)
+      if (e.defaultPrevented) return;
       // Beim Tippen in Eingabefeldern greifen nur Kuerzel mit Strg (sonst loest z. B. "d" oder Entf aus)
       if (!e.ctrlKey && isEditableTarget(e.target)) return;
       const key = [

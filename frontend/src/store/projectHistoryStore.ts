@@ -36,7 +36,7 @@ interface ProjectHistoryStore {
   nextRedoLabel: () => string | null;
 }
 
-export const MAX_HISTORY = 100;
+const MAX_HISTORY = 100;
 let nextId = 0;
 
 export const useProjectHistory = create<ProjectHistoryStore>((set, get) => {

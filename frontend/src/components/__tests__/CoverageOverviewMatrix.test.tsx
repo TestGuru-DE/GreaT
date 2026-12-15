@@ -160,4 +160,13 @@ describe("CoverageOverviewMatrix - REQ-6008", () => {
       expect(screen.getByText(/83\.33%|83%/)).toBeInTheDocument();
     });
   });
+
+  it("Kachel oeffnet die Detailansicht auch per Enter", async () => {
+    vi.mocked(coverageApi.getCoverage).mockResolvedValue(MOCK_COVERAGE_4CATS as never);
+    const { container } = render(<CoverageOverviewMatrix generationId={1} />);
+    await waitFor(() => expect(container.querySelectorAll("[data-cat-pair]").length).toBeGreaterThan(0));
+    const tile = container.querySelector("[data-cat-pair]") as HTMLElement;
+    fireEvent.keyDown(tile, { key: "Enter" });
+    await waitFor(() => expect(container.querySelector("[data-cat-pair]")).toBeNull());
+  });
 });

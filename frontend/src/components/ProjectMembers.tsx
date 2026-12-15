@@ -1,12 +1,13 @@
 // REQ-4023: Projektfreigaben als Dialog. Nur freigegebene Personen sehen ein Projekt; "Bearbeiten"
 // erlaubt Aenderungen (fuer Admins und Editoren), "Lesen" nur Ansehen. Admins sehen alle Projekte.
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Trash2, UserPlus, X } from "lucide-react";
 import { sharingApi, type Member, type MemberRole, type ShareableUser } from "../api/sharingApi";
 import { ApiError } from "../api/ApiError";
 import { useAuthStore } from "../store/authStore";
 import { useToastStore } from "./Toast";
+import ModalFrame from "./ui/ModalFrame";
 
 type AsyncAction = () => Promise<void>;
 
@@ -28,7 +29,6 @@ export default function ProjectMembers({ projectId, onClose }: ProjectMembersPro
   const [newUser, setNewUser] = useState("");
   const [newRole, setNewRole] = useState<MemberRole>("viewer");
   const [busy, setBusy] = useState(false);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const personId = useId();
   const roleId = useId();
 
@@ -49,12 +49,6 @@ export default function ProjectMembers({ projectId, onClose }: ProjectMembersPro
     if (!canEdit) return;
     sharingApi.listUsers().then(setUsers).catch(() => setUsers([]));
   }, [canEdit]);
-  useEffect(() => {
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   // Admins brauchen keine Freigabe; bereits freigegebene Personen nicht erneut anbieten
   const candidates = useMemo(
@@ -87,13 +81,13 @@ export default function ProjectMembers({ projectId, onClose }: ProjectMembersPro
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div role="dialog" aria-modal="true" aria-labelledby="project-members-title"
+      <ModalFrame aria-labelledby="project-members-title" onClose={onClose}
         className="bg-theme-surface rounded-2xl shadow-xl max-w-lg w-full mx-4 p-6 border border-theme-border">
         <div className="flex items-start gap-3 mb-2">
           <h3 id="project-members-title" className="text-lg font-semibold text-theme-text flex-1">
             {t("projectMembers.title")}
           </h3>
-          <button ref={closeRef} type="button" className="btn-icon btn-ghost" onClick={onClose}
+          <button data-autofocus type="button" className="btn-icon btn-ghost" onClick={onClose}
             aria-label={t("projectMembers.close")} title={t("projectMembers.close")}>
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -164,7 +158,7 @@ export default function ProjectMembers({ projectId, onClose }: ProjectMembersPro
           <p className="text-xs text-theme-text-secondary">{t("projectMembers.readOnly")}</p>
         )}
         <p className="text-xs text-theme-text-secondary mt-4">{t("projectMembers.adminHint")}</p>
-      </div>
+      </ModalFrame>
     </div>
   );
 }

@@ -15,9 +15,13 @@ import UpdatesCard from '../components/UpdatesCard'
 import AiSettingsCard from '../components/AiSettingsCard'
 import AiChainCard from '../components/AiChainCard'
 import { backupApi, datanodesApi } from '../api/client'
+import { downloadBlob } from '../lib/classificationTreeExport'
+import { errorText } from '../lib/errorText'
+import { useToastStore } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
 import { useTourStore } from '../store/tourStore'
 import { lessonsFor, pointsOf } from '../tour/lessons'
+import ModalFrame from '../components/ui/ModalFrame'
 
 // Mindestlaenge des Passworts einer verschluesselten Sicherung (wie im Backend)
 const BACKUP_PASSWORD_MIN_LENGTH = 8
@@ -52,15 +56,13 @@ export default function SettingsPage() {
       const blob = backupPassword
         ? await backupApi.create(backupPassword)
         : await backupApi.create()
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob)
-      a.download = backupPassword
+      // downloadBlob gibt die Objekt-URL nach dem Speichern wieder frei
+      downloadBlob(blob, backupPassword
         ? `great_backup_encrypted_${new Date().toISOString().split('T')[0]}.zip`
-        : `great_backup_${new Date().toISOString().split('T')[0]}.zip`
-      a.click()
+        : `great_backup_${new Date().toISOString().split('T')[0]}.zip`)
       setBackupPassword('')
     } catch (e) {
-      console.error('Backup fehlgeschlagen:', e)
+      useToastStore.getState().add(errorText(e, t('settings.backup.create.error')), 'error')
     } finally {
       setIsLoading(false)
     }
@@ -87,10 +89,7 @@ export default function SettingsPage() {
     try {
       if (action === 'backup') {
         const blob = await backupApi.create()
-        const a = document.createElement('a')
-        a.href = URL.createObjectURL(blob)
-        a.download = `great_backup_${new Date().toISOString().split('T')[0]}.zip`
-        a.click()
+        downloadBlob(blob, `great_backup_${new Date().toISOString().split('T')[0]}.zip`)
       }
 
       const data = await backupApi.reset(resetConfirm)
@@ -282,8 +281,8 @@ export default function SettingsPage() {
       </>)}
 
       {resetDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="dialog" aria-label={t('settings.database.dialog.title')}>
-          <div className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <ModalFrame aria-label={t('settings.database.dialog.title')} onClose={() => { setResetDialogOpen(false); setResetStatus(null); }} className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
             <h3 className="text-lg font-semibold text-theme-text mb-3">{t('settings.database.dialog.title')}</h3>
             <p className="text-sm text-theme-text-secondary mb-2">
               {t('settings.database.dialog.confirm')}
@@ -316,7 +315,7 @@ export default function SettingsPage() {
                 {t('settings.database.dialog.cancel')}
               </button>
             </div>
-          </div>
+          </ModalFrame>
         </div>
       )}
 

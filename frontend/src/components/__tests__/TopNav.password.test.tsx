@@ -5,6 +5,12 @@ import { MemoryRouter } from "react-router-dom";
 import TopNav from "../TopNav";
 import { useAuthStore } from "../../store/authStore";
 
+// Keine echten Netzwerkaufrufe: Update-Status gemockt
+vi.mock("../../api/client", async (orig) => ({
+  ...(await orig<typeof import("../../api/client")>()),
+  updatesApi: { get: vi.fn().mockResolvedValue({ pending: false, settings: { mode: "off" }, status: { update_available: false } }) },
+}));
+
 vi.mock("../../store/authStore", () => ({
   useAuthStore: vi.fn(),
 }));

@@ -98,7 +98,7 @@ export default function CoverageCurve({ generationId }: { generationId: number }
         <summary className="cursor-pointer">{t("coverageCurve.table")}</summary>
         <table className="mt-1 text-theme-text">
           <thead>
-            <tr><th className="pr-4 text-left">{t("coverageCurve.colN")}</th><th className="pr-4 text-right">{t("coverageCurve.colPct")}</th></tr>
+            <tr><th scope="col" className="pr-4 text-left">{t("coverageCurve.colN")}</th><th scope="col" className="pr-4 text-right">{t("coverageCurve.colPct")}</th></tr>
           </thead>
           <tbody>
             {data.points.map((p) => (
