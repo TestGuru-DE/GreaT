@@ -610,16 +610,18 @@
     "noCategoriesHint": "Gib oben einen Namen ein und klicke +",
     "noValues": "Noch keine Werte",
     "valuesCount": "{{count}} Werte",
-    "loadValues": "Werte laden (klick)",
+    "loadValues": "Werte werden geladen …",
     "keyboardHelp": {
       "newCategory": "Alt+N: Neue Kategorie",
       "delete": "DEL: Löschen",
       "rename": "F2/Doppelklick: Umbenennen",
-      "contextMenu": "Rechtsklick: Kontextmenü",
-      "sort": "Ziehen: Kategorien und Werte sortieren",
+      "contextMenu": "Rechtsklick, Menütaste oder Umschalt+F10: Kontextmenü",
+      "sort": "Ziehen oder Alt+↑/↓: Kategorien und Werte sortieren",
       "undo": "Strg+Z: Rückgängig",
       "redo": "Strg+Y: Wiederholen",
-      "setDefault": "D: Default-Wert setzen/entfernen"
+      "setDefault": "D: Default-Wert setzen/entfernen",
+      "navigate": "↑/↓: Kategorie oder Wert wechseln, Enter: auf-/zuklappen",
+      "move": "Alt+↑/↓: verschieben"
     },
     "contextMenu": {
       "rename": "Umbenennen (F2)",
@@ -633,7 +635,9 @@
       "deleteCategoryConfirm": "Kategorie löschen?",
       "deleteValueConfirm": "Wert löschen?",
       "setDefault": "★ Als Default markieren (D)",
-      "unsetDefault": "✕ Default entfernen (D)"
+      "unsetDefault": "✕ Default entfernen (D)",
+      "moveUp": "Nach oben verschieben (Alt+↑)",
+      "moveDown": "Nach unten verschieben (Alt+↓)"
     },
     "categoryType": {
       "normal": "Normal",
@@ -681,7 +685,26 @@
       "pasted": "{{count}} Werte eingefügt",
       "pastedSkipped": "{{count}} Werte eingefügt, {{skipped}} schon vorhanden",
       "pasteHint": "Enter legt einen Wert an. Eine Liste aus der Zwischenablage (eine Zeile je Wert) legt alle Werte auf einmal an."
-    }
+    },
+    "newCategoryType": "Typ der neuen Kategorie",
+    "newCategoryName": "Name der neuen Kategorie",
+    "addCategory": "Kategorie anlegen",
+    "renameCategory": "Kategorie umbenennen",
+    "renameValue": "Wert umbenennen",
+    "bvaFor": "Grenzwertanalyse für {{name}}",
+    "actions": "Aktionen",
+    "actionsFor": "Aktionen für Kategorie {{name}}",
+    "categoryMenu": "Aktionen der Kategorie",
+    "valueMenu": "Aktionen des Werts",
+    "addValueTo": "Wert zu {{name}} hinzufügen",
+    "deleteValueNamed": "Wert {{name}} löschen",
+    "defaultValue": "Default-Wert",
+    "errorValue": "Fehlerwert",
+    "errorValueFor": "Wert {{name}} als Fehlerwert markieren",
+    "valueRisk": "Risikogewicht (1–10)",
+    "valueRiskFor": "Risikogewicht für Wert {{name}}",
+    "valueType": "Datentyp",
+    "valueTypeFor": "Datentyp für Wert {{name}}"
   },
   "rulesPanel": {
     "loading": "Lade Regeln...",

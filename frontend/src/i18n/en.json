@@ -610,16 +610,18 @@
     "noCategoriesHint": "Enter a name above and click +",
     "noValues": "No values yet",
     "valuesCount": "{{count}} values",
-    "loadValues": "Load values (click)",
+    "loadValues": "Loading values …",
     "keyboardHelp": {
       "newCategory": "Alt+N: New category",
       "delete": "DEL: Delete",
       "rename": "F2/Double-click: Rename",
-      "contextMenu": "Right-click: Context menu",
-      "sort": "Drag: Sort categories and values",
+      "contextMenu": "Right-click, menu key or Shift+F10: context menu",
+      "sort": "Drag or Alt+↑/↓: sort categories and values",
       "undo": "Ctrl+Z: Undo",
       "redo": "Ctrl+Y: Redo",
-      "setDefault": "D: Set/remove default value"
+      "setDefault": "D: Set/remove default value",
+      "navigate": "↑/↓: switch category or value, Enter: expand/collapse",
+      "move": "Alt+↑/↓: move"
     },
     "contextMenu": {
       "rename": "Rename (F2)",
@@ -633,7 +635,9 @@
       "deleteCategoryConfirm": "Delete category?",
       "deleteValueConfirm": "Delete value?",
       "setDefault": "★ Mark as default (D)",
-      "unsetDefault": "✕ Remove default (D)"
+      "unsetDefault": "✕ Remove default (D)",
+      "moveUp": "Move up (Alt+↑)",
+      "moveDown": "Move down (Alt+↓)"
     },
     "categoryType": {
       "normal": "Normal",
@@ -681,7 +685,26 @@
       "pasted": "{{count}} values pasted",
       "pastedSkipped": "{{count}} values pasted, {{skipped}} already existed",
       "pasteHint": "Enter adds one value. A list from the clipboard (one line per value) adds all values at once."
-    }
+    },
+    "newCategoryType": "Type of the new category",
+    "newCategoryName": "Name of the new category",
+    "addCategory": "Add category",
+    "renameCategory": "Rename category",
+    "renameValue": "Rename value",
+    "bvaFor": "Boundary value analysis for {{name}}",
+    "actions": "Actions",
+    "actionsFor": "Actions for category {{name}}",
+    "categoryMenu": "Category actions",
+    "valueMenu": "Value actions",
+    "addValueTo": "Add value to {{name}}",
+    "deleteValueNamed": "Delete value {{name}}",
+    "defaultValue": "Default value",
+    "errorValue": "Error value",
+    "errorValueFor": "Mark value {{name}} as error value",
+    "valueRisk": "Risk weight (1–10)",
+    "valueRiskFor": "Risk weight for value {{name}}",
+    "valueType": "Data type",
+    "valueTypeFor": "Data type for value {{name}}"
   },
   "rulesPanel": {
     "loading": "Loading rules...",

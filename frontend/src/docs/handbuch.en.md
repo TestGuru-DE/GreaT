@@ -471,6 +471,7 @@ You can sort categories and values by **drag & drop**:
 
 - **Categories:** Drag a category up or down in the tree
 - **Values:** Drag a value to a new position in the value list. Values can only be moved within their category.
+- **With the keyboard:** Move to the category or value with **Tab** or the **arrow keys** and press **Alt+Up/Down arrow**. Alternatively choose "Move up" or "Move down" in the menu of the category or value.
 
 Both actions can be undone with **Ctrl+Z**. While typing in a field, Ctrl+Z and Ctrl+Y only affect the typed text, not the model.
 
@@ -1853,6 +1854,12 @@ If a category, a value or a test case was changed (e.g. renamed, risk or error v
 | **Enter** | Confirm / expand category |
 | **Escape** | Close / cancel |
 | **Right-click** | Open the context menu |
+| **Menu key** or **Shift+F10** | Open the context menu of the focused category or value; in the menu the **arrow keys** select an entry, **Enter** runs it, **Escape** closes |
+| **⋯ (Actions)** | Button next to every category; opens the same menu as a right-click |
+| **Up/Down arrow** (category tree) | Move to the previous/next category or value; **Enter** or **Space** expands or collapses a category |
+| **Alt+Up/Down arrow** (category tree) | Move the focused category or value (alternative to drag & drop) |
+| **Del** (category tree) | Delete the focused category or value (with confirmation) |
+| **Alt+N** | Focus the "New category" field |
 | **Tab** | Move between elements |
 | **Arrow keys** | Switch between formats in the export menu |
 

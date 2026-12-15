@@ -471,6 +471,7 @@ Kategorien und Werte koennen per **Drag & Drop** sortiert werden:
 
 - **Kategorien:** Ziehen Sie eine Kategorie im Baum nach oben/unten
 - **Werte:** Ziehen Sie einen Wert in der Werteliste um. Werte lassen sich nur innerhalb ihrer Kategorie verschieben.
+- **Per Tastatur:** Kategorie oder Wert mit **Tab** bzw. den **Pfeiltasten** ansteuern und **Alt+Pfeil nach oben/unten** drücken. Alternativ im Menü der Kategorie bzw. des Werts „Nach oben verschieben“ oder „Nach unten verschieben“ wählen.
 
 Beide Aktionen lassen sich mit **Strg+Z** rueckgaengig machen (2.8). Waehrend der Eingabe in einem Feld wirken Strg+Z und Strg+Y nur auf den getippten Text, nicht auf das Modell.
 
@@ -1850,6 +1851,12 @@ Wurde eine Kategorie, ein Wert oder ein Testfall geaendert (z. B. umbenannt, Ris
 | **Enter** | Bestatigen / Kategorie expandieren |
 | **Escape** | Schliessen / Abbrechen |
 | **Rechtsklick** | Kontextmenue oeffnen |
+| **Menütaste** oder **Umschalt+F10** | Kontextmenü der fokussierten Kategorie bzw. des fokussierten Werts öffnen; im Menü wählen **Pfeiltasten** den Eintrag, **Enter** führt ihn aus, **Escape** schließt |
+| **⋯ (Aktionen)** | Knopf neben jeder Kategorie; öffnet dasselbe Menü wie der Rechtsklick |
+| **Pfeil nach oben/unten** (Kategorienbaum) | Zur vorigen/nächsten Kategorie bzw. zum vorigen/nächsten Wert wechseln; **Enter** oder **Leertaste** klappt eine Kategorie auf oder zu |
+| **Alt+Pfeil nach oben/unten** (Kategorienbaum) | Fokussierte Kategorie bzw. fokussierten Wert verschieben (Alternative zu Drag & Drop) |
+| **Entf** (Kategorienbaum) | Fokussierte Kategorie bzw. fokussierten Wert löschen (mit Rückfrage) |
+| **Alt+N** | Fokus in das Feld „Neue Kategorie“ |
 | **Tab** | Zwischen Elementen navigieren |
 | **Pfeiltasten** | Im Export-Menue zwischen den Formaten wechseln |
 

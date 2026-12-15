@@ -1,7 +1,7 @@
 // REQ-1207 + REQ-1208 + REQ-1215 + REQ-1216 + REQ-3001 + REQ-3009: Projektdetail – dreispaltige Ansicht
 // REQ-6005: i18n
 // REQ-6013: Modell-Export/Import
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useProjectStore } from "../store/projectStore";
@@ -71,6 +71,13 @@ export default function ProjectDetailPage() {
   // REQ-4021/REQ-4022: Projekt umbenennen mit Konflikt-Erkennung
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
+  // Nach dem Umbenennen/Abbrechen Fokus zurueck auf "Umbenennen"
+  const renameButtonRef = useRef<HTMLButtonElement>(null);
+  const wasRenaming = useRef(false);
+  useEffect(() => {
+    if (!renaming && wasRenaming.current) renameButtonRef.current?.focus();
+    wasRenaming.current = renaming;
+  }, [renaming]);
 
   // REQ-6013: Import-Dialog
   const [showImportDialog, setShowImportDialog] = useState(false);
@@ -128,8 +135,10 @@ export default function ProjectDetailPage() {
           <form
             className="flex items-center gap-2"
             onSubmit={(e) => { e.preventDefault(); if (nameDraft.trim()) saveName(nameDraft.trim(), project?.version); }}
+            onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); setRenaming(false); } }}
           >
             <input
+              autoFocus
               aria-label={t('projectDetail.projectNameLabel')}
               value={nameDraft}
               onChange={(e) => setNameDraft(e.target.value)}
@@ -146,6 +155,7 @@ export default function ProjectDetailPage() {
             {project && (
               <button
                 type="button"
+                ref={renameButtonRef}
                 className="btn-ghost text-sm"
                 onClick={() => { setNameDraft(project.name); setRenaming(true); }}
               >
