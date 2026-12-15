@@ -287,9 +287,18 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
   };
 
   const sortIcon = (col: string) => {
-    if (sortCol !== col) return <span className="text-theme-text-muted ml-1">↕</span>;
-    return <span className="text-theme-link ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>;
+    if (sortCol !== col) return <span className="text-theme-text-muted ml-1" aria-hidden="true">↕</span>;
+    return <span className="text-theme-link ml-1" aria-hidden="true">{sortDir === "asc" ? "↑" : "↓"}</span>;
   };
+  // Sortierzustand fuer Screenreader (aria-sort) und Sortierknopf je Spaltenkopf
+  const ariaSort = (col: string) => (sortCol !== col ? "none" : sortDir === "asc" ? "ascending" : "descending");
+  const sortButton = (col: string, label: string) => (
+    // Klick (auch Enter/Leertaste) erreicht den Spaltenkopf, der sortiert
+    <button type="button"
+      className="inline-flex items-center font-medium rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent">
+      {label}{sortIcon(col)}
+    </button>
+  );
 
   return (
     <div className="flex flex-col h-full gap-3">
@@ -301,8 +310,8 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
           </p>
         )}
         <div>
-          <label className="block text-xs text-theme-text-secondary mb-1 font-medium">{t('testCasePanel.strategy')}</label>
-          <select value={strategy} onChange={(e) => setStrategy(e.target.value as Strategy)} disabled={dtMode}
+          <label htmlFor="tcp-field-1" className="block text-xs text-theme-text-secondary mb-1 font-medium">{t('testCasePanel.strategy')}</label>
+          <select id="tcp-field-1" value={strategy} onChange={(e) => setStrategy(e.target.value as Strategy)} disabled={dtMode}
             className="px-3 py-1.5 text-sm rounded-lg border border-theme-border focus:outline-none focus:ring-2 focus:ring-theme-accent">
             {STRATEGIES.map((s) => (
               <option key={s.value} value={s.value}>{t(`testCasePanel.strategies.${s.value}`)}</option>
@@ -336,8 +345,8 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
         {/* BUG-3: T-Wise Stärke Eingabe */}
         {strategy === "t_wise" && (
           <div>
-            <label className="block text-xs text-theme-text-secondary mb-1 font-medium">{t('testCasePanel.tStrength')}</label>
-            <input
+            <label htmlFor="tcp-field-2" className="block text-xs text-theme-text-secondary mb-1 font-medium">{t('testCasePanel.tStrength')}</label>
+            <input id="tcp-field-2"
               type="number"
               min="1"
               max="5"
@@ -409,7 +418,7 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
                       <input
                         value={editingName}
                         onChange={(e) => setEditingName(e.target.value)}
-                        className="text-xs px-2 py-0.5 border border-theme-accent rounded focus:outline-none"
+                        className="text-xs px-2 py-0.5 border border-theme-accent rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
                         onKeyDown={async (e) => {
                           if (e.key === "Enter" && editingName.trim()) {
                             setSavingName(true);
@@ -508,10 +517,10 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
             <table className="mt-2 text-xs border border-theme-border rounded" data-testid="risk-distribution">
               <thead>
                 <tr className="bg-theme-surface-2 text-theme-text-secondary">
-                  <th className="px-2 py-1 text-left">{t('testCasePanel.riskDistCategory')}</th>
-                  <th className="px-2 py-1 text-left">{t('testCasePanel.riskDistValue')}</th>
-                  <th className="px-2 py-1 text-right">{t('testCasePanel.riskDistShare')}</th>
-                  <th className="px-2 py-1 text-right">{t('testCasePanel.riskDistFocus', { count: riskDist.count })}</th>
+                  <th scope="col" className="px-2 py-1 text-left">{t('testCasePanel.riskDistCategory')}</th>
+                  <th scope="col" className="px-2 py-1 text-left">{t('testCasePanel.riskDistValue')}</th>
+                  <th scope="col" className="px-2 py-1 text-right">{t('testCasePanel.riskDistShare')}</th>
+                  <th scope="col" className="px-2 py-1 text-right">{t('testCasePanel.riskDistFocus', { count: riskDist.count })}</th>
                 </tr>
               </thead>
               <tbody>
@@ -648,30 +657,29 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
         </div>
         <div className="flex-1 overflow-auto rounded-xl border border-theme-border shadow-sm">
           <table className="w-full text-sm border-collapse">
+            <caption className="sr-only">{t('testCasePanel.tableCaption')}</caption>
             {/* REQ-3052: Sticky Header mit Schatten beim Scrollen */}
             <thead className="sticky top-0 z-10 bg-theme-surface-2 shadow-md">
               <tr>
-                <th className="px-3 py-2 text-left text-xs font-medium text-theme-text-secondary bg-theme-surface-2 border-b-2 border-theme-border w-12 select-none">
+                <th scope="col" className="px-3 py-2 text-left text-xs font-medium text-theme-text-secondary bg-theme-surface-2 border-b-2 border-theme-border w-12 select-none">
                   #
                 </th>
-                <th onClick={() => toggleSort("__testcaseName")}
+                <th scope="col" aria-sort={ariaSort("__testcaseName")} onClick={() => toggleSort("__testcaseName")}
                   className="px-3 py-2 text-left text-xs font-medium text-theme-text-secondary bg-theme-surface-2 border-b-2 border-theme-border cursor-pointer hover:bg-theme-surface-hover select-none whitespace-nowrap"
                   title={t('testCasePanel.renameHint')}>
-                  {t('testCasePanel.nameColumn')}{sortIcon("__testcaseName")}
+                  {sortButton("__testcaseName", t('testCasePanel.nameColumn'))}
                 </th>
                 {/* REQ-3050: Risiko-Spalte */}
-                <th
-                  onClick={() => toggleSort("Risiko")}
+                <th scope="col" aria-sort={ariaSort("Risiko")} onClick={() => toggleSort("Risiko")}
                   className="px-3 py-2 text-left text-xs font-medium text-theme-text-secondary bg-theme-surface-2 border-b-2 border-theme-border cursor-pointer hover:bg-theme-surface-hover select-none whitespace-nowrap w-16"
                   title={t('testCasePanel.riskColumnTitle')}
                 >
-                  {t('testCasePanel.riskColumn')}{sortIcon("Risiko")}
+                  {sortButton("Risiko", t('testCasePanel.riskColumn'))}
                 </th>
                 {columns.map((col) => (
-                  <th key={col}
-                    onClick={() => toggleSort(col)}
+                  <th scope="col" key={col} aria-sort={ariaSort(col)} onClick={() => toggleSort(col)}
                     className="px-3 py-2 text-left text-xs font-medium text-theme-text-secondary bg-theme-surface-2 border-b-2 border-theme-border cursor-pointer hover:bg-theme-surface-hover select-none whitespace-nowrap">
-                    {col}{sortIcon(col)}
+                    {sortButton(col, col)}
                   </th>
                 ))}
               </tr>

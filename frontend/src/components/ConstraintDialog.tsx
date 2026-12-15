@@ -139,8 +139,8 @@ export default function ConstraintDialog({ projectId, onClose, onChanged }: Cons
 
           {/* Constraint-Typ Auswahl */}
           <div className="mb-4">
-            <label className="block text-sm font-medium text-theme-text mb-1">{t('constraintDialog.type')}</label>
-            <select
+            <label htmlFor="cd-field-1" className="block text-sm font-medium text-theme-text mb-1">{t('constraintDialog.type')}</label>
+            <select id="cd-field-1"
               value={constraintType}
               onChange={(e) => {
                 setConstraintType(e.target.value);

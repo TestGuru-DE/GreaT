@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useAuthStore } from "../store/authStore";
 import { useNavigate, Outlet, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 export default function ProtectedRoute() {
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const passwordChangeRequired = useAuthStore((s) => s.passwordChangeRequired);
   const loadUser = useAuthStore((s) => s.loadUser);
@@ -37,7 +39,10 @@ export default function ProtectedRoute() {
   if (isChecking) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-theme-bg">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-theme-accent" />
+        <div role="status" className="flex flex-col items-center gap-2">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-theme-accent" aria-hidden="true" />
+          <span className="sr-only">{t("common.loading")}</span>
+        </div>
       </div>
     );
   }

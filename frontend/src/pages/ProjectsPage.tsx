@@ -469,17 +469,18 @@ export default function ProjectsPage() {
             <p className="text-theme-text-muted text-sm">{t('projects.empty')}</p>
           ) : (
             <table className="w-full text-sm">
+              <caption className="sr-only">{t('projects.tableCaption')}</caption>
               <thead>
                 <tr className="border-b-2 border-theme-border">
-                  <th className="px-2 py-2 w-8">
+                  <th scope="col" className="px-2 py-2 w-8">
                     <input type="checkbox"
                       checked={selected.size === projects.length && projects.length > 0}
                       onChange={toggleAll}
-                      className="rounded" title={t('projects.selectCheckbox')} />
+                      className="rounded" title={t('projects.selectCheckbox')} aria-label={t('projects.selectCheckbox')} />
                   </th>
-                  <th className="px-4 py-2 text-left text-theme-text-secondary font-medium w-12">{t('projects.id')}</th>
-                  <th className="px-4 py-2 text-left text-theme-text-secondary font-medium">{t('projects.name')}</th>
-                  <th className="px-4 py-2 text-left text-theme-text-secondary font-medium w-56">{t('projects.actions')}</th>
+                  <th scope="col" className="px-4 py-2 text-left text-theme-text-secondary font-medium w-12">{t('projects.id')}</th>
+                  <th scope="col" className="px-4 py-2 text-left text-theme-text-secondary font-medium">{t('projects.name')}</th>
+                  <th scope="col" className="px-4 py-2 text-left text-theme-text-secondary font-medium w-56">{t('projects.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -556,10 +557,11 @@ export default function ProjectsPage() {
                   <tr key={p.id}
                     className={"border-b border-theme-border hover:bg-theme-surface-hover " + (selected.has(p.id) ? "bg-theme-surface-hover" : "")}>
                     <td className="px-2 py-2">
-                      <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggleSelect(p.id)} className="rounded" />
+                      <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggleSelect(p.id)} className="rounded"
+                        aria-label={t('projects.selectProject', { name: p.name })} />
                     </td>
                     <td className="px-4 py-2 text-theme-text-muted">{p.id}</td>
-                    <td className={"px-4 py-2 font-medium text-theme-text" + (g ? " pl-8" : "")}>{p.name}</td>
+                    <th scope="row" className={"px-4 py-2 text-left font-medium text-theme-text" + (g ? " pl-8" : "")}>{p.name}</th>
                     <td className="px-4 py-2">
                       {/* B-34: Beschriftung in Textfarbe (Kontrast), Gefahr ueber den Rahmen */}
                       <button onClick={() => navigate("/projects/" + p.id)} data-tour="project-open"
@@ -583,17 +585,18 @@ export default function ProjectsPage() {
               </summary>
               <p className="text-xs text-theme-text-secondary mt-1 mb-2">{t('projects.archiveIntro')}</p>
               <table className="w-full text-sm">
+                <caption className="sr-only">{t('projects.archiveCaption')}</caption>
                 <thead>
                   <tr className="border-b-2 border-theme-border">
-                    <th className="px-4 py-2 text-left text-theme-text-secondary font-medium">{t('projects.name')}</th>
-                    <th className="px-4 py-2 text-left text-theme-text-secondary font-medium w-40">{t('projects.archivedAt')}</th>
-                    <th className="px-4 py-2 text-left text-theme-text-secondary font-medium">{t('projects.actions')}</th>
+                    <th scope="col" className="px-4 py-2 text-left text-theme-text-secondary font-medium">{t('projects.name')}</th>
+                    <th scope="col" className="px-4 py-2 text-left text-theme-text-secondary font-medium w-40">{t('projects.archivedAt')}</th>
+                    <th scope="col" className="px-4 py-2 text-left text-theme-text-secondary font-medium">{t('projects.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {archived.map((p) => (
                     <tr key={p.id} className="border-b border-theme-border">
-                      <td className="px-4 py-2 text-theme-text">{p.name}</td>
+                      <th scope="row" className="px-4 py-2 text-left font-normal text-theme-text">{p.name}</th>
                       <td className="px-4 py-2 text-theme-text-secondary">
                         {p.archived_at ? new Date(p.archived_at).toLocaleDateString(i18n.language) : ""}
                       </td>

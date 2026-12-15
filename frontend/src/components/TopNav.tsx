@@ -164,7 +164,7 @@ export default function TopNav() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("nav.search")}
               aria-label={t("nav.search")}
-              className="!bg-transparent flex-1 min-w-0 text-sm outline-none"
+              className="!bg-transparent flex-1 min-w-0 text-sm rounded"
             />
             <kbd className="text-[0.6875rem] font-medium text-theme-text-secondary border border-theme-border rounded px-1.5 py-0.5">
               {t("nav.searchShortcut")}

@@ -237,7 +237,7 @@ export default function HelpPage() {
             li: ({ children }) => <li className="ml-4">{children}</li>,
             table: ({ children }) => <div className="overflow-x-auto my-4"><table className="w-full text-xs border-collapse border border-theme-border">{children}</table></div>,
             thead: ({ children }) => <thead className="bg-theme-surface">{children}</thead>,
-            th: ({ children }) => <th className="border border-theme-border px-3 py-2 text-left font-semibold text-theme-text">{children}</th>,
+            th: ({ children }) => <th scope="col" className="border border-theme-border px-3 py-2 text-left font-semibold text-theme-text">{children}</th>,
             td: ({ children }) => <td className="border border-theme-border px-3 py-2 text-theme-text-secondary">{children}</td>,
             code: ({ children }) => <code className="bg-theme-surface-hover text-theme-text px-1 py-0.5 rounded text-xs font-mono">{children}</code>,
             pre: ({ children }) => <pre className="bg-theme-surface-hover text-theme-text p-4 rounded my-4 overflow-x-auto text-xs font-mono">{children}</pre>,

@@ -179,13 +179,13 @@ export default function GenerationsPage() {
           <table className="w-full text-sm text-theme-text" data-tour="generations-list">
             <thead>
               <tr className="border-b-2 border-theme-border text-left">
-                <th className="px-3 py-2 text-theme-text font-medium">{t('generations.columns.name')}</th>
-                <th className="px-3 py-2 text-theme-text font-medium">{t('generations.columns.project')}</th>
-                <th className="px-3 py-2 text-theme-text font-medium">{t('generations.columns.strategy')}</th>
-                <th className="px-3 py-2 text-theme-text font-medium w-24">{t('generations.columns.testcases')}</th>
-                <th className="px-3 py-2 text-theme-text font-medium w-20">{t('generations.columns.coverage2wise')}</th>
-                <th className="px-3 py-2 text-theme-text font-medium w-28">{t('generations.columns.date')}</th>
-                <th className="px-3 py-2 text-theme-text font-medium w-52">{t('generations.columns.actions')}</th>
+                <th scope="col" className="px-3 py-2 text-theme-text font-medium">{t('generations.columns.name')}</th>
+                <th scope="col" className="px-3 py-2 text-theme-text font-medium">{t('generations.columns.project')}</th>
+                <th scope="col" className="px-3 py-2 text-theme-text font-medium">{t('generations.columns.strategy')}</th>
+                <th scope="col" className="px-3 py-2 text-theme-text font-medium w-24">{t('generations.columns.testcases')}</th>
+                <th scope="col" className="px-3 py-2 text-theme-text font-medium w-20">{t('generations.columns.coverage2wise')}</th>
+                <th scope="col" className="px-3 py-2 text-theme-text font-medium w-28">{t('generations.columns.date')}</th>
+                <th scope="col" className="px-3 py-2 text-theme-text font-medium w-52">{t('generations.columns.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -202,7 +202,7 @@ export default function GenerationsPage() {
                           if (e.key === "Enter") saveEdit(g.id);
                           if (e.key === "Escape") setEditingId(null);
                         }}
-                        className="w-full px-2 py-0.5 text-sm text-theme-text border border-theme-border rounded focus:outline-none"
+                        className="w-full px-2 py-0.5 text-sm text-theme-text border border-theme-border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
                       />
                     ) : (
                       <span

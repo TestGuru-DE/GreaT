@@ -175,7 +175,10 @@
     "archivedAt": "Archived on",
     "restore": "Restore",
     "archiveFileDownload": "Archive file",
-    "deleteFinal": "Delete permanently"
+    "deleteFinal": "Delete permanently",
+    "selectProject": "Select project {{name}}",
+    "tableCaption": "Projects",
+    "archiveCaption": "Archived projects"
   },
   "projectDetail": {
     "invalidId": "Invalid project ID",
@@ -819,7 +822,10 @@
     "valuePlaceholder": "New value...",
     "expand": "Expand",
     "collapse": "Collapse",
-    "value": "Value"
+    "value": "Value",
+    "deleteNamed": "Delete {{name}}",
+    "confirmAdd": "Add",
+    "cancelAdd": "Cancel"
   },
   "dataNodeApplyDialog": {
     "title": "Apply data class to: {{categoryName}}",
@@ -1280,7 +1286,8 @@
     "regenerateText": "The table already contains effects. Should they be kept for matching rules?",
     "regenerateKeep": "Keep effects",
     "regenerateDiscard": "Discard all effects",
-    "regenerateCancel": "Cancel"
+    "regenerateCancel": "Cancel",
+    "caption": "Decision table: causes and effects per rule"
   },
   "ruleVisualization": {
     "exclude": "Forbidden",
@@ -1374,7 +1381,8 @@
     "fromRule": "From oracle rule \"{{name}}\"",
     "manualResult": "Entered by hand (not overwritten when recalculating)",
     "check": "Check results",
-    "checkTitle": "Find test cases without a result, conflicting oracle rules, differing manual entries and outdated values"
+    "checkTitle": "Find test cases without a result, conflicting oracle rules, differing manual entries and outdated values",
+    "tableCaption": "Generated test cases"
   },
   "bvaValidation": {
     "outside": "outside",

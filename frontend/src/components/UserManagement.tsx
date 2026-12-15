@@ -175,10 +175,10 @@ export default function UserManagement() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-theme-border">
-              <th className="text-left py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.username')}</th>
-              <th className="text-left py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.role')}</th>
-              <th className="text-left py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.status')}</th>
-              <th className="text-right py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.actions')}</th>
+              <th scope="col" className="text-left py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.username')}</th>
+              <th scope="col" className="text-left py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.role')}</th>
+              <th scope="col" className="text-left py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.status')}</th>
+              <th scope="col" className="text-right py-2 px-3 text-theme-text-secondary font-medium">{t('userManagement.columns.actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -249,8 +249,8 @@ export default function UserManagement() {
 
             <div className="space-y-3">
               <div>
-                <label className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.createDialog.username')}</label>
-                <input
+                <label htmlFor="um-field-1" className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.createDialog.username')}</label>
+                <input id="um-field-1"
                   type="text"
                   value={newUsername}
                   onChange={(e) => setNewUsername(e.target.value)}
@@ -260,8 +260,8 @@ export default function UserManagement() {
               </div>
 
               <div>
-                <label className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.createDialog.password')}</label>
-                <input
+                <label htmlFor="um-field-2" className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.createDialog.password')}</label>
+                <input id="um-field-2"
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
@@ -271,8 +271,8 @@ export default function UserManagement() {
               </div>
 
               <div>
-                <label className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.createDialog.role')}</label>
-                <select
+                <label htmlFor="um-field-3" className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.createDialog.role')}</label>
+                <select id="um-field-3"
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as Role)}
                   className="w-full px-3 py-2 rounded border border-theme-border bg-theme-bg text-theme-text"
@@ -348,8 +348,8 @@ export default function UserManagement() {
 
             <div className="space-y-3">
               <div>
-                <label className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.passwordDialog.newPassword')}</label>
-                <input
+                <label htmlFor="um-field-4" className="block text-sm text-theme-text-secondary mb-1">{t('userManagement.passwordDialog.newPassword')}</label>
+                <input id="um-field-4"
                   type="password"
                   value={changePasswordValue}
                   onChange={(e) => setChangePasswordValue(e.target.value)}

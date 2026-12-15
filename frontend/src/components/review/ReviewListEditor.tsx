@@ -134,11 +134,11 @@ export default function ReviewListEditor({ kind }: { kind: ReviewListKind }) {
         <table className="w-full text-sm" data-testid="review-entries">
           <thead>
             <tr className="text-left text-theme-text-secondary border-b border-theme-border">
-              <th className="py-1.5 pr-3">{t(`${base}.term`)}</th>
-              <th className="py-1.5 pr-3">{t(`${base}.hint`)}</th>
-              <th className="py-1.5 pr-3">{t("reviews.active")}</th>
-              <th className="py-1.5 pr-3">{t("reviews.origin.label")}</th>
-              {canWrite && <th className="py-1.5"><span className="sr-only">{t("reviews.actions")}</span></th>}
+              <th scope="col" className="py-1.5 pr-3">{t(`${base}.term`)}</th>
+              <th scope="col" className="py-1.5 pr-3">{t(`${base}.hint`)}</th>
+              <th scope="col" className="py-1.5 pr-3">{t("reviews.active")}</th>
+              <th scope="col" className="py-1.5 pr-3">{t("reviews.origin.label")}</th>
+              {canWrite && <th scope="col" className="py-1.5"><span className="sr-only">{t("reviews.actions")}</span></th>}
             </tr>
           </thead>
           <tbody>

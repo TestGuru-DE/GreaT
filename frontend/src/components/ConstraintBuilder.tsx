@@ -880,8 +880,8 @@ export default function ConstraintBuilder({ projectId }: Props) {
 
           {/* Name */}
           <div>
-            <label className="text-xs font-medium text-theme-text-secondary mb-1 block">{t("constraintBuilder.name")}</label>
-            <input
+            <label htmlFor="cb-field-1" className="text-xs font-medium text-theme-text-secondary mb-1 block">{t("constraintBuilder.name")}</label>
+            <input id="cb-field-1"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -892,8 +892,8 @@ export default function ConstraintBuilder({ projectId }: Props) {
 
           {/* Kind */}
           <div>
-            <label className="text-xs font-medium text-theme-text-secondary mb-1 block">{t("constraintBuilder.kind")}</label>
-            <select
+            <label htmlFor="cb-field-2" className="text-xs font-medium text-theme-text-secondary mb-1 block">{t("constraintBuilder.kind")}</label>
+            <select id="cb-field-2"
               value={kind}
               onChange={(e) => setKind(e.target.value as ConstraintKind)}
               className="w-full px-3 py-1.5 text-sm border border-theme-border rounded-lg focus:outline-none focus:ring-1 focus:ring-theme-accent bg-theme-surface text-theme-text"

@@ -175,7 +175,10 @@
     "archivedAt": "Archiviert am",
     "restore": "Wiederherstellen",
     "archiveFileDownload": "Archivdatei",
-    "deleteFinal": "Endgültig löschen"
+    "deleteFinal": "Endgültig löschen",
+    "selectProject": "Projekt {{name}} auswählen",
+    "tableCaption": "Projekte",
+    "archiveCaption": "Archivierte Projekte"
   },
   "projectDetail": {
     "invalidId": "Ungültige Projekt-ID",
@@ -819,7 +822,10 @@
     "valuePlaceholder": "Neuer Wert...",
     "expand": "Aufklappen",
     "collapse": "Zuklappen",
-    "value": "Wert"
+    "value": "Wert",
+    "deleteNamed": "{{name}} löschen",
+    "confirmAdd": "Hinzufügen",
+    "cancelAdd": "Abbrechen"
   },
   "dataNodeApplyDialog": {
     "title": "Datenklasse anwenden auf: {{categoryName}}",
@@ -1280,7 +1286,8 @@
     "regenerateText": "In der Tabelle sind bereits Wirkungen eingetragen. Sollen sie für passende Regeln übernommen werden?",
     "regenerateKeep": "Wirkungen übernehmen",
     "regenerateDiscard": "Alle Wirkungen verwerfen",
-    "regenerateCancel": "Abbrechen"
+    "regenerateCancel": "Abbrechen",
+    "caption": "Entscheidungstabelle: Ursachen und Wirkungen je Regel"
   },
   "ruleVisualization": {
     "exclude": "Verboten",
@@ -1374,7 +1381,8 @@
     "fromRule": "Aus Orakel-Regel „{{name}}“",
     "manualResult": "Von Hand eingetragen (wird beim Neuberechnen nicht überschrieben)",
     "check": "Ergebnisse prüfen",
-    "checkTitle": "Testfälle ohne Ergebnis, widersprüchliche Orakel-Regeln, abweichende Handeinträge und veraltete Werte finden"
+    "checkTitle": "Testfälle ohne Ergebnis, widersprüchliche Orakel-Regeln, abweichende Handeinträge und veraltete Werte finden",
+    "tableCaption": "Generierte Testfälle"
   },
   "bvaValidation": {
     "outside": "außerhalb",

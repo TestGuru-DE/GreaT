@@ -351,16 +351,17 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
 
       <div className="overflow-x-auto rounded-xl border border-theme-border shadow-sm">
         <table className="w-full border-collapse text-sm">
+          <caption className="sr-only">{t('decisionTableView.caption')}</caption>
           <thead>
             <tr>
-              <th
+              <th scope="col"
                 rowSpan={causes.length > 0 || effects.length > 0 ? 2 : 1}
                 className="sticky left-0 z-10 bg-theme-surface border border-theme-border p-2 font-semibold text-theme-text min-w-[140px] text-left"
               >
                 {t('decisionTableView.rule')}
               </th>
               {rules.map((rule) => (
-                <th
+                <th scope="col"
                   key={rule.id}
                   className="border border-theme-border p-1 text-center min-w-[60px] font-medium text-theme-text"
                 >
@@ -373,9 +374,9 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
             {/* REQ-5003: Ursachenzellen (oben) */}
             {causes.map((cause) => (
               <tr key={cause.id}>
-                <td className="sticky left-0 z-10 bg-theme-surface-hover border border-theme-border p-2 font-medium text-theme-text">
+                <th scope="row" className="sticky left-0 z-10 bg-theme-surface-hover border border-theme-border p-2 font-medium text-left text-theme-text">
                   {cause.name}
-                </td>
+                </th>
                 {rules.map((rule) => (
                   <td key={rule.id} className="border border-theme-border p-1 text-center">
                     <select
@@ -412,7 +413,7 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
             {/* REQ-5003: Wirkungszellen (unten) – initial leer */}
             {effects.map((effect) => (
               <tr key={effect.id}>
-                <td className="sticky left-0 z-10 bg-theme-surface-hover border border-theme-border p-2 font-medium text-theme-text">
+                <th scope="row" className="sticky left-0 z-10 bg-theme-surface-hover border border-theme-border p-2 font-medium text-left text-theme-text">
                   <div className="flex items-center gap-2">
                     <span>{effect.name}</span>
                     {/* REQ-5021: Prioritaets-Selector fuer Wirkung */}
@@ -431,7 +432,7 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
                       ))}
                     </select>
                   </div>
-                </td>
+                </th>
                 {rules.map((rule) => (
                   <td key={rule.id} className="border border-theme-border p-1 text-center">
                     {effectMode === "text" ? (
