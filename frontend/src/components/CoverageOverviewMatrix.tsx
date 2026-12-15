@@ -140,6 +140,10 @@ export default function CoverageOverviewMatrix({ generationId }: CoverageOvervie
                   data-cat-pair={`${pair.cat_a}-${pair.cat_b}`}
                   style={{ backgroundColor: color }}
                   onClick={() => handleTileClick(pair.cat_a, pair.cat_b)}
+                  onKeyDown={(e) => {
+                    // Tastatur: Enter/Leertaste wirken wie ein Klick
+                    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleTileClick(pair.cat_a, pair.cat_b); }
+                  }}
                   role="gridcell"
                   tabIndex={0}
                   title={`${pair.cat_a} x ${pair.cat_b}: ${pair.coverage_pct}% (${pair.covered}/${pair.possible})`}

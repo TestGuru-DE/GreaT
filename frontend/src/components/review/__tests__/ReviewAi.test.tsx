@@ -119,6 +119,15 @@ describe("Ergebnis eines KI-Reviews", () => {
     expect(screen.getByTestId("list-sugg-adopt-1")).toBeDisabled();
   });
 
+  it("Befund laesst sich per Tastatur auswaehlen (Knopf statt klickbarer Listeneintrag)", async () => {
+    renderAt("/reviews/4/runs/7");
+    const item = await screen.findByTestId("finding-1");
+    const btn = within(item).getByRole("button", { name: "„schnell“ ist nicht messbar." });
+    btn.focus();
+    fireEvent.click(btn);
+    expect(item.className).toMatch(/ring-2/);
+  });
+
   it("nimmt einzeln an und fragt bei unbelegten Befunden nach", async () => {
     vi.mocked(reviewsApi.updateFinding).mockResolvedValue(structuredClone(RUN));
     vi.mocked(reviewsApi.reviewFindings).mockResolvedValue(structuredClone(RUN));

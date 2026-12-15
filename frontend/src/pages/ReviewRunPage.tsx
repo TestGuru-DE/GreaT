@@ -190,7 +190,13 @@ export default function ReviewRunPage() {
                               <SeverityBadge severity={f.severity} />
                               <span className="badge" title={t(`reviews.criteria.${f.criterion}.hint`, { defaultValue: "" })}>{label(f.criterion)}</span>
                             </p>
-                            <p className="text-sm text-theme-text">{f.issue}</p>
+                            {/* Knopf macht den Befund per Tastatur auswaehlbar; der Klick erreicht das onClick des Listeneintrags */}
+                            <p className="text-sm text-theme-text">
+                              <button type="button" aria-pressed={active === f.id}
+                                className="text-left rounded hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent">
+                                {f.issue}
+                              </button>
+                            </p>
                             {f.suggestion && (
                               <p className="text-sm text-theme-text-secondary" data-testid={`finding-suggestion-${f.id}`}>
                                 <span className="font-medium">{t("reviews.ai.suggestion")}: </span>{f.suggestion}
