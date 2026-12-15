@@ -34,6 +34,16 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - Seitenleiste klappt in schmalen Fenstern und bei starkem Zoom automatisch ein.
 - Schnelleres Laden durch Aufteilung der Seiten (Start-Bundle deutlich kleiner); Laden ohne Wettläufe.
 
+### 🔧 Korrekturen aus dem Code-Review
+- Grenzwertanalyse: korrekte Werte bei vielen Nachkommastellen (keine E-Notation) und bei Bereichen mit nur einer Grenze, in Backend und Vorschau.
+- Constraints: Umwandeln einer Ausschlussregel verbietet nur die Kombination statt des ganzen Werts; Wechsel der Constraint-Art wird geprüft.
+- Generierung: Abhängigkeitsregeln bis zum Fixpunkt, leere Kategorien ohne Absturz, unvollständige Seeds nach echter Paarabdeckung aufgefüllt.
+- Sicherung: Datenklassen und Datenknoten werden einmal gesichert und beim Wiederherstellen zusammengeführt (ältere Sicherungen bleiben lesbar).
+- Abdeckungsabfrage schreibt nicht mehr in die Datenbank; Zeitangaben einheitlich in UTC; verständliche Fehlermeldungen statt Serverfehler bei Export-Kodierung, Steuerzeichen und beschädigten KI-Vorschlägen.
+- Gleichzeitige Änderungen werden zuverlässig als Konflikt erkannt.
+- Oberfläche: Autosave der Entscheidungstabelle beim Projektwechsel korrekt, NICHT im Constraint-Editor wieder aufhebbar, natürliche Sortierung in Tabellen, Fehler beim Laden und Speichern werden angezeigt, keine veralteten Antworten nach schnellem Wechsel.
+- Aufgeräumt: ungenutzter Code, doppelte Hilfsfunktionen, schnellere Exporte.
+
 ### 📚 Dokumentation und Betrieb
 - Neue Betriebsanleitung `docs/BETRIEB.md` (Reverse-Proxy, HTTPS, Variablen, Sicherung, Updates).
 - README, Installation, Schnellstart, Testleitfaden und Architektur überarbeitet; Handbuch mit Kapitelnavigation aus den Überschriften und korrigierten Verweisen.
