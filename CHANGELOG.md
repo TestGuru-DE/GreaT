@@ -12,6 +12,35 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 - Startbefehl vereinheitlicht: `python -m uvicorn app.main:app --app-dir src` (Start.bat und start-dev.bat angepasst).
 - Hinweis zum Update: Nach dem Update ist eine neue Anmeldung nötig. Wer G.R.E.A.T. unter einem zusätzlichen Namen aufruft, trägt diesen in `GREAT_ALLOWED_HOSTS` ein.
 
+### 🛡️ Rechte und Importe
+- Reviews, KI-Analysen und Story-Splits ändern nur Ersteller oder Admins; System-Datenknoten verwalten nur Admins.
+- Projektfreigaben: Editor-Rechte anderer entziehen nur der Ersteller des Projekts oder Admins; Beispielprojekte verwalten (umbenennen, archivieren, Freigaben) nur Admins.
+- API-Tokens: für Reviews und Story-Splits gesperrt, Schreib-Scopes nur passend zur Rolle.
+- Wiederherstellen und Zurücksetzen der Datenbank verlangen das eigene Anmeldepasswort; Passwörter für verschlüsselte Sicherungen haben mindestens 8 Zeichen.
+- Importe (Datenklassen, Datenknoten, Seeds) sind auf 5 MB begrenzt; Word-Import prüft Dateien strenger; Export und Import eigener Datenknoten funktionieren wieder.
+- KI-Anbieter: Ziel-URLs im internen Netz nur nach Freigabe (`GREAT_AI_ALLOW_PRIVATE_URLS=1`; lokale Modelle auf localhost bleiben erlaubt). Bei geänderter URL ist der API-Key neu einzugeben.
+- Fehlermeldungen enthalten keine internen Details mehr; Einspielen von Updates prüft Version und Ablageort.
+
+### 🧮 Generierung und Pflege
+- Kategorien ohne Werte werden vor dem Generieren gemeldet; `limit` kann die Obergrenze nur verkleinern; Warnung bei t-Stärke über der Kategorienzahl.
+- Gleichzeitig angelegte Werte erzeugen keine Dubletten mehr; Umbenennen einer Kategorie erkennt zwischenzeitliche Änderungen (409).
+- BVA meldet vertauschte Grenzen als Warnung.
+
+### ♿ Bedienung und Barrierefreiheit
+- Kategorienbaum, Kontextmenü, Abdeckungs-Matrix und Review-Befunde vollständig per Tastatur bedienbar; neue Kürzel Alt+N, Menütaste/Umschalt+F10, Alt+Pfeiltasten.
+- Dialoge mit Fokusfalle, Escape und Fokus-Rückgabe; Hinweise mit Aktion schließen nicht mehr von selbst.
+- Beschriftete Felder und Knöpfe, Tabellen mit Kopfzellen, sichtbarer Fokus, Seitentitel je Ansicht, Landmarks und Favicon.
+- Leser erhalten eine Nur-Lesen-Ansicht; Fehlermeldungen nennen die Ursache.
+- Seitenleiste klappt in schmalen Fenstern und bei starkem Zoom automatisch ein.
+- Schnelleres Laden durch Aufteilung der Seiten (Start-Bundle deutlich kleiner); Laden ohne Wettläufe.
+
+### 📚 Dokumentation und Betrieb
+- Neue Betriebsanleitung `docs/BETRIEB.md` (Reverse-Proxy, HTTPS, Variablen, Sicherung, Updates).
+- README, Installation, Schnellstart, Testleitfaden und Architektur überarbeitet; Handbuch mit Kapitelnavigation aus den Überschriften und korrigierten Verweisen.
+- Startskripte lesen Port und Adresse aus `.env`; Mindestversionen Python 3.11 und Node.js 22.12.
+- Server-Log wird auch bei Umleitung in eine Datei als UTF-8 geschrieben.
+- JSON-Schema des Modellformats wird aus dem Datenmodell erzeugt; ungenutztes Alembic-Setup entfernt; PostgreSQL als experimentell gekennzeichnet.
+
 ### 🎓 Lernpfad
 - Neue Aufgabe „Stabil neu generieren“ im Kapitel „Für Fortgeschrittene“ (2 Lernpunkte, insgesamt 38).
 
