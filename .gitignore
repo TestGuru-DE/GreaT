@@ -67,22 +67,17 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/.playwright/
 
-# Lokale Agent-/Copilot-Customizations (NUR lokal, NIEMALS ins oeffentliche Repo pushen!)
-# WICHTIG: Dateien bleiben auf der Festplatte erhalten, werden nur nicht getrackt.
-# Ausnahme (N-05): CI-Workflows unter .github/workflows/ werden versioniert
+# Lokale Editor- und Werkzeugeinstellungen
+# CI-Workflows unter .github/workflows/ werden versioniert, alles andere unter .github/ nicht
 .github/*
 !.github/workflows/
 .vscode/
-userstorys und basisinfos/SYSTEM_v1.0.md
-userstorys und basisinfos/PROJECT_ASSESSMENT_CHECKLIST_v1.0.md
-apply_bug_fixes.py
-
-test_bugmagnet.py
-
-# OpenChamber / OpenCode lokale Dateien (NIEMALS ins oeffentliche Repo pushen!)
-.openchamber/screenshots/
+.openchamber/
 .opencode/
 AGENTS.md
+
+# Einzelne Hilfsskripte im Projektordner (Tests gehoeren nach tests/, Werkzeuge nach tools/)
+/*.py
 
 # Python-Umgebung (Start.sh) und Installationsmerker (Start.bat)
 .venv/
@@ -93,11 +88,7 @@ updates/
 backups/
 dist-release/
 
-# Lokale Altbestaende und interne Planung (nicht im oeffentlichen Repository)
+# Lokale Arbeitsunterlagen (nicht Teil des Repositorys)
 archive/
 userstorys und basisinfos/
-documentation/themenspeicher.md
-documentation/decision-log.md
-test_gen_integration.py
-RELEASE_NOTES.md
-RELEASE_NOTES_PHASE2.md
+RELEASE_NOTES*.md
