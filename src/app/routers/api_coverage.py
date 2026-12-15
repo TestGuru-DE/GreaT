@@ -46,7 +46,7 @@ def _with_time_budget(endpoint):
                 "code": "coverage_timeout",
                 "detail": "Die Abdeckungsberechnung hat das Zeitlimit ueberschritten. "
                           "Bitte Modell verkleinern oder eine geringere Staerke waehlen.",
-            })
+            }) from None
     return wrapper
 
 
@@ -305,7 +305,7 @@ def get_coverage_curve(
     try:
         possible, counts = coverage_curve(testcases, catmap, t, rule_engine, result_names, feasibility=checker)
     except ValueError as e:
-        raise HTTPException(status_code=422, detail={"code": "coverage_too_large", "detail": str(e)})
+        raise HTTPException(status_code=422, detail={"code": "coverage_too_large", "detail": str(e)}) from e
     points = [{"n": i + 1, "covered": c, "pct": round(c / possible * 100, 2) if possible else 0.0}
               for i, c in enumerate(counts)]
 
@@ -392,7 +392,7 @@ def get_uncovered_tuples(
     try:
         c = calculate_coverage(testcases, catmap, strength, rule_engine, result_names, feasibility=checker)
     except ValueError as e:
-        raise HTTPException(status_code=422, detail={"code": "too_many_combinations", "detail": str(e)})
+        raise HTTPException(status_code=422, detail={"code": "too_many_combinations", "detail": str(e)}) from e
 
     tuples_out = _tuples_out(c.uncovered_tuples)
 

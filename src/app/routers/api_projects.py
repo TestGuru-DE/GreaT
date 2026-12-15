@@ -21,10 +21,12 @@ from ..name_validation import reject_control_chars  # BUG A-02
 from ..auth_deps import require_api_capable, require_writer
 from ..api_types import DbId
 from .. import generation_restore, generation_snapshot, models, schemas
+from ..logging_config import get_logger
 from ..models.auth import User
 from combinatorics.boundary_value import generate_bva_values, BVAError
 
 router = APIRouter(tags=["API"], dependencies=[Depends(require_api_capable), Depends(project_access)])
+log = get_logger(__name__)
 
 
 def _generation_params(g: "models.Generation") -> Optional[dict]:
@@ -176,7 +178,7 @@ async def import_project_archive(file: UploadFile = File(...), db: Session = Dep
         raise
     except Exception:
         db.rollback()
-        raise HTTPException(status_code=400, detail="Die Datei ist kein Projektarchiv")
+        raise HTTPException(status_code=400, detail="Die Datei ist kein Projektarchiv") from None
     return {"projectId": project.id, "projectName": project.name, "renamed": renamed}
 
 
@@ -578,14 +580,14 @@ def rename_value(vid: int, payload: RenameValue, db: Session = Depends(get_db), 
             models.Rule.then_values_json.isnot(None)
         ).all()
         for r in rules_with_json:
-            import json as _json
             try:
-                vals = _json.loads(r.then_values_json or "[]")
+                vals = json.loads(r.then_values_json or "[]")
                 if old_value in vals:
                     vals = [payload.value if v == old_value else v for v in vals]
-                    r.then_values_json = _json.dumps(vals)
-            except Exception:
-                pass
+                    r.then_values_json = json.dumps(vals)
+            except (ValueError, TypeError):
+                # Ungueltige Werteliste in einer Kombinieren-Regel: Regel unveraendert lassen
+                log.warning("combine_rule_values_unreadable", rule_id=r.id)
     db.commit()
     db.refresh(val)
     return val
@@ -991,7 +993,7 @@ def restore_generation(pid: DbId, payload: schemas.GenerationRestoreRequest, db:
         gen = generation_restore.restore(db, pid, payload.model_dump())
     except (generation_restore.RestoreError, ValueError, TypeError):
         db.rollback()
-        raise HTTPException(status_code=400, detail="Die Generierung kann nicht wiederhergestellt werden.")
+        raise HTTPException(status_code=400, detail="Die Generierung kann nicht wiederhergestellt werden.") from None
     db.commit()
     return {"id": gen.id, "name": gen.name}
 
@@ -1021,7 +1023,7 @@ def generate_bva_for_category(cid: DbId, payload: BvaRequest, db: Session = Depe
     try:
         bva_values = generate_bva_values(min_val=payload.min_val, max_val=payload.max_val, points=payload.points)
     except BVAError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
     for val_str in bva_values:
         v = models.Value(category_id=cid, value=val_str, risk_weight=1, allowed=payload.allowed)
         db.add(v)
@@ -1055,7 +1057,7 @@ def generate_multi_range_bva_for_category(
             payload.points,
         )
     except BVAError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
     values = []
     for item in results:
@@ -1141,7 +1143,7 @@ def generate_extended_bva_for_category(
                 ))
 
     except BVAError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
     # Werte in DB speichern
     for item in results_list:

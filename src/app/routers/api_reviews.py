@@ -347,7 +347,7 @@ def import_text(review_id: int, payload: ReviewTextImportIn, db: Session = Depen
         items = importer.parse_text(payload.text, payload.title.strip(), payload.mode)
         importer.check_limits(items)
     except importer.ImportFailed as exc:
-        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code)
+        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code) from exc
     added = _store(db, r, items, payload.title.strip() or "Text", "text")
     return {"added": added, "review": _review_out(db, r, with_items=True)}
 
@@ -366,7 +366,7 @@ async def import_file(review_id: int, file: UploadFile = File(...),
         importer.check_limits(items)
         kind = importer.kind_of(name)
     except importer.ImportFailed as exc:
-        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code)
+        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code) from exc
     added = _store(db, r, items, name, kind)
     return {"added": added, "review": _review_out(db, r, with_items=True)}
 

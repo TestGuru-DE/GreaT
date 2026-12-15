@@ -401,7 +401,7 @@ def generate(
                         payload.strategy, t_strength, rule_engine, deadline,
                     )
                 except ValueError as e:  # BUG K-11: unbekannte Strategie
-                    raise HTTPException(status_code=422, detail={"code": "invalid_strategy", "detail": str(e)})
+                    raise HTTPException(status_code=422, detail={"code": "invalid_strategy", "detail": str(e)}) from e
                 warnings.extend(seed_warnings)
                 seeds_count = report.seeds_count
                 supplemented_count = report.supplemented_count
@@ -479,7 +479,7 @@ def generate(
                 from ..services import keep_base_first
                 cases = keep_base_first(cases, linear_base)
     except BudgetExceeded:
-        raise _timeout_error(timeout)
+        raise _timeout_error(timeout) from None
 
     # REQ-4018: Maximale Anzahl Testfaelle respektieren.
     effective_limit = payload.limit if payload.limit is not None else get_max_testcases()
@@ -614,7 +614,7 @@ def regenerate_stable(gid: DbId, db: Session = Depends(get_db), current_user=Dep
             result = regenerate(db, base, getattr(current_user, "id", None), deadline)
     except BudgetExceeded:
         db.rollback()
-        raise _timeout_error(timeout)
+        raise _timeout_error(timeout) from None
     db.commit()
     return result
 
@@ -1216,7 +1216,7 @@ def export_generation_xlsx(
         import openpyxl
         from openpyxl.styles import Font
     except ImportError:
-        raise HTTPException(status_code=500, detail="openpyxl nicht installiert.")
+        raise HTTPException(status_code=500, detail="openpyxl nicht installiert.") from None
 
     gen = db.get(models.Generation, gen_id)
     if not gen:

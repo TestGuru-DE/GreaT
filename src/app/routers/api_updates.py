@@ -61,7 +61,7 @@ def put_update_settings(payload: UpdateSettingsRequest, db: Session = Depends(ge
         core.save_settings(db, payload.mode, payload.check_on_start, payload.allow_prerelease)
     except ValueError:
         raise HTTPException(status_code=422, detail={"code": "invalid_update_mode",
-                                                     "detail": "Unbekannter Update-Modus"})
+                                                     "detail": "Unbekannter Update-Modus"}) from None
     return _overview(db)
 
 
@@ -78,7 +78,7 @@ def post_prepare(payload: PrepareRequest, db: Session = Depends(get_db),
         core.prepare_update(db, backup=payload.backup)
     except core.UpdateError as exc:
         raise HTTPException(status_code=409, detail={"code": f"update_{exc.args[0]}",
-                                                     "detail": "Das Update kann nicht vorbereitet werden"})
+                                                     "detail": "Das Update kann nicht vorbereitet werden"}) from exc
     return _overview(db)
 
 

@@ -537,7 +537,7 @@ class UserCreate(BaseModel):
         try:
             validate_new_password(v)
         except PasswordError as e:
-            raise ValueError(e.code)
+            raise ValueError(e.code) from e
         return v
 
     @field_validator("role")

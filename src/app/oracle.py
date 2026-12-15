@@ -182,10 +182,6 @@ def apply_to_generation(db: Session, generation: models.Generation) -> ApplyStat
     return stats
 
 
-def project_has_rules(db: Session, project_id: int) -> bool:
-    return db.query(models.OracleRule.id).filter(models.OracleRule.project_id == project_id).first() is not None
-
-
 # --- Pruefung: Luecken und Widersprueche (A2) -------------------------------------------------
 
 ISSUE_MISSING = "missing"            # Ergebniszelle leer
