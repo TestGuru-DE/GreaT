@@ -19,6 +19,9 @@ import { useAuthStore } from '../store/authStore'
 import { useTourStore } from '../store/tourStore'
 import { lessonsFor, pointsOf } from '../tour/lessons'
 
+// Mindestlaenge des Passworts einer verschluesselten Sicherung (wie im Backend)
+const BACKUP_PASSWORD_MIN_LENGTH = 8
+
 export default function SettingsPage() {
   const { t } = useTranslation()
   // Datensicherung und Zuruecksetzen betreffen alle Projekte: nur fuer Admins
@@ -29,6 +32,10 @@ export default function SettingsPage() {
   const tourPoints = pointsOf(lessonsFor(role), tour.completed)
   const [backupPassword, setBackupPassword] = useState('')
   const [restorePassword, setRestorePassword] = useState('')
+  // Wiederherstellen und Zuruecksetzen ersetzen alle Daten: Bestaetigung mit dem Anmeldepasswort
+  const [restoreConfirm, setRestoreConfirm] = useState('')
+  const [resetConfirm, setResetConfirm] = useState('')
+  const backupPasswordTooShort = backupPassword.length > 0 && backupPassword.length < BACKUP_PASSWORD_MIN_LENGTH
   const [restoreFile, setRestoreFile] = useState<File | null>(null)
   const [restoreStatus, setRestoreStatus] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -64,10 +71,11 @@ export default function SettingsPage() {
     setIsLoading(true)
     setRestoreStatus(null)
     try {
-      const data = await backupApi.restore(restoreFile, restorePassword || undefined)
+      const data = await backupApi.restore(restoreFile, restorePassword || undefined, restoreConfirm)
       setRestoreStatus(t('settings.backup.restore.success', { count: data.projects_restored }))
       setRestoreFile(null)
       setRestorePassword('')
+      setRestoreConfirm('')
     } catch (e: unknown) {
       setRestoreStatus(t('settings.backup.restore.error', { message: e instanceof Error ? e.message : String(e) }))
     } finally {
@@ -85,9 +93,10 @@ export default function SettingsPage() {
         a.click()
       }
 
-      const data = await backupApi.reset()
+      const data = await backupApi.reset(resetConfirm)
 
       setResetDialogOpen(false)
+      setResetConfirm('')
 
       // REQ-4027 AK-12 / REQ-4028: Kein Passwort mehr anzeigen.
       // Nach Reset nur noch Hinweis basierend auf default_admin_created/default_admin_username.
@@ -192,9 +201,14 @@ export default function SettingsPage() {
                 onChange={e => setBackupPassword(e.target.value)}
                 className="w-full px-3 py-2 rounded border border-theme-border bg-theme-bg text-theme-text placeholder-theme-text-muted"
               />
+              {backupPasswordTooShort && (
+                <p className="text-sm text-theme-warning">
+                  {t('settings.backup.create.passwordTooShort', { count: BACKUP_PASSWORD_MIN_LENGTH })}
+                </p>
+              )}
               <button
                 onClick={handleBackup}
-                disabled={isLoading}
+                disabled={isLoading || backupPasswordTooShort}
                 className="w-full px-4 py-2 bg-theme-accent hover:bg-theme-accent-hover disabled:opacity-50 text-theme-accent-text rounded transition"
               >
                 {isLoading ? t('settings.backup.create.downloadBtnLoading') : t('settings.backup.create.downloadBtn')}
@@ -218,9 +232,20 @@ export default function SettingsPage() {
                 onChange={e => setRestorePassword(e.target.value)}
                 className="w-full px-3 py-2 rounded border border-theme-border bg-theme-bg text-theme-text placeholder-theme-text-muted"
               />
+              <label className="block text-sm text-theme-text-secondary" htmlFor="restore-confirm">
+                {t('settings.backup.restore.currentPassword')}
+              </label>
+              <input
+                id="restore-confirm"
+                type="password"
+                autoComplete="current-password"
+                value={restoreConfirm}
+                onChange={e => setRestoreConfirm(e.target.value)}
+                className="w-full px-3 py-2 rounded border border-theme-border bg-theme-bg text-theme-text placeholder-theme-text-muted"
+              />
               <button
                 onClick={handleRestore}
-                disabled={!restoreFile || isLoading}
+                disabled={!restoreFile || !restoreConfirm || isLoading}
                 className="w-full px-4 py-2 bg-theme-accent hover:bg-theme-accent-hover disabled:opacity-50 text-theme-accent-text rounded transition"
               >
                 {isLoading ? t('settings.backup.restore.restoreBtnLoading') : t('settings.backup.restore.restoreBtn')}
@@ -266,17 +291,28 @@ export default function SettingsPage() {
             <p className="text-sm text-theme-warning bg-theme-bg border-2 border-theme-warning rounded-lg px-3 py-2 mb-5">
               {t('settings.database.dialog.warning')}
             </p>
+            <label className="block text-sm text-theme-text-secondary mb-1" htmlFor="reset-confirm">
+              {t('settings.database.dialog.currentPassword')}
+            </label>
+            <input
+              id="reset-confirm"
+              type="password"
+              autoComplete="current-password"
+              value={resetConfirm}
+              onChange={e => setResetConfirm(e.target.value)}
+              className="w-full px-3 py-2 mb-4 rounded border border-theme-border bg-theme-bg text-theme-text"
+            />
 
             <div className="flex flex-col gap-2">
-              <button type="button" onClick={() => handleDatabaseReset('confirm')} className="w-full px-4 py-2 bg-theme-danger-fill text-theme-accent-text rounded-lg hover:opacity-90 font-medium text-sm">
+              <button type="button" disabled={!resetConfirm} onClick={() => handleDatabaseReset('confirm')} className="disabled:opacity-50 w-full px-4 py-2 bg-theme-danger-fill text-theme-accent-text rounded-lg hover:opacity-90 font-medium text-sm">
                 {t('settings.database.dialog.yesDoIt')}
               </button>
 
-              <button type="button" onClick={() => handleDatabaseReset('backup')} className="w-full px-4 py-2 border border-theme-border text-theme-text rounded-lg hover:bg-theme-surface-hover text-sm">
+              <button type="button" disabled={!resetConfirm} onClick={() => handleDatabaseReset('backup')} className="disabled:opacity-50 w-full px-4 py-2 border border-theme-border text-theme-text rounded-lg hover:bg-theme-surface-hover text-sm">
                 {t('settings.database.dialog.backupFirst')}
               </button>
 
-              <button type="button" onClick={() => { setResetDialogOpen(false); setResetStatus(null); }} className="w-full px-4 py-2 border border-theme-border text-theme-text-muted rounded-lg hover:bg-theme-surface-hover text-sm mt-1">
+              <button type="button" onClick={() => { setResetDialogOpen(false); setResetStatus(null); setResetConfirm(''); }} className="w-full px-4 py-2 border border-theme-border text-theme-text-muted rounded-lg hover:bg-theme-surface-hover text-sm mt-1">
                 {t('settings.database.dialog.cancel')}
               </button>
             </div>

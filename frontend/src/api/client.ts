@@ -374,8 +374,10 @@ export const generateApi = {
 
 // --- Rename + Reorder (REQ-1209, REQ-1213) ---
 export const renameApi = {
-  category: (categoryId: number, name: string) =>
-    api.patch<Category>("/categories/" + categoryId + "/rename", { name }).then((r) => r.data),
+  // version: bekannter Stand; hat jemand anderes die Kategorie inzwischen geaendert, antwortet der Server mit 409
+  category: (categoryId: number, name: string, version?: number) =>
+    api.patch<Category>("/categories/" + categoryId + "/rename", version === undefined ? { name } : { name, version })
+      .then((r) => r.data),
   value: (valueId: number, value: string) =>
     api.patch<Value>("/values/" + valueId + "/rename", { value }).then((r) => r.data),
 };
@@ -601,19 +603,21 @@ export const backupApi = {
     return api.get<Blob>("/backup", config).then((r) => r.data);
   },
 
-  // Backup wiederherstellen
-  restore: (file: File, password?: string) => {
+  // Backup wiederherstellen; ersetzt alle Daten, daher mit dem Anmeldepasswort bestaetigt
+  restore: (file: File, password: string | undefined, currentPassword: string) => {
     const fd = new FormData();
     fd.append("file", file);
     if (password) fd.append("password", password);
+    fd.append("current_password", currentPassword);
     return api.post<{ projects_restored: number }>("/backup/restore", fd, {
       headers: { "Content-Type": "multipart/form-data" },
     }).then((r) => r.data);
   },
 
-  // Datenbank zuruecksetzen
-  reset: () =>
-    api.post<{ default_admin_created: boolean; default_admin_username?: string }>("/backup/reset").then((r) => r.data),
+  // Datenbank zuruecksetzen (Bestaetigung mit dem Anmeldepasswort)
+  reset: (currentPassword: string) =>
+    api.post<{ default_admin_created: boolean; default_admin_username?: string }>(
+      "/backup/reset", { current_password: currentPassword }).then((r) => r.data),
 };
 // Export authClient for auth endpoints (baseURL: /auth, not /api)
 export { authClient };

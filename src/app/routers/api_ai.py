@@ -109,6 +109,12 @@ def _apply(db: Session, p: AiProvider, payload: ProviderIn) -> None:
     clash = db.query(AiProvider).filter(AiProvider.name == payload.name, AiProvider.id != (p.id or 0)).first()
     if clash:
         raise HTTPException(status_code=409, detail="Ein KI-Anbieter mit diesem Namen existiert bereits")
+    url_changed = p.id is not None and (payload.base_url != p.base_url or payload.kind != p.kind)
+    if url_changed and p.api_key_enc and not payload.api_key and not payload.clear_key:
+        # Gespeicherten Key nicht ungefragt an ein neues Ziel schicken
+        raise HTTPException(status_code=422, detail={
+            "code": "ai_key_required",
+            "detail": "Nach einer Aenderung von URL oder Anbieter bitte den API-Key erneut eingeben"})
     if payload.clear_key:
         p.api_key_enc, p.key_hint = None, None
     elif payload.api_key:

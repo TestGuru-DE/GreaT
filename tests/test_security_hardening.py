@@ -350,7 +350,7 @@ def test_restore_rejects_too_large_unpacked_backup(admin_client, monkeypatch):
         zf.writestr("backup.json", json.dumps({"version": "2.0", "exported_at": "x", "projects": []}))
         for i in range(25):
             zf.writestr(f"attachments/{i}", b"\0" * (1024 * 1000))
-    r = admin_client.post("/api/backup/restore", files={"file": ("b.zip", buf.getvalue(), "application/zip")})
+    r = admin_client.post("/api/backup/restore", files={"file": ("b.zip", buf.getvalue(), "application/zip")}, data={"current_password": "testpass123"})
     assert r.status_code == 413
 
 

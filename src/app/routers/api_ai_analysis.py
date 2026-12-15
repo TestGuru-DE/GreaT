@@ -286,8 +286,11 @@ def get_analysis(analysis_id: int, db: Session = Depends(get_db), _: User = Depe
 
 @router.put("/{analysis_id}")
 def update_analysis(analysis_id: int, payload: AnalysisIn, db: Session = Depends(get_db),
-                    _: User = Depends(require_writer)) -> dict:
+                    user: User = Depends(require_writer)) -> dict:
     a = _get_analysis(db, analysis_id)
+    # Titel, Beschreibung und Sprache aendern nur Ersteller oder Admin (wie beim Loeschen)
+    if user.role != "admin" and a.created_by != user.id:
+        raise _err(403, "analysis_change_forbidden")
     a.title, a.description, a.language = payload.title, payload.description, payload.language
     _touch(a)
     db.commit()

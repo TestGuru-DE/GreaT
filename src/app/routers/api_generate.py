@@ -315,8 +315,15 @@ def generate(
         raise HTTPException(status_code=409, detail=f"Doppelte Kategorienamen: {', '.join(duplicates)}. Bitte umbenennen.")
 
     catmap = load_categories_values(db, pid)
-    if not catmap or any(len(v) == 0 for v in catmap.values()):
+    if not catmap:
         raise HTTPException(status_code=400, detail="Projekt muss Kategorien und Werte enthalten.")
+    empty = [name for name, vals in catmap.items() if len(vals) == 0]
+    if empty:
+        # Betroffene Kategorien nennen, damit sie sich auch in grossen Modellen finden lassen
+        raise HTTPException(status_code=400, detail={
+            "code": "category_without_values", "categories": empty,
+            "detail": f"Diese Kategorien haben keine Werte: {', '.join(empty)}. "
+                      "Bitte Werte ergaenzen oder die Kategorien loeschen."})
 
     # Groessenpruefung vor Generierung
     cat_count = len(catmap)
@@ -386,6 +393,10 @@ def generate(
             coverage_before = 0.0
             coverage_after = 0.0
             warnings: list[str] = list(skipped_constraints)
+            if payload.strategy == "t_wise" and t_strength > cat_count:
+                # Mehr als alle Kategorien laesst sich nicht kombinieren: es entstehen alle Kombinationen
+                warnings.append(f"Die t-Staerke {t_strength} ist groesser als die Anzahl der Kategorien ({cat_count}); "
+                                f"erzeugt wurden alle Kombinationen (entspricht t = {cat_count}).")
             from ..services import hierarchy_default_warnings
             warnings.extend(hierarchy_default_warnings(db, pid))  # REQ-6016
             rule_count = len(db.query(models.Rule).filter(models.Rule.project_id == pid).all())
@@ -481,8 +492,13 @@ def generate(
     except BudgetExceeded:
         raise _timeout_error(timeout) from None
 
-    # REQ-4018: Maximale Anzahl Testfaelle respektieren.
-    effective_limit = payload.limit if payload.limit is not None else get_max_testcases()
+    # REQ-4018: Maximale Anzahl Testfaelle respektieren; ein Limit im Request darf die
+    # konfigurierte Obergrenze (GREAT_MAX_TESTCASES) nur unterschreiten.
+    max_testcases = get_max_testcases()
+    effective_limit = min(payload.limit, max_testcases) if payload.limit is not None else max_testcases
+    if payload.limit is not None and payload.limit > max_testcases:
+        warnings.append(f"Das Limit {payload.limit} ueberschreitet die Obergrenze GREAT_MAX_TESTCASES; "
+                        f"es gilt {max_testcases}.")
     truncated = len(cases) > effective_limit
     seed_cases = [c for c in cases if c.get("origin") == "seed"]
     if seed_cases:

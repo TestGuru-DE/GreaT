@@ -211,6 +211,42 @@ def migrate_existing_projects(db: Session) -> None:
     db.commit()
 
 
+def is_example(db: Session, project_id: int) -> bool:
+    project = db.get(models.Project, project_id)
+    return bool(project is not None and project.is_example)
+
+
+def ensure_example_admin(db: Session, project_id: int, user: User) -> None:
+    """Beispielprojekte sind fuer alle freigegeben: Namen, Archiv und Freigaben verwaltet nur ein Admin."""
+    if not is_admin(user) and is_example(db, project_id):
+        raise HTTPException(status_code=403, detail="Beispielprojekte verwaltet nur ein Admin")
+
+
+def hide_example_for(db: Session, project_id: int, user: User) -> bool:
+    """Loeschen eines Beispielprojekts durch Nicht-Admins entfernt nur die eigene Freigabe.
+
+    Das Beispiel bleibt fuer alle anderen erhalten. True, wenn so verfahren wurde.
+    """
+    if is_admin(user) or not is_example(db, project_id):
+        return False
+    m = membership(db, project_id, user)
+    if m is not None:
+        db.delete(m)
+    db.flush()
+    return True
+
+
+def owner_membership(db: Session, project_id: int) -> Optional[ProjectMembership]:
+    """Ersteller eines Projekts: die aelteste Freigabe mit Rolle "editor".
+
+    Wer ein Projekt anlegt, erhaelt die erste Freigabe; verlaesst er das Projekt, rueckt der
+    naechste Bearbeiter nach.
+    """
+    return db.query(ProjectMembership).filter(
+        ProjectMembership.project_id == project_id, ProjectMembership.role == "editor"
+    ).order_by(ProjectMembership.id).first()
+
+
 def share_examples_with(db: Session, user: User) -> None:
     """Beispielprojekte einem (neuen) Nutzer freigeben."""
     if is_admin(user):

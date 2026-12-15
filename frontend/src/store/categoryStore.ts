@@ -199,15 +199,20 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
     },
 
     renameCategory: async (categoryId, name) => {
-      const old = get().categories.find((c) => c.id === categoryId)?.name;
-      const updated = await renameApi.category(categoryId, name);
-      set((s) => ({ categories: s.categories.map((c) => (c.id === categoryId ? { ...c, ...updated } : c)) }));
+      const current = get().categories.find((c) => c.id === categoryId);
+      const old = current?.name;
+      const updated = await renameApi.category(categoryId, name, current?.version);
+      const apply = (u: Category | undefined) => {
+        if (!u) return;
+        set((s) => ({ categories: s.categories.map((c) => (c.id === u.id ? { ...c, ...u } : c)) }));
+      };
+      apply(updated);
       if (old === undefined || old === name) return;
       const ref = refFor(catRefs, categoryId);
       push({
         label: "renameCategory",
-        undo: async () => { await renameApi.category(ref.id, old); },
-        redo: async () => { await renameApi.category(ref.id, name); },
+        undo: async () => { apply(await renameApi.category(ref.id, old)); },
+        redo: async () => { apply(await renameApi.category(ref.id, name)); },
       });
     },
 

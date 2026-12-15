@@ -40,6 +40,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..ai import chain as ai_chain
+from ..api_token_guard import reject_api_tokens
 from ..auth_deps import get_current_user, require_writer
 from ..database import get_db
 from ..export_utils import content_disposition
@@ -51,7 +52,8 @@ from ..review import split_export, split_run, splitting
 from .api_ai_analysis import MAX_REQUIREMENTS, _req_count, _usable_provider
 from .api_reviews import MAX_ITEMS
 
-router = APIRouter(prefix="/api/reviews", tags=["reviews"])
+# Nur in der Oberflaeche: vertrauliche Anforderungstexte sind fuer API-Tokens gesperrt
+router = APIRouter(prefix="/api/reviews", tags=["reviews"], dependencies=[Depends(reject_api_tokens)])
 
 MAX_TEXT = 20_000
 TITLE_MAX = 300
@@ -315,8 +317,11 @@ def get_split(split_id: int, db: Session = Depends(get_db), _: User = Depends(ge
 
 @router.put("/splits/{split_id}")
 def update_split(split_id: int, payload: SplitUpdateIn, db: Session = Depends(get_db),
-                 _: User = Depends(require_writer)) -> dict:
+                 user: User = Depends(require_writer)) -> dict:
     s = _get_split(db, split_id)
+    # Story, Titel und Muster aendern nur Ersteller oder Admin
+    if user.role != "admin" and s.created_by != user.id:
+        raise _err(403, "split_change_forbidden")
     _ensure_idle(db, split_id)
     if payload.text is not None:
         if not payload.text.strip():
@@ -334,8 +339,10 @@ def update_split(split_id: int, payload: SplitUpdateIn, db: Session = Depends(ge
 
 
 @router.delete("/splits/{split_id}", status_code=204)
-def delete_split(split_id: int, db: Session = Depends(get_db), _: User = Depends(require_writer)) -> None:
+def delete_split(split_id: int, db: Session = Depends(get_db), user: User = Depends(require_writer)) -> None:
     s = _get_split(db, split_id)
+    if user.role != "admin" and s.created_by != user.id:
+        raise _err(403, "split_delete_forbidden")
     _ensure_idle(db, split_id)
     _delete_runs(db, [r.id for r in _runs(db, split_id)])
     db.delete(s)

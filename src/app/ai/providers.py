@@ -9,9 +9,12 @@ angesprochen wird.
 """
 from __future__ import annotations
 
+import ipaddress
+import os
+import socket
 from dataclasses import dataclass
 from typing import Dict, List, Optional
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import httpx
 
@@ -39,6 +42,14 @@ DEFAULT_TEMPERATURE = 0.2      # niedrig: moeglichst gleichbleibende, nachvollzi
 TEMPERATURE_MAX = {"anthropic": 1.0}   # sonst 2.0 (OpenAI-Stil, Gemini)
 
 _transport: Optional[httpx.BaseTransport] = None
+
+# Ziele im internen Netz (Loopback, private Netze, Link-Local/Cloud-Metadaten) sind nur erlaubt, wenn der
+# Admin sie mit dieser Umgebungsvariable freigibt. Ausnahme: lokale Modelle (OpenAI-kompatibel, z. B.
+# Ollama oder LM Studio) auf demselben Rechner (localhost/127.0.0.1/::1).
+ALLOW_PRIVATE_ENV = "GREAT_AI_ALLOW_PRIVATE_URLS"
+_METADATA_HOSTS = {"metadata.google.internal", "metadata", "instance-data", "instance-data.ec2.internal"}
+_INTERNAL_URL = ("Die URL zeigt in ein internes Netz. Lokale Modelle bitte ueber localhost anbinden; "
+                 f"andere interne Ziele gibt ein Admin mit {ALLOW_PRIVATE_ENV}=1 frei.")
 
 
 def set_transport(transport: Optional[httpx.BaseTransport]) -> None:
@@ -84,6 +95,48 @@ class AiError(Exception):
         self.detail = detail
 
 
+def _private_allowed() -> bool:
+    return os.getenv(ALLOW_PRIVATE_ENV, "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _resolve(host: str) -> List[str]:
+    """IP-Adressen eines Hostnamens (leer, wenn er sich nicht aufloesen laesst)."""
+    try:
+        return [info[4][0] for info in socket.getaddrinfo(host, None)]
+    except (OSError, UnicodeError):
+        return []
+
+
+def _check_target(cfg: ProviderConfig, host: str) -> None:
+    """Ziel-URL pruefen: kein internes Netz ohne Freigabe (Schutz der gespeicherten Keys und interner Dienste)."""
+    if _private_allowed():
+        return
+    host = host.rstrip(".").lower()
+    if host in _METADATA_HOSTS:
+        raise AiError("config_invalid", _INTERNAL_URL)
+    if host == "localhost" or host.endswith(".localhost"):
+        addresses = ["127.0.0.1"]
+    else:
+        try:
+            addresses = [str(ipaddress.ip_address(host))]
+        except ValueError:
+            # Hostname: aufloesen (im Test mit ersetztem Transport gibt es kein echtes Netz)
+            addresses = _resolve(host) if _transport is None else []
+    for text in addresses:
+        try:
+            ip = ipaddress.ip_address(text.split("%", 1)[0])
+        except ValueError:
+            continue
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+            ip = ip.ipv4_mapped
+        if ip.is_loopback:
+            if cfg.kind == "openai_compatible":
+                continue  # lokales Modell auf demselben Rechner
+            raise AiError("config_invalid", _INTERNAL_URL)
+        if ip.is_private or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+            raise AiError("config_invalid", _INTERNAL_URL)
+
+
 def validate_config(cfg: ProviderConfig) -> None:
     if cfg.kind not in KINDS:
         raise AiError("config_invalid", f"Unbekannter Anbieter: {cfg.kind}")
@@ -93,14 +146,20 @@ def validate_config(cfg: ProviderConfig) -> None:
         raise AiError("config_invalid", "URL fehlt")
     if cfg.base_url:
         parsed = urlparse(cfg.base_url)
-        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        if parsed.scheme not in ("http", "https") or not parsed.netloc or not parsed.hostname:
             raise AiError("config_invalid", "URL muss mit http:// oder https:// beginnen")
+        _check_target(cfg, parsed.hostname)
     if cfg.kind not in KEY_OPTIONAL and not cfg.api_key:
         raise AiError("config_invalid", "API-Key fehlt")
     if cfg.temperature is not None:
         top = TEMPERATURE_MAX.get(cfg.kind, 2.0)
         if not 0 <= cfg.temperature <= top:
             raise AiError("config_invalid", f"Temperatur muss zwischen 0 und {top:g} liegen")
+
+
+def _path_part(value: str) -> str:
+    """Modellname als einzelnes Pfadsegment (kodiert; kein Ausbrechen aus dem Pfad)."""
+    return quote(value, safe="-._~")
 
 
 def _base(cfg: ProviderConfig) -> str:
@@ -115,7 +174,8 @@ def _openai_style(cfg: ProviderConfig, system: str, messages: List[Message], max
     headers = {"Content-Type": "application/json"}
     if cfg.kind == "azure_openai":
         version = cfg.api_version or AZURE_DEFAULT_API_VERSION
-        url = f"{_base(cfg)}/openai/deployments/{cfg.model}/chat/completions?api-version={version}"
+        url = (f"{_base(cfg)}/openai/deployments/{_path_part(cfg.model)}/chat/completions"
+               f"?api-version={quote(version, safe='-._~')}")
         headers["api-key"] = cfg.api_key or ""
     else:
         url = f"{_base(cfg)}/chat/completions"
@@ -155,7 +215,7 @@ def _gemini(cfg: ProviderConfig, system: str, messages: List[Message], max_token
     if system:
         body["systemInstruction"] = {"parts": [{"text": system}]}
     headers = {"Content-Type": "application/json", "x-goog-api-key": cfg.api_key or ""}
-    return f"{_base(cfg)}/models/{cfg.model}:generateContent", headers, body
+    return f"{_base(cfg)}/models/{_path_part(cfg.model)}:generateContent", headers, body
 
 
 def _parse(cfg: ProviderConfig, data: dict) -> AiResult:

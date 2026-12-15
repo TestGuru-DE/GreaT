@@ -373,7 +373,8 @@
         "title": "Create backup",
         "passwordPlaceholder": "Password (optional, for encryption)",
         "downloadBtn": "Download backup",
-        "downloadBtnLoading": "Loading..."
+        "downloadBtnLoading": "Loading...",
+        "passwordTooShort": "The password must have at least {{count}} characters."
       },
       "restore": {
         "title": "Restore backup",
@@ -381,7 +382,8 @@
         "restoreBtn": "Restore",
         "restoreBtnLoading": "Processing...",
         "success": "OK {{count}} projects restored",
-        "error": "Error: {{message}}"
+        "error": "Error: {{message}}",
+        "currentPassword": "Your login password (for confirmation)"
       }
     },
     "database": {
@@ -394,7 +396,8 @@
         "warning": "Resetting removes all projects, categories, values, rules and generations from the database.",
         "yesDoIt": "Yes, do it",
         "backupFirst": "Backup first",
-        "cancel": "Oops, no"
+        "cancel": "Oops, no",
+        "currentPassword": "Your login password (for confirmation)"
       },
       "resetSuccessAdmin": "OK Database has been reset.\n\nA default admin was created:\nUsername: {{username}}\n\nPlease change the password after login!",
       "resetSuccess": "OK Database has been reset. Your session remains active.",
@@ -1930,7 +1933,8 @@
       "no_accepted_boundaries": "There are no accepted boundary values.",
       "group_not_allowed": "Sub-classes always belong to the group of their value.",
       "no_accepted_decision_table": "No condition (cause) of the decision table has been accepted in the rules run yet.",
-      "reason_requires_rejected": "A reason can only be given for rejected suggestions."
+      "reason_requires_rejected": "A reason can only be given for rejected suggestions.",
+      "analysis_change_forbidden": "Only the creator or an admin may change the title, description and language of the analysis."
     },
     "tree": {
       "title": "Requirements ({{count}})",
@@ -2464,7 +2468,10 @@
       "run_not_done": "Parts can only be edited in a completed run.",
       "split_nothing_accepted": "No part has been accepted yet.",
       "split_target_full": "The target is full (at most {{value}} entries).",
-      "analysis_not_found": "This analysis does not exist (any more)."
+      "analysis_not_found": "This analysis does not exist (any more).",
+      "review_change_forbidden": "Only the creator of the review or an admin may change its title, description and language.",
+      "split_change_forbidden": "Only the creator of the split or an admin may change the story.",
+      "split_delete_forbidden": "Only the creator of the split or an admin may delete it."
     },
     "ai": {
       "startAll": "Start AI review",

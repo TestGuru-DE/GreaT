@@ -20,6 +20,8 @@ from ..auth_deps import require_writer, require_api_capable, require_admin
 from ..models.auth import User
 from ..concurrency import update_with_version
 from ..datavalidation import validate_parent_id
+from ..upload_limits import read_upload
+from ..logging_config import get_logger
 
 router = APIRouter(tags=["DataNodes"])
 
@@ -56,7 +58,8 @@ async def import_bugmagnet(
                 raise HTTPException(502, "BugMagnet JSON konnte nicht geladen werden")
             data = r.json()
     except httpx.RequestError as e:
-        raise HTTPException(502, f"Fehler beim Download: {str(e)}") from e
+        get_logger(__name__).warning("bugmagnet_download_failed", error=str(e))  # Details nur im Log
+        raise HTTPException(502, "Fehler beim Download von GitHub") from e
     
     # 2. Alle bisherigen BugMagnet-Knoten löschen
     existing = db.query(models.DataNode).filter(
@@ -97,6 +100,137 @@ def get_full_tree(
     ).order_by(models.DataNode.sort_order, models.DataNode.name).all()
 
 
+# REQ-4013: Export/Import User DataNodes (hierarchisch)
+# Die Routen stehen vor /datanodes/{node_id}, sonst faengt der Pfadparameter "export-user" ab.
+
+# Grenzen fuer den Import eigener Datenknoten (Verschachtelung und Anzahl)
+MAX_IMPORT_DEPTH = 20
+MAX_IMPORT_NODES = 5000
+
+
+def _node_to_dict(node) -> dict:
+    """Rekursiv einen DataNode in ein serialisierbares Dict umwandeln."""
+    return {
+        "name": node.name,
+        "values": [v.value for v in sorted(node.values, key=lambda x: x.sort_order)],
+        "children": [_node_to_dict(c) for c in sorted(node.children, key=lambda x: x.sort_order)]
+    }
+
+
+@router.get("/datanodes/export-user")
+def export_user_datanodes(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_api_capable),
+):
+    """REQ-4013: Exportiert eigene (nicht-System) DataNodes als JSON."""
+    roots = db.query(models.DataNode).filter(
+        models.DataNode.is_system == False,  # noqa: E712
+        models.DataNode.parent_id == None  # noqa: E711
+    ).order_by(models.DataNode.sort_order, models.DataNode.name).all()
+
+    result = [_node_to_dict(node) for node in roots]
+    return JSONResponse(
+        content={"version": "2.0", "datanodes": result},
+        headers={"Content-Disposition": "attachment; filename=my-dataclasses.json"}
+    )
+
+
+def _invalid_import() -> HTTPException:
+    return HTTPException(status_code=400, detail="Die Datei hat nicht das erwartete Format")
+
+
+def _check_import_item(item, depth: int, counter: list) -> None:
+    """Struktur eines Import-Knotens pruefen (Typen, Tiefe, Anzahl), bevor etwas gespeichert wird."""
+    if not isinstance(item, dict):
+        raise _invalid_import()
+    if depth > MAX_IMPORT_DEPTH:
+        raise HTTPException(status_code=400, detail="Die Datei ist zu tief verschachtelt")
+    counter[0] += 1
+    if counter[0] > MAX_IMPORT_NODES:
+        raise HTTPException(status_code=400, detail="Die Datei enthaelt zu viele Knoten")
+    name = item.get("name", "")
+    values = item.get("values", [])
+    children = item.get("children", [])
+    if not isinstance(name, str) or not isinstance(values, list) or not isinstance(children, list):
+        raise _invalid_import()
+    for child in children:
+        _check_import_item(child, depth + 1, counter)
+
+
+def _import_values(db: Session, node: models.DataNode, values: list) -> None:
+    existing_vals = {v.value for v in node.values}
+    for val in values:
+        if isinstance(val, str) and val.strip() and val not in existing_vals:
+            db.add(models.DataNodeValue(node_id=node.id, value=val))
+            existing_vals.add(val)
+
+
+def _import_node_from_dict(data: dict, parent_id, db: Session):
+    """Rekursiv einen Knoten aus Dict importieren (Merge mit gleichnamigen eigenen Knoten)."""
+    name = data.get("name", "").strip()
+    if not name:
+        return
+    existing = db.query(models.DataNode).filter(
+        models.DataNode.name == name,
+        models.DataNode.parent_id == parent_id,
+        models.DataNode.is_system == False  # noqa: E712
+    ).first()
+    if existing:
+        node = existing
+    else:
+        node = models.DataNode(name=name, parent_id=parent_id, is_system=False)
+        db.add(node)
+        db.flush()
+    _import_values(db, node, data.get("values", []))
+    for child in data.get("children", []):
+        _import_node_from_dict(child, node.id, db)
+
+
+@router.post("/datanodes/import-user")
+async def import_user_datanodes(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_writer),
+):
+    """REQ-4013: Importiert eigene DataNodes aus einer JSON-Datei (Merge-Strategie)."""
+    content = await read_upload(file)
+    try:
+        data = json.loads(content)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        raise HTTPException(status_code=400, detail="Ungueltige JSON-Datei") from None
+    if not isinstance(data, dict):
+        raise _invalid_import()
+
+    # Neues Format v2.0: {"datanodes": [...]}; altes Format v1.0: {"dataclasses": [...]};
+    # Legacy: {name: [values]}
+    if data.get("datanodes"):
+        items = data["datanodes"]
+    elif data.get("dataclasses"):
+        items = data["dataclasses"]
+    else:
+        items = [{"name": k, "values": v} for k, v in data.items()
+                 if isinstance(v, list) and k not in ("datanodes", "dataclasses")]
+    if not isinstance(items, list):
+        raise _invalid_import()
+    counter = [0]
+    for item in items:
+        _check_import_item(item, 1, counter)
+
+    imported = 0
+    for item in items:
+        if item.get("name", "").strip():
+            _import_node_from_dict(item, None, db)
+            imported += 1
+    db.commit()
+    return {"status": "ok", "imported": imported}
+
+
+def _ensure_editable(node: Optional[models.DataNode], user: User) -> None:
+    """Knoten des System-Katalogs (z. B. BugMagnet) aendern nur Admins (wie System-Datenklassen)."""
+    if node is not None and node.is_system and user.role != "admin":
+        raise HTTPException(status_code=403, detail="System-Knoten koennen nur von Admins geaendert werden")
+
+
 @router.get("/datanodes/{node_id}", response_model=schemas.DataNodeRead)
 def get_node(
     node_id: DbId,
@@ -125,6 +259,7 @@ def create_node(
                 status_code=404,
                 detail="Elternknoten nicht gefunden",
             )
+        _ensure_editable(parent, current_user)
 
     # B-24: Client darf is_system und source nicht setzen
     node = models.DataNode(
@@ -149,10 +284,13 @@ def update_node(
 ):
     """REQ-4018: Knoten aktualisieren mit Concurrency-Support."""
     update_data = data.model_dump(exclude={"version"}, exclude_unset=True)
+    _ensure_editable(db.get(models.DataNode, node_id), current_user)
 
     # B-09: parent_id-Validierung VOR dem commit
     if "parent_id" in update_data:
         validate_parent_id(db, node_id, update_data["parent_id"])
+        if update_data["parent_id"] is not None:
+            _ensure_editable(db.get(models.DataNode, update_data["parent_id"]), current_user)
 
     result = update_with_version(
         db=db,
@@ -175,6 +313,7 @@ def delete_node(
     node = db.get(models.DataNode, node_id)
     if not node:
         raise HTTPException(404, "Knoten nicht gefunden")
+    _ensure_editable(node, current_user)
     db.delete(node)
     db.commit()
     return {"status": "ok"}
@@ -191,6 +330,7 @@ def add_value(
     node = db.get(models.DataNode, node_id)
     if not node:
         raise HTTPException(404, "Knoten nicht gefunden")
+    _ensure_editable(node, current_user)
     val = models.DataNodeValue(node_id=node_id, **data.model_dump())
     db.add(val)
     db.commit()
@@ -209,6 +349,7 @@ def delete_value(
     val = db.get(models.DataNodeValue, value_id)
     if not val or val.node_id != node_id:
         raise HTTPException(404, "Wert nicht gefunden")
+    _ensure_editable(db.get(models.DataNode, node_id), current_user)
     db.delete(val)
     db.commit()
     return {"status": "ok"}
@@ -276,110 +417,3 @@ def _import_node_recursive(
             value=str(data), 
             sort_order=0
         ))
-
-
-# REQ-4013: Export/Import User DataNodes (hierarchisch)
-
-def _node_to_dict(node) -> dict:
-    """Rekursiv einen DataNode in ein serialisierbares Dict umwandeln."""
-    return {
-        "name": node.name,
-        "values": [v.value for v in sorted(node.values, key=lambda x: x.sort_order)],
-        "children": [_node_to_dict(c) for c in sorted(node.children, key=lambda x: x.sort_order)]
-    }
-
-
-@router.get("/datanodes/export-user")
-def export_user_datanodes(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_api_capable),
-):
-    """REQ-4013: Exportiert eigene (nicht-System) DataNodes als JSON."""
-    roots = db.query(DataNode).filter(
-        DataNode.is_system == False,
-        DataNode.parent_id == None
-    ).order_by(DataNode.sort_order, DataNode.name).all()
-    
-    result = [_node_to_dict(node) for node in roots]
-    return JSONResponse(
-        content={"version": "2.0", "datanodes": result},
-        headers={"Content-Disposition": "attachment; filename=my-dataclasses.json"}
-    )
-
-
-def _import_node_from_dict(data: dict, parent_id, db: Session):
-    """Rekursiv einen Knoten aus Dict importieren."""
-    name = data.get("name", "").strip()
-    if not name:
-        return
-    # Prüfe ob bereits vorhanden (Merge)
-    existing = db.query(DataNode).filter(
-        DataNode.name == name,
-        DataNode.parent_id == parent_id,
-        DataNode.is_system == False
-    ).first()
-    if existing:
-        node = existing
-    else:
-        node = DataNode(name=name, parent_id=parent_id, is_system=False)
-        db.add(node)
-        db.flush()
-    # Werte hinzufügen (nur neue)
-    existing_vals = {v.value for v in node.values}
-    for val in data.get("values", []):
-        if isinstance(val, str) and val.strip() and val not in existing_vals:
-            db.add(DataNodeValue(node_id=node.id, value=val))
-    # Kinder rekursiv
-    for child in data.get("children", []):
-        _import_node_from_dict(child, node.id, db)
-
-
-@router.post("/datanodes/import-user")
-async def import_user_datanodes(
-    file: UploadFile = File(...),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_writer),
-):
-    """REQ-4013: Importiert eigene DataNodes aus einer JSON-Datei (Merge-Strategie)."""
-    content = await file.read()
-    try:
-        data = json.loads(content)
-    except json.JSONDecodeError:
-        raise HTTPException(status_code=400, detail="Ungueltige JSON-Datei") from None
-    
-    imported = 0
-    # Neues Format v2.0: {"datanodes": [...]}
-    nodes_data = data.get("datanodes", [])
-    if nodes_data:
-        for item in nodes_data:
-            _import_node_from_dict(item, None, db)
-            imported += 1
-    else:
-        # Altes Format v1.0: {"dataclasses": [...]}
-        classes_data = data.get("dataclasses", [])
-        if not classes_data and isinstance(data, dict):
-            # Legacy: {name: [values]}
-            classes_data = [{"name": k, "values": v} for k, v in data.items() if isinstance(v, list)]
-        for item in classes_data:
-            name = item.get("name", "").strip()
-            if not name:
-                continue
-            existing = db.query(DataNode).filter(
-                DataNode.name == name,
-                DataNode.parent_id == None,
-                DataNode.is_system == False
-            ).first()
-            if existing:
-                node = existing
-            else:
-                node = DataNode(name=name, parent_id=None, is_system=False)
-                db.add(node)
-                db.flush()
-            existing_vals = {v.value for v in node.values}
-            for val in item.get("values", []):
-                if isinstance(val, str) and val.strip() and val not in existing_vals:
-                    db.add(DataNodeValue(node_id=node.id, value=val))
-            imported += 1
-    
-    db.commit()
-    return {"status": "ok", "imported": imported}

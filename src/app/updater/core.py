@@ -269,6 +269,17 @@ def extract_package(package: bytes, target: Path, expected_version: str) -> list
     return manifest
 
 
+def _restrict_to_owner(path: Path) -> None:
+    """Sicherungen vor Updates sind unverschluesselt: nur fuer den Besitzer lesbar (POSIX).
+
+    Unter Windows erben die Dateien die Rechte des Programmordners.
+    """
+    try:
+        path.chmod(0o600)
+    except OSError as exc:  # pragma: no cover - Dateisystem ohne Rechteverwaltung
+        log.warning("update_backup_chmod_failed", file=path.name, error=type(exc).__name__)
+
+
 def create_backup(db: Session) -> dict:
     """Sicherung vor dem Update: Daten als JSON-Sicherung, bei SQLite zusaetzlich die Datenbankdatei."""
     from app.database import engine
@@ -279,6 +290,7 @@ def create_backup(db: Session) -> dict:
     files = []
     json_path = BACKUPS_DIR / f"vor-update_{stamp}.zip"
     json_path.write_bytes(build_backup_zip(db)[0])
+    _restrict_to_owner(json_path)
     files.append(json_path.name)
     # Kopie der SQLite-Datei ueber die Verbindung, die die App tatsaechlich nutzt (nicht ueber einen
     # Pfad aus der Konfiguration: so wird keine andere Datenbankdatei geoeffnet oder veraendert).
@@ -293,6 +305,7 @@ def create_backup(db: Session) -> dict:
                 destination.close()
         finally:
             raw.close()
+        _restrict_to_owner(target)
         files.append(target.name)
     log.info("update_backup_created", files=files)
     return {"folder": str(BACKUPS_DIR), "files": files}

@@ -5,6 +5,7 @@ REQ-1209: Reorder-Endpunkt fuer Kategorien
 REQ-1213: Rename-Endpunkte
 """
 import json
+import threading
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -15,7 +16,8 @@ from sqlalchemy.orm import Session
 
 from ..oracle import invalidate_referencing as invalidate_oracle_rules
 from ..database import get_db
-from ..project_access import accessible_project_ids, can_write, grant, project_access
+from ..project_access import (accessible_project_ids, can_write, ensure_example_admin, grant, hide_example_for,
+                              project_access)
 from ..name_validation import find_project_by_name
 from ..name_validation import reject_control_chars  # BUG A-02
 from ..auth_deps import require_api_capable, require_writer
@@ -100,9 +102,16 @@ def create_project(payload: schemas.ProjectCreate, db: Session = Depends(get_db)
 
 
 @router.delete("/projects/{pid}", dependencies=[Depends(require_writer)])
-def delete_project(pid: DbId, db: Session = Depends(get_db), force: bool = False):
-    """REQ-1206: Projekt loeschen. force=true ignoriert Generierungen."""
+def delete_project(pid: DbId, db: Session = Depends(get_db), force: bool = False,
+                   current_user=Depends(require_writer)):
+    """REQ-1206: Projekt loeschen. force=true ignoriert Generierungen.
+
+    Beispielprojekte loescht nur ein Admin; fuer alle anderen verschwindet das Beispiel nur aus der eigenen Liste.
+    """
     from ..services import delete_project as svc_delete_project
+    if hide_example_for(db, pid, current_user):
+        db.commit()
+        return {"ok": True, "id": pid}
     svc_delete_project(db, pid, force=force)
     return {"ok": True, "id": pid}
 
@@ -125,6 +134,7 @@ def archive_project(pid: DbId, db: Session = Depends(get_db), current_user=Depen
     """Projekt archivieren: aus der Projektliste ausgeblendet und schreibgeschuetzt."""
     from ..project_archive import set_archived
     project = _writable_project(db, pid, current_user)
+    ensure_example_admin(db, pid, current_user)
     if project.archived_at is None:
         set_archived(project, True)
         db.commit()
@@ -277,6 +287,8 @@ def delete_category(cid: DbId, force: bool = False, db: Session = Depends(get_db
 
 class RenameCategory(BaseModel):
     name: str = PydanticField(min_length=1, max_length=200)
+    # REQ-4021: bekannter Stand; weicht er ab, hat jemand anderes die Kategorie geaendert -> 409
+    version: Optional[int] = None
 
     @field_validator("name")
     @classmethod
@@ -323,6 +335,8 @@ def rename_category(cid: DbId, payload: RenameCategory, db: Session = Depends(ge
     ).first()
     if exists:
         raise HTTPException(status_code=409, detail=f"Eine Kategorie mit dem Namen '{payload.name}' existiert in diesem Projekt bereits.")
+    from ..concurrency import check_version
+    check_version(db, models.Category, cid, payload.version)  # Konflikt -> 409, sonst Version + 1
     cat.name = payload.name
     _stamp_audit(cat, current_user)
     db.commit()
@@ -370,8 +384,18 @@ def list_values(cid: DbId, db: Session = Depends(get_db)):
     return db.query(models.Value).filter(models.Value.category_id == cid).order_by(models.Value.order_index, models.Value.id).all()
 
 
+# Duplikatpruefung und Einfuegen von Werten nacheinander: gleichzeitige Anfragen mit demselben
+# Wert duerfen keine Dubletten erzeugen (Pruefen und Speichern bilden einen kritischen Abschnitt).
+_VALUE_WRITE_LOCK = threading.Lock()
+
+
 @router.post("/categories/{cid}/values", response_model=schemas.ValueRead, dependencies=[Depends(require_writer)])
 def create_value(cid: DbId, payload: schemas.ValueCreate, db: Session = Depends(get_db)):
+    with _VALUE_WRITE_LOCK:
+        return _create_value(cid, payload, db)
+
+
+def _create_value(cid: int, payload: schemas.ValueCreate, db: Session):
     cat = db.get(models.Category, cid)
     if not cat:
         raise HTTPException(status_code=404, detail="Kategorie nicht gefunden")
@@ -470,6 +494,11 @@ def _project_values(db: Session, pid: int, ids: List[int]) -> List[models.Value]
 def create_values_bulk(cid: DbId, payload: schemas.ValueBulkCreate, db: Session = Depends(get_db)):
     """Massenbearbeitung: Werteliste anlegen. Leere Eintraege werden ignoriert; vorhandene und
     doppelte Werte werden uebersprungen und in skipped gemeldet."""
+    with _VALUE_WRITE_LOCK:
+        return _create_values_bulk(cid, payload, db)
+
+
+def _create_values_bulk(cid: int, payload: schemas.ValueBulkCreate, db: Session):
     cat = db.get(models.Category, cid)
     if not cat:
         raise HTTPException(status_code=404, detail="Kategorie nicht gefunden")
@@ -919,6 +948,9 @@ def bulk_delete_projects(payload: schemas.BulkDeleteRequest, db: Session = Depen
         p = db.get(models.Project, pid)
         if not p or not can_write(db, pid, current_user):
             continue
+        if hide_example_for(db, pid, current_user):
+            deleted += 1
+            continue
         try:
             svc_delete_project(db, pid, force=False)
             deleted += 1
@@ -940,6 +972,9 @@ def bulk_delete_projects_force(payload: schemas.BulkDeleteRequest, db: Session =
     for pid in payload.project_ids:
         p = db.get(models.Project, pid)
         if not p or not can_write(db, pid, current_user):
+            continue
+        if hide_example_for(db, pid, current_user):
+            deleted += 1
             continue
         force_delete_project(db, pid)
         deleted += 1
@@ -1012,6 +1047,9 @@ class BvaRequest(BaseModel):
 class BvaResponse(BaseModel):
     values: list[str]
     category_id: int
+    # Minimum und Maximum waren vertauscht und wurden getauscht (REQ-0306); Hinweis fuer die Oberflaeche
+    swapped: bool = False
+    warnings: list[str] = []
 
 
 @router.post("/categories/{cid}/bva", response_model=BvaResponse, dependencies=[Depends(require_writer)])
@@ -1028,7 +1066,10 @@ def generate_bva_for_category(cid: DbId, payload: BvaRequest, db: Session = Depe
         v = models.Value(category_id=cid, value=val_str, risk_weight=1, allowed=payload.allowed)
         db.add(v)
     db.commit()
-    return BvaResponse(values=bva_values, category_id=cid)
+    swapped = payload.min_val > payload.max_val
+    warnings = ([f"Minimum ({payload.min_val:g}) und Maximum ({payload.max_val:g}) waren vertauscht "
+                 "und wurden getauscht."] if swapped else [])
+    return BvaResponse(values=bva_values, category_id=cid, swapped=swapped, warnings=warnings)
 
 
 class BvaMultiRangeResponse(BaseModel):
@@ -1185,6 +1226,8 @@ def update_project(
     """REQ-4021: Projekt aktualisieren; Version-Konflikt -> 409."""
     from ..concurrency import update_with_version
     update_data = payload.model_dump(exclude={"version"}, exclude_unset=True)
+    if "name" in update_data:
+        ensure_example_admin(db, pid, current_user)
     if update_data.get("name") and find_project_by_name(db, update_data["name"], exclude_id=pid):
         raise HTTPException(status_code=409,
                             detail=f"Ein Projekt mit dem Namen '{update_data['name']}' existiert bereits.")

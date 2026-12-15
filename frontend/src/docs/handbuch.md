@@ -202,7 +202,7 @@ Beim ersten Start und nach dem Zurücksetzen der Datenbank legt G.R.E.A.T. fünf
 | **Retourenabwicklung – Entscheidungstabelle (Beispiel)** | Drei Ursachen und drei Wirkungen; "Generieren" im Reiter Entscheidungstabelle ergibt 2³ = 8 Regeln (Kapitel 4) |
 | **Versandoptionen – Entscheidungstabelle mit Constraints (Beispiel)** | Alle Constraint-Typen E, O, I, R und M; von 2⁷ = 128 Kombinationen bleiben 21 gültige Regeln, die Wirkungen sind ausgefüllt (Kapitel 4.5) |
 
-Sie können die Beispiele bearbeiten oder löschen. Gelöschte Beispiele kommen erst nach einem Zurücksetzen der Datenbank wieder. Die Beispiele liegen zusätzlich als Modelldateien im Ordner `examples/` (Kapitel 2.4).
+Die Beispiele sind für alle Benutzer freigegeben. Editoren können ihren Inhalt bearbeiten; umbenennen, archivieren, Freigaben ändern und endgültig löschen darf nur ein Admin. Löscht ein Editor ein Beispiel, verschwindet es nur aus seiner eigenen Projektliste. Von einem Admin gelöschte Beispiele kommen erst nach einem Zurücksetzen der Datenbank wieder. In der Freigabeliste eines Beispiels sehen Nicht-Admins nur sich selbst. Die Beispiele liegen zusätzlich als Modelldateien im Ordner `examples/` (Kapitel 2.4).
 
 Für die **KI-Anforderungs-Analyse** (Kapitel 11) legt G.R.E.A.T. ausserdem drei **Beispiel-Analysen** an. Sie enthalten nur die Anforderungen, typische Formen, in denen Anforderungen vorliegen; die KI-Analyse starten Sie selbst (ein Admin muss vorher einen KI-Anbieter freigeben):
 
@@ -1415,6 +1415,8 @@ G.R.E.A.T. liefert vordefinierte Datenklassen (Äquivalenzklassen) für häufige
 
 Die Werte übernehmen Sie mit **"Datenklasse anwenden"** in eine Kategorie (9.3).
 
+System-Datenklassen und die Knoten eines importierten System-Katalogs (z. B. BugMagnet) ändern und löschen nur Admins; Editoren nutzen sie lesend. Eigene Datenklassen und Datenknoten importieren Sie als JSON-Datei bis 5 MB.
+
 ### 9.2 Eigene Datenklassen
 
 Erstellen Sie eigene Datenklassen in der **Datenklassen-Ansicht** (`/dataclasses`). Eine Datenklasse ist eine benannte Menge von Werten, die in mehreren Projekten wiederverwendbar ist.
@@ -1454,7 +1456,7 @@ Standardmäßig werden maximal **1000 Testfälle** pro Generierung erzeugt. Dies
 **Konfiguration:**
 - In den Einstellungen als Karte einsehbar und änderbar
 - Backend: Umgebungsvariable `GREAT_MAX_TESTCASES`
-- Ein expliziter `limit`-Parameter in der Generierungsanfrage überschreibt diesen Wert
+- Ein expliziter `limit`-Parameter in der Generierungsanfrage kann den Wert nur verkleinern; ein größeres `limit` wird auf die Obergrenze begrenzt (mit Warnung)
 
 ### 10.3 Datensicherung
 
@@ -1464,7 +1466,9 @@ In den Einstellungen finden Sie die Option zur **Datenbank-Sicherung**. Dies ers
 
 **Sicherungsoptionen:**
 - **Unverschlüsselt:** Herunterladen ohne Passwort (schnell, für lokale Sicherung)
-- **Verschlüsselt:** Passwort eingeben für AES-128-Verschlüsselung (empfohlen für externe Speicherung)
+- **Verschlüsselt:** Passwort eingeben für AES-128-Verschlüsselung (empfohlen für externe Speicherung); das Passwort muss mindestens 8 Zeichen haben
+
+**Bestätigung mit dem Anmeldepasswort:** Wiederherstellen und Zurücksetzen ersetzen alle Daten. Beides führt G.R.E.A.T. erst aus, wenn Sie Ihr eigenes Anmeldepasswort eingeben (Feld unter der Dateiauswahl bzw. im Dialog "Datenbank zurücksetzen"). Per API: Formularfeld `current_password` bei `POST /backup/restore`, JSON `{"current_password": "..."}` bei `POST /backup/reset`; ohne oder mit falschem Passwort antwortet der Server mit 403.
 
 **Was wird gesichert:**
 - Alle Projekte, Kategorien, Werte (inkl. Risiko-Gewichtung, Default-Markierung, Fehlerwerte)
@@ -1498,7 +1502,7 @@ Unter **Einstellungen → Updates** (nur Admins) legst du fest, ob und wie G.R.E
 **Ablauf einer Installation**
 
 1. **"Version … installieren"** wählen.
-2. G.R.E.A.T. fragt, ob vorher eine **Sicherung** erstellt werden soll (empfohlen). Sie landet im Ordner `backups/` des Programmverzeichnisses: eine Datensicherung (wie 10.3) und bei SQLite zusätzlich eine Kopie der Datenbankdatei.
+2. G.R.E.A.T. fragt, ob vorher eine **Sicherung** erstellt werden soll (empfohlen). Sie landet im Ordner `backups/` des Programmverzeichnisses: eine Datensicherung (wie 10.3) und bei SQLite zusätzlich eine Kopie der Datenbankdatei. Beide sind **unverschlüsselt**; unter Linux/macOS sind sie nur für den Besitzer lesbar, unter Windows gelten die Rechte des Programmordners. Bewahren Sie den Ordner `backups/` entsprechend geschützt auf und löschen Sie alte Sicherungen, die Sie nicht mehr brauchen.
 3. Das Update wird geladen und seine **Signatur** geprüft. Nur Pakete, die mit dem Schlüssel des Projekts signiert sind, werden installiert.
 4. **"Jetzt neu starten"**: G.R.E.A.T. beendet sich, `Start.bat` bzw. `Start.sh` spielt das Update ein, aktualisiert die Pakete und startet neu. Die Seite lädt danach von selbst neu.
 
@@ -1536,7 +1540,7 @@ Viewer sehen Analysen, Läufe und Vorschläge, ändern aber nichts. Benutzer hin
 
 Unter **Einstellungen → KI-Anbindung** bindet ein **Admin** ein oder mehrere KI-Modelle an. Andere Rollen sehen diesen Bereich nicht.
 
-**Anbieter:** OpenAI, Azure OpenAI, Anthropic (Claude), Google Gemini, Mistral sowie **Lokal / OpenAI-kompatibel** (z. B. Ollama, LM Studio, vLLM im eigenen Netz). Je Anbieter tragen Sie einen Anzeigenamen, das Modell (bei Azure den Deployment-Namen), bei Bedarf eine URL und den API-Key ein. Bei Azure und lokalen Servern ist die URL Pflicht, bei lokalen Servern ist der Key optional.
+**Anbieter:** OpenAI, Azure OpenAI, Anthropic (Claude), Google Gemini, Mistral sowie **Lokal / OpenAI-kompatibel** (z. B. Ollama, LM Studio, vLLM im eigenen Netz). Je Anbieter tragen Sie einen Anzeigenamen, das Modell (bei Azure den Deployment-Namen), bei Bedarf eine URL und den API-Key ein. Bei Azure und lokalen Servern ist die URL Pflicht, bei lokalen Servern ist der Key optional. **Ziel-URL:** Lokale Modelle auf demselben Rechner erreichen Sie über `localhost` (z. B. `http://localhost:11434/v1`). Adressen im internen Netz (z. B. `192.168.x.x`, `10.x.x.x`, Link-Local) sowie `localhost` für Cloud-Anbieter lehnt G.R.E.A.T. ab, bis ein Admin sie mit der Umgebungsvariable `GREAT_AI_ALLOW_PRIVATE_URLS=1` freigibt (z. B. für Ollama auf einem Server im LAN). Aendern Sie URL oder Anbieter, geben Sie den API-Key erneut ein; der gespeicherte Key geht nicht ungefragt an ein neues Ziel.
 
 **Temperatur:** Bestimmt, wie stark die Antworten der KI streuen. Standard ist **0,2**: niedrig, damit wiederholte Läufe möglichst ähnlich ausfallen. Erlaubt sind 0 bis 2, bei Anthropic 0 bis 1. Ein **leeres Feld** schickt keine Temperatur mit, dann gilt der Standard des Anbieters. Das ist nötig, wenn ein Modell keine Temperatur annimmt (manche Reasoning-Modelle melden sonst einen Fehler; „Verbindung testen“ zeigt das). Die Temperatur gilt für alle Aufrufe dieses Anbieters und geht in den Fingerabdruck der Kette ein (siehe „Wiederholbarkeit“ in 11.5).
 
@@ -1581,7 +1585,7 @@ Unbekannte Platzhalter werden beim Speichern gemeldet. Andere geschweifte Klamme
 
 ### 11.4 Anforderungen sammeln
 
-Unter **Anforderungs-Analyse** in der Seitenleiste sammeln Sie die Anforderungen, aus denen die KI später Testvorschläge ableitet. Admins und Editoren legen Analysen an und bearbeiten sie, Viewer sehen sie. Löschen darf eine Analyse nur, wer sie angelegt hat, oder ein Admin.
+Unter **Anforderungs-Analyse** in der Seitenleiste sammeln Sie die Anforderungen, aus denen die KI später Testvorschläge ableitet. Admins und Editoren legen Analysen an und bearbeiten sie, Viewer sehen sie. Titel, Beschreibung und Sprache ändern und die Analyse löschen darf nur, wer sie angelegt hat, oder ein Admin.
 
 **Neue Analyse:** Titel und Sprache der Analyse (Deutsch oder Englisch) festlegen. Die Sprache bestimmt später, in welcher Sprache die KI antwortet.
 
@@ -1721,7 +1725,7 @@ Für jede Anforderung zeigt G.R.E.A.T.:
 - den Text mit **markierten Bad-Words** (Hinweis beim Darüberfahren), ohne KI;
 - den **Typ**: **Anforderung** oder **User Story**. User Stories erkennt G.R.E.A.T. am Muster „Als … möchte ich …“ („As a … I want …“); der Hinweis „erkannt“ zeigt das. Stimmt die Erkennung nicht, stellen Sie den Typ um; er gilt dann als „von Hand“ gesetzt. Beim Bearbeiten stellt „automatisch erkennen“ die Erkennung wieder her. Das KI-Review (12.3) bewertet alle Anforderungen nach ISO 29148, User Stories zusätzlich nach INVEST.
 
-Über den Stift ändern Sie Kennung, Titel, Text und Typ; der Papierkorb entfernt eine Anforderung. Das Baum-Symbol an einer User Story legt eine Zerlegung im Story-Splitting an (12.7). Ein Review löschen darf, wer es angelegt hat, oder ein Admin. Reviews sind wie Analysen nicht Teil der Datensicherung.
+Über den Stift ändern Sie Kennung, Titel, Text und Typ; der Papierkorb entfernt eine Anforderung. Das Baum-Symbol an einer User Story legt eine Zerlegung im Story-Splitting an (12.7). Titel, Beschreibung und Sprache eines Reviews ändern und das Review löschen darf, wer es angelegt hat, oder ein Admin. Reviews sind wie Analysen nicht Teil der Datensicherung.
 
 ### 12.3 KI-Review
 
@@ -1800,7 +1804,7 @@ Die Zerlegung merkt sich die Quelle und verweist darauf zurück. Optional geben 
 - **Teil-Stories** als Baum mit höchstens zwei Ebenen (Stories und kleine Stories): Kennung, Muster, Text mit Akzeptanzkriterien, Begründung des Musters, INVEST je Teil (K 4 = Klein 4 von 5) und Abhängigkeiten („Hängt ab von: S1“).
 - den **Dialog der Agenten**.
 
-**Prüfen und bearbeiten** (Admin, Editor): Teil-Stories annehmen, ablehnen (optional mit Grund) oder wieder öffnen, einzeln oder mit „Alle annehmen“. Bearbeiten ändert Titel, Text und Muster. Mit den Pfeilen ändern Sie die Reihenfolge, mit den Einrück-Symbolen machen Sie eine Story zur kleinen Story der vorherigen oder umgekehrt; eine Story mit kleinen Stories bleibt oben. Eigene Stories und kleine Stories ergänzen Sie mit „+“; sie gelten als angenommen. Ändern Sie die Ausgangs-Story oder die Muster, starten Sie danach einen neuen Lauf; frühere Läufe bleiben wählbar.
+**Prüfen und bearbeiten** (Admin, Editor): Teil-Stories annehmen, ablehnen (optional mit Grund) oder wieder öffnen, einzeln oder mit „Alle annehmen“. Bearbeiten ändert Titel, Text und Muster. Mit den Pfeilen ändern Sie die Reihenfolge, mit den Einrück-Symbolen machen Sie eine Story zur kleinen Story der vorherigen oder umgekehrt; eine Story mit kleinen Stories bleibt oben. Eigene Stories und kleine Stories ergänzen Sie mit „+“; sie gelten als angenommen. Ändern Sie die Ausgangs-Story oder die Muster, starten Sie danach einen neuen Lauf; frühere Läufe bleiben wählbar. Ausgangs-Story, Titel und Muster ändern und die Zerlegung löschen darf, wer sie angelegt hat, oder ein Admin.
 
 **Weiterverwenden:** Unter dem Baum steht die Karte „Weiterverwenden“.
 - **Exportieren** (alle Nutzer): Markdown, CSV (Jira) oder JSON, wahlweise nur angenommene oder alle Teil-Stories. Die CSV-Datei (Komma, UTF-8) passt zum Jira-Import: Die Ausgangs-Story wird ein Epic (`Issue Id` E), Stories und kleine Stories werden Stories mit `Parent Id`; das Muster steht in `Labels`. Ordnen Sie die Spalten beim Import in Jira zu.
@@ -1825,8 +1829,8 @@ Die Zerlegung merkt sich die Quelle und verweist darauf zurück. Optional geben 
 Jeder sieht nur die Projekte, die für ihn freigegeben sind. **Admins sehen alle Projekte.**
 
 - Wer ein Projekt anlegt oder als Modelldatei importiert, erhält automatisch die Freigabe **"Bearbeiten"**.
-- **"Freigaben"** im Kopf der Projektansicht zeigt, wer Zugriff hat. Admins und Editoren mit der Freigabe "Bearbeiten" können dort Personen hinzufügen, ihre Rolle ändern oder die Freigabe entfernen.
-- **"Bearbeiten"** erlaubt Änderungen, sofern die Person Editor ist; **"Lesen"** nur das Ansehen und Exportieren. Ein Viewer kann auch mit "Bearbeiten" nichts ändern.
+- **"Freigaben"** im Kopf der Projektansicht zeigt, wer Zugriff hat. Admins und Editoren mit der Freigabe "Bearbeiten" können dort Personen hinzufügen, ihre Rolle ändern oder die Freigabe entfernen. Einer anderen Person die Freigabe "Bearbeiten" entziehen oder sie auf "Lesen" herabstufen dürfen nur der Ersteller des Projekts (die älteste Freigabe "Bearbeiten") und Admins; die eigene Freigabe kann jeder entfernen.
+- **"Bearbeiten"** erlaubt Änderungen, sofern die Person Editor ist; **"Lesen"** nur das Ansehen und Exportieren. Ein Leser (Rolle Viewer) kann auch mit "Bearbeiten" nichts ändern.
 - Die **Beispielprojekte** sind für alle Benutzer freigegeben, auch für später angelegte.
 - Technische Benutzer (API-Tokens) brauchen ebenfalls eine Freigabe für die Projekte, auf die ihre Pipeline zugreift.
 
@@ -1963,7 +1967,7 @@ Die Pfade in 17.3 sind relativ zur Basis-URL angegeben, z. B. `/projects` = `htt
 | `export` | Testfälle exportieren |
 | `models:read` / `models:write` | Modelldatei exportieren / importieren |
 
-Es gilt immer die Schnittmenge aus Rolle des Token-Besitzers und Scopes. Fehlt ein Scope, antwortet die API mit 403 `insufficient_scope`. Für Benutzerverwaltung, Passwortänderung, Token-Verwaltung und Sicherung/Wiederherstellung sind Tokens gesperrt. Technische Nutzer (Rolle `api_user`) können sich nicht an der Oberfläche anmelden; ein Admin legt ihre Tokens an.
+Es gilt immer die Schnittmenge aus Rolle des Token-Besitzers und Scopes. Fehlt ein Scope, antwortet die API mit 403 `insufficient_scope`. Für Benutzerverwaltung, Passwortänderung, Token-Verwaltung, Sicherung/Wiederherstellung, KI-Anbindung, Anforderungs-Analyse, Reviews und Story-Splitting sind Tokens gesperrt. Leser können keine Tokens mit schreibenden Scopes (`projects:write`, `models:write`, `generate`) anlegen. Technische Nutzer (Rolle `api_user`) können sich nicht an der Oberfläche anmelden; ein Admin legt ihre Tokens an.
 
 ```bash
 export GREAT_URL=http://localhost:8000
@@ -2003,7 +2007,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/projects/{pid}/categories` | Kategorien eines Projekts | Alle |
 | `POST` | `/projects/{pid}/categories` | Kategorie anlegen | Writer |
 | `DELETE` | `/categories/{cid}` | Kategorie löschen | Writer |
-| `PATCH` | `/categories/{cid}/rename` | Kategorie umbenennen | Writer |
+| `PATCH` | `/categories/{cid}/rename` | Kategorie umbenennen; mit `version` (aus der Kategorie) meldet ein zwischenzeitlich geänderter Stand 409 `version_conflict` | Writer |
 | `PATCH` | `/categories/{cid}/properties` | Kategorie-Eigenschaften ändern | Writer |
 | `PATCH` | `/projects/{pid}/categories/reorder` | Kategorien sortieren | Writer |
 | `DELETE` | `/projects/{pid}` | Projekt löschen | Writer |
@@ -2029,7 +2033,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/categories/{cid}/values/bulk` | Werteliste anlegen (`values`); Antwort `created`, `skipped` (schon vorhanden) | Writer |
 | `PATCH` | `/projects/{pid}/values/properties` | Risiko/Fehlerwert für mehrere Werte (`items` mit `id`, `risk_weight`, `allowed`) | Writer |
 | `POST` | `/projects/{pid}/values/delete` | Mehrere Werte löschen (`value_ids`, `force` wie beim einzelnen Löschen) | Writer |
-| `POST` | `/categories/{cid}/bva` | BVA für Kategorie (Grenzwertanalyse) | Writer |
+| `POST` | `/categories/{cid}/bva` | BVA für Kategorie (Grenzwertanalyse); vertauschte Grenzen werden getauscht und mit `swapped` und `warnings` gemeldet | Writer |
 | `POST` | `/categories/{cid}/bva/ranges` | BVA mit mehreren Bereichen | Writer |
 
 #### Regeln (`/projects/{pid}/rules/*`)
@@ -2071,7 +2075,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 
 | Methode | Endpoint | Beschreibung | Rolle |
 |---------|----------|-------------|-------|
-| `POST` | `/projects/{pid}/generate` | Testfälle generieren | Writer |
+| `POST` | `/projects/{pid}/generate` | Testfälle generieren; Kategorien ohne Werte meldet der Fehler `category_without_values` mit ihren Namen, eine t-Stärke über der Anzahl der Kategorien eine Warnung | Writer |
 | `POST` | `/projects/{pid}/generate?export=csv&persist=false` | Testfälle direkt im Exportformat liefern (csv, json, xlsx oder ein Testmanagement-Format); `persist=false` speichert keine Generierung. Per Token zusätzlich Scope `export` | Writer |
 | `GET` | `/projects/{pid}/generations` | Alle Generierungen eines Projekts | Alle |
 | `GET` | `/generations/{gid}/testcases` | Testfälle einer Generierung | Alle |
@@ -2172,7 +2176,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/ai/chain/defaults?chain=values\|rules` | Standard-Prompts je Rolle | Admin |
 | `POST` | `/ai/chain/trial` | Probelauf der Kette mit Beispieltext | Admin |
 | `GET` / `POST` | `/ai/analyses` | Anforderungs-Analysen auflisten / anlegen | Alle / Editor |
-| `GET` / `PUT` / `DELETE` | `/ai/analyses/{analysis_id}` | Analyse mit Anforderungsbaum lesen, ändern, löschen | Alle / Editor / Ersteller oder Admin |
+| `GET` / `PUT` / `DELETE` | `/ai/analyses/{analysis_id}` | Analyse mit Anforderungsbaum lesen, ändern, löschen | Alle / Ersteller oder Admin / Ersteller oder Admin |
 | `POST` | `/ai/analyses/{analysis_id}/import/text` | Eingefügten Text übernehmen | Editor |
 | `POST` | `/ai/analyses/{analysis_id}/import/file` | Datei importieren (txt, md, feature, docx, pdf, csv, xlsx) | Editor |
 | `PUT` / `DELETE` | `/ai/analyses/{analysis_id}/requirements/{req_id}` | Anforderung ändern / mit Unterpunkten löschen | Editor |
@@ -2199,7 +2203,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/reviews/sessions` | Alle Reviews mit Anzahl der Anforderungen | Alle |
 | `POST` | `/reviews/sessions` | Review anlegen (`title`, `language`, optional `description`) | Writer |
 | `GET` | `/reviews/sessions/{review_id}` | Review mit Anforderungen, Typ und Bad-Word-Fundstellen (`hits`) | Alle |
-| `PUT` | `/reviews/sessions/{review_id}` | Titel, Beschreibung, Sprache ändern | Writer |
+| `PUT` | `/reviews/sessions/{review_id}` | Titel, Beschreibung, Sprache ändern (Ersteller oder Admin) | Writer |
 | `DELETE` | `/reviews/sessions/{review_id}` | Review löschen (Ersteller oder Admin) | Writer |
 | `POST` | `/reviews/sessions/{review_id}/import/text` | Text importieren (`title`, `text`, `mode`: `whole`, `paragraphs`, `auto`) | Writer |
 | `POST` | `/reviews/sessions/{review_id}/import/file` | Datei importieren (Multipart `file`, `mode`) | Writer |
@@ -2214,7 +2218,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/reviews/sessions/{review_id}/runs/{run_id}/list-suggestions/{index}` | Listen-Vorschlag der KI übernehmen (`action`: `adopt`, optional `term`, `hint`; Herkunft `ai`), verwerfen (`dismiss`) oder wieder öffnen (`reopen`) | Writer |
 | `GET` | `/reviews/sessions/{review_id}/report?format=md\|csv` | Bericht: Bewertung und angenommene Befunde je Anforderung | Alle |
 | `GET`, `POST` | `/reviews/splits` | Zerlegungen (Story-Splitting) auflisten; anlegen aus Text oder aus einer Anforderung (`review_item_id` eines Reviews, `requirement_id` der Analyse), optional mit vorgegebenen Mustern (`patterns`) | Alle / Writer |
-| `GET`, `PUT`, `DELETE` | `/reviews/splits/{split_id}` | Zerlegung mit Läufen; Titel, Text, Sprache, Muster ändern; löschen | Alle / Writer |
+| `GET`, `PUT`, `DELETE` | `/reviews/splits/{split_id}` | Zerlegung mit Läufen; Titel, Text, Sprache, Muster ändern; löschen | Alle / Ersteller oder Admin |
 | `POST` | `/reviews/splits/{split_id}/runs` | Zerlegen mit der Kette „Zerlegen“ starten (`provider_id`, `privacy_ack`) | Writer |
 | `GET`, `DELETE` | `/reviews/splits/{split_id}/runs/{run_id}` | Ergebnis: INVEST vorher, Empfehlung, Teil-Stories mit Muster, Begründung, INVEST und Abhängigkeiten; Lauf löschen | Alle / Writer |
 | `POST` | `/reviews/splits/{split_id}/runs/{run_id}/nodes` | Eigene Teil-Story ergänzen (`title`, `text`, `pattern`, optional `parent_id`); gilt als angenommen | Writer |

@@ -24,6 +24,7 @@ export interface Category {
   risk_weight?: number; // Kategoriegewicht 1-10 (risikobasierte Generierung)
   last_modified_at?: string | null;      // REQ-4024
   last_modified_by_name?: string | null;
+  version?: number;  // REQ-4021: Stand fuer die Konflikterkennung beim Umbenennen
 }
 
 export interface CategoryCreate {

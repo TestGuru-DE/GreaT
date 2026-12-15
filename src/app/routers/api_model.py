@@ -123,8 +123,8 @@ async def import_model_new_project(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
-        log.exception("import_model_failed")
-        raise HTTPException(status_code=400, detail=f"Import fehlgeschlagen: {e}") from e
+        log.exception("import_model_failed")  # Details nur im Log, nicht in der Antwort
+        raise HTTPException(status_code=400, detail="Import fehlgeschlagen") from e
 
     return {
         "status": "ok",
@@ -161,8 +161,8 @@ def preview_model_changes(
     try:
         diff = model_io.diff_model(db, project_id, data)
     except Exception as e:
-        log.exception("diff_model_failed")
-        raise HTTPException(status_code=500, detail=f"Diff-Berechnung fehlgeschlagen: {e}") from e
+        log.exception("diff_model_failed")  # Details nur im Log, nicht in der Antwort
+        raise HTTPException(status_code=500, detail="Diff-Berechnung fehlgeschlagen") from e
 
     return diff
 
@@ -204,8 +204,8 @@ def update_project_model(
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         db.rollback()
-        log.exception("update_model_failed")
-        raise HTTPException(status_code=500, detail=f"Aktualisierung fehlgeschlagen: {e}") from e
+        log.exception("update_model_failed")  # Details nur im Log, nicht in der Antwort
+        raise HTTPException(status_code=500, detail="Aktualisierung fehlgeschlagen") from e
 
     return {
         "status": "ok",

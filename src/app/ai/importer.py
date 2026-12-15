@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import PurePath
 from typing import Dict, List, Optional
 from xml.etree import ElementTree as ET
+from xml.parsers import expat
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_ITEMS = 2000
@@ -237,9 +238,33 @@ def _read_zip_xml(z: zipfile.ZipFile, name: str) -> Optional[ET.Element]:
         data = f.read(MAX_XML_BYTES + 1)
     if len(data) > MAX_XML_BYTES:
         raise ImportFailed("file_too_large")
-    if b"<!DOCTYPE" in data[:2000] or b"<!ENTITY" in data:
-        raise ImportFailed("unreadable_file", "docx")
+    _reject_dtd(data)
     return ET.fromstring(data)
+
+
+class _DtdFound(Exception):
+    pass
+
+
+def _reject_dtd(data: bytes) -> None:
+    """DOCTYPE- und ENTITY-Deklarationen ablehnen, unabhaengig von der Kodierung (z. B. UTF-16).
+
+    Der XML-Parser selbst meldet die Deklarationen; ein Byte-Vergleich wuerde andere Kodierungen
+    uebersehen. Word-Dokumente enthalten nie eine DTD.
+    """
+    def forbid(*_args):
+        raise _DtdFound()
+
+    parser = expat.ParserCreate()
+    parser.StartDoctypeDeclHandler = forbid
+    parser.EntityDeclHandler = forbid
+    parser.ExternalEntityRefHandler = forbid
+    try:
+        parser.Parse(data, True)
+    except _DtdFound:
+        raise ImportFailed("unreadable_file", "docx") from None
+    except expat.ExpatError as exc:
+        raise ImportFailed("unreadable_file", "docx") from exc
 
 
 def _docx_heading_levels(z: zipfile.ZipFile) -> Dict[str, int]:

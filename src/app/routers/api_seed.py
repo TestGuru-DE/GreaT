@@ -35,6 +35,7 @@ from ..services_seed import (
     MAX_SEEDS,
 )
 from ..routers.api_generate import _build_rule_engine
+from ..upload_limits import read_upload_sync
 
 router = APIRouter(tags=["Seeds (REQ-6009)"], dependencies=[Depends(require_api_capable), Depends(project_access)])
 
@@ -254,7 +255,7 @@ def api_import_csv_seeds(
     if not project:
         raise HTTPException(status_code=404, detail="Projekt nicht gefunden.")
 
-    csv_text = csv_content.file.read().decode("utf-8-sig")
+    csv_text = read_upload_sync(csv_content).decode("utf-8-sig")
     rule_engine = _build_rule_engine(db, pid)
 
     seed_set, warnings = import_csv_seeds(db, pid, name, csv_text, rule_engine)

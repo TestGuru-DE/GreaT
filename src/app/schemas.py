@@ -59,6 +59,7 @@ class CategoryRead(BaseModel):
     # REQ-4024: zuletzt geaendert (None, solange nie geaendert)
     last_modified_at: Optional[datetime] = None
     last_modified_by_name: Optional[str] = None
+    version: int = 0  # REQ-4021: fuer die Konflikterkennung beim Umbenennen
     model_config = ConfigDict(from_attributes=True)
 
 class ValueCreate(BaseModel):
@@ -588,9 +589,18 @@ class UserPreferencesResponse(BaseModel):
 # Backup-Schemas (v2.0 Format)
 # ============================================================================
 
+# Mindestlaenge des Passworts fuer verschluesselte Sicherungen
+BACKUP_PASSWORD_MIN_LENGTH = 8
+
+
 class BackupPasswordRequest(BaseModel):
     """Request-Schema fuer verschluesseltes Backup (POST /api/backup)."""
-    password: str
+    password: str = Field(min_length=BACKUP_PASSWORD_MIN_LENGTH, max_length=1024)
+
+
+class ConfirmPasswordRequest(BaseModel):
+    """Bestaetigung einer Aktion, die alle Daten ersetzt, mit dem Anmeldepasswort."""
+    current_password: Optional[str] = Field(default=None, max_length=1024)
 
 
 class BackupValueSchema(BaseModel):
