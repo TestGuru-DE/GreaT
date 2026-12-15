@@ -724,6 +724,9 @@ class BackupSchema(BaseModel):
     version: str
     exported_at: str
     projects: list[BackupProjectSchema]
+    # Projektuebergreifende Daten (aeltere Sicherungen fuehren sie je Projekt)
+    dataclasses: list[BackupDataClassSchema] = []
+    data_nodes: list[BackupDataNodeSchema] = []
 
 
 # ============================================================================

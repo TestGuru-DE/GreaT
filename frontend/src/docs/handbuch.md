@@ -1480,6 +1480,8 @@ In den Einstellungen finden Sie die Option zur **Datenbank-Sicherung**. Dies ers
 - Entscheidungstabelle-Constraints
 - Projektinformationen und Dateianhänge (2.5)
 
+**Datenklassen und Datenknoten** gelten für alle Projekte. Die Sicherung enthält sie genau einmal, auch wenn es kein Projekt gibt. Beim Wiederherstellen werden sie mit den vorhandenen zusammengeführt: Ein Datenknoten mit gleichem Namen an gleicher Stelle wird weiterverwendet und um fehlende Werte und Unterknoten ergänzt. Eine Datenklasse, deren Name schon existiert, bleibt unverändert. Ältere Sicherungen, die diese Daten noch je Projekt enthalten, lassen sich weiter einlesen; auch dort entsteht jeder Knoten nur einmal.
+
 **Was wird NICHT gesichert:**
 - **Benutzer und Passwörter:** Aus Sicherheitsgründen werden keine Benutzerdaten oder Passwörter gesichert. Nach dem Wiederherstellen müssen Sie sich mit bestehenden Accounts anmelden.
 - **System-Datenklassen:** Vordefinierte System-Datenklassen (Grenzwerte für Text, Zahlen, Datum usw.) werden nicht gesichert. Sie werden automatisch beim nächsten Start neu angelegt.
