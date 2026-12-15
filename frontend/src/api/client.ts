@@ -23,6 +23,7 @@ export type {
   HeatmapCellData, HeatmapOverview, HeatmapPair, HeatmapResponse, LogicalConstraint, UncoveredTuple,
 };
 import { ApiError } from './ApiError';
+import { downloadBlob } from "../lib/classificationTreeExport";
 
 const api = axios.create({
   baseURL: "/api",
@@ -171,14 +172,7 @@ export const projectsApi = {
   downloadArchive: async (id: number, name: string) => {
     const r = await api.get<Blob>("/projects/" + id + "/archive-file", { responseType: "blob" });
     const safe = name.replace(/[\\/:*?"<>|]+/g, "_").trim() || "projekt";
-    const url = URL.createObjectURL(new Blob([r.data], { type: "application/zip" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${safe}.great-archiv.zip`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadBlob(new Blob([r.data], { type: "application/zip" }), `${safe}.great-archiv.zip`);
   },
   importArchive: (file: File) => {
     const fd = new FormData();

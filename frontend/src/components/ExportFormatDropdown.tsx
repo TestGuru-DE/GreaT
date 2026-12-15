@@ -3,6 +3,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { generateApi } from "../api/client";
 import { useTourStore } from "../store/tourStore";
+import { downloadBlob } from "../lib/classificationTreeExport";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -145,15 +146,8 @@ export default function ExportFormatDropdown({
         const safeName = prefix.replace(/[^a-zA-Z0-9äöüÄÖÜß _-]/g, "_");
         const filename = `${safeName}${format.extension}`;
 
-        const url = URL.createObjectURL(blob);
         useTourStore.getState().complete("export");
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        downloadBlob(blob, filename);
       } catch {
         // Silently fail – the API interceptor shows the error toast
       }

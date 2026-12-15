@@ -12,6 +12,7 @@ import { CircleHelp, ClipboardList, Download, ListChecks, Search, ToggleLeft, Tr
 import { decisionTableApi } from "../api/client";
 import { useToastStore } from "./Toast";
 import ModalFrame from "./ui/ModalFrame";
+import { downloadBlob } from "../lib/classificationTreeExport";
 
 interface DecisionTableProps {
   projectId?: number;
@@ -106,12 +107,7 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
       await persist();
       const blob = await decisionTableApi.exportTable(projectId, format);
       const extension = format === "markdown" ? "md" : format;
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${t('decisionTableView.exportFileName')}.${extension}`;
-      link.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(blob, `${t('decisionTableView.exportFileName')}.${extension}`);
     } catch (e) {
       toast.add(e instanceof Error ? e.message : String(e), "error");
     }

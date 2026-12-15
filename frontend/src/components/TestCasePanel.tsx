@@ -15,6 +15,7 @@ import { CircleAlert, Download, Hand, ListChecks, ListOrdered, Pencil, RefreshCw
 import { useToastStore } from "./Toast";
 import { ApiError } from "../api/ApiError";
 import { errorText } from "../lib/errorText";
+import { downloadBlob } from "../lib/classificationTreeExport";
 import { useTourStore } from "../store/tourStore";
 import AuditTooltip from "./AuditTooltip";
 import { DeltaBadge } from "./StableDelta";
@@ -288,15 +289,8 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
     const blob = new Blob([bom + csv], { type: "text/csv;charset=utf-8;" });
 
     // Download auslösen
-    const url = URL.createObjectURL(blob);
     useTourStore.getState().complete("export");
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${t("export.columns.fileName")}_${generationId ?? Date.now()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, `${t("export.columns.fileName")}_${generationId ?? Date.now()}.csv`);
   };
 
   const sortIcon = (col: string) => {

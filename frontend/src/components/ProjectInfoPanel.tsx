@@ -14,6 +14,7 @@ import type {
 } from "../types";
 import { useTourStore } from "../store/tourStore";
 import { useListKeys } from "../hooks/useListKeys";
+import { downloadBlob } from "../lib/classificationTreeExport";
 
 export const EMPTY_PROJECT_INFO: ProjectInfo = {
   description: "", test_object: "", test_object_version: "", objectives: "", scope_in: "", scope_out: "",
@@ -227,12 +228,7 @@ export default function ProjectInfoPanel({ projectId, onDirtyChange }: {
   async function download(att: ProjectAttachment) {
     try {
       const blob = await projectInfoApi.download(projectId, att.id);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = att.filename;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(blob, att.filename);
     } catch (err) {
       toast(errorMessage(err), "error");
     }
