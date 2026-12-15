@@ -7,11 +7,9 @@ Seeds gegen Regeln: Warnung + Nutzerentscheidung (nicht stillschweigend entferne
 """
 from __future__ import annotations
 
-import json
 import logging
 from typing import Dict, List, Optional, Tuple
 
-from combinatorics.coverage import calculate_coverage
 from combinatorics.supplement import strength_for, supplement_coverage
 
 logger = logging.getLogger("great.combinatorics.seed")
@@ -108,6 +106,18 @@ def validate_seeds(
 # Fill partial seeds
 # ---------------------------------------------------------------------------
 
+def _pair_key(cat_a: str, val_a: str, cat_b: str, val_b: str) -> Tuple[Tuple[str, str], Tuple[str, str]]:
+    """Reihenfolgeunabhaengiger Schluessel eines Wertepaars."""
+    return tuple(sorted(((cat_a, val_a), (cat_b, val_b))))  # type: ignore[return-value]
+
+
+def _pairs_of(assignment: Dict[str, Optional[str]]) -> set:
+    """Alle Wertepaare der gesetzten Werte einer (Teil-)Belegung."""
+    items = [(k, v) for k, v in assignment.items() if v is not None]
+    return {_pair_key(a, va, b, vb)
+            for i, (a, va) in enumerate(items) for b, vb in items[i + 1:]}
+
+
 def fill_partial_seeds(
     seeds: List[Dict[str, Optional[str]]],
     categories: Dict[str, List[str]],
@@ -116,9 +126,10 @@ def fill_partial_seeds(
     """
     Fuegt unvollstaendige Seeds auf (None -> konkreter Wert).
 
-    Strategie: Fuer jeden None-Wert, waelle den Wert, der die maximale
-    Paarabdeckung bringt. Bei Regeln: waelle einen Wert, der keine
-    Regel verletzt.
+    Strategie: Fuer jeden None-Wert den gueltigen Wert waehlen, der die meisten
+    noch nicht abgedeckten Wertepaare bringt. Als abgedeckt gelten die Paare der
+    fest vorgegebenen Werte aller Seeds und der bereits aufgefuellten Seeds.
+    Bei Gleichstand gewinnt der erste gueltige Wert (stabil, deterministisch).
 
     Args:
         seeds: Normalisierte Seeds (alle Kategorien vorhanden, None = beliebig)
@@ -133,6 +144,10 @@ def fill_partial_seeds(
     filled_seeds: List[Dict[str, str]] = []
     filled_fields_list: List[Dict[str, List[str]]] = []
 
+    covered: set = set()
+    for seed in seeds:
+        covered |= _pairs_of(seed)
+
     for seed in seeds:
         filled_fields: List[str] = []
         filled_seed: Dict[str, str] = {}
@@ -143,17 +158,22 @@ def fill_partial_seeds(
                 filled_seed[cat_name] = val
             else:
                 filled_fields.append(cat_name)
-                # Waelle Wert, der keine Regel verletzt und maximale Abdeckung bringt
+                # Gueltiger Wert mit der groessten neuen Paarabdeckung; bewertet gegen alle
+                # bekannten Werte dieses Seeds (auch spaeter folgende feste Werte)
+                context = {k: v for k, v in seed.items() if v is not None}
+                context.update(filled_seed)
                 filled_seed[cat_name] = _choose_fill_value(
-                    cat_name, filled_seed, categories, rule_engine
+                    cat_name, filled_seed, categories, rule_engine,
+                    covered_pairs=covered, context=context,
                 )
 
         # Dependency-Regeln anwenden
         if rule_engine is not None:
             filled_seed = rule_engine.apply_dependency_rules(filled_seed)
 
+        covered |= _pairs_of(filled_seed)
         filled_seeds.append(filled_seed)
-        filled_fields_list.append({cat_name: filled_fields for cat_name in ["filled_fields"]})
+        filled_fields_list.append({"filled_fields": filled_fields})
 
     return filled_seeds, filled_fields_list
 
@@ -163,15 +183,20 @@ def _choose_fill_value(
     partial_seed: Dict[str, str],
     categories: Dict[str, List[str]],
     rule_engine=None,
+    covered_pairs: Optional[set] = None,
+    context: Optional[Dict[str, str]] = None,
 ) -> str:
     """
-    Waelle einen Wert fuer eine None-Zelle, der:
-    1. Keine Regel verletzt
-    2. Maximale Paarabdeckung bringt (mit bereits gesetzten Werten)
+    Waehle einen Wert fuer eine None-Zelle.
+
+    1. Nur Werte, die mit den bereits gesetzten Werten (partial_seed) keine Regel verletzen.
+    2. Mit covered_pairs: der Wert, der zusammen mit den bekannten Werten (context, sonst
+       partial_seed) die meisten noch nicht abgedeckten Paare bringt.
+    3. Bei Gleichstand bzw. ohne covered_pairs (z. B. stabile Neugenerierung): der erste
+       gueltige Wert in der Reihenfolge der Kategorie.
     """
     candidates = list(categories[cat_name])
 
-    # Test each candidate against rules
     valid_candidates = []
     for val in candidates:
         test_tc = dict(partial_seed)
@@ -188,23 +213,18 @@ def _choose_fill_value(
         )
         return candidates[0]
 
-    # Among valid candidates, pick the one that covers the most uncovered pairs
-    # with already-set categories
-    best_val = valid_candidates[0]
-    best_score = 0
+    if covered_pairs is None:
+        return valid_candidates[0]
 
-    for val in valid_candidates:
-        score = 0
-        test_tc = dict(partial_seed)
-        test_tc[cat_name] = val
-        for other_cat, other_val in test_tc.items():
-            if other_cat != cat_name and other_val is not None:
-                score += 1
-        if score > best_score:
-            best_score = score
-            best_val = val
+    known = {k: v for k, v in (context if context is not None else partial_seed).items()
+             if k != cat_name and v is not None}
 
-    return best_val
+    def new_pairs(val: str) -> int:
+        return sum(1 for other, other_val in known.items()
+                   if _pair_key(cat_name, val, other, other_val) not in covered_pairs)
+
+    # max() liefert bei Gleichstand den ersten Kandidaten
+    return max(valid_candidates, key=new_pairs)
 
 
 # ---------------------------------------------------------------------------

@@ -1147,7 +1147,7 @@ Die Option **"Höchstens ein Fehlerwert je Testfall"** (Checkbox, standardmäßi
 
 ### 6.10 Pflicht-Testfälle (Seeds) und Lückenschluss
 
-**Seeds** sind Testfälle, die in jeder Generierung enthalten sein müssen, z. B. aus Fehlerberichten oder Abnahmetests. Im Reiter **Seeds** legen Sie Seed-Sätze an, bearbeiten sie oder importieren sie aus einer CSV-Datei (Spaltenköpfe = Kategorienamen). Ein leeres Feld bedeutet "beliebig": Die Generierung füllt es passend auf; in der Testfalltabelle sind solche Felder *kursiv* markiert.
+**Seeds** sind Testfälle, die in jeder Generierung enthalten sein müssen, z. B. aus Fehlerberichten oder Abnahmetests. Im Reiter **Seeds** legen Sie Seed-Sätze an, bearbeiten sie oder importieren sie aus einer CSV-Datei (Spaltenköpfe = Kategorienamen). Ein leeres Feld bedeutet "beliebig": Die Generierung füllt es passend auf, und zwar mit dem regelkonformen Wert, der die meisten noch nicht abgedeckten Wertepaare ergänzt (bei Gleichstand der erste Wert der Kategorie); in der Testfalltabelle sind solche Felder *kursiv* markiert.
 
 Bei der Generierung wählen Sie einen Seed-Satz aus. G.R.E.A.T. übernimmt alle Seeds und ergänzt nur die noch fehlenden Kombinationen der gewählten Stärke. Das Limit für die Testfallanzahl kürzt nie Seeds, sondern nur die Ergänzung (mit Hinweis).
 
