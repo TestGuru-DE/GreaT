@@ -903,7 +903,9 @@
     "success": "Success",
     "error": "Error",
     "warning": "Warning",
-    "info": "Info"
+    "info": "Info",
+    "region": "Notifications",
+    "close": "Close notification"
   },
   "modelExport": {
     "button": "Export model",

@@ -903,7 +903,9 @@
     "success": "Erfolg",
     "error": "Fehler",
     "warning": "Warnung",
-    "info": "Hinweis"
+    "info": "Hinweis",
+    "region": "Benachrichtigungen",
+    "close": "Hinweis schließen"
   },
   "modelExport": {
     "button": "Modell exportieren",

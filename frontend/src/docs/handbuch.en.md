@@ -328,7 +328,7 @@ Changes to the test model can be undone. Every project has **one shared history*
 | Decision table | changing cells, generating the table, collapsing (4.3); cells changed in quick succession form one step |
 | Generations | rename, delete including test cases and result values |
 
-- After a deletion a notice with **Undo** appears at the bottom right; clicking it undoes exactly that deletion, as long as nothing else has been changed since.
+- After a deletion a notice with **Undo** appears at the bottom right; clicking it undoes exactly that deletion, as long as nothing else has been changed since. Notices with "Undo" stay until you close them with **✕**; other notices disappear after a few seconds unless the mouse pointer or keyboard focus is on them.
 - In an input field Ctrl+Z and Ctrl+Y only affect the typed text, not the model.
 - The history lasts for the session in the open project (up to 100 steps). It starts empty after reloading the page or when you switch to another project.
 - When a deleted value or category is restored, logical constraints and oracle rules that became invalid point to it again and are valid again. Oracle rules removed together with their result category come back at their old position.

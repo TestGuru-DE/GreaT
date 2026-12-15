@@ -328,7 +328,7 @@ Aenderungen am Testmodell lassen sich zuruecknehmen. Jedes Projekt hat **eine ge
 | Entscheidungstabelle | Zellen aendern, Tabelle erzeugen, Zusammenfassen (4.3); kurz hintereinander geaenderte Zellen bilden einen Schritt |
 | Generierungen | Umbenennen, Loeschen samt Testfaellen und Ergebniswerten |
 
-- Nach dem Loeschen erscheint unten rechts ein Hinweis mit **Rueckgaengig**; ein Klick nimmt genau dieses Loeschen zurueck, solange danach nichts anderes geaendert wurde.
+- Nach dem Loeschen erscheint unten rechts ein Hinweis mit **Rueckgaengig**; ein Klick nimmt genau dieses Loeschen zurueck, solange danach nichts anderes geaendert wurde. Hinweise mit „Rückgängig“ bleiben stehen, bis Sie sie über **✕** schließen; andere Hinweise verschwinden nach einigen Sekunden, solange Maus oder Tastaturfokus nicht darauf liegen.
 - In einem Eingabefeld wirken Strg+Z und Strg+Y nur auf den getippten Text, nicht auf das Modell.
 - Die Historie gilt fuer die Sitzung im geoeffneten Projekt (bis zu 100 Schritte). Nach dem Neuladen der Seite oder beim Wechsel in ein anderes Projekt beginnt sie leer.
 - Wird ein geloeschter Wert oder eine geloeschte Kategorie zurueckgeholt, zeigen logische Constraints und Orakel-Regeln, die dadurch ungueltig wurden, wieder darauf und sind wieder gueltig. Orakel-Regeln, die mit ihrer Ergebniskategorie entfallen sind, kommen an ihrer alten Stelle zurueck.
