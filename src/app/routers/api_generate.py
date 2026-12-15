@@ -1125,7 +1125,15 @@ def export_generation_csv(
             if data_bytes.startswith(b"\xfe\xff"):
                 data_bytes = data_bytes[2:]
     else:
-        data_bytes = csv_text.encode(enc, errors="strict")
+        try:
+            data_bytes = csv_text.encode(enc, errors="strict")
+        except UnicodeEncodeError as exc:
+            # Zeichen ausserhalb des gewaehlten Zeichensatzes (z. B. cp1252): Eingabefehler, kein 500
+            raise HTTPException(status_code=422, detail={
+                "code": "export_encoding_unsupported",
+                "detail": f"Das Zeichen '{exc.object[exc.start:exc.end]}' ist in {encoding} nicht darstellbar. "
+                          "Bitte UTF-8 waehlen.",
+            }) from None
         if bom_default and enc == "utf-8":
             data_bytes = b"\xef\xbb\xbf" + data_bytes
 

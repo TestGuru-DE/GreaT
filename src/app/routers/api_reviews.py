@@ -656,6 +656,8 @@ def decide_list_suggestion(review_id: int, run_id: int, index: int, payload: Lis
     if not 0 <= index < len(items):
         raise _err(404, "list_suggestion_not_found")
     x = items[index]
+    if not isinstance(x, dict) or x.get("list") not in review_lists.KINDS:
+        raise _err(422, "list_suggestion_invalid")   # beschaedigter Vorschlag (KI-JSON)
     if payload.action == "adopt":
         term = payload.term or x.get("term", "")
         hint = payload.hint if payload.hint is not None else x.get("hint", "")

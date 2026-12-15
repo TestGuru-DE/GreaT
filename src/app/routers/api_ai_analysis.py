@@ -435,7 +435,10 @@ def split_requirement(analysis_id: int, req_id: int, payload: SplitIn, db: Sessi
         raise _err(422, "import_failed", f"too_many_items:{MAX_REQUIREMENTS}")
     for i, p in enumerate(payload.parts):
         title = p.title.strip() or importer._title(p.text, f"{r.title} ({i + 1})")
-        reject_control_chars(title)
+        try:
+            reject_control_chars(title)
+        except ValueError:
+            raise HTTPException(status_code=422, detail=CONTROL_CHARS_MESSAGE) from None
         db.add(AiRequirement(analysis_id=analysis_id, parent_id=r.id, position=i, title=title[:300], text=p.text.strip(),
                              source_name=r.source_name, source_kind=r.source_kind, source_ref=r.source_ref))
     r.text = ""

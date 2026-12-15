@@ -1327,6 +1327,8 @@ Exportiert Testfälle als CSV-Datei (semikolon-getrennt, UTF-8 mit BOM für Exce
 | `bom` | auto | BOM ein/aus |
 | `status` | `false` | Regel-Status-Spalte hinzufügen |
 
+Enthält ein Wert Zeichen, die es in cp1252 bzw. ISO-8859-1 nicht gibt (z. B. ✓ oder chinesische Schriftzeichen), lehnt der Export mit 422 (`export_encoding_unsupported`) ab und nennt das Zeichen. Wählen Sie dann UTF-8.
+
 > **Sicherheit:** Werte, die mit `=`, `+`, `-` oder `@` beginnen, werden beim CSV-Export mit einem Apostroph geschützt, damit Excel/LibreOffice sie nicht als Formel ausführt (Formel-Injection-Schutz).
 
 ### 8.2 JSON-Export

@@ -1330,6 +1330,8 @@ Exports test cases as a CSV file (semicolon-separated, UTF-8 with BOM for Excel 
 | `bom` | auto | BOM on/off |
 | `status` | `false` | Adds a rule status column |
 
+If a value contains characters that do not exist in cp1252 or ISO-8859-1 (e.g. ✓ or Chinese characters), the export is rejected with 422 (`export_encoding_unsupported`) and names the character. Choose UTF-8 in that case.
+
 > **Security:** Values that start with `=`, `+`, `-` or `@` are protected with an apostrophe in CSV exports so that Excel/LibreOffice does not execute them as formulas (formula injection protection).
 
 ### 8.2 JSON export
