@@ -11,7 +11,7 @@ REQ-6007: Erweiterung fuer Datum, Uhrzeit, Datum+Uhrzeit und Stringlaengen.
 """
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Union, Optional
 
 
@@ -755,7 +755,7 @@ def generate_multi_range_bva_strlen(
     Zusatzwerte: empty, whitespace_only, leading_whitespace, trailing_whitespace.
     Lange Werte (> 500 Zeichen) werden symbolisch gespeichert.
     """
-    from .symbolic_values import should_be_symbolic, generate_symbolic_string, make_value, CHARSETS
+    from .symbolic_values import should_be_symbolic, make_value, CHARSETS
 
     extras = _normalize_extras(extras)
     if charset not in CHARSETS:
