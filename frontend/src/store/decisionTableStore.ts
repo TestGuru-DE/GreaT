@@ -9,30 +9,15 @@ import { errorText } from "../lib/errorText";
 import { useToastStore } from "../components/Toast";
 import type {
   Constraint,
+  DecisionTableChecksum,
+  DecisionTableContradiction,
+  DecisionTableGap,
   DecisionTableCause,
   DecisionTableEffect,
   DecisionTableRow,
 } from "../api/client";
 import { useTourStore } from "./tourStore";
 import { useProjectHistory } from "./projectHistoryStore";
-
-interface DecisionTableChecksum {
-  checksum: number;
-  expected: number;
-  status: string;
-  message: string;
-}
-
-interface DecisionTableContradiction {
-  rule_a: number;
-  rule_b: number;
-  message: string;
-}
-
-interface DecisionTableGap {
-  combination: Record<string, string>;
-  message: string;
-}
 
 // REQ-5021: Priorisierung von Wirkungen
 interface DecisionTableState {

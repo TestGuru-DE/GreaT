@@ -789,7 +789,7 @@ export const coverageApi = {
   getCoverage: (generationId: number, t: number = 2) =>
     api.get<CoverageResponse>(`/generations/${generationId}/coverage`, { params: { t } }).then((r) => r.data),
 
-  getHeatmap: (generationId: number, catA: string, catB: string, _options?: Record<string, unknown>) =>
+  getHeatmap: (generationId: number, catA: string, catB: string) =>
     api.get<HeatmapResponse>(`/generations/${generationId}/coverage/pair`, { params: { a: catA, b: catB } }).then((r) => r.data),
 
   getUncoveredTuples: (generationId: number, t: number = 2, format: "json" | "csv" = "json") => {

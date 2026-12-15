@@ -57,7 +57,7 @@ export default function CoverageHeatmap({
     setError(null);
     setShowGapHint(false);
     try {
-      const data = await coverageApi.getHeatmap(generationId, selectedCatA, selectedCatB, {});
+      const data = await coverageApi.getHeatmap(generationId, selectedCatA, selectedCatB);
       setHeatmap(data);
     } catch (e: unknown) {
       setError((e instanceof Error && e.message) || t('coverageView.loadError'));

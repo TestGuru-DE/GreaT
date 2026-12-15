@@ -58,7 +58,7 @@ export type BuilderNode = BuilderAtom | BuilderGroup | BuilderNot;
 /*  Conversion: Builder <-> AST                                        */
 /* ------------------------------------------------------------------ */
 
-export function builderToAST(node: BuilderNode, _catValues: Record<number, Value[]>): ConstraintNode {
+export function builderToAST(node: BuilderNode): ConstraintNode {
   switch (node._type) {
     case "atom": {
       const ast: ConstraintAtom = {
@@ -74,10 +74,10 @@ export function builderToAST(node: BuilderNode, _catValues: Record<number, Value
     case "group":
       return {
         op: node.op,
-        args: node.children.map((c) => builderToAST(c, _catValues)),
+        args: node.children.map((c) => builderToAST(c)),
       };
     case "not":
-      return { op: "not", arg: builderToAST(node.child, _catValues) };
+      return { op: "not", arg: builderToAST(node.child) };
   }
 }
 
@@ -594,14 +594,14 @@ export default function ConstraintBuilder({ projectId }: Props) {
     const cond = conditionNodes.length === 0
       ? null
       : conditionNodes.length === 1
-        ? builderToAST(conditionNodes[0], catValues)
-        : builderToAST({ _type: "group", op: "and", children: conditionNodes }, catValues);
+        ? builderToAST(conditionNodes[0])
+        : builderToAST({ _type: "group", op: "and", children: conditionNodes });
     
     const cons = consequenceNodes.length === 0
       ? null
       : consequenceNodes.length === 1
-        ? builderToAST(consequenceNodes[0], catValues)
-        : builderToAST({ _type: "group", op: "and", children: consequenceNodes }, catValues);
+        ? builderToAST(consequenceNodes[0])
+        : builderToAST({ _type: "group", op: "and", children: consequenceNodes });
     
     return { condition: cond, consequence: cons };
   }, [conditionNodes, consequenceNodes, catValues]);
