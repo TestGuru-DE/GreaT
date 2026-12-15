@@ -1995,7 +1995,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/projects/{pid}/categories` | Kategorien eines Projekts | Alle |
 | `POST` | `/projects/{pid}/categories` | Kategorie anlegen | Writer |
 | `DELETE` | `/categories/{cid}` | Kategorie loeschen | Writer |
-| `PATCH` | `/categories/{cid}/rename` | Kategorie umbenennen | Writer |
+| `PATCH` | `/categories/{cid}/rename` | Kategorie umbenennen; mit `version` (aus der Kategorie) meldet ein zwischenzeitlich geaenderter Stand 409 `version_conflict` | Writer |
 | `PATCH` | `/categories/{cid}/properties` | Kategorie-Eigenschaften aendern | Writer |
 | `PATCH` | `/projects/{pid}/categories/reorder` | Kategorien sortieren | Writer |
 | `DELETE` | `/projects/{pid}` | Projekt loeschen | Writer |

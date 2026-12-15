@@ -1998,7 +1998,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/projects/{pid}/categories` | Categories of a project | All |
 | `POST` | `/projects/{pid}/categories` | Create a category | Writer |
 | `DELETE` | `/categories/{cid}` | Delete a category | Writer |
-| `PATCH` | `/categories/{cid}/rename` | Rename a category | Writer |
+| `PATCH` | `/categories/{cid}/rename` | Rename a category; with `version` (from the category) a state changed in the meantime is reported as 409 `version_conflict` | Writer |
 | `PATCH` | `/categories/{cid}/properties` | Change category properties | Writer |
 | `PATCH` | `/projects/{pid}/categories/reorder` | Sort categories | Writer |
 | `DELETE` | `/projects/{pid}` | Delete a project | Writer |

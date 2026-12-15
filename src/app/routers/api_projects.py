@@ -5,6 +5,7 @@ REQ-1209: Reorder-Endpunkt fuer Kategorien
 REQ-1213: Rename-Endpunkte
 """
 import json
+import threading
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -284,6 +285,8 @@ def delete_category(cid: DbId, force: bool = False, db: Session = Depends(get_db
 
 class RenameCategory(BaseModel):
     name: str = PydanticField(min_length=1, max_length=200)
+    # REQ-4021: bekannter Stand; weicht er ab, hat jemand anderes die Kategorie geaendert -> 409
+    version: Optional[int] = None
 
     @field_validator("name")
     @classmethod
@@ -330,6 +333,8 @@ def rename_category(cid: DbId, payload: RenameCategory, db: Session = Depends(ge
     ).first()
     if exists:
         raise HTTPException(status_code=409, detail=f"Eine Kategorie mit dem Namen '{payload.name}' existiert in diesem Projekt bereits.")
+    from ..concurrency import check_version
+    check_version(db, models.Category, cid, payload.version)  # Konflikt -> 409, sonst Version + 1
     cat.name = payload.name
     _stamp_audit(cat, current_user)
     db.commit()
@@ -377,8 +382,18 @@ def list_values(cid: DbId, db: Session = Depends(get_db)):
     return db.query(models.Value).filter(models.Value.category_id == cid).order_by(models.Value.order_index, models.Value.id).all()
 
 
+# Duplikatpruefung und Einfuegen von Werten nacheinander: gleichzeitige Anfragen mit demselben
+# Wert duerfen keine Dubletten erzeugen (Pruefen und Speichern bilden einen kritischen Abschnitt).
+_VALUE_WRITE_LOCK = threading.Lock()
+
+
 @router.post("/categories/{cid}/values", response_model=schemas.ValueRead, dependencies=[Depends(require_writer)])
 def create_value(cid: DbId, payload: schemas.ValueCreate, db: Session = Depends(get_db)):
+    with _VALUE_WRITE_LOCK:
+        return _create_value(cid, payload, db)
+
+
+def _create_value(cid: int, payload: schemas.ValueCreate, db: Session):
     cat = db.get(models.Category, cid)
     if not cat:
         raise HTTPException(status_code=404, detail="Kategorie nicht gefunden")
@@ -477,6 +492,11 @@ def _project_values(db: Session, pid: int, ids: List[int]) -> List[models.Value]
 def create_values_bulk(cid: DbId, payload: schemas.ValueBulkCreate, db: Session = Depends(get_db)):
     """Massenbearbeitung: Werteliste anlegen. Leere Eintraege werden ignoriert; vorhandene und
     doppelte Werte werden uebersprungen und in skipped gemeldet."""
+    with _VALUE_WRITE_LOCK:
+        return _create_values_bulk(cid, payload, db)
+
+
+def _create_values_bulk(cid: int, payload: schemas.ValueBulkCreate, db: Session):
     cat = db.get(models.Category, cid)
     if not cat:
         raise HTTPException(status_code=404, detail="Kategorie nicht gefunden")

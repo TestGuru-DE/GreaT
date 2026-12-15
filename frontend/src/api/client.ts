@@ -374,8 +374,10 @@ export const generateApi = {
 
 // --- Rename + Reorder (REQ-1209, REQ-1213) ---
 export const renameApi = {
-  category: (categoryId: number, name: string) =>
-    api.patch<Category>("/categories/" + categoryId + "/rename", { name }).then((r) => r.data),
+  // version: bekannter Stand; hat jemand anderes die Kategorie inzwischen geaendert, antwortet der Server mit 409
+  category: (categoryId: number, name: string, version?: number) =>
+    api.patch<Category>("/categories/" + categoryId + "/rename", version === undefined ? { name } : { name, version })
+      .then((r) => r.data),
   value: (valueId: number, value: string) =>
     api.patch<Value>("/values/" + valueId + "/rename", { value }).then((r) => r.data),
 };
