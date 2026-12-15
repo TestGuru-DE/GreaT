@@ -2933,5 +2933,19 @@
     "collapseDecisionTable": "Decision table collapsed",
     "renameGeneration": "Generation renamed",
     "deleteGeneration": "Generation deleted"
+  },
+  "pageTitle": {
+    "app": "G.R.E.A.T.",
+    "login": "Sign in",
+    "changePassword": "Change password",
+    "home": "Overview",
+    "projects": "Projects",
+    "project": "Project",
+    "dataclasses": "Data classes",
+    "generations": "Generations",
+    "analysis": "Requirements analysis",
+    "reviews": "Reviews",
+    "settings": "Settings",
+    "help": "Help"
   }
 }

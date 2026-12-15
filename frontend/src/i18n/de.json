@@ -2933,5 +2933,19 @@
     "collapseDecisionTable": "Entscheidungstabelle zusammengefasst",
     "renameGeneration": "Generierung umbenannt",
     "deleteGeneration": "Generierung gelöscht"
+  },
+  "pageTitle": {
+    "app": "G.R.E.A.T.",
+    "login": "Anmelden",
+    "changePassword": "Passwort ändern",
+    "home": "Übersicht",
+    "projects": "Projekte",
+    "project": "Projekt",
+    "dataclasses": "Datenklassen",
+    "generations": "Generierungen",
+    "analysis": "Anforderungs-Analyse",
+    "reviews": "Reviews",
+    "settings": "Einstellungen",
+    "help": "Hilfe"
   }
 }

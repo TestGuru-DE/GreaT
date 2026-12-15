@@ -31,6 +31,7 @@ import { setupSystemThemeSync } from "./lib/theme";
 import TourPanel, { TourWelcome } from "./components/TourPanel";
 import { useAuthStore } from "./store/authStore";
 import { useTourStore } from "./store/tourStore";
+import { pageTitleKey } from "./lib/pageTitle";
 
 export default function App() {
   const [, setThemeUpdate] = useState(0);
@@ -41,6 +42,17 @@ export default function App() {
   useEffect(() => {
     if (userId) useTourStore.getState().load();
   }, [userId]);
+
+  // Seitentitel je Route, auch nach Sprachwechsel
+  const [lang, setLang] = useState(i18n.language);
+  useEffect(() => {
+    const onLang = (lng: string) => setLang(lng);
+    i18n.on("languageChanged", onLang);
+    return () => i18n.off("languageChanged", onLang);
+  }, []);
+  useEffect(() => {
+    document.title = `${i18n.t(pageTitleKey(location.pathname))} – ${i18n.t("pageTitle.app")}`;
+  }, [location.pathname, lang]);
 
   useEffect(() => {
     // REQ-3062: Listen for OS theme changes

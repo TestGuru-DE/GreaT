@@ -108,7 +108,7 @@ export default function DataClassesPage() {
   }
 
   return (
-    <div className="page space-y-6">
+    <main className="page space-y-6">
       <h1 className="page-title text-theme-text">{t('dataClasses.title')}</h1>
 
       {/* Tabs */}
@@ -246,6 +246,6 @@ export default function DataClassesPage() {
           )}
         </div>
       )}
-    </div>
+    </main>
   );
 }

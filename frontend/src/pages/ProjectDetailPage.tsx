@@ -121,7 +121,7 @@ export default function ProjectDetailPage() {
   const tabClass = (tab: RightTab) => "whitespace-nowrap transition-colors " + (rightTab === tab ? "is-active" : "");
 
   return (
-    <div className="flex flex-col bg-theme-bg min-h-screen">
+    <main className="flex flex-col bg-theme-bg min-h-screen">
       <StaleDataWarning
         visible={conflictVisible}
         modifiedBy={conflict?.modifiedBy}
@@ -299,6 +299,6 @@ export default function ProjectDetailPage() {
           onProjectUpdated={() => fetchProjects()}
         />
       )}
-    </div>
+    </main>
   );
 }
