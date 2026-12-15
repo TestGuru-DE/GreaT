@@ -14,6 +14,7 @@ import type { Strategy } from "../types";
 import { CircleAlert, Download, Hand, ListChecks, ListOrdered, Pencil, RefreshCw, Search, TriangleAlert, Wand2 } from "lucide-react";
 import { useToastStore } from "./Toast";
 import { ApiError } from "../api/ApiError";
+import { errorText } from "../lib/errorText";
 import { useTourStore } from "../store/tourStore";
 import AuditTooltip from "./AuditTooltip";
 import { DeltaBadge } from "./StableDelta";
@@ -121,6 +122,18 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
   const [applyRules, setApplyRules] = useState(false); // REQ-3005
   const applyRulesTouched = useRef(false);
   const [savingName, setSavingName] = useState(false);
+  // Generierung umbenennen: Fehler melden, Knopf in jedem Fall wieder freigeben
+  const saveGenerationName = async (id: number, name: string) => {
+    setSavingName(true);
+    try {
+      await renameGeneration(id, name.trim());
+      setEditingName(null);
+    } catch (e) {
+      toast.add(errorText(e, t('testCasePanel.renameError')), "error");
+    } finally {
+      setSavingName(false);
+    }
+  };
   const [tStrength, setTStrength] = useState(2); // BUG-3: T-Wise Stärke
   // Risikobasiert: Anzahl Testfaelle (leer = Vorschlag) und Verteilung nach Kategorie- und Wertgewichten
   const [riskCount, setRiskCount] = useState("");
@@ -419,12 +432,10 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
                         value={editingName}
                         onChange={(e) => setEditingName(e.target.value)}
                         className="text-xs px-2 py-0.5 border border-theme-accent rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
-                        onKeyDown={async (e) => {
+                        aria-label={t('testCasePanel.editName')}
+                        onKeyDown={(e) => {
                           if (e.key === "Enter" && editingName.trim()) {
-                            setSavingName(true);
-                            await renameGeneration(generationId, editingName.trim());
-                            setSavingName(false);
-                            setEditingName(null);
+                            void saveGenerationName(generationId, editingName);
                           } else if (e.key === "Escape") {
                             setEditingName(null);
                           }
@@ -433,17 +444,13 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
                       />
                       <button
                         disabled={savingName}
-                        onClick={async () => {
-                          if (editingName.trim()) {
-                            setSavingName(true);
-                            await renameGeneration(generationId, editingName.trim());
-                            setSavingName(false);
-                            setEditingName(null);
-                          }
+                        aria-label={t('common.save')}
+                        onClick={() => {
+                          if (editingName.trim()) void saveGenerationName(generationId, editingName);
                         }}
                         className="text-xs px-2 py-0.5 bg-theme-accent text-white rounded hover:bg-theme-accent-hover"
                       >✓</button>
-                      <button onClick={() => setEditingName(null)} className="text-xs px-2 py-0.5 border rounded hover:bg-theme-surface-hover">✗</button>
+                      <button onClick={() => setEditingName(null)} aria-label={t('common.cancel')} className="text-xs px-2 py-0.5 border rounded hover:bg-theme-surface-hover">✗</button>
                     </>
                   ) : (
                     <button

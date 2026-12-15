@@ -60,6 +60,16 @@ export default function CategoryTree({ projectId, readOnly = false }: Props) {
     setBvaDialogOpen({ id: cat.id, name: cat.name });
   };
   const toast = useToastStore();
+  // Wert-Eigenschaften speichern; ein Fehler wird gemeldet statt still verworfen
+  const saveValueProps = async (catId: number, valId: number, props: Parameters<typeof updateValueProperties>[2]) => {
+    try {
+      await updateValueProperties(catId, valId, props);
+      return true;
+    } catch (e) {
+      toast.add(errorText(e, t("categoryTree.toast.error")), "error");
+      return false;
+    }
+  };
 
   // REQ-6001 AK-10: Bei verweisenden Constraints vor dem Loeschen nachfragen.
   // Liefert true, wenn geloescht wurde, false bei Abbruch durch den Nutzer.
@@ -769,10 +779,11 @@ export default function CategoryTree({ projectId, readOnly = false }: Props) {
                                   aria-label={t('categoryTree.valueRiskFor', { name: v.value })}
                                   title={t('categoryTree.valueRisk')}
                                   onClick={(e) => e.stopPropagation()}
-                                  onChange={async (e) => {
+                                  onChange={(e) => {
                                     const rw = Math.max(1, Math.min(10, Number(e.target.value)));
-                                    await updateValueProperties(cat.id, v.id, { risk_weight: rw });
-                                    if (rw > 1) useTourStore.getState().complete("risk_weight");
+                                    void saveValueProps(cat.id, v.id, { risk_weight: rw }).then((ok) => {
+                                      if (ok && rw > 1) useTourStore.getState().complete("risk_weight");
+                                    });
                                   }}
                                   className="w-10 px-1 py-0.5 text-xs border border-theme-border rounded text-center focus:outline-none focus:ring-1 focus:ring-theme-accent"
                                 />
@@ -782,9 +793,7 @@ export default function CategoryTree({ projectId, readOnly = false }: Props) {
                                   aria-label={t('categoryTree.valueTypeFor', { name: v.value })}
                                   title={t('categoryTree.valueType')}
                                   onClick={(e) => e.stopPropagation()}
-                                  onChange={async (e) => {
-                                    await updateValueProperties(cat.id, v.id, { vtype: e.target.value });
-                                  }}
+                                  onChange={(e) => { void saveValueProps(cat.id, v.id, { vtype: e.target.value }); }}
                                   className="text-xs border border-theme-border rounded px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-theme-accent"
                                 >
                                   {["string","number","date","time","boolean","email","text"].map((t2) => (
@@ -798,9 +807,7 @@ export default function CategoryTree({ projectId, readOnly = false }: Props) {
                                   aria-label={t('categoryTree.errorValueFor', { name: v.value })}
                                   title={t('categoryTree.errorValue')}
                                   onClick={(e) => e.stopPropagation()}
-                                  onChange={async (e) => {
-                                    await updateValueProperties(cat.id, v.id, { allowed: !e.target.checked });
-                                  }}
+                                  onChange={(e) => { void saveValueProps(cat.id, v.id, { allowed: !e.target.checked }); }}
                                   className="rounded border-theme-border text-theme-danger"
                                 />
                               </div>

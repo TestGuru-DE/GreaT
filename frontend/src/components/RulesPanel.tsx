@@ -10,6 +10,8 @@ import RuleVisualization from "./RuleVisualization";
 import { useTourStore } from "../store/tourStore";
 import { useProjectHistory } from "../store/projectHistoryStore";
 import { useToastStore } from "./Toast";
+import { errorText } from "../lib/errorText";
+import { tr } from "../lib/i18nText";
 import { ruleRefs, refFor, moveRef, snapshotRule, ruleInput } from "../store/modelRefs";
 
 interface Props { projectId: number; }
@@ -29,6 +31,7 @@ export default function RulesPanel({ projectId }: Props) {
   const [catValues, setCatValues] = useState<Record<number, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ text: string; type: "ok" | "warn" | "error" } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   // Bearbeiten: id der Regel im Formular (null = neue Regel anlegen)
   const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -54,6 +57,7 @@ export default function RulesPanel({ projectId }: Props) {
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [ruleList, catList] = await Promise.all([
         rulesApi.list(projectId),
@@ -75,6 +79,8 @@ export default function RulesPanel({ projectId }: Props) {
           then_cat: f.then_cat || (catList[1]?.id ?? catList[0].id),
         }));
       }
+    } catch (e) {
+      setLoadError(errorText(e, tr("rulesPanel.loadError", "Regeln konnten nicht geladen werden")));
     } finally {
       setLoading(false);
     }
@@ -229,6 +235,11 @@ export default function RulesPanel({ projectId }: Props) {
   };
 
   if (loading) return <p className="text-theme-text-muted text-sm animate-pulse">{t('rulesPanel.loading')}</p>;
+  if (loadError) return (
+    <p role="alert" className="px-3 py-2 rounded-lg text-sm bg-theme-danger-soft border border-theme-danger-border text-theme-danger">
+      {loadError}
+    </p>
+  );
   if (categories.length < 2) return (
     <div className="text-center py-8 text-theme-text-muted">
       <p className="text-sm">{t('rulesPanel.needTwoCategories')}</p>

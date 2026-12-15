@@ -44,7 +44,8 @@
     "delete": "Löschen",
     "close": "Schließen",
     "edit": "Bearbeiten",
-    "linked": "verknüpft"
+    "linked": "verknüpft",
+    "save": "Speichern"
   },
   "errors": {
     "unknown": "Unbekannter Fehler",
@@ -715,7 +716,8 @@
     "deadValues": "Diese Werte können durch die Regeln in keinem Testfall mehr vorkommen: {{values}}.",
     "unsatisfiable": "Mit dieser Regel erfüllt keine Wertekombination mehr alle Regeln.",
     "checkIncomplete": "Die Prüfung auf tote Werte war unvollständig (Modell zu groß).",
-    "deleted": "Regel gelöscht."
+    "deleted": "Regel gelöscht.",
+    "loadError": "Regeln konnten nicht geladen werden"
   },
   "decisionTableHelp": {
     "title": "Entscheidungstabelle – Hilfe",
@@ -1246,7 +1248,8 @@
     "onlyWith": "⊂ nur mit",
     "resize": "Höhe anpassen (ziehen)",
     "refresh": "Aktualisieren",
-    "resizeLabel": "Höhe der Ansicht anpassen"
+    "resizeLabel": "Höhe der Ansicht anpassen",
+    "loadError": "Regeldarstellung konnte nicht geladen werden"
   },
   "testCasePanel": {
     "strategy": "Strategie",
@@ -1328,7 +1331,8 @@
     "manualResult": "Von Hand eingetragen (wird beim Neuberechnen nicht überschrieben)",
     "check": "Ergebnisse prüfen",
     "checkTitle": "Testfälle ohne Ergebnis, widersprüchliche Orakel-Regeln, abweichende Handeinträge und veraltete Werte finden",
-    "tableCaption": "Generierte Testfälle"
+    "tableCaption": "Generierte Testfälle",
+    "renameError": "Generierung konnte nicht umbenannt werden"
   },
   "bvaValidation": {
     "outside": "außerhalb",
