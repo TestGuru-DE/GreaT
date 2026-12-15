@@ -339,3 +339,40 @@ def test_https_behind_trusted_proxy(monkeypatch, proto, expected):
     monkeypatch.setattr(config, "GREAT_TRUST_PROXY_HEADERS", True)
     assert auth_utils.request_is_https(_Req("127.0.0.1", {"X-Forwarded-Proto": proto})) is expected
     assert auth_utils.request_is_https(_Req("203.0.113.9", {"X-Forwarded-Proto": "https"})) is False
+
+
+# --- Nachtrag Code-Review: IP-Ermittlung beim API-Token und Passwortliste ---
+
+def test_api_token_failures_behind_proxy_count_per_client(monkeypatch):
+    """Hinter einem vertrauten Proxy zaehlen Token-Fehlversuche je Client, nicht fuer alle Nutzer des Proxys."""
+    from fastapi.testclient import TestClient
+    from app import config
+    from app.main import app
+
+    monkeypatch.setattr(config, "GREAT_TRUST_PROXY_HEADERS", True)
+    monkeypatch.setattr(config, "GREAT_TRUSTED_PROXIES", ["127.0.0.1"])
+    proxy = TestClient(app, client=("127.0.0.1", 50000))
+    for _ in range(25):
+        proxy.get("/api/projects", headers={"Authorization": "Bearer great_ungueltig",
+                                            "X-Forwarded-For": "203.0.113.7"})
+    r = proxy.get("/api/projects", headers={"Authorization": "Bearer great_ungueltig",
+                                            "X-Forwarded-For": "198.51.100.9"})
+    assert r.status_code != 429, "Fehlversuche eines Clients sperren alle anderen hinter dem Proxy"
+
+
+def test_common_password_list_never_published_empty(monkeypatch):
+    """Die Liste haeufiger Passwoerter wird erst veroeffentlicht, wenn sie vollstaendig geladen ist."""
+    from app import password_policy
+
+    seen = []
+    real_read = password_policy.pathlib.Path.read_text
+
+    def spy(self, *a, **kw):
+        seen.append(password_policy._COMMON_PASSWORDS)  # Zustand waehrend des Ladens
+        return real_read(self, *a, **kw)
+
+    monkeypatch.setattr(password_policy, "_COMMON_PASSWORDS", None)
+    monkeypatch.setattr(password_policy.pathlib.Path, "read_text", spy)
+    loaded = password_policy._load_common_passwords()
+    assert loaded, "Liste leer"
+    assert seen and seen[0] is None, "waehrend des Ladens war bereits eine (leere) Liste sichtbar"

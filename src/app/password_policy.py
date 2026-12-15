@@ -8,7 +8,7 @@ B-23: Ablehnung gebräuchlicher Passwörter und Mindestzeichen-Vielfalt.
 """
 import pathlib
 
-from .bootstrap import DEFAULT_ADMIN_PASSWORD, LEGACY_DEFAULT_ADMIN_PASSWORD
+from .bootstrap import DEFAULT_ADMIN_PASSWORD
 
 MIN_PASSWORD_LENGTH = 12
 MAX_PASSWORD_LENGTH = 128
@@ -56,13 +56,14 @@ def _load_common_passwords() -> set[str]:
     global _COMMON_PASSWORDS
     if _COMMON_PASSWORDS is not None:
         return _COMMON_PASSWORDS
-    _COMMON_PASSWORDS = set()
+    loaded: set[str] = set()  # erst vollstaendig laden, dann veroeffentlichen (kein leerer Zwischenstand)
     if _COMMON_PASSWORDS_PATH.exists():
         for line in _COMMON_PASSWORDS_PATH.read_text(encoding="utf-8").splitlines():
             pw = line.strip().casefold()
             if pw and not pw.startswith("#"):
-                _COMMON_PASSWORDS.add(pw)
-    return _COMMON_PASSWORDS
+                loaded.add(pw)
+    _COMMON_PASSWORDS = loaded
+    return loaded
 
 
 def _is_common_password(password: str) -> bool:
