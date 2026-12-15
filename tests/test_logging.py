@@ -51,3 +51,26 @@ def test_logging_config_is_configured(caplog):
     setup_logging()
     root = logging.getLogger()
     assert len(root.handlers) > 0
+
+
+def test_log_output_is_utf8_when_redirected(tmp_path):
+    """Umgeleitete Log-Ausgabe ist UTF-8, auch unter Windows (dort sonst cp1252)."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parent.parent / "src"
+    code = (
+        "from app.logging_config import setup_logging, get_logger\n"
+        "setup_logging()\n"
+        "get_logger('t').info('projekt_geladen', name='Lieferbedingungen – Regeln äöü')\n"
+    )
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONIOENCODING", "PYTHONUTF8")}
+    env["PYTHONPATH"] = str(src)
+    env["PYTHONUTF8"] = "0"
+    out = tmp_path / "server.log"
+    with open(out, "wb") as fh:
+        subprocess.run([sys.executable, "-c", code], stdout=fh, stderr=fh, env=env, cwd=tmp_path, check=True, timeout=60)
+    data = out.read_bytes()
+    assert "Lieferbedingungen – Regeln äöü".encode("utf-8") in data, data[-300:]

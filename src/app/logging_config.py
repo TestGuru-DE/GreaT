@@ -1,6 +1,7 @@
 """Strukturiertes Logging via structlog. REQ-4009."""
 import logging
 import re
+import sys
 import structlog
 from app.config import LOG_LEVEL, LOG_FORMAT
 
@@ -37,13 +38,24 @@ def setup_logging() -> None:
         foreign_pre_chain=shared_processors,
     )
 
-    handler = logging.StreamHandler()
+    handler = logging.StreamHandler(_utf8_stream(sys.stderr))
     handler.setFormatter(formatter)
 
     root_logger = logging.getLogger()
     root_logger.handlers = [handler]
     root_logger.setLevel(log_level)
     install_secret_redaction()
+
+
+def _utf8_stream(stream):
+    """Log-Ausgabe immer als UTF-8 schreiben (unter Windows sonst cp1252 bei Umleitung in eine Datei)."""
+    reconfigure = getattr(stream, "reconfigure", None)
+    if reconfigure is not None and (getattr(stream, "encoding", "") or "").lower().replace("-", "") != "utf8":
+        try:
+            reconfigure(encoding="utf-8", errors="backslashreplace")
+        except (ValueError, OSError):
+            pass  # z. B. bereits beschriebener oder fremder Stream: Ausgabe wie bisher
+    return stream
 
 
 # BUG N-06: Geheimnisse in Query-Strings (z. B. ?password=...) nie ins Zugriffslog schreiben.
