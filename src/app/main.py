@@ -199,13 +199,11 @@ async def log_requests(request, call_next):
             method=request.method,
             path=request.url.path,
             duration_ms=duration,
-            error=str(exc),
+            error_type=type(exc).__name__,
         )
-        # NICHT raise – JSON 500, damit Verbindung intakt bleibt
-        return JSONResponse(
-            status_code=500,
-            content={"detail": "Interner Serverfehler", "code": "internal_error"}
-        )
+        # Der globale Handler protokolliert mit Stacktrace und liefert JSON 500
+        # (kein raise, damit die Verbindung intakt bleibt)
+        return await global_exception_handler(request, exc)
 
 
 # RISK-S-006/007: Schutz der API-Dokumentation
