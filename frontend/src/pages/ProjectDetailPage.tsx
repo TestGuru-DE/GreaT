@@ -168,7 +168,7 @@ export default function ProjectDetailPage() {
               </button>
             )}
             {/* REQ-6013: Export/Import im Header */}
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => setShowMembers(true)} className="btn-secondary"
                 data-testid="open-project-members">
                 <Users className="w-4 h-4" aria-hidden="true" />
@@ -201,7 +201,7 @@ export default function ProjectDetailPage() {
 
       {/* Umschalter Testmodell / Projektinformationen (beide bleiben geladen, Entwuerfe gehen nicht verloren) */}
       <div className="px-6 md:px-8 pt-2 flex flex-wrap items-center gap-3">
-        <div className="segmented" role="tablist" aria-label={t('projectInfo.viewSwitch')}>
+        <div className="segmented max-w-full overflow-x-auto" role="tablist" aria-label={t('projectInfo.viewSwitch')}>
           <button type="button" role="tab" aria-selected={view === "model"} onClick={() => setView("model")}
             className="inline-flex items-center gap-1.5" data-testid="view-model">
             <Shapes className="w-4 h-4" aria-hidden="true" />

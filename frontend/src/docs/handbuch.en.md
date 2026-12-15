@@ -177,7 +177,7 @@ After your first login you are automatically redirected to the password change p
 
 ### 1.4 Project overview
 
-After logging in, you see the **sidebar** on the left (Overview, Projects, Generations, Data Classes, Settings, Help). Under **Projects** you find all projects you have access to. The search field at the top of the sidebar (Ctrl+K) filters the project list by name.
+After logging in, you see the **sidebar** on the left (Overview, Projects, Generations, Data Classes, Settings, Help). Under **Projects** you find all projects you have access to. The search field at the top of the sidebar (Ctrl+K) filters the project list by name. The button next to the logo collapses or expands the sidebar. In a narrow window or at high zoom (e.g. 200 %) it collapses automatically; when the window becomes wider again, your saved choice applies again.
 
 ![Project overview](./screenshots/03-projektuebersicht.png)
 

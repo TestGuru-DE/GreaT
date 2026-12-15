@@ -34,15 +34,24 @@ const ACCOUNT_ITEMS: Item[] = [
 
 const COLLAPSE_KEY = "great-sidebar-collapsed";
 
-function readCollapsed(): boolean {
+// Unter dieser Breite (CSS-Pixel; 200 % Zoom halbiert sie) klappt die Seitenleiste automatisch ein
+const NARROW_PX = 900;
+const isNarrow = () => typeof window !== "undefined" && window.innerWidth < NARROW_PX;
+
+function readStoredCollapsed(): boolean | null {
   try {
     const stored = localStorage.getItem(COLLAPSE_KEY);
     if (stored !== null) return stored === "1";
   } catch {
     // Speicher nicht verfuegbar
   }
-  // Ohne gespeicherte Wahl: auf schmalen Bildschirmen eingeklappt starten
-  return typeof window !== "undefined" && window.innerWidth < 900;
+  return null;
+}
+
+function readCollapsed(): boolean {
+  // Schmales Fenster: immer eingeklappt starten; sonst gespeicherte Wahl (Standard: ausgeklappt)
+  if (isNarrow()) return true;
+  return readStoredCollapsed() ?? false;
 }
 
 const itemClass = (collapsed: boolean) => ({ isActive }: { isActive: boolean }) =>
@@ -91,12 +100,29 @@ export default function TopNav() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [navigate]);
 
+  // Fensterbreite/Zoom aendert sich: beim Unterschreiten einklappen, beim Verbreitern die
+  // gespeicherte Wahl wiederherstellen
+  useEffect(() => {
+    let narrow = isNarrow();
+    const onResize = () => {
+      const now = isNarrow();
+      if (now === narrow) return;
+      narrow = now;
+      setCollapsed(now ? true : readStoredCollapsed() ?? false);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
-      try {
-        localStorage.setItem(COLLAPSE_KEY, prev ? "0" : "1");
-      } catch {
-        // Speicher nicht verfuegbar – Zustand gilt nur fuer diese Sitzung
+      // Im schmalen Fenster nur vorübergehend aufklappen, ohne die gespeicherte Wahl zu ändern
+      if (!isNarrow()) {
+        try {
+          localStorage.setItem(COLLAPSE_KEY, prev ? "0" : "1");
+        } catch {
+          // Speicher nicht verfuegbar – Zustand gilt nur fuer diese Sitzung
+        }
       }
       return !prev;
     });

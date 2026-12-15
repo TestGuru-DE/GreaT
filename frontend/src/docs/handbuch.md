@@ -177,7 +177,7 @@ Nach der Erstanmeldung werden Sie automatisch zur Passwortwechsel-Seite weiterge
 
 ### 1.4 Projektuebersicht
 
-Nach der Anmeldung sehen Sie links die **Seitenleiste** (Uebersicht, Projekte, Generierungen, Datenklassen, Einstellungen, Hilfe). Unter **Projekte** finden Sie alle Projekte, auf die Sie Zugriff haben. Die Suche oben in der Seitenleiste (Strg+K) filtert die Projektliste nach Namen.
+Nach der Anmeldung sehen Sie links die **Seitenleiste** (Uebersicht, Projekte, Generierungen, Datenklassen, Einstellungen, Hilfe). Unter **Projekte** finden Sie alle Projekte, auf die Sie Zugriff haben. Die Suche oben in der Seitenleiste (Strg+K) filtert die Projektliste nach Namen. Mit dem Knopf neben dem Logo klappen Sie die Seitenleiste ein oder aus. In einem schmalen Fenster oder bei starker Vergrößerung (z. B. 200 % Zoom) klappt sie automatisch ein; wird das Fenster wieder breiter, gilt wieder Ihre gespeicherte Wahl.
 
 ![Projektuebersicht](./screenshots/03-projektuebersicht.png)
 
