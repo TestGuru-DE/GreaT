@@ -74,7 +74,7 @@ describe("LoginPage - REQ-4027 Erststart-Hinweis", () => {
     });
     await waitFor(() => {
       expect(
-        screen.getByText("Standardpasswort: changeme123! (bitte nach der ersten Anmeldung aendern)")
+        screen.getByText("Standardpasswort: changeme123! (bitte nach der ersten Anmeldung ändern)")
       ).toBeInTheDocument();
     });
   });

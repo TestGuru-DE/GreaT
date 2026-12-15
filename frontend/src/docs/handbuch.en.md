@@ -4,6 +4,8 @@
 
 *Version 2.4.0 | As of December 2026*
 
+> **Note on screenshots:** The screenshots show the German user interface, and some of them were taken with an earlier version (for example, the sidebar without project groups, archive, analysis and reviews). Labels and layout in your installation may differ; the text of this manual describes the current version.
+
 ---
 
 ## Table of Contents
@@ -24,7 +26,7 @@
    - 2.6 Archiving projects
    - 2.7 Project groups
    - 2.8 Undo and redo
-3. [Categories & Values](#3-categories-values)
+3. [Categories & Values](#3-categories--values)
    - 3.1 Creating categories
    - 3.2 Renaming & deleting categories
    - 3.3 Category types (Normal, Cause, Effect, Result)
@@ -117,12 +119,12 @@
    - 12.5 Bad word list
    - 12.6 Checklist of typical weaknesses
    - 12.7 Story splitting
-13. [Users & Roles](#13-users-roles)
+13. [Users & Roles](#13-users--roles)
    - 13.1 Roles: Admin, Editor, Viewer
    - 13.2 Project sharing
    - 13.3 Managing users
    - 13.4 Who changed it last?
-14. [Keyboard Navigation & Shortcuts](#14-keyboard-navigation-shortcuts)
+14. [Keyboard Navigation & Shortcuts](#14-keyboard-navigation--shortcuts)
 15. [Glossary](#15-glossary)
 16. [Frequently Asked Questions (FAQ)](#16-frequently-asked-questions-faq)
 17. [API Integration](#17-api-integration-for-developers)
@@ -1501,7 +1503,7 @@ Under **Settings → Updates** (admins only) you decide whether and how G.R.E.A.
 1. Choose **"Install version …"**.
 2. G.R.E.A.T. asks whether to create a **backup** first (recommended). It is stored in the `backups/` folder of the program directory: a data backup (as in 10.3) and, with SQLite, a copy of the database file.
 3. The update is downloaded and its **signature** verified. Only packages signed with the project's key are installed.
-4. **"Restart now"**: G.R.E.A.T. stops, `Start.bat` or `start.sh` installs the update, updates the packages and restarts. The page then reloads by itself.
+4. **"Restart now"**: G.R.E.A.T. stops, `Start.bat` or `Start.sh` installs the update, updates the packages and restarts. The page then reloads by itself.
 
 **Your data is kept:** databases (`*.db`), session keys (`jwt_secrets.json`), the key for stored API keys (`great_secret.key`), `.env` and the folders `backups/` and `updates/` are never overwritten. The previous program files are kept in `updates/previous/`; if installing fails, the old version is restored automatically.
 
@@ -1847,14 +1849,22 @@ If a category, a value or a test case was changed (e.g. renamed, risk or error v
 
 | Key combination | Action |
 |------------------|--------|
-| **F1** | Open/close help |
+| **F1** | Open help |
 | **Ctrl+K** | Search in the sidebar (filter projects by name) |
-| **F2** | Rename the selected element |
+| **Alt+N** | Category tree: jump to the field for a new category |
+| **F2** / **Double-click** | Rename the selected category or value |
+| **Del** | Delete the selected category or value (with confirmation) |
+| **D** | Category tree: set or remove the default value (chapter 3.6) |
+| **Ctrl+Z** | Undo (chapter 2.8) |
+| **Ctrl+Y** | Redo (also **Ctrl+Shift+Z**) |
+| **Arrow keys** | Category tree: move between categories; export menu: switch between formats |
 | **Enter** | Confirm / expand category |
 | **Escape** | Close / cancel |
 | **Right-click** | Open the context menu |
+| **Drag** | Sort categories and values (chapter 3.8) |
 | **Tab** | Move between elements |
-| **Arrow keys** | Switch between formats in the export menu |
+
+Single keys such as **D** and **Del** have no effect while an input field has the focus; there **Ctrl+Z** and **Ctrl+Y** apply to the text in the field.
 
 ---
 
@@ -1942,7 +1952,7 @@ G.R.E.A.T. offers a **RESTful API** with OpenAPI documentation that lets you int
 | **Content-Type** | `application/json` |
 | **Message language** | Header `Accept-Language: de` or `en` |
 
-The paths in 16.3 are relative to the base URL, e.g. `/projects` = `http://localhost:8000/api/v1/projects`.
+The paths in 17.3 are relative to the base URL, e.g. `/projects` = `http://localhost:8000/api/v1/projects`.
 
 ### 17.2 Authentication
 
@@ -2221,7 +2231,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 
 | Method | Endpoint | Description | Role |
 |---------|----------|-------------|-------|
-| `GET` | `/health` | Health check | — |
+| `GET` | `/health` | Health check: without login only the status; version, database and uptime only for signed-in admins | — |
 | `GET` | `/strategies` | Available generation strategies | — |
 | `GET` | `/docs` | OpenAPI documentation (Swagger) | Admin/Editor or valid API token |
 | `GET` | `/redoc` | ReDoc documentation | Admin/Editor or valid API token |

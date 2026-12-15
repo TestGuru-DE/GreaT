@@ -466,23 +466,7 @@
   "help": {
     "toc": "Table of Contents",
     "chapters": {
-      "info": "Info & License",
-      "firstSteps": "1. Getting Started",
-      "manageProjects": "2. Managing Projects",
-      "categoriesValues": "3. Categories & Values",
-      "decisionTable": "4. Decision Table",
-      "rulesClassic": "5. Rules (classic)",
-      "testcaseGeneration": "6. Test Case Generation",
-      "riskCoverage": "7. Risk Coverage",
-      "export": "8. Export",
-      "dataclasses": "9. Data Classes",
-      "settings": "10. Settings",
-      "aiAnalysis": "11. AI Requirements Analysis",
-      "usersRoles": "12. Users & Roles",
-      "keyboardNav": "13. Keyboard Navigation",
-      "glossary": "14. Glossary",
-      "faq": "15. FAQ",
-      "apiIntegration": "16. API Integration"
+      "info": "Info & License"
     }
   },
   "staleDataWarning": {
@@ -613,7 +597,7 @@
     "loadValues": "Load values (click)",
     "keyboardHelp": {
       "newCategory": "Alt+N: New category",
-      "delete": "DEL: Delete",
+      "delete": "Del: Delete",
       "rename": "F2/Double-click: Rename",
       "contextMenu": "Right-click: Context menu",
       "sort": "Drag: Sort categories and values",
