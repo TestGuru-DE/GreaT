@@ -65,7 +65,10 @@
     "internalError": "Interner Serverfehler",
     "passwordChangeRequired": "Passwortwechsel erforderlich",
     "tooManyAttempts": "Zu viele Versuche. Bitte versuche es spaeter erneut.",
-    "unknown": "Unbekannter Fehler"
+    "unknown": "Unbekannter Fehler",
+    "serverUnreachable": "Server nicht erreichbar",
+    "status": "Fehler ({{status}})",
+    "readOnly": "Keine Berechtigung: Für dieses Projekt haben Sie nur Lesezugriff."
   },
   "home": {
     "title": "G.R.E.A.T.",
@@ -191,7 +194,8 @@
     "projectNameLabel": "Projektname",
     "tabSeeds": "Seeds",
     "tabClassification": "Klassifikationsbaum",
-    "tabOracle": "Orakel-Regeln"
+    "tabOracle": "Orakel-Regeln",
+    "readOnly": "Nur Lesezugriff: Sie können dieses Projekt ansehen und exportieren, aber nicht ändern."
   },
   "projectInfo": {
     "viewSwitch": "Ansicht",
@@ -649,19 +653,19 @@
       "categoryCreated": "Kategorie angelegt",
       "categoryDeleted": "Kategorie gelöscht",
       "categoryRenamed": "Kategorie umbenannt",
-      "categoryTypeChanged": "Kategorie-Typ geaendert",
-      "valueAdded": "Wert hinzugefuegt",
+      "categoryTypeChanged": "Kategorie-Typ geändert",
+      "valueAdded": "Wert hinzugefügt",
       "valueDeleted": "Wert gelöscht",
       "valueRenamed": "Wert umbenannt",
       "orderSaved": "Reihenfolge gespeichert",
       "errorCreate": "Fehler beim Anlegen",
       "errorDelete": "Fehler beim Löschen",
       "errorRename": "Fehler beim Umbenennen",
-      "errorTypeChange": "Fehler beim Aendern des Typs",
-      "errorAdd": "Fehler beim Hinzufuegen",
+      "errorTypeChange": "Fehler beim Ändern des Typs",
+      "errorAdd": "Fehler beim Hinzufügen",
       "errorSort": "Fehler beim Sortieren",
       "error": "Fehler",
-      "valuesApplied": "{{count}} Werte uebernommen",
+      "valuesApplied": "{{count}} Werte übernommen",
       "boundaryValuesAdded": "{{count}} Grenzwerte hinzugefügt",
       "defaultSet": "Default-Wert gesetzt",
       "defaultRemoved": "Default-Wert entfernt",

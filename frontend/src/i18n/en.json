@@ -65,7 +65,10 @@
     "internalError": "Internal server error",
     "passwordChangeRequired": "Password change required",
     "tooManyAttempts": "Too many attempts. Please try again later.",
-    "unknown": "Unknown error"
+    "unknown": "Unknown error",
+    "serverUnreachable": "Server not reachable",
+    "status": "Error ({{status}})",
+    "readOnly": "No permission: you only have read access to this project."
   },
   "home": {
     "title": "G.R.E.A.T.",
@@ -191,7 +194,8 @@
     "projectNameLabel": "Project name",
     "tabSeeds": "Seeds",
     "tabClassification": "Classification tree",
-    "tabOracle": "Oracle rules"
+    "tabOracle": "Oracle rules",
+    "readOnly": "Read-only access: you can view and export this project but not change it."
   },
   "projectInfo": {
     "viewSwitch": "View",

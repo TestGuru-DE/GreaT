@@ -196,7 +196,8 @@ export default function TopNav() {
               <span className="ml-auto badge" data-testid="tour-points">{tourPoints.done}/{tourPoints.total}</span>
             )}
           </button>
-          <a
+          {/* API-Docs nur fuer Rollen mit Zugriff (der Server sperrt /docs fuer Leser) */}
+          {(user?.role === "admin" || user?.role === "editor") && <a
             href="/docs"
             target="_blank"
             rel="noopener noreferrer"
@@ -205,7 +206,7 @@ export default function TopNav() {
           >
             <span className="icon-tile icon-tile-sm tile-pink" aria-hidden="true"><FileCode2 className="w-3.5 h-3.5" /></span>
             {!collapsed && <span>{t("nav.apiDocs")}</span>}
-          </a>
+          </a>}
         </div>
       </nav>
 

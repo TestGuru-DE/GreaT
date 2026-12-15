@@ -29,6 +29,7 @@ import ProjectTracePanel from "../components/trace/ProjectTracePanel";
 import ProjectUndoRedo from "../components/ProjectUndoRedo";
 import { useProjectTraces, useTraceStore } from "../store/traceStore";
 import { useTourStore } from "../store/tourStore";
+import { useAuthStore } from "../store/authStore";
 
 type RightTab = "generate" | "rules" | "constraints" | "oracle" | "generations" | "seeds" | "decision" | "classification";
 
@@ -60,6 +61,9 @@ export default function ProjectDetailPage() {
   }, [projectId]);
   const project = projects.find((p) => p.id === projectId);
   const projectName = project?.name ?? `#${projectId}`;
+  // Leser (Rolle viewer) duerfen nichts aendern: Bearbeitungsfunktionen ausblenden
+  const role = useAuthStore((s) => s.user?.role);
+  const readOnly = role !== undefined && role !== "admin" && role !== "editor";
 
   // REQ-4022: Konflikt-Banner (409 Version-Konflikt)
   const conflict = useConflictStore((s) => s.conflict);
@@ -152,7 +156,7 @@ export default function ProjectDetailPage() {
             <h1 className="page-title text-theme-text !text-3xl">
               {t('projectDetail.title', { name: projectName })}
             </h1>
-            {project && (
+            {project && !readOnly && (
               <button
                 type="button"
                 ref={renameButtonRef}
@@ -171,19 +175,27 @@ export default function ProjectDetailPage() {
                 <span>{t("projectMembers.button")}</span>
               </button>
               <ModelExportDropdown projectId={projectId} projectName={projectName} />
-              <button
-                type="button"
-                onClick={() => setShowImportDialog(true)}
-                className="btn-secondary"
-                title={t("modelImport.button")}
-              >
-                <Upload className="w-4 h-4" aria-hidden="true" />
-                <span>{t("modelImport.button")}</span>
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  onClick={() => setShowImportDialog(true)}
+                  className="btn-secondary"
+                  title={t("modelImport.button")}
+                >
+                  <Upload className="w-4 h-4" aria-hidden="true" />
+                  <span>{t("modelImport.button")}</span>
+                </button>
+              )}
             </div>
           </>
         )}
       </header>
+
+      {readOnly && (
+        <div className="mx-6 md:mx-8 mt-2 banner banner-info text-sm" role="status" data-testid="read-only-banner">
+          <Info className="w-4 h-4 shrink-0" aria-hidden="true" />{t('projectDetail.readOnly')}
+        </div>
+      )}
 
       {showMembers && <ProjectMembers projectId={projectId} onClose={() => setShowMembers(false)} />}
 
@@ -210,7 +222,7 @@ export default function ProjectDetailPage() {
           )}
         </div>
         {/* Eine Historie fuer alle Aenderungen am Testmodell (Kategorien, Werte, Regeln, ...) */}
-        {view === "model" && <div className="ml-auto"><ProjectUndoRedo projectId={projectId} /></div>}
+        {view === "model" && !readOnly && <div className="ml-auto"><ProjectUndoRedo projectId={projectId} /></div>}
       </div>
 
       <div className={view === "info" ? "" : "hidden"}>
@@ -225,7 +237,7 @@ export default function ProjectDetailPage() {
           <h2 className="text-lg font-bold text-theme-text mb-3">
             {t('projectDetail.categoriesTitle')}
           </h2>
-          <CategoryTree projectId={projectId} />
+          <CategoryTree projectId={projectId} readOnly={readOnly} />
         </div>
 
         {/* Rechte Spalte: Tabs */}
@@ -261,7 +273,7 @@ export default function ProjectDetailPage() {
           </div>
 
           <div className="flex-1 p-4 flex flex-col min-h-0 min-w-0 overflow-auto">
-            {rightTab === "generate" && <TestCasePanel projectId={projectId} />}
+            {rightTab === "generate" && <TestCasePanel projectId={projectId} readOnly={readOnly} />}
             {rightTab === "rules" && <RulesPanel projectId={projectId} />}
             {rightTab === "constraints" && <ConstraintBuilder projectId={projectId} />}
             {rightTab === "oracle" && <OracleRulesPanel projectId={projectId} />}

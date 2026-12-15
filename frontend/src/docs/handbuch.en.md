@@ -1828,7 +1828,7 @@ Everyone only sees the projects shared with them. **Administrators see all proje
 
 - Whoever creates a project or imports it as a model file automatically gets the access **"Edit"**.
 - **"Sharing"** in the header of the project view shows who has access. Administrators and editors with "Edit" access can add people, change their role or remove access there.
-- **"Edit"** allows changes if the person is an editor; **"Read"** only viewing and exporting. A viewer cannot change anything even with "Edit".
+- **"Edit"** allows changes if the person is an editor; **"Read"** only viewing and exporting. A viewer cannot change anything even with "Edit". Viewers see the notice "Read-only access" on the project page; fields and buttons for changes (e.g. New category, Rename, Import model, Regenerate) are hidden or disabled, and the "API Docs" menu item is not shown. If a change fails because of a missing share, the notice states the reason.
 - The **example projects** are shared with all users, including users created later.
 - Technical users (API tokens) also need access to the projects their pipeline uses.
 

@@ -1825,7 +1825,7 @@ Jeder sieht nur die Projekte, die fuer ihn freigegeben sind. **Admins sehen alle
 
 - Wer ein Projekt anlegt oder als Modelldatei importiert, erhaelt automatisch die Freigabe **"Bearbeiten"**.
 - **"Freigaben"** im Kopf der Projektansicht zeigt, wer Zugriff hat. Admins und Editoren mit der Freigabe "Bearbeiten" koennen dort Personen hinzufuegen, ihre Rolle aendern oder die Freigabe entfernen.
-- **"Bearbeiten"** erlaubt Aenderungen, sofern die Person Editor ist; **"Lesen"** nur das Ansehen und Exportieren. Ein Leser (Rolle Viewer) kann auch mit "Bearbeiten" nichts aendern.
+- **"Bearbeiten"** erlaubt Aenderungen, sofern die Person Editor ist; **"Lesen"** nur das Ansehen und Exportieren. Ein Leser (Rolle Viewer) kann auch mit "Bearbeiten" nichts aendern. Leser sehen auf der Projektseite den Hinweis „Nur Lesezugriff“; Felder und Knöpfe zum Ändern (z. B. Neue Kategorie, Umbenennen, Modell importieren, Neu generieren) sind ausgeblendet oder gesperrt, der Menüpunkt „API-Docs“ fehlt. Scheitert eine Änderung an einer fehlenden Freigabe, nennt der Hinweis den Grund.
 - Die **Beispielprojekte** sind fuer alle Benutzer freigegeben, auch fuer spaeter angelegte.
 - Technische Benutzer (API-Tokens) brauchen ebenfalls eine Freigabe fuer die Projekte, auf die ihre Pipeline zugreift.
 

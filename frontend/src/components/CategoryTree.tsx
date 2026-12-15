@@ -17,11 +17,16 @@ import { useTourStore } from "../store/tourStore";
 import TraceBadge from "./trace/TraceBadge";
 import AuditTooltip from "./AuditTooltip";
 import { MoreHorizontal } from "lucide-react";
+import { errorText } from "../lib/errorText";
 
 // Risiko-Gewichtung 1..10 (Massenbearbeitung)
 const RISK_LEVELS = Array.from({ length: 10 }, (_, i) => i + 1);
 
-interface Props { projectId: number; }
+interface Props {
+  projectId: number;
+  /** Nur lesen (Rolle Leser): keine Bearbeitungsfunktionen anzeigen */
+  readOnly?: boolean;
+}
 
 interface CtxState {
   x: number; y: number;
@@ -29,7 +34,7 @@ interface CtxState {
   id: number; catId?: number;
 }
 
-export default function CategoryTree({ projectId }: Props) {
+export default function CategoryTree({ projectId, readOnly = false }: Props) {
   const { t } = useTranslation();
   const {
     categories, values, loading, error,
@@ -117,7 +122,7 @@ export default function CategoryTree({ projectId }: Props) {
     try {
       await reorderCategories(projectId, ids);
       toast.add(t("categoryTree.toast.orderSaved"));
-    } catch { toast.add(t("categoryTree.toast.errorSort"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorSort")), "error"); }
   };
   const moveValue = async (catId: number, valId: number, dir: -1 | 1) => {
     const ids = (values[catId] ?? []).map((v) => v.id);
@@ -128,21 +133,21 @@ export default function CategoryTree({ projectId }: Props) {
     try {
       await reorderValues(catId, ids);
       toast.add(t("categoryTree.toast.orderSaved"));
-    } catch { toast.add(t("categoryTree.toast.errorSort"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorSort")), "error"); }
   };
 
   // REQ-3054: Pfeiltasten-Navigation für Kategorien (nur innerhalb der Liste, nicht global)
   const { onKeyDown: onCategoryKeyDown, setFocusedIndex: setFocusedCatIndex } = useKeyboardNav(
     categories.map((cat, idx) => ({
       id: cat.id,
-      onMoveUp: idx > 0 ? () => { void moveCategory(cat.id, -1); } : undefined,
-      onMoveDown: idx < categories.length - 1 ? () => { void moveCategory(cat.id, 1); } : undefined,
-      onMenu: (anchor: HTMLElement) => openCtxAt(anchor, { type: "category", id: cat.id }),
-      onDelete: () => {
+      onMoveUp: !readOnly && idx > 0 ? () => { void moveCategory(cat.id, -1); } : undefined,
+      onMoveDown: !readOnly && idx < categories.length - 1 ? () => { void moveCategory(cat.id, 1); } : undefined,
+      onMenu: readOnly ? undefined : (anchor: HTMLElement) => openCtxAt(anchor, { type: "category", id: cat.id }),
+      onDelete: readOnly ? undefined : () => {
         if (confirm(t("categoryTree.contextMenu.deleteCategoryConfirm"))) {
           deleteCategory(cat.id)
             .then((done) => { if (!done) return; toast.add(t("categoryTree.toast.categoryDeleted"), "success", 6000, undoAction()); setSelectedCatId(null); })
-            .catch(() => toast.add(t("categoryTree.toast.errorDelete"), "error"));
+            .catch((e) => toast.add(errorText(e, t("categoryTree.toast.errorDelete")), "error"));
         }
       },
       onRename: () => startEditCat(cat.id, cat.name),
@@ -153,6 +158,7 @@ export default function CategoryTree({ projectId }: Props) {
 
   // Tastaturbedienung eines Werts (Knopf mit dem Wertnamen)
   const onValueKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, catId: number, valId: number, name: string) => {
+    if (readOnly && (e.altKey || !["ArrowUp", "ArrowDown"].includes(e.key))) return;
     if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
       e.preventDefault();
       void moveValue(catId, valId, e.key === "ArrowUp" ? -1 : 1);
@@ -175,7 +181,7 @@ export default function CategoryTree({ projectId }: Props) {
         if (confirm(t("categoryTree.contextMenu.deleteValueConfirm"))) {
           deleteValue(catId, valId)
             .then((done) => { if (done) toast.add(t("categoryTree.toast.valueDeleted"), "success", 6000, undoAction()); })
-            .catch(() => toast.add(t("categoryTree.toast.errorDelete"), "error"));
+            .catch((e) => toast.add(errorText(e, t("categoryTree.toast.errorDelete")), "error"));
         }
         break;
       case "ContextMenu":
@@ -192,19 +198,20 @@ export default function CategoryTree({ projectId }: Props) {
   // Keyboard Shortcuts (REQ-1210/REQ-3012)
   useKeyboardShortcuts({
     "delete": () => {
+      if (readOnly) return;
       if (multiSel.length > 0) { void bulkDelete(); return; }
       // Bug-Fix: DEL löscht gewählten Wert ODER gewählte Kategorie
       if (selectedValId) {
         if (confirm(t("categoryTree.contextMenu.deleteValueConfirm"))) {
           deleteValue(selectedValId.catId, selectedValId.valId)
             .then((done) => { if (!done) return; toast.add(t("categoryTree.toast.valueDeleted"), "success", 6000, undoAction()); setSelectedValId(null); })
-            .catch(() => toast.add(t("categoryTree.toast.errorDelete"), "error"));
+            .catch((e) => toast.add(errorText(e, t("categoryTree.toast.errorDelete")), "error"));
         }
       } else if (selectedCatId) {
         if (confirm(t("categoryTree.contextMenu.deleteCategoryConfirm"))) {
           deleteCategory(selectedCatId)
             .then((done) => { if (!done) return; toast.add(t("categoryTree.toast.categoryDeleted"), "success", 6000, undoAction()); setSelectedCatId(null); })
-            .catch(() => toast.add(t("categoryTree.toast.errorDelete"), "error"));
+            .catch((e) => toast.add(errorText(e, t("categoryTree.toast.errorDelete")), "error"));
         }
       }
     },
@@ -212,7 +219,7 @@ export default function CategoryTree({ projectId }: Props) {
     "alt+n": () => { newCatRef.current?.focus(); },
     // Default-Wert (Lineare Expansion) fuer den gewaehlten Wert umschalten
     "d": () => {
-      if (selectedValId) void toggleDefault(selectedValId.catId, selectedValId.valId);
+      if (selectedValId && !readOnly) void toggleDefault(selectedValId.catId, selectedValId.valId);
     },
   });
 
@@ -222,7 +229,7 @@ export default function CategoryTree({ projectId }: Props) {
       const nowDefault = await storeToggleDefault(catId, valId);
       if (nowDefault) useTourStore.getState().complete("set_default");
       toast.add(t(nowDefault ? "categoryTree.toast.defaultSet" : "categoryTree.toast.defaultRemoved"));
-    } catch { toast.add(t("categoryTree.toast.errorDefault"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorDefault")), "error"); }
   };
 
   const toggleExpand = async (catId: number) => {
@@ -242,14 +249,14 @@ export default function CategoryTree({ projectId }: Props) {
       toast.add(t("categoryTree.toast.categoryCreated"));
       setNewCatName("");
       setNewCatKind("normal");
-    } catch { toast.add(t("categoryTree.toast.errorCreate"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorCreate")), "error"); }
   };
 
   const changeCategoryType = async (catId: number, type: "standard" | "cause" | "effect") => {
     try {
       await setCategoryType(catId, type);
       toast.add(t("categoryTree.toast.categoryTypeChanged"));
-    } catch { toast.add(t("categoryTree.toast.errorTypeChange"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorTypeChange")), "error"); }
   };
 
   // Massenbearbeitung ------------------------------------------------------
@@ -284,7 +291,7 @@ export default function CategoryTree({ projectId }: Props) {
     try {
       await updateValuesBulk(multiSel.map((id) => ({ id, ...props })));
       toast.add(t("categoryTree.bulk.updated", { count: multiSel.length }));
-    } catch { toast.add(t("categoryTree.toast.error"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.error")), "error"); }
   };
 
   const applyBulkRisk = (raw: string) => {
@@ -303,7 +310,7 @@ export default function CategoryTree({ projectId }: Props) {
       toast.add(t("categoryTree.bulk.deleted", { count }), "success", 6000, undoAction());
       setMultiSel([]);
       setSelectedValId(null);
-    } catch { toast.add(t("categoryTree.toast.errorDelete"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorDelete")), "error"); }
   };
 
   // Werteliste aus der Zwischenablage: mehrere Zeilen (oder Tabellenzellen) werden einzeln angelegt
@@ -317,7 +324,7 @@ export default function CategoryTree({ projectId }: Props) {
       toast.add(res.skipped.length > 0
         ? t("categoryTree.bulk.pastedSkipped", { count: res.created.length, skipped: res.skipped.length })
         : t("categoryTree.bulk.pasted", { count: res.created.length }));
-    } catch { toast.add(t("categoryTree.toast.errorAdd"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorAdd")), "error"); }
   };
 
   const handleAddValue = async (catId: number) => {
@@ -327,11 +334,12 @@ export default function CategoryTree({ projectId }: Props) {
       await createValue(catId, val);
       toast.add(t("categoryTree.toast.valueAdded"));
       setNewValue((s) => ({ ...s, [catId]: "" }));
-    } catch { toast.add(t("categoryTree.toast.errorAdd"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorAdd")), "error"); }
   };
 
   // Inline-Edit Kategorie (REQ-1213)
   const startEditCat = (catId: number, name: string) => {
+    if (readOnly) return;
     setEditingCat(catId); setEditingCatName(name);
   };
   const confirmEditCat = async (catId: number) => {
@@ -339,12 +347,13 @@ export default function CategoryTree({ projectId }: Props) {
     try {
       await renameCategory(catId, editingCatName.trim());  // BUG C-18: mit serverseitigem Undo
       toast.add(t("categoryTree.toast.categoryRenamed"));
-    } catch { toast.add(t("categoryTree.toast.errorRename"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorRename")), "error"); }
     setEditingCat(null);
   };
 
   // Inline-Edit Wert (REQ-1213)
   const startEditVal = (catId: number, valId: number, val: string) => {
+    if (readOnly) return;
     setEditingVal({ catId, valId }); setEditingValName(val);
   };
   const confirmEditVal = async (catId: number, valId: number) => {
@@ -352,7 +361,7 @@ export default function CategoryTree({ projectId }: Props) {
     try {
       await renameValue(catId, valId, editingValName.trim());  // BUG C-18: mit serverseitigem Undo
       toast.add(t("categoryTree.toast.valueRenamed"));
-    } catch { toast.add(t("categoryTree.toast.errorRename"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorRename")), "error"); }
     setEditingVal(null);
   };
 
@@ -376,7 +385,7 @@ export default function CategoryTree({ projectId }: Props) {
     try {
       await reorderCategories(projectId, newOrder);  // BUG C-18: mit serverseitigem Undo
       toast.add(t("categoryTree.toast.orderSaved"));
-    } catch { toast.add(t("categoryTree.toast.errorSort"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorSort")), "error"); }
     setDragOverId(null);
   };
 
@@ -410,7 +419,7 @@ export default function CategoryTree({ projectId }: Props) {
     try {
       await reorderValues(catId, newOrder);  // mit Undo im Store
       toast.add(t("categoryTree.toast.orderSaved"));
-    } catch { toast.add(t("categoryTree.toast.errorSort"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorSort")), "error"); }
   };
   const handleValDragEnd = (e: React.DragEvent) => {
     e.stopPropagation();
@@ -420,10 +429,12 @@ export default function CategoryTree({ projectId }: Props) {
 
   // Kontextmenue (REQ-1211)
   const openCtxCat = (e: React.MouseEvent, catId: number) => {
+    if (readOnly) return;
     e.preventDefault();
     setCtx({ x: e.clientX, y: e.clientY, type: "category", id: catId });
   };
   const openCtxVal = (e: React.MouseEvent, catId: number, valId: number): void => {
+    if (readOnly) return;
     e.preventDefault();
     // Der Wert liegt im Kategorie-Element: ohne stopPropagation ueberschreibt dessen
     // Kontextmenue das Wert-Menue, und "Als Default markieren" ist nie zu sehen.
@@ -466,7 +477,7 @@ export default function CategoryTree({ projectId }: Props) {
           if (confirm(t("categoryTree.contextMenu.deleteCategoryConfirm")))
             deleteCategory(ctx.id)
               .then((done) => { if (done) toast.add(t("categoryTree.toast.categoryDeleted"), "success", 6000, undoAction()); })
-              .catch(() => toast.add(t("categoryTree.toast.error"), "error"));
+              .catch((e) => toast.add(errorText(e, t("categoryTree.toast.error")), "error"));
         }},
       ];
     }
@@ -486,7 +497,7 @@ export default function CategoryTree({ projectId }: Props) {
         if (confirm(t("categoryTree.contextMenu.deleteValueConfirm")))
           deleteValue(ctx.catId!, ctx.id)
             .then((done) => { if (done) toast.add(t("categoryTree.toast.valueDeleted"), "success", 6000, undoAction()); })
-            .catch(() => toast.add(t("categoryTree.toast.error"), "error"));
+            .catch((e) => toast.add(errorText(e, t("categoryTree.toast.error")), "error"));
       }},
     ];
   };
@@ -497,7 +508,7 @@ export default function CategoryTree({ projectId }: Props) {
   return (
     <div>
       {/* Massenbearbeitung: Leiste fuer die ausgewaehlten Werte */}
-      {multiSel.length > 0 && (
+      {multiSel.length > 0 && !readOnly && (
         <div role="toolbar" aria-label={t("categoryTree.bulk.toolbar")} data-testid="bulk-toolbar"
           className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl border border-theme-accent bg-theme-accent-soft text-sm text-theme-text">
           <span className="font-medium" data-testid="bulk-count">{t("categoryTree.bulk.selected", { count: multiSel.length })}</span>
@@ -530,7 +541,7 @@ export default function CategoryTree({ projectId }: Props) {
       )}
 
       {/* Neue Kategorie */}
-      <form onSubmit={handleAddCategory} className="flex gap-2 mb-4">
+      {!readOnly && <form onSubmit={handleAddCategory} className="flex gap-2 mb-4">
         <select aria-label={t('categoryTree.newCategoryType')} value={newCatKind}
           onChange={(e) => setNewCatKind(e.target.value as typeof newCatKind)}
           className="shrink-0 max-w-[7.5rem] px-2 py-1.5 text-sm rounded-lg border border-theme-border focus:outline-none focus:ring-2 focus:ring-theme-accent">
@@ -550,7 +561,7 @@ export default function CategoryTree({ projectId }: Props) {
           className="shrink-0 px-3 py-1.5 bg-theme-accent text-white text-sm rounded-lg hover:bg-theme-accent-hover disabled:opacity-40 font-bold">
           <span aria-hidden="true">+</span>
         </button>
-      </form>
+      </form>}
 
       {categories.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-theme-text-muted">
@@ -567,7 +578,7 @@ export default function CategoryTree({ projectId }: Props) {
           {categories.map((cat, idx) => (
             <li key={cat.id}
               data-category-id={cat.id}
-              draggable
+              draggable={!readOnly}
               onDragStart={() => handleDragStart(cat.id)}
               onDragOver={(e) => handleDragOver(e, cat.id)}
               onDrop={() => handleDrop(cat.id)}
@@ -649,6 +660,7 @@ export default function CategoryTree({ projectId }: Props) {
                 </span>
                 <span className="flex items-center gap-2 ml-2 flex-shrink-0">
                   {/* BUG-1 Fix: BVA-Button direkt sichtbar */}
+                  {!readOnly && <>
                   <button type="button"
                     onClick={(e) => { e.stopPropagation(); void openBva(cat); }}
                     title={t('categoryTree.contextMenu.bva')}
@@ -668,6 +680,7 @@ export default function CategoryTree({ projectId }: Props) {
                   >
                     <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
                   </button>
+                  </>}
                   <span className="text-theme-text-muted text-xs select-none cursor-grab" aria-hidden="true" title={t('categoryTree.keyboardHelp.sort')}>
                     :::
                   </span>
@@ -681,14 +694,14 @@ export default function CategoryTree({ projectId }: Props) {
                   <label className="flex items-center gap-2 mb-2 text-xs text-theme-text-secondary"
                     title={t('categoryTree.categoryWeightHint')} onClick={(e) => e.stopPropagation()}>
                     {t('categoryTree.categoryWeight')}
-                    <input type="number" min={1} max={10} value={cat.risk_weight ?? 1}
+                    <input type="number" min={1} max={10} value={cat.risk_weight ?? 1} disabled={readOnly}
                       aria-label={`${t('categoryTree.categoryWeight')} ${cat.name}`}
                       onChange={async (e) => {
                         const weight = Math.max(1, Math.min(10, Number(e.target.value) || 1));
                         try {
                           await setCategoryWeight(cat.id, weight);
                           if (weight > 1) useTourStore.getState().complete("risk_weight");
-                        } catch { toast.add(t("categoryTree.toast.error"), "error"); }
+                        } catch (e) { toast.add(errorText(e, t("categoryTree.toast.error")), "error"); }
                       }}
                       className="w-12 px-1 py-0.5 text-xs border border-theme-border rounded text-center focus:outline-none focus:ring-1 focus:ring-theme-accent" />
                   </label>
@@ -699,7 +712,7 @@ export default function CategoryTree({ projectId }: Props) {
                       (values[cat.id] ?? []).map((v) => (
                         <li key={v.id}
                           data-value-id={v.id}
-                          draggable={editingVal?.valId !== v.id}
+                          draggable={!readOnly && editingVal?.valId !== v.id}
                           onDragStart={(e) => handleValDragStart(e, cat.id, v.id)}
                           onDragOver={(e) => handleValDragOver(e, cat.id, v.id)}
                           onDrop={(e) => { void handleValDrop(e, cat.id, v.id); }}
@@ -752,6 +765,7 @@ export default function CategoryTree({ projectId }: Props) {
                                 <input
                                   type="number" min={1} max={10}
                                   value={v.risk_weight}
+                                  disabled={readOnly}
                                   aria-label={t('categoryTree.valueRiskFor', { name: v.value })}
                                   title={t('categoryTree.valueRisk')}
                                   onClick={(e) => e.stopPropagation()}
@@ -764,6 +778,7 @@ export default function CategoryTree({ projectId }: Props) {
                                 />
                                 <select
                                   value={v.vtype ?? "string"}
+                                  disabled={readOnly}
                                   aria-label={t('categoryTree.valueTypeFor', { name: v.value })}
                                   title={t('categoryTree.valueType')}
                                   onClick={(e) => e.stopPropagation()}
@@ -779,6 +794,7 @@ export default function CategoryTree({ projectId }: Props) {
                                 <input
                                   type="checkbox"
                                   checked={v.allowed === false}
+                                  disabled={readOnly}
                                   aria-label={t('categoryTree.errorValueFor', { name: v.value })}
                                   title={t('categoryTree.errorValue')}
                                   onClick={(e) => e.stopPropagation()}
@@ -788,14 +804,14 @@ export default function CategoryTree({ projectId }: Props) {
                                   className="rounded border-theme-border text-theme-danger"
                                 />
                               </div>
-                              <button type="button" onClick={(e) => { e.stopPropagation(); void deleteValue(cat.id, v.id)
+                              {!readOnly && <button type="button" onClick={(e) => { e.stopPropagation(); void deleteValue(cat.id, v.id)
                                 .then((done) => { if (done) toast.add(t("categoryTree.toast.valueDeleted"), "success", 6000, undoAction()); })
-                                .catch(() => toast.add(t("categoryTree.toast.error"), "error")); }}
+                                .catch((e) => toast.add(errorText(e, t("categoryTree.toast.error")), "error")); }}
                                 aria-label={t('categoryTree.deleteValueNamed', { name: v.value })}
                                 title={t('categoryTree.contextMenu.delete')}
                                 className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 text-theme-danger hover:text-theme-danger text-xs ml-2 px-1 rounded transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent">
                                 <span aria-hidden="true">✕</span>
-                              </button>
+                              </button>}
                             </>
                           )}
                         </li>
@@ -803,7 +819,7 @@ export default function CategoryTree({ projectId }: Props) {
                     )}
                   </ul>
                   {/* Neuer Wert */}
-                  <div className="flex gap-1.5">
+                  {!readOnly && <div className="flex gap-1.5">
                     <input value={newValue[cat.id] ?? ""}
                       onChange={(e) => setNewValue((s) => ({ ...s, [cat.id]: e.target.value }))}
                       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddValue(cat.id); } }}
@@ -818,7 +834,7 @@ export default function CategoryTree({ projectId }: Props) {
                       className="px-2 py-1 bg-theme-surface-2 hover:bg-theme-surface-hover text-xs rounded border border-theme-border">
                       <span aria-hidden="true">+</span>
                     </button>
-                  </div>
+                  </div>}
                 </div>
               )}
             </li>

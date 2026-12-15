@@ -32,9 +32,9 @@ const STRATEGIES: { value: Strategy }[] = [
 // REQ-6009: Seeds bei Pairwise, T-Wise, Each Choice oder Linear
 const SEED_STRATEGIES: Strategy[] = ["each", "linear", "pairwise", "t_wise"];
 
-interface Props { projectId: number; }
+interface Props { projectId: number; /** Leser: Generieren nicht anbieten */ readOnly?: boolean; }
 
-export default function TestCasePanel({ projectId }: Props) {
+export default function TestCasePanel({ projectId, readOnly = false }: Props) {
   const { t, i18n } = useTranslation();
   const { formatNumber } = useFormattedNumber({ minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const {
@@ -374,7 +374,8 @@ export default function TestCasePanel({ projectId }: Props) {
           if (seedCapable && seedSetId) generate(projectId, applyRules, ts, seedSetId);
           else if (strategy === "risk_based") generate(projectId, applyRules, ts, undefined, riskCountNumber);
           else generate(projectId, applyRules, ts);
-        }} disabled={loading || dtMode}
+        }} disabled={loading || dtMode || readOnly}
+          title={readOnly ? t('projectDetail.readOnly') : undefined}
           className="px-4 py-1.5 bg-theme-accent text-white text-sm rounded-lg hover:bg-theme-accent-hover disabled:opacity-50 font-medium">
           {loading ? t('testCasePanel.generating') : t('testCasePanel.regenerate')}
         </button>
