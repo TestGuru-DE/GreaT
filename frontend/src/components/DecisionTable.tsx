@@ -1,11 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 // REQ-5003 + REQ-5004 + REQ-5005: Entscheidungstabelle-Komponente
 // Layout: Ursachen oben, Wirkungen unten, Regeln als Spalten
 // Boolean-Werte (Y/N) als Default, automatische Regelgenerierung
 // REQ-5012: Constraint-Dialog Integration
 // REQ-5021: Priorisierung von Wirkungen (Override)
-import { useState } from "react";
 import { useDecisionTableStore } from "../store/decisionTableStore";
 import ConstraintDialog from "./ConstraintDialog";
 import DecisionTableHelp from "./DecisionTableHelp";
@@ -78,19 +77,20 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
   // Hilfe-Dialog State
   const [showHelpDialog, setShowHelpDialog] = useState(false);
 
-  const effectiveProjectId = projectId ?? 1;
-  // REQ-5002/REQ-5003: Ursachen und Wirkungen des Projekts beim Oeffnen laden
+  // REQ-5002/REQ-5003: Ursachen und Wirkungen des Projekts beim Oeffnen laden (ohne Projekt nichts)
   useEffect(() => {
+    if (projectId === undefined) return;
     const store = useDecisionTableStore.getState?.() as { loadCategories?: (projectId: number) => Promise<void> } | undefined;
-    void store?.loadCategories?.(effectiveProjectId);
-  }, [effectiveProjectId]);
+    void store?.loadCategories?.(projectId);
+  }, [projectId]);
 
   // Ein Testfall je Regel; Wirkungen werden zum erwarteten Ergebnis
   async function takeOver() {
+    if (projectId === undefined) return;
     setBusy(true);
     try {
       await persist();
-      const result = await decisionTableApi.toTestcases(effectiveProjectId);
+      const result = await decisionTableApi.toTestcases(projectId);
       toast.add(t('decisionTableView.toTestcasesDone', { count: result.count }), "success");
     } catch (e) {
       toast.add(e instanceof Error ? e.message : String(e), "error");
@@ -101,9 +101,10 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
 
   async function exportTable(format: "csv" | "xlsx" | "markdown") {
     setExportOpen(false);
+    if (projectId === undefined) return;
     try {
       await persist();
-      const blob = await decisionTableApi.exportTable(effectiveProjectId, format);
+      const blob = await decisionTableApi.exportTable(projectId, format);
       const extension = format === "markdown" ? "md" : format;
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -161,7 +162,7 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
           {/* Buttons */}
           <div className="flex gap-2">
             <button
-              onClick={() => (hasEffects ? setRegenerateAsk(true) : void generate?.(effectiveProjectId))}
+              onClick={() => (hasEffects ? setRegenerateAsk(true) : void generate?.(projectId))}
               className="px-3 py-1.5 text-sm bg-theme-accent text-white rounded-md hover:opacity-90 transition-opacity"
               aria-label={t('decisionTableView.generate')}
             >
@@ -177,11 +178,11 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
                   <p className="text-sm text-theme-text-secondary mb-5">{t('decisionTableView.regenerateText')}</p>
                   <div className="flex flex-col gap-2">
                     <button type="button" className="btn-primary" autoFocus
-                      onClick={() => { setRegenerateAsk(false); void generate?.(effectiveProjectId, { keepEffects: true }); }}>
+                      onClick={() => { setRegenerateAsk(false); void generate?.(projectId, { keepEffects: true }); }}>
                       {t('decisionTableView.regenerateKeep')}
                     </button>
                     <button type="button" className="btn-danger"
-                      onClick={() => { setRegenerateAsk(false); void generate?.(effectiveProjectId); }}>
+                      onClick={() => { setRegenerateAsk(false); void generate?.(projectId); }}>
                       {t('decisionTableView.regenerateDiscard')}
                     </button>
                     <button type="button" className="btn-secondary" onClick={() => setRegenerateAsk(false)}>
@@ -192,14 +193,14 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
               </div>
             )}
             <button
-              onClick={() => runCollapse(effectiveProjectId)}
+              onClick={() => void runCollapse(projectId)}
               className="px-3 py-1.5 text-sm bg-theme-accent text-white rounded-md hover:opacity-90 transition-opacity"
               aria-label={t('decisionTableView.collapse')}
             >
               {t('decisionTableView.collapse')}{collapsedCount > 0 && ` (${t('decisionTableView.collapsedCount', { count: collapsedCount })})`}
             </button>
             <button
-              onClick={() => runValidate(effectiveProjectId)}
+              onClick={() => void runValidate(projectId)}
               className="px-3 py-1.5 text-sm border border-theme-border text-theme-text rounded-md hover:bg-theme-surface-hover transition-colors"
               aria-label={t('decisionTableView.validateLabel')}
             >
