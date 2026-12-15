@@ -1230,7 +1230,9 @@
     "regenerateKeep": "Keep effects",
     "regenerateDiscard": "Discard all effects",
     "regenerateCancel": "Cancel",
-    "caption": "Decision table: causes and effects per rule"
+    "caption": "Decision table: causes and effects per rule",
+    "collapseError": "Rules could not be collapsed",
+    "validateError": "The table could not be validated"
   },
   "ruleVisualization": {
     "exclude": "Forbidden",

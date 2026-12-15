@@ -1230,7 +1230,9 @@
     "regenerateKeep": "Wirkungen übernehmen",
     "regenerateDiscard": "Alle Wirkungen verwerfen",
     "regenerateCancel": "Abbrechen",
-    "caption": "Entscheidungstabelle: Ursachen und Wirkungen je Regel"
+    "caption": "Entscheidungstabelle: Ursachen und Wirkungen je Regel",
+    "collapseError": "Regeln konnten nicht zusammengefasst werden",
+    "validateError": "Tabelle konnte nicht geprüft werden"
   },
   "ruleVisualization": {
     "exclude": "Verboten",

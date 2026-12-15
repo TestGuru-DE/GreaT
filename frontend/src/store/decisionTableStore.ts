@@ -5,6 +5,8 @@ import { create } from "zustand";
 import { constraintsApi, decisionTableApi } from "../api/client";
 import { applyMasks, carryOverEffects } from "../lib/decisionTableRules";
 import { tr } from "../lib/i18nText";
+import { errorText } from "../lib/errorText";
+import { useToastStore } from "../components/Toast";
 import type {
   Constraint,
   DecisionTableCause,
@@ -86,11 +88,33 @@ interface DecisionTableState {
   setEnableOverride: (val: boolean) => void;
 }
 
-// Aenderungen in Zellen werden gesammelt und kurz danach gespeichert
+// Aenderungen in Zellen werden gesammelt und kurz danach gespeichert.
+// Das Projekt wird beim Planen festgehalten: Nach einem Projektwechsel wird nichts unter
+// der falschen Projekt-ID gespeichert.
+const PERSIST_DELAY_MS = 400;
 let persistTimer: ReturnType<typeof setTimeout> | undefined;
-function schedulePersist(persist: () => Promise<void>) {
+let pendingProjectId: number | null = null;
+
+function cancelPendingPersist() {
   if (persistTimer) clearTimeout(persistTimer);
-  persistTimer = setTimeout(() => { void persist(); }, 400);
+  persistTimer = undefined;
+  pendingProjectId = null;
+}
+
+function schedulePersist(projectId: number | null, persist: () => Promise<void>, currentProjectId: () => number | null) {
+  cancelPendingPersist();
+  if (projectId === null) return;
+  pendingProjectId = projectId;
+  persistTimer = setTimeout(() => {
+    persistTimer = undefined;
+    pendingProjectId = null;
+    if (currentProjectId() === projectId) void persist();
+  }, PERSIST_DELAY_MS);
+}
+
+/** Fehler einer Tabellen-Aktion als Hinweis anzeigen */
+function reportError(e: unknown, key: string, fallback: string) {
+  useToastStore.getState().add(errorText(e, tr(key, fallback)), "error");
 }
 
 // Zuletzt gespeicherter Stand je Projekt: Grundlage für Rückgängig. Schnell aufeinander folgende
@@ -156,6 +180,7 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
     set({ mode });
     if (!mode) {
       // Beim Verlassen des Modus: Daten zuruecksetzen
+      cancelPendingPersist();
       set({ causes: [], effects: [], rules: [], canGenerate: false, effectPriorities: {}, effectMode: "binary", enableOverride: false });
     }
   },
@@ -203,7 +228,7 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
           : r
       ),
     }));
-    schedulePersist(get().persist);
+    schedulePersist(get().projectId, get().persist, () => get().projectId);
   },
 
   updateCause: (ruleId, causeId, value) => {
@@ -215,10 +240,11 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
           : r
       ),
     }));
-    schedulePersist(get().persist);
+    schedulePersist(get().projectId, get().persist, () => get().projectId);
   },
 
   reset: () => {
+    cancelPendingPersist();
     set({ causes: [], effects: [], rules: [], canGenerate: false, error: null, effectPriorities: {}, effectMode: "binary", enableOverride: false });
   },
 
@@ -234,6 +260,8 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
       });
       nextLabel = "collapseDecisionTable";
       await get().persist();
+    } catch (e: unknown) {
+      reportError(e, "decisionTableView.collapseError", "Regeln konnten nicht zusammengefasst werden");
     } finally {
       set({ loading: false });
     }
@@ -242,6 +270,14 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
   // REQ-5014/5020: Validation – Checksum, Widersprueche, Luecken
   // Beim Oeffnen: gespeicherte Tabelle laden (sonst nur Ursachen und Wirkungen)
   loadCategories: async (projectId) => {
+    // Offene Zelländerung des bisherigen Projekts sofort speichern, nicht unter dem neuen
+    const previous = get().projectId;
+    if (persistTimer && pendingProjectId !== null && pendingProjectId === previous && previous !== projectId) {
+      cancelPendingPersist();
+      void get().persist();
+    } else {
+      cancelPendingPersist();
+    }
     set({ loading: true, error: null, projectId });
     try {
       const [data, constraints] = await Promise.all([
@@ -274,6 +310,8 @@ export const useDecisionTableStore = create<DecisionTableState>((set, get) => ({
         contradictions: data.contradictions || [],
         gaps: data.gaps || [],
       });
+    } catch (e: unknown) {
+      reportError(e, "decisionTableView.validateError", "Tabelle konnte nicht geprüft werden");
     } finally {
       set({ loading: false });
     }
@@ -299,6 +337,6 @@ useProjectHistory.subscribe((h, prev) => {
   if (h.revision === prev.revision) return;
   const { projectId } = useDecisionTableStore.getState();
   if (projectId === null || projectId !== h.projectId) return;
-  if (persistTimer) clearTimeout(persistTimer);
+  cancelPendingPersist();
   void useDecisionTableStore.getState().loadCategories(projectId);
 });
