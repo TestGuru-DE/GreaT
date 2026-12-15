@@ -7,11 +7,16 @@ rem   - Python-Pakete, wenn sich requirements.txt seit der letzten Installation 
 rem   - Frontend-Pakete, wenn frontend\node_modules fehlt oder package-lock.json geaendert wurde
 rem Merker der letzten erfolgreichen Installation liegen in .great-start\ (nicht versioniert).
 
-if "%GREAT_PORT%"=="" set GREAT_PORT=8000
-rem Netzwerk: Standard nur dieser Rechner. Fuer Zugriff aus dem Netz GREAT_HOST=0.0.0.0 setzen
-rem (Umgebungsvariable oder Zeile GREAT_HOST=0.0.0.0 in .env).
-if "%GREAT_HOST%"=="" if exist .env for /f "tokens=1,* delims==" %%a in ('findstr /b /c:"GREAT_HOST=" .env') do set GREAT_HOST=%%b
-if "%GREAT_HOST%"=="" set GREAT_HOST=127.0.0.1
+cd /d "%~dp0"
+if not exist ".great-start" mkdir ".great-start"
+
+rem Port und Netzwerk: Umgebungsvariable, sonst Zeile in .env, sonst Standard
+rem (Port 8000, nur dieser Rechner). Fuer Zugriff aus dem Netz GREAT_HOST=0.0.0.0 setzen,
+rem siehe docs\BETRIEB.md.
+call tools\great-env.bat
+
+rem Vorhandene virtuelle Umgebung .venv verwenden (sonst das Python aus dem PATH)
+if exist ".venv\Scripts\activate.bat" call ".venv\Scripts\activate.bat"
 
 echo ================================================
 echo  G.R.E.A.T. - TestcaseDesigner
@@ -24,16 +29,13 @@ echo  Strg+C zum Beenden des Servers
 echo ================================================
 echo.
 
-cd /d "%~dp0"
-if not exist ".great-start" mkdir ".great-start"
-
 rem ---------------------------------------------------------------
 rem [1/4] Python pruefen
 rem ---------------------------------------------------------------
 echo [1/4] Pruefe Python...
 python --version >nul 2>&1
 if errorlevel 1 goto :no_python
-python -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"
+python -c "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)"
 if errorlevel 1 goto :old_python
 
 rem Updater: Neustart ueber "Jetzt neu starten" (Exit-Code 75) wird hier unterstuetzt
@@ -105,14 +107,14 @@ rem ---------------------------------------------------------------
 :no_python
 echo.
 echo FEHLER: Python wurde nicht gefunden.
-echo        Python 3.10 oder neuer installieren: https://www.python.org/downloads/
+echo        Python 3.11 oder neuer installieren: https://www.python.org/downloads/
 echo        Bei der Installation "Add python.exe to PATH" anhaken, dann Start.bat neu starten.
 pause
 exit /b 1
 
 :old_python
 echo.
-echo FEHLER: Python 3.10 oder neuer erforderlich.
+echo FEHLER: Python 3.11 oder neuer erforderlich.
 python --version
 pause
 exit /b 1
@@ -126,7 +128,7 @@ exit /b 1
 :no_node
 echo.
 echo FEHLER: Node.js / npm wurde nicht gefunden.
-echo        Node.js LTS installieren: https://nodejs.org/ und Start.bat neu starten.
+echo        Node.js 22.12 oder neuer (LTS) installieren: https://nodejs.org/ und Start.bat neu starten.
 pause
 exit /b 1
 

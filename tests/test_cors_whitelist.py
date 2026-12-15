@@ -58,3 +58,21 @@ def test_cors_middleware_options_method():
     )
     # CORS headers should be present (middleware handles preflight)
     assert response.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+def test_cors_origins_default_follows_great_port():
+    """Ohne CORS_ORIGINS gehoert die eigene Adresse mit dem konfigurierten Port dazu."""
+    os.environ.pop("CORS_ORIGINS", None)
+    old_port = os.environ.get("GREAT_PORT")
+    os.environ["GREAT_PORT"] = "9000"
+    try:
+        _reload_config()
+        from app.config import CORS_ORIGINS
+        assert "http://localhost:9000" in CORS_ORIGINS
+        assert "http://127.0.0.1:9000" in CORS_ORIGINS
+        assert "http://localhost:5173" in CORS_ORIGINS
+    finally:
+        if old_port is None:
+            os.environ.pop("GREAT_PORT", None)
+        else:
+            os.environ["GREAT_PORT"] = old_port
+        _reload_config()
