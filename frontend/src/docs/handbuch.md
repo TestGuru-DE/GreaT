@@ -1454,7 +1454,7 @@ Standardmaessig werden maximal **1000 Testfaelle** pro Generierung erzeugt. Dies
 **Konfiguration:**
 - In den Einstellungen als Karte einsehbar und aenderbar
 - Backend: Umgebungsvariable `GREAT_MAX_TESTCASES`
-- Ein expliziter `limit`-Parameter in der Generierungsanfrage ueberschreibt diesen Wert
+- Ein expliziter `limit`-Parameter in der Generierungsanfrage kann den Wert nur verkleinern; ein groesseres `limit` wird auf die Obergrenze begrenzt (mit Warnung)
 
 ### 10.3 Datensicherung
 
@@ -2021,7 +2021,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/categories/{cid}/values/bulk` | Werteliste anlegen (`values`); Antwort `created`, `skipped` (schon vorhanden) | Writer |
 | `PATCH` | `/projects/{pid}/values/properties` | Risiko/Fehlerwert fuer mehrere Werte (`items` mit `id`, `risk_weight`, `allowed`) | Writer |
 | `POST` | `/projects/{pid}/values/delete` | Mehrere Werte loeschen (`value_ids`, `force` wie beim einzelnen Loeschen) | Writer |
-| `POST` | `/categories/{cid}/bva` | BVA fuer Kategorie (Grenzwertanalyse) | Writer |
+| `POST` | `/categories/{cid}/bva` | BVA fuer Kategorie (Grenzwertanalyse); vertauschte Grenzen werden getauscht und mit `swapped` und `warnings` gemeldet | Writer |
 | `POST` | `/categories/{cid}/bva/ranges` | BVA mit mehreren Bereichen | Writer |
 
 #### Regeln (`/projects/{pid}/rules/*`)
@@ -2063,7 +2063,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 
 | Methode | Endpoint | Beschreibung | Rolle |
 |---------|----------|-------------|-------|
-| `POST` | `/projects/{pid}/generate` | Testfaelle generieren | Writer |
+| `POST` | `/projects/{pid}/generate` | Testfaelle generieren; Kategorien ohne Werte meldet der Fehler `category_without_values` mit ihren Namen, eine t-Staerke ueber der Anzahl der Kategorien eine Warnung | Writer |
 | `POST` | `/projects/{pid}/generate?export=csv&persist=false` | Testfaelle direkt im Exportformat liefern (csv, json, xlsx oder ein Testmanagement-Format); `persist=false` speichert keine Generierung. Per Token zusaetzlich Scope `export` | Writer |
 | `GET` | `/projects/{pid}/generations` | Alle Generierungen eines Projekts | Alle |
 | `GET` | `/generations/{gid}/testcases` | Testfaelle einer Generierung | Alle |

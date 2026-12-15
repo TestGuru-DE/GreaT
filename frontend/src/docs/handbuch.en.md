@@ -1457,7 +1457,7 @@ By default, at most **1000 test cases** are created per generation. This prevent
 **Configuration:**
 - Visible and changeable as the **"Maximum Number of Test Cases"** card in Settings
 - Backend: environment variable `GREAT_MAX_TESTCASES`
-- An explicit `limit` parameter in the generation request overrides this value
+- An explicit `limit` parameter in the generation request can only lower this value; a larger `limit` is capped at the maximum (with a warning)
 
 ### 10.3 Data backup
 
@@ -2024,7 +2024,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/categories/{cid}/values/bulk` | Create a value list (`values`); response `created`, `skipped` (already present) | Writer |
 | `PATCH` | `/projects/{pid}/values/properties` | Risk/error value for several values (`items` with `id`, `risk_weight`, `allowed`) | Writer |
 | `POST` | `/projects/{pid}/values/delete` | Delete several values (`value_ids`, `force` as for a single delete) | Writer |
-| `POST` | `/categories/{cid}/bva` | BVA for a category (boundary value analysis) | Writer |
+| `POST` | `/categories/{cid}/bva` | BVA for a category (boundary value analysis); swapped bounds are exchanged and reported in `swapped` and `warnings` | Writer |
 | `POST` | `/categories/{cid}/bva/ranges` | BVA with several ranges | Writer |
 
 #### Rules (`/projects/{pid}/rules/*`)
@@ -2066,7 +2066,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 
 | Method | Endpoint | Description | Role |
 |---------|----------|-------------|-------|
-| `POST` | `/projects/{pid}/generate` | Generate test cases | Writer |
+| `POST` | `/projects/{pid}/generate` | Generate test cases; categories without values are reported by the error `category_without_values` with their names, a t strength above the number of categories by a warning | Writer |
 | `POST` | `/projects/{pid}/generate?export=csv&persist=false` | Return test cases directly in an export format (csv, json, xlsx or a test management format); `persist=false` does not save a generation. With a token, the `export` scope is also required | Writer |
 | `GET` | `/projects/{pid}/generations` | All generations of a project | All |
 | `GET` | `/generations/{gid}/testcases` | Test cases of a generation | All |

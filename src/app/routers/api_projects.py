@@ -1025,6 +1025,9 @@ class BvaRequest(BaseModel):
 class BvaResponse(BaseModel):
     values: list[str]
     category_id: int
+    # Minimum und Maximum waren vertauscht und wurden getauscht (REQ-0306); Hinweis fuer die Oberflaeche
+    swapped: bool = False
+    warnings: list[str] = []
 
 
 @router.post("/categories/{cid}/bva", response_model=BvaResponse, dependencies=[Depends(require_writer)])
@@ -1041,7 +1044,10 @@ def generate_bva_for_category(cid: DbId, payload: BvaRequest, db: Session = Depe
         v = models.Value(category_id=cid, value=val_str, risk_weight=1, allowed=payload.allowed)
         db.add(v)
     db.commit()
-    return BvaResponse(values=bva_values, category_id=cid)
+    swapped = payload.min_val > payload.max_val
+    warnings = ([f"Minimum ({payload.min_val:g}) und Maximum ({payload.max_val:g}) waren vertauscht "
+                 "und wurden getauscht."] if swapped else [])
+    return BvaResponse(values=bva_values, category_id=cid, swapped=swapped, warnings=warnings)
 
 
 class BvaMultiRangeResponse(BaseModel):
