@@ -1467,7 +1467,9 @@ In Settings you find the **Data Backup** option. It creates a JSON export of all
 
 **Backup options:**
 - **Unencrypted:** Download without a password (fast, for local backups)
-- **Encrypted:** Enter a password for AES-128 encryption (recommended for external storage)
+- **Encrypted:** Enter a password for AES-128 encryption (recommended for external storage); the password must have at least 8 characters
+
+**Confirmation with your login password:** Restoring and resetting replace all data. G.R.E.A.T. only carries them out after you enter your own login password (field below the file selection or in the "Reset database" dialog). Via API: form field `current_password` for `POST /backup/restore`, JSON `{"current_password": "..."}` for `POST /backup/reset`; without or with a wrong password the server responds with 403.
 
 **What is backed up:**
 - All projects, categories, values (incl. risk weights, default markings, error values)
@@ -1501,7 +1503,7 @@ Under **Settings → Updates** (admins only) you decide whether and how G.R.E.A.
 **Installing an update**
 
 1. Choose **"Install version …"**.
-2. G.R.E.A.T. asks whether to create a **backup** first (recommended). It is stored in the `backups/` folder of the program directory: a data backup (as in 10.3) and, with SQLite, a copy of the database file.
+2. G.R.E.A.T. asks whether to create a **backup** first (recommended). It is stored in the `backups/` folder of the program directory: a data backup (as in 10.3) and, with SQLite, a copy of the database file. Both are **unencrypted**; on Linux/macOS only the owner can read them, on Windows the permissions of the program folder apply. Keep the `backups/` folder protected accordingly and delete old backups you no longer need.
 3. The update is downloaded and its **signature** verified. Only packages signed with the project's key are installed.
 4. **"Restart now"**: G.R.E.A.T. stops, `Start.bat` or `start.sh` installs the update, updates the packages and restarts. The page then reloads by itself.
 

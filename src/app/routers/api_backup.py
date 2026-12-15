@@ -13,6 +13,7 @@ import json
 import zipfile
 import base64
 from datetime import datetime, timezone
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, Form, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
@@ -902,10 +903,19 @@ def create_backup_encrypted(
 # POST /api/backup/restore – Robust, atomar, Passwort im Form
 # ---------------------------------------------------------------------------
 
+def _confirm_password(user: User, current_password: str | None) -> None:
+    """Aktionen, die alle Daten ersetzen, bestaetigt der Admin mit seinem Anmeldepasswort."""
+    if not current_password or not user.check_password(current_password):
+        log.warning("backup_password_confirmation_failed", user_id=user.id)
+        raise HTTPException(status_code=403,
+                            detail="Bitte bestaetigen Sie die Aktion mit Ihrem aktuellen Passwort")
+
+
 @router.post("/restore")
 async def restore_backup(
     file: UploadFile = File(...),
     password: str = Form(default=None),
+    current_password: str = Form(default=None),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
     request: Request = None,
@@ -914,13 +924,15 @@ async def restore_backup(
 
     B-11: Groessenpruefung, Zip-Bomb-Schutz, atomarer Commit.
     B-12: Passwort im Form-Body (nicht in URL).
+    Ersetzt alle Daten: nur mit Bestaetigung durch das Anmeldepasswort (current_password).
     """
     # B-12: Passwort in URL pruefen (auch bei multipart-Requests)
-    if request and request.query_params.get("password"):
+    if request and (request.query_params.get("password") or request.query_params.get("current_password")):
         raise HTTPException(
             status_code=400,
             detail="Das Passwort darf nicht in der URL uebergeben werden."
         )
+    _confirm_password(current_user, current_password)
 
     # Groessenpruefung (dynamisch aus Config lesen, damit monkeypatch in Tests funktioniert)
     from app.config import GREAT_MAX_BACKUP_MB as MAX_MB
@@ -961,13 +973,15 @@ async def restore_backup(
 
 @router.post("/reset")
 def reset_database(
+    body: Optional[schemas.ConfirmPasswordRequest] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
     """Setzt die komplette Datenbank auf den Standard-Startzustand zurueck.
 
-    BLOCKER B2: Nur Admin darf die DB zuruecksetzen.
+    BLOCKER B2: Nur Admin darf die DB zuruecksetzen; Bestaetigung mit dem Anmeldepasswort.
     """
+    _confirm_password(current_user, body.current_password if body else None)
     try:
         result = reset_database_state(db)
         log.info("database_reset", reset=result.get("reset"))

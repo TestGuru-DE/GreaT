@@ -170,9 +170,12 @@ describe('SettingsPage', () => {
     render(<SettingsPage />);
 
     await user.click(screen.getByRole('button', { name: /Datenbank zuruecksetzen|Datenbank loeschen/i }));
+    // Zuruecksetzen ersetzt alle Daten: erst nach Eingabe des eigenen Passworts moeglich
+    await user.type(screen.getByLabelText('settings.database.dialog.currentPassword'), 'geheim-123');
     await user.click(screen.getByRole('button', { name: /Vorher Backup/i }));
 
     expect(backupApi.create).toHaveBeenCalled();
+    expect(backupApi.reset).toHaveBeenCalledWith('geheim-123');
   });
 
   it('resets the database when the confirmation is accepted', async () => {
@@ -180,9 +183,35 @@ describe('SettingsPage', () => {
     render(<SettingsPage />);
 
     await user.click(screen.getByRole('button', { name: /Datenbank zuruecksetzen|Datenbank loeschen/i }));
+    expect(screen.getByRole('button', { name: /Ja mach/i })).toBeDisabled();
+    await user.type(screen.getByLabelText('settings.database.dialog.currentPassword'), 'geheim-123');
     await user.click(screen.getByRole('button', { name: /Ja mach/i }));
 
-    expect(backupApi.reset).toHaveBeenCalled();
+    expect(backupApi.reset).toHaveBeenCalledWith('geheim-123');
+  });
+
+  it('restores a backup only with the current password', async () => {
+    const user = userEvent.setup();
+    render(<SettingsPage />);
+
+    const file = new File(['zip'], 'b.zip', { type: 'application/zip' });
+    const fileInput = document.querySelector('input[type="file"][accept=".zip"]') as HTMLInputElement;
+    await user.upload(fileInput, file);
+    const restoreBtn = screen.getByRole('button', { name: /Wiederherstellen/i });
+    expect(restoreBtn).toBeDisabled();
+    await user.type(screen.getByLabelText('settings.backup.restore.currentPassword'), 'geheim-123');
+    await user.click(restoreBtn);
+
+    expect(backupApi.restore).toHaveBeenCalledWith(file, undefined, 'geheim-123');
+  });
+
+  it('rejects a too short password for an encrypted backup', async () => {
+    const user = userEvent.setup();
+    render(<SettingsPage />);
+
+    await user.type(screen.getByPlaceholderText(/Passwort \(optional, fuer Verschluesselung\)/), 'kurz');
+    expect(screen.getByRole('button', { name: /Sicherung herunterladen/i })).toBeDisabled();
+    expect(screen.getByText('settings.backup.create.passwordTooShort')).toBeInTheDocument();
   });
 
   // REQ-4027 AK-12 / REQ-4028: Kein Passwort mehr nach Reset anzeigen

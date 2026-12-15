@@ -373,7 +373,8 @@
         "title": "Create backup",
         "passwordPlaceholder": "Password (optional, for encryption)",
         "downloadBtn": "Download backup",
-        "downloadBtnLoading": "Loading..."
+        "downloadBtnLoading": "Loading...",
+        "passwordTooShort": "The password must have at least {{count}} characters."
       },
       "restore": {
         "title": "Restore backup",
@@ -381,7 +382,8 @@
         "restoreBtn": "Restore",
         "restoreBtnLoading": "Processing...",
         "success": "OK {{count}} projects restored",
-        "error": "Error: {{message}}"
+        "error": "Error: {{message}}",
+        "currentPassword": "Your login password (for confirmation)"
       }
     },
     "database": {
@@ -394,7 +396,8 @@
         "warning": "Resetting removes all projects, categories, values, rules and generations from the database.",
         "yesDoIt": "Yes, do it",
         "backupFirst": "Backup first",
-        "cancel": "Oops, no"
+        "cancel": "Oops, no",
+        "currentPassword": "Your login password (for confirmation)"
       },
       "resetSuccessAdmin": "OK Database has been reset.\n\nA default admin was created:\nUsername: {{username}}\n\nPlease change the password after login!",
       "resetSuccess": "OK Database has been reset. Your session remains active.",

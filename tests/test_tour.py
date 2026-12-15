@@ -41,5 +41,5 @@ def test_tour_needs_login(client):
 def test_database_reset_offers_tour_again(admin_client):
     c = _make_token_client("tour_e", "editor")
     c.put("/auth/me/tour", json={"seen": True, "dismissed": True})
-    assert admin_client.post("/api/backup/reset").status_code == 200
+    assert admin_client.post("/api/backup/reset", json={"current_password": "testpass123"}).status_code == 200
     assert c.get("/auth/me/tour").json() == {"seen": False, "dismissed": False, "completed": []}

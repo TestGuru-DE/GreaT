@@ -187,7 +187,8 @@ def test_model_update_keeps_info_for_old_files(admin_client, pid):
 # ---------------------------------------------------------------------------
 
 def _restore(admin_client, content: bytes, password: str | None = None):
-    data = {"password": password} if password else None
+    data = {"password": password} if password else {}
+    data["current_password"] = "testpass123"  # Wiederherstellen nur mit Passwort-Bestaetigung
     return admin_client.post("/api/backup/restore", files={"file": ("b.zip", content, "application/zip")}, data=data)
 
 

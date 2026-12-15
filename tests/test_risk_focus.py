@@ -140,7 +140,7 @@ def test_category_weight_in_model_file_and_backup(admin_client, project):
     data = json.loads(zipfile.ZipFile(io.BytesIO(backup.content)).read("backup.json"))
     proj = next(p for p in data["projects"] if p["name"] == "Risiko Kategorien")
     assert {c["name"]: c["risk_weight"] for c in proj["categories"]}["Kunde"] == 7
-    r = admin_client.post("/api/backup/restore", files={"file": ("b.zip", io.BytesIO(backup.content), "application/zip")})
+    r = admin_client.post("/api/backup/restore", files={"file": ("b.zip", io.BytesIO(backup.content), "application/zip")}, data={"current_password": "testpass123"})
     assert r.status_code == 200, r.text
     restored = next(p["id"] for p in admin_client.get("/api/projects").json() if p["name"] == "Risiko Kategorien")
     cats = {c["name"]: c["risk_weight"] for c in admin_client.get(f"/api/projects/{restored}/categories").json()}

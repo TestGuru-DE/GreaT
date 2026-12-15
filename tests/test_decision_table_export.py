@@ -182,7 +182,7 @@ def test_backup_restores_decision_table(admin_client, saved):
     name = next(p["name"] for p in admin_client.get("/api/projects").json() if p["id"] == pid)
     backup = admin_client.get("/api/backup")
     assert backup.status_code == 200
-    restore = admin_client.post("/api/backup/restore", files={"file": ("b.zip", io.BytesIO(backup.content), "application/zip")})
+    restore = admin_client.post("/api/backup/restore", files={"file": ("b.zip", io.BytesIO(backup.content), "application/zip")}, data={"current_password": "testpass123"})
     assert restore.status_code == 200, restore.text
     new_pid = next(p["id"] for p in admin_client.get("/api/projects").json() if p["name"] == name)
     assert len(admin_client.get(f"/api/decision-table/state/{new_pid}").json()["rules"]) == 3

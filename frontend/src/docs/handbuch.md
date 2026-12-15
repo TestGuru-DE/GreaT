@@ -1464,7 +1464,9 @@ In den Einstellungen finden Sie die Option zur **Datenbank-Sicherung**. Dies ers
 
 **Sicherungsoptionen:**
 - **Unverschlusselt:** Herunterladen ohne Passwort (schnell, fuer lokale Sicherung)
-- **Verschluesselt:** Passwort eingeben fuer AES-128-Verschluesselung (empfohlen fuer externe Speicherung)
+- **Verschluesselt:** Passwort eingeben fuer AES-128-Verschluesselung (empfohlen fuer externe Speicherung); das Passwort muss mindestens 8 Zeichen haben
+
+**Bestaetigung mit dem Anmeldepasswort:** Wiederherstellen und Zuruecksetzen ersetzen alle Daten. Beides fuehrt G.R.E.A.T. erst aus, wenn Sie Ihr eigenes Anmeldepasswort eingeben (Feld unter der Dateiauswahl bzw. im Dialog "Datenbank zuruecksetzen"). Per API: Formularfeld `current_password` bei `POST /backup/restore`, JSON `{"current_password": "..."}` bei `POST /backup/reset`; ohne oder mit falschem Passwort antwortet der Server mit 403.
 
 **Was wird gesichert:**
 - Alle Projekte, Kategorien, Werte (inkl. Risiko-Gewichtung, Default-Markierung, Fehlerwerte)
@@ -1498,7 +1500,7 @@ Unter **Einstellungen → Updates** (nur Admins) legst du fest, ob und wie G.R.E
 **Ablauf einer Installation**
 
 1. **"Version … installieren"** waehlen.
-2. G.R.E.A.T. fragt, ob vorher eine **Sicherung** erstellt werden soll (empfohlen). Sie landet im Ordner `backups/` des Programmverzeichnisses: eine Datensicherung (wie 10.3) und bei SQLite zusaetzlich eine Kopie der Datenbankdatei.
+2. G.R.E.A.T. fragt, ob vorher eine **Sicherung** erstellt werden soll (empfohlen). Sie landet im Ordner `backups/` des Programmverzeichnisses: eine Datensicherung (wie 10.3) und bei SQLite zusaetzlich eine Kopie der Datenbankdatei. Beide sind **unverschluesselt**; unter Linux/macOS sind sie nur fuer den Besitzer lesbar, unter Windows gelten die Rechte des Programmordners. Bewahren Sie den Ordner `backups/` entsprechend geschuetzt auf und loeschen Sie alte Sicherungen, die Sie nicht mehr brauchen.
 3. Das Update wird geladen und seine **Signatur** geprueft. Nur Pakete, die mit dem Schluessel des Projekts signiert sind, werden installiert.
 4. **"Jetzt neu starten"**: G.R.E.A.T. beendet sich, `Start.bat` bzw. `start.sh` spielt das Update ein, aktualisiert die Pakete und startet neu. Die Seite laedt danach von selbst neu.
 

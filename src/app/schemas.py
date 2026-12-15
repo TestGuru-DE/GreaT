@@ -589,9 +589,18 @@ class UserPreferencesResponse(BaseModel):
 # Backup-Schemas (v2.0 Format)
 # ============================================================================
 
+# Mindestlaenge des Passworts fuer verschluesselte Sicherungen
+BACKUP_PASSWORD_MIN_LENGTH = 8
+
+
 class BackupPasswordRequest(BaseModel):
     """Request-Schema fuer verschluesseltes Backup (POST /api/backup)."""
-    password: str
+    password: str = Field(min_length=BACKUP_PASSWORD_MIN_LENGTH, max_length=1024)
+
+
+class ConfirmPasswordRequest(BaseModel):
+    """Bestaetigung einer Aktion, die alle Daten ersetzt, mit dem Anmeldepasswort."""
+    current_password: Optional[str] = Field(default=None, max_length=1024)
 
 
 class BackupValueSchema(BaseModel):

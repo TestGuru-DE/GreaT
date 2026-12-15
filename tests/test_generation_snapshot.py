@@ -170,7 +170,7 @@ def test_backup_restore_keeps_state(admin_client, db_session, pid):
     from app.services import reset_database_state
     reset_database_state(db_session)
     r = admin_client.post("/api/backup/restore",
-                          files={"file": ("backup.zip", io.BytesIO(backup.content), "application/zip")})
+                          files={"file": ("backup.zip", io.BytesIO(backup.content), "application/zip")}, data={"current_password": "testpass123"})
     assert r.status_code == 200, r.text
 
     db = SessionLocal()

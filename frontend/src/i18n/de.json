@@ -373,7 +373,8 @@
         "title": "Sicherung erstellen",
         "passwordPlaceholder": "Passwort (optional, fuer Verschluesselung)",
         "downloadBtn": "Sicherung herunterladen",
-        "downloadBtnLoading": "Lädt..."
+        "downloadBtnLoading": "Lädt...",
+        "passwordTooShort": "Das Passwort muss mindestens {{count}} Zeichen haben."
       },
       "restore": {
         "title": "Sicherung wiederherstellen",
@@ -381,7 +382,8 @@
         "restoreBtn": "Wiederherstellen",
         "restoreBtnLoading": "Verarbeitet...",
         "success": "OK {{count}} Projekte wiederhergestellt",
-        "error": "Fehler: {{message}}"
+        "error": "Fehler: {{message}}",
+        "currentPassword": "Ihr Anmeldepasswort (zur Bestätigung)"
       }
     },
     "database": {
@@ -394,7 +396,8 @@
         "warning": "Das Zuruecksetzen entfernt alle Projekte, Kategorien, Werte, Regeln und Generierungen von der Datenbank.",
         "yesDoIt": "Ja mach",
         "backupFirst": "Vorher Backup",
-        "cancel": "Ups nein"
+        "cancel": "Ups nein",
+        "currentPassword": "Ihr Anmeldepasswort (zur Bestätigung)"
       },
       "resetSuccessAdmin": "OK Datenbank wurde zurueckgesetzt.\n\nEin Standard-Admin wurde erstellt:\nBenutzername: {{username}}\n\nBitte aendere das Passwort nach dem Login!",
       "resetSuccess": "OK Datenbank wurde zurueckgesetzt. Deine Session bleibt aktiv.",

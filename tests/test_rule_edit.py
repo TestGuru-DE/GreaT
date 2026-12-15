@@ -101,7 +101,7 @@ def test_name_survives_model_export_and_backup(auth_client, admin_client, ids, d
     from app.services import reset_database_state
     reset_database_state(db_session)
     r = admin_client.post("/api/backup/restore",
-                          files={"file": ("backup.zip", io.BytesIO(backup.content), "application/zip")})
+                          files={"file": ("backup.zip", io.BytesIO(backup.content), "application/zip")}, data={"current_password": "testpass123"})
     assert r.status_code == 200, r.text
     db = SessionLocal()
     rule = db.query(models.Rule).join(models.Project).filter(models.Project.name == "Regeln bearbeiten").one()
