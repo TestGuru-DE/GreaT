@@ -51,7 +51,11 @@
     "unknown": "Unknown error",
     "serverUnreachable": "Server not reachable",
     "status": "Error ({{status}})",
-    "readOnly": "No permission: you only have read access to this project."
+    "readOnly": "No permission: you only have read access to this project.",
+    "codes": {
+      "export_encoding_unsupported": "The test cases contain characters that cannot be represented in the selected encoding. Please choose UTF-8.",
+      "list_suggestion_invalid": "The AI suggestion is incomplete and cannot be applied. Please generate the suggestion again."
+    }
   },
   "home": {
     "title": "G.R.E.A.T.",

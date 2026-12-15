@@ -18,6 +18,15 @@ beforeEach(async () => { await i18n.changeLanguage("de"); useToastStore.setState
 afterEach(async () => { await i18n.changeLanguage("de"); });
 
 describe("errorText", () => {
+  it("übersetzt bekannte Fehlercodes ohne sprechenden Text", async () => {
+    const enc = new ApiError(422, "export_encoding_unsupported", "export_encoding_unsupported");
+    const sug = new ApiError(422, "list_suggestion_invalid", "list_suggestion_invalid");
+    expect(errorText(enc, "Fehler")).toBe(i18n.t("errors.codes.export_encoding_unsupported"));
+    expect(errorText(sug, "Fehler")).not.toBe("Fehler");
+    await i18n.changeLanguage("en");
+    expect(errorText(enc, "Error")).toMatch(/encoding/i);
+  });
+
   it("zeigt die Ursache aus der Serverantwort (409)", () => {
     const err = new ApiError(409, "Ein Wert 'Rechnung' existiert in dieser Kategorie bereits.");
     expect(errorText(err, "Fehler beim Hinzufügen")).toBe("Ein Wert 'Rechnung' existiert in dieser Kategorie bereits.");

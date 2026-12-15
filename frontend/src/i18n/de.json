@@ -51,7 +51,11 @@
     "unknown": "Unbekannter Fehler",
     "serverUnreachable": "Server nicht erreichbar",
     "status": "Fehler ({{status}})",
-    "readOnly": "Keine Berechtigung: Für dieses Projekt haben Sie nur Lesezugriff."
+    "readOnly": "Keine Berechtigung: Für dieses Projekt haben Sie nur Lesezugriff.",
+    "codes": {
+      "export_encoding_unsupported": "Die Testfälle enthalten Zeichen, die in der gewählten Zeichenkodierung nicht darstellbar sind. Bitte UTF-8 wählen.",
+      "list_suggestion_invalid": "Der KI-Vorschlag ist unvollständig und kann nicht übernommen werden. Bitte den Vorschlag neu erzeugen."
+    }
   },
   "home": {
     "title": "G.R.E.A.T.",

@@ -12,5 +12,10 @@ export function errorText(err: unknown, fallback: string): string {
   if (err.status === 403) return tr("errors.readOnly", "Keine Berechtigung: Für dieses Projekt haben Sie nur Lesezugriff.");
   // Nur sprechende Texte übernehmen, keine technischen Codes wie "invalid_input"
   if (err.status >= 400 && err.status < 500 && /\s/.test(err.message.trim())) return err.message;
+  // Bekannte Fehlercodes des Servers (nur ein Code, kein sprechender Text) übersetzen
+  if (err.code) {
+    const coded = tr(`errors.codes.${err.code}`, "");
+    if (coded) return coded;
+  }
   return fallback;
 }
