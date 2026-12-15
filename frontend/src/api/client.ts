@@ -3,6 +3,7 @@
 // B-43: Token-Refresh + ApiError-Interceptor
 // REQ-6005: Accept-Language Header basierend auf i18n-Sprache
 import axios from "axios";
+import type { AxiosError, InternalAxiosRequestConfig } from "axios";
 import type {
   Project, ProjectCreate,
   Category, CategoryCreate,
@@ -22,7 +23,6 @@ export type {
   HeatmapCellData, HeatmapOverview, HeatmapPair, HeatmapResponse, LogicalConstraint, UncoveredTuple,
 };
 import { ApiError } from './ApiError';
-import { useAuthStore } from '../store/authStore';
 
 const api = axios.create({
   baseURL: "/api",
@@ -75,26 +75,48 @@ function isAuthRoute(url?: string): boolean {
   return ['/login', '/refresh', '/logout'].some((p) => path.endsWith(p));
 }
 
-type RetryableConfig = { url?: string; _retry?: boolean };
+type RetryableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+type ApiAxiosError = AxiosError<{ detail?: unknown }> & { config?: RetryableConfig };
 
-function shouldRefresh(error: { response?: { status?: number }; config?: RetryableConfig }): boolean {
+function shouldRefresh(error: ApiAxiosError): error is ApiAxiosError & { config: RetryableConfig } {
   const config = error.config;
   return error.response?.status === 401 && !!config && !config._retry && !isAuthRoute(config.url);
 }
 
-function toApiError(error: { response?: { status?: number; data?: { detail?: unknown } }; message?: string }): ApiError {
-  return new ApiError(error.response?.status ?? 0, error.response?.data?.detail ?? error.message);
+/** Server-Code aus der Fehlerantwort: ein Wort wie "password_too_common" oder detail.code. */
+function codeOf(detail: unknown): string | undefined {
+  if (typeof detail === "string") return /^[a-z][a-z0-9_]*$/.test(detail) ? detail : undefined;
+  if (detail && typeof detail === "object" && typeof (detail as { code?: unknown }).code === "string") {
+    return (detail as { code: string }).code;
+  }
+  return undefined;
+}
+
+function toApiError(error: ApiAxiosError): ApiError {
+  const detail = error.response?.data?.detail ?? error.message;
+  return new ApiError(error.response?.status ?? 0, detail, codeOf(error.response?.data?.detail));
+}
+
+// Gescheiterter Refresh: Sitzung einmal beenden, auch wenn viele Anfragen gleichzeitig 401 bekommen.
+// Bewusst ohne Auth-Store (vermeidet den Import-Kreis client → authStore → authApi → client);
+// die Seite wird ohnehin neu geladen.
+let endedRefresh: Promise<boolean> | null = null;
+
+function endSession(failedRefresh: Promise<boolean>) {
+  if (endedRefresh === failedRefresh) return;
+  endedRefresh = failedRefresh;
+  authClient.post("/logout").catch(() => {});
+  window.location.href = '/login?reason=session_expired';
 }
 
 api.interceptors.response.use(
   (res) => res,
-  async (error) => {
+  async (error: ApiAxiosError) => {
     if (shouldRefresh(error)) {
       error.config._retry = true;
-      if (await refreshSession()) return api(error.config);
-      // Refresh gescheitert: Sitzung ist beendet
-      useAuthStore.getState().logout().catch(() => {});
-      window.location.href = '/login?reason=session_expired';
+      const refresh = refreshSession();
+      if (await refresh) return api(error.config);
+      endSession(refresh);
     }
 
     // B-42: 403 password_change_required -> Redirect (REQ-4028)
@@ -105,7 +127,6 @@ api.interceptors.response.use(
       if (window.location.pathname !== "/account/password") {
         window.location.href = "/account/password";
       }
-      return Promise.reject(new Error("password_change_required_redirect"));
     }
 
     throw toApiError(error);
@@ -116,7 +137,7 @@ api.interceptors.response.use(
 // (Nachricht = Server-Code bzw. -Meldung statt "Request failed with status code ...").
 authClient.interceptors.response.use(
   (res) => res,
-  async (error) => {
+  async (error: ApiAxiosError) => {
     if (shouldRefresh(error)) {
       error.config._retry = true;
       if (await refreshSession()) return authClient(error.config);
