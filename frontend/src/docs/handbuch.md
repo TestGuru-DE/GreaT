@@ -519,6 +519,10 @@ Für komplexe Szenarien mit mehreren erlaubten/verbotenen Bereichen:
 2. Pro Bereich Minimum, Maximum und erlaubten/verbotenen Status definieren
 3. BVA generiert Werte an allen Grenzen aller Bereiche
 
+**Offene Bereiche:** Bleibt Minimum oder Maximum leer, ist der Bereich nach unten bzw. oben offen. An der vorhandenen Grenze entstehen dieselben Werte wie bei einem geschlossenen Bereich, auch der Wert außerhalb. Beispiel: nur Maximum 100, 2 Punkte ergibt 100 (gültig) und 101 (Fehlerwert). Ob ein Wert gültig ist, richtet sich allein danach, in welchem Bereich er liegt.
+
+**Nachkommastellen:** Die Schrittweite richtet sich nach der Grenze mit den meisten Nachkommastellen (höchstens 10), z. B. 0,0000001 bei 0 bis 0,0000001. Werte werden immer ausgeschrieben, nie in Exponentialschreibweise wie 1E-7.
+
 **Ergebnis:**
 - Gültige Werte werden als normale Werte angelegt
 - Ungültige Werte (außerhalb der Bereiche) werden automatisch als **Fehlerwerte** (✕) markiert

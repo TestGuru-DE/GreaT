@@ -519,6 +519,10 @@ For complex scenarios with several allowed/forbidden ranges:
 2. Define minimum, maximum and allowed/forbidden status for each range
 3. BVA generates values at all boundaries of all ranges
 
+**Open ranges:** If minimum or maximum is left empty, the range is open downwards or upwards. The existing boundary gets the same values as in a closed range, including the value outside. Example: only maximum 100, 2 points gives 100 (valid) and 101 (error value). Whether a value is valid depends only on the range it lies in.
+
+**Decimal places:** The step size follows the boundary with the most decimal places (at most 10), e.g. 0.0000001 for 0 to 0.0000001. Values are always written out in full, never in exponential notation such as 1E-7.
+
 **Result:**
 - Valid values are created as normal values
 - Invalid values (outside the ranges) are automatically marked as **error values** (✕)
