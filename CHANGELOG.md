@@ -2,6 +2,11 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [Unreleased]
+
+### 🎓 Lernpfad
+- Neue Aufgabe „Stabil neu generieren“ im Kapitel „Für Fortgeschrittene“ (2 Lernpunkte, insgesamt 38).
+
 ## [2.4.0] – 2026-12-14 – Pflegbar im Projekt: Modellstand, stabile Neugenerierung, Rückgängig im ganzen Projekt
 
 Testfälle wachsen mit dem Modell: Jede Generierung merkt sich, aus welchem Testmodell sie entstand, und zeigt an, wenn sich das Modell seitdem geändert hat. **„Stabil neu generieren“** bringt die Testfälle auf den neuen Stand, ohne ihre IDs zu verlieren. Ins Testmanagement geht nur das Delta: neue, geänderte und entfallene Testfälle.

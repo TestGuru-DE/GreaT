@@ -1587,6 +1587,10 @@
         "title": "Projektgruppe anlegen",
         "hint": "Lege in der Projektliste mit „Neue Projektgruppe“ eine Gruppe an, z. B. für alle Projekte einer User Story."
       },
+      "stable_regenerate": {
+        "title": "Stabil neu generieren",
+        "hint": "Ändere das Testmodell (z. B. einen Wert umbenennen) und klicke an der Generierung auf „Stabil neu generieren“. Die Testfälle behalten ihre Namen; das Delta zeigt, was neu, geändert oder entfallen ist."
+      },
       "ai_requirements": {
         "title": "Anforderungen sammeln",
         "hint": "Lege unter „Anforderungs-Analyse“ eine Analyse an und füge eine User Story als Text ein oder importiere eine Datei."

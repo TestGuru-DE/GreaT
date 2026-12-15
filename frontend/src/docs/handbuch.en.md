@@ -222,11 +222,11 @@ On your first sign-in (and after **"Reset database"**), G.R.E.A.T. welcomes you 
 - **Later:** closes the dialog for this session; it appears again at the next sign-in.
 - **Don't show again:** hides the dialog permanently. The learning path remains available in the sidebar.
 
-The **learning path** (sidebar, with a score such as "3/36") guides you through test case design in six chapters: build the test model, generate test cases, use the results, advanced topics (including project groups), **AI requirements analysis** (collect requirements, review AI suggestions, transfer to a project; chapter 11) and **reviews and story splitting** (quick check without AI, create and fill a review, check an AI review, download the report, split a user story, export or adopt the parts; chapter 12). For the AI lessons an admin must first set up and approve an AI provider.
+The **learning path** (sidebar, with a score such as "3/38") guides you through test case design in six chapters: build the test model, generate test cases, use the results, advanced topics (including project groups and stable regeneration, 6.16), **AI requirements analysis** (collect requirements, review AI suggestions, transfer to a project; chapter 11) and **reviews and story splitting** (quick check without AI, create and fill a review, check an AI review, download the report, split a user story, export or adopt the parts; chapter 12). For the AI lessons an admin must first set up and approve an AI provider.
 
 ![Learning path](./screenshots/01-06-lernpfad.png)
 
-- You only earn **learning points** when you actually perform the task, e.g. create a rule or generate test cases. A message shows the points reached ("+2 learning points ... 7 of 36").
+- You only earn **learning points** when you actually perform the task, e.g. create a rule or generate test cases. A message shows the points reached ("+2 learning points ... 7 of 38").
 - **"Show me where"** switches to the right view and highlights the place. You can practise in the example project "Portoberechnung".
 - Viewers only see tasks that are possible without write access.
 - Progress is stored per user. In **Settings** under "Beginner tour" you open the learning path or restart the tour (this resets your progress).

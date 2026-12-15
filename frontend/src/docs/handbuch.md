@@ -222,11 +222,11 @@ Beim ersten Anmelden (und nach **"Datenbank zuruecksetzen"**) begruesst G.R.E.A.
 - **Spaeter:** schliesst den Dialog fuer diese Sitzung; beim naechsten Anmelden erscheint er wieder.
 - **Nicht mehr anzeigen:** blendet den Dialog dauerhaft aus. Der Lernpfad bleibt ueber die Seitenleiste erreichbar.
 
-Der **Lernpfad** (Seitenleiste, mit Punktestand wie "3/36") fuehrt in sechs Kapiteln durch die Testfallerstellung: Testmodell aufbauen, Testfaelle erzeugen, Ergebnisse nutzen, Fortgeschrittenes (u. a. Projektgruppen), **KI-Anforderungs-Analyse** (Anforderungen sammeln, KI-Vorschlaege pruefen, ins Projekt uebernehmen; Kapitel 11) und **Reviews und Story-Splitting** (Schnellpruefung ohne KI, Review anlegen und befuellen, KI-Review pruefen, Bericht herunterladen, User Story zerlegen, Teil-Stories exportieren oder uebernehmen; Kapitel 12). Fuer die KI-Lektionen muss ein Admin vorher einen KI-Anbieter einrichten und freigeben.
+Der **Lernpfad** (Seitenleiste, mit Punktestand wie "3/38") fuehrt in sechs Kapiteln durch die Testfallerstellung: Testmodell aufbauen, Testfaelle erzeugen, Ergebnisse nutzen, Fortgeschrittenes (u. a. Projektgruppen und stabil neu generieren, 6.16), **KI-Anforderungs-Analyse** (Anforderungen sammeln, KI-Vorschlaege pruefen, ins Projekt uebernehmen; Kapitel 11) und **Reviews und Story-Splitting** (Schnellpruefung ohne KI, Review anlegen und befuellen, KI-Review pruefen, Bericht herunterladen, User Story zerlegen, Teil-Stories exportieren oder uebernehmen; Kapitel 12). Fuer die KI-Lektionen muss ein Admin vorher einen KI-Anbieter einrichten und freigeben.
 
 ![Lernpfad](./screenshots/01-06-lernpfad.png)
 
-- **Lernpunkte** gibt es nur, wenn Sie die Aufgabe tatsaechlich ausfuehren, z. B. eine Regel anlegen oder Testfaelle generieren. Eine Meldung zeigt die erreichten Punkte ("+2 Lernpunkte ... 7 von 36").
+- **Lernpunkte** gibt es nur, wenn Sie die Aufgabe tatsaechlich ausfuehren, z. B. eine Regel anlegen oder Testfaelle generieren. Eine Meldung zeigt die erreichten Punkte ("+2 Lernpunkte ... 7 von 38").
 - **"Zeig mir wo"** wechselt zur passenden Ansicht und hebt die Stelle hervor. Ueben koennen Sie im Beispielprojekt "Portoberechnung".
 - Leser (Rolle Viewer) sehen nur Aufgaben, die ohne Schreibrechte moeglich sind.
 - Der Fortschritt wird je Benutzer gespeichert. In den **Einstellungen** unter "Einsteiger-Tour" oeffnen Sie den Lernpfad oder starten die Tour neu (der Fortschritt wird dabei zurueckgesetzt).

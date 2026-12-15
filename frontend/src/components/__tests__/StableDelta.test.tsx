@@ -5,6 +5,7 @@ import GenerationsPanel from "../GenerationsPanel";
 import { DeltaBadge } from "../StableDelta";
 import { filterTestcaseRows } from "../TestCasePanel";
 import { generateApi } from "../../api/client";
+import { useTourStore } from "../../store/tourStore";
 
 vi.mock("../../api/client", () => ({
   generateApi: {
@@ -48,9 +49,13 @@ describe("Stabile Neugenerierung", () => {
     vi.mocked(generateApi.listGenerations).mockResolvedValueOnce([BASE] as never)
       .mockResolvedValue([NEXT, BASE] as never);
     vi.mocked(generateApi.regenerateStable).mockResolvedValue({ generation_id: 41, counts: COUNTS, warnings: [] } as never);
+    const complete = vi.spyOn(useTourStore.getState(), "complete").mockImplementation(() => undefined as never);
     render(<GenerationsPanel projectId={1} />);
     fireEvent.click(await screen.findByTestId("panel-stable-40"));
     await waitFor(() => expect(generateApi.regenerateStable).toHaveBeenCalledWith(40));
+    // Lernpfad: erst nach erfolgreicher Neugenerierung
+    await waitFor(() => expect(complete).toHaveBeenCalledWith("stable_regenerate"));
+    complete.mockRestore();
     expect(await screen.findByTestId("generations-panel-msg")).toHaveTextContent("stableDelta.done");
     expect(await screen.findByTestId("panel-delta-41")).toHaveTextContent("stableDelta.base");
     const details = await screen.findByTestId("stable-delta-41");

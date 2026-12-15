@@ -108,6 +108,7 @@ export default function GenerationsPanel({ projectId }: Props) {
     setMsg(null);
     try {
       const res = await generateApi.regenerateStable(g.id);
+      useTourStore.getState().complete("stable_regenerate");
       setMsg([t("stableDelta.done", { ...res.counts }), ...res.warnings].join(" "));
       await load();
       setDeltaId(res.generation_id);

@@ -1587,6 +1587,10 @@
         "title": "Create a project group",
         "hint": "In the project list, create a group with \"New project group\", e.g. for all projects of a user story."
       },
+      "stable_regenerate": {
+        "title": "Regenerate stably",
+        "hint": "Change the test model (e.g. rename a value) and click “Regenerate stably” on the generation. The test cases keep their names; the delta shows what is new, changed or removed."
+      },
       "ai_requirements": {
         "title": "Collect requirements",
         "hint": "Under \"Requirements analysis\", create an analysis and paste a user story as text or import a file."
