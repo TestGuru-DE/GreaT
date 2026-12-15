@@ -38,7 +38,6 @@ hiddenimports = [
     "fastapi",
     "fastapi.staticfiles",
     "sqlalchemy",
-    "alembic",
     "structlog",
     "dotenv",
     "jwt",

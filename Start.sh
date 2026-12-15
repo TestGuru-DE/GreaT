@@ -6,21 +6,21 @@
 # Verwendung:
 #   chmod +x Start.sh
 #   ./Start.sh
-#   GREAT_PORT=9000 ./Start.sh  # Custom Port
+#   GREAT_PORT=9000 ./Start.sh  # anderer Port (alternativ GREAT_PORT=9000 in .env)
 
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-# Python-Version prüfen (mindestens 3.10)
+# Python-Version prüfen (mindestens 3.11)
 PYTHON=$(command -v python3 || command -v python)
 PYTHON_VERSION=$($PYTHON --version 2>&1 | cut -d' ' -f2)
 MAJOR=$(echo "$PYTHON_VERSION" | cut -d'.' -f1)
 MINOR=$(echo "$PYTHON_VERSION" | cut -d'.' -f2)
 
-if [ "$MAJOR" -lt 3 ] || ([ "$MAJOR" -eq 3 ] && [ "$MINOR" -lt 10 ]); then
-    echo "FEHLER: Python 3.10+ erforderlich (gefunden: $PYTHON_VERSION)"
+if [ "$MAJOR" -lt 3 ] || ([ "$MAJOR" -eq 3 ] && [ "$MINOR" -lt 11 ]); then
+    echo "FEHLER: Python 3.11+ erforderlich (gefunden: $PYTHON_VERSION)"
     exit 1
 fi
 
@@ -70,18 +70,14 @@ elif [ -f frontend/dist/index.html ]; then
     echo "HINWEIS: npm nicht gefunden – verwende vorhandenen Frontend-Build (frontend/dist)."
 else
     echo "FEHLER: Kein Frontend-Build vorhanden und npm nicht gefunden."
-    echo "        Node.js LTS installieren (https://nodejs.org/) oder frontend/dist von einem anderen Rechner kopieren."
+    echo "        Node.js 22.12+ installieren (https://nodejs.org/) oder frontend/dist von einem anderen Rechner kopieren."
     exit 1
 fi
 
-# Port konfigurieren (REQ-4007: GREAT_PORT Umgebungsvariable)
-GREAT_PORT=${GREAT_PORT:-8000}
-# Netzwerk: Standard nur dieser Rechner. Fuer Zugriff aus dem Netz GREAT_HOST=0.0.0.0 setzen
-# (Umgebungsvariable oder Zeile GREAT_HOST=0.0.0.0 in .env).
-if [ -z "${GREAT_HOST:-}" ] && [ -f .env ]; then
-  GREAT_HOST=$(grep -E '^GREAT_HOST=' .env | tail -n 1 | cut -d= -f2- | tr -d '\r')
-fi
-GREAT_HOST=${GREAT_HOST:-127.0.0.1}
+# Port und Netzwerk: Umgebungsvariable, sonst Zeile in .env, sonst Standard
+# (Port 8000, nur dieser Rechner). Fuer Zugriff aus dem Netz GREAT_HOST=0.0.0.0 setzen,
+# siehe docs/BETRIEB.md.
+. tools/great-env.sh
 
 # Server starten
 echo ""

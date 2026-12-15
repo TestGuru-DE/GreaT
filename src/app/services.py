@@ -6,8 +6,6 @@ Keine HTTP-Konzepte außer HTTPException (FastAPI-Ausnahme).
 from __future__ import annotations
 
 import json
-import re
-from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
 from fastapi import HTTPException
@@ -300,31 +298,6 @@ def load_risk_model(db: Session, project_id: int, categories: Dict[str, List[str
         weighted[name] = [(v, weights.get(v, 1)) for v in values]
     category_weights = {name: (cats[name].risk_weight or 1) if name in cats else 1 for name in categories}
     return weighted, category_weights
-
-
-def load_all_categories_values(db: Session, project_id: int) -> Dict[str, List[str]]:
-    """Gibt {Kategoriename: [Werte]} für ALLE Kategorien zurück (auch is_result=True).
-    
-    Für Testfall-Anzeige und Export.
-    """
-    cats = (
-        db.query(models.Category)
-        .filter(models.Category.project_id == project_id)
-        .order_by(models.Category.order_index, models.Category.id)
-        .all()
-    )
-    if not cats:
-        return {}
-    result: Dict[str, List[str]] = {}
-    for c in cats:
-        values = (
-            db.query(models.Value)
-            .filter(models.Value.category_id == c.id)
-            .order_by(models.Value.order_index, models.Value.id)
-            .all()
-        )
-        result[c.name] = [v.value for v in values]
-    return result
 
 
 def load_result_categories(db: Session, project_id: int) -> List[dict]:
@@ -960,61 +933,6 @@ def apply_multi_range_bva_to_parameter(
 # ---------------------------------------------------------------------------
 # Wert-Normalisierung
 # ---------------------------------------------------------------------------
-
-def normalize_value_by_vtype(vtype: str, raw: str) -> Tuple[Optional[str], Optional[str]]:
-    """Normalisiert raw je nach vtype → (normalized, error_message)."""
-    if raw is None:
-        return None, "Kein Wert übergeben."
-    s = str(raw).strip()
-
-    if vtype == "string":
-        return s, None
-
-    if vtype == "integer":
-        if re.fullmatch(r"[+-]?\d+", s):
-            try:
-                return str(int(s)), None
-            except Exception:
-                return None, "Wert ist kein gültiger Integer."
-        return None, "Wert ist kein Integer (z. B. 42, -7)."
-
-    if vtype == "number":
-        s2 = s.replace(",", ".")
-        try:
-            f = float(s2)
-            return format(f, "g"), None
-        except Exception:
-            return None, "Wert ist keine Zahl (z. B. 3.14 oder 3,14)."
-
-    if vtype == "boolean":
-        mapping = {
-            "true": "true", "false": "false",
-            "wahr": "true", "falsch": "false",
-            "ja": "true", "nein": "false",
-            "y": "true", "n": "false",
-            "1": "true", "0": "false",
-        }
-        key = s.lower()
-        if key in mapping:
-            return mapping[key], None
-        return None, "Wert ist kein Boolean (true/false, ja/nein, 1/0)."
-
-    if vtype == "date":
-        for fmt in ("%Y-%m-%d", "%d.%m.%Y", "%d/%m/%Y"):
-            try:
-                dt = datetime.strptime(s, fmt)
-                return dt.strftime("%Y-%m-%d"), None
-            except ValueError:
-                pass
-        return None, "Datum nicht erkennbar (YYYY-MM-DD, DD.MM.YYYY, DD/MM/YYYY)."
-
-    return s, None
-
-
-def bool_from_form(value: str) -> bool:
-    """Checkbox-Wert aus HTML-Form ('on', 'true', '1', ...) in bool wandeln."""
-    return str(value).strip().lower() in ("1", "true", "on", "yes", "y")
-
 
 # ---------------------------------------------------------------------------
 # REQ-3051: Risikoabdeckungs-Zusammenfassung

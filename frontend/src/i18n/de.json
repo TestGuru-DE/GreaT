@@ -5,7 +5,7 @@
     "dataclasses": "Datenklassen",
     "generations": "Generierungen",
     "settings": "Einstellungen",
-    "changePassword": "Passwort aendern",
+    "changePassword": "Passwort ändern",
     "help": "Hilfe (F1)",
     "apiDocs": "API-Docs",
     "logout": "Abmelden",
@@ -25,7 +25,7 @@
     "username": "Benutzername",
     "password": "Passwort",
     "defaultUser": "Standardbenutzer: {{username}}",
-    "defaultPassword": "Standardpasswort: {{password}} (bitte nach der ersten Anmeldung aendern)",
+    "defaultPassword": "Standardpasswort: {{password}} (bitte nach der ersten Anmeldung ändern)",
     "submitLoading": "Anmelden...",
     "submit": "Anmelden",
     "errorInvalid": "Ungültige Anmeldedaten"
@@ -42,10 +42,10 @@
     "error": "Fehler",
     "cancel": "Abbrechen",
     "save": "Speichern",
-    "delete": "Loeschen",
-    "confirm": "Bestaetigen",
+    "delete": "Löschen",
+    "confirm": "Bestätigen",
     "close": "Schließen",
-    "back": "Zurueck",
+    "back": "Zurück",
     "next": "Weiter",
     "create": "Erstellen",
     "rename": "Umbenennen",
@@ -54,7 +54,7 @@
     "yes": "Ja",
     "no": "Nein",
     "ok": "OK",
-    "undo": "Rueckgaengig",
+    "undo": "Rückgängig",
     "redo": "Wiederholen",
     "linked": "verknüpft"
   },
@@ -64,7 +64,7 @@
     "sessionExpired": "Sitzung abgelaufen, bitte neu anmelden",
     "internalError": "Interner Serverfehler",
     "passwordChangeRequired": "Passwortwechsel erforderlich",
-    "tooManyAttempts": "Zu viele Versuche. Bitte versuche es spaeter erneut.",
+    "tooManyAttempts": "Zu viele Versuche. Bitte versuche es später erneut.",
     "unknown": "Unbekannter Fehler"
   },
   "home": {
@@ -79,18 +79,18 @@
       },
       "dataclasses": {
         "label": "Datenklassen",
-        "description": "Aequivalenzklassen und Vorlagen"
+        "description": "Äquivalenzklassen und Vorlagen"
       },
       "generations": {
         "label": "Generierungen",
-        "description": "Testfaelle generieren und exportieren"
+        "description": "Testfälle generieren und exportieren"
       },
       "settings": {
         "label": "Einstellungen",
         "description": "Theme, Limits und Datensicherung"
       },
       "changePassword": {
-        "label": "Passwort aendern",
+        "label": "Passwort ändern",
         "description": "Sicherheits-einstellungen"
       },
       "apiDocs": {
@@ -365,19 +365,19 @@
     "title": "Einstellungen",
     "appearance": {
       "title": "Erscheinungsbild",
-      "description": "Waehle ein Theme fuer die Oberflaeche. Die Einstellung wird automatisch gespeichert."
+      "description": "Wähle ein Theme für die Oberfläche. Die Einstellung wird automatisch gespeichert."
     },
     "backup": {
       "title": "Datensicherung",
       "create": {
         "title": "Sicherung erstellen",
-        "passwordPlaceholder": "Passwort (optional, fuer Verschluesselung)",
+        "passwordPlaceholder": "Passwort (optional, für Verschlüsselung)",
         "downloadBtn": "Sicherung herunterladen",
         "downloadBtnLoading": "Lädt..."
       },
       "restore": {
         "title": "Sicherung wiederherstellen",
-        "passwordPlaceholder": "Passwort (falls verschluesselt)",
+        "passwordPlaceholder": "Passwort (falls verschlüsselt)",
         "restoreBtn": "Wiederherstellen",
         "restoreBtnLoading": "Verarbeitet...",
         "success": "OK {{count}} Projekte wiederhergestellt",
@@ -386,23 +386,23 @@
     },
     "database": {
       "title": "Datenbank",
-      "description": "Alle Projekte, Kategorien, Werte und Generierungen werden vollstaendig auf den Startzustand zurueckgesetzt.",
-      "resetBtn": "Datenbank zuruecksetzen",
+      "description": "Alle Projekte, Kategorien, Werte und Generierungen werden vollständig auf den Startzustand zurückgesetzt.",
+      "resetBtn": "Datenbank zurücksetzen",
       "dialog": {
-        "title": "Datenbank wirklich zuruecksetzen?",
-        "confirm": "Bist du sicher? Du loescht damit alles.",
-        "warning": "Das Zuruecksetzen entfernt alle Projekte, Kategorien, Werte, Regeln und Generierungen von der Datenbank.",
+        "title": "Datenbank wirklich zurücksetzen?",
+        "confirm": "Bist du sicher? Du löscht damit alles.",
+        "warning": "Das Zurücksetzen entfernt alle Projekte, Kategorien, Werte, Regeln und Generierungen von der Datenbank.",
         "yesDoIt": "Ja mach",
         "backupFirst": "Vorher Backup",
         "cancel": "Ups nein"
       },
-      "resetSuccessAdmin": "OK Datenbank wurde zurueckgesetzt.\n\nEin Standard-Admin wurde erstellt:\nBenutzername: {{username}}\n\nBitte aendere das Passwort nach dem Login!",
-      "resetSuccess": "OK Datenbank wurde zurueckgesetzt. Deine Session bleibt aktiv.",
+      "resetSuccessAdmin": "OK Datenbank wurde zurückgesetzt.\n\nEin Standard-Admin wurde erstellt:\nBenutzername: {{username}}\n\nBitte ändere das Passwort nach dem Login!",
+      "resetSuccess": "OK Datenbank wurde zurückgesetzt. Deine Session bleibt aktiv.",
       "resetError": "Fehler: {{message}}"
     },
     "dataclasses": {
       "title": "Datenklassen",
-      "description": "Beispielklassen importieren von Bug Magnet Git.<br /><span class=\"text-xs text-theme-text-muted\">Fuer die Inhalte ist der Urheber verantwortlich.</span>",
+      "description": "Beispielklassen importieren von Bug Magnet Git.<br /><span class=\"text-xs text-theme-text-muted\">Für die Inhalte ist der Urheber verantwortlich.</span>",
       "source": "github.com/gojko/bugmagnet/blob/master/template/config.json",
       "importing": "Importiere...",
       "refresh": "Aktualisieren",
@@ -466,37 +466,21 @@
   "help": {
     "toc": "Inhaltsverzeichnis",
     "chapters": {
-      "info": "Info & Lizenz",
-      "firstSteps": "1. Erste Schritte",
-      "manageProjects": "2. Projekte verwalten",
-      "categoriesValues": "3. Kategorien & Werte",
-      "decisionTable": "4. Entscheidungstabelle",
-      "rulesClassic": "5. Regeln (klassisch)",
-      "testcaseGeneration": "6. Testfall-Generierung",
-      "riskCoverage": "7. Risikoabdeckung",
-      "export": "8. Export",
-      "dataclasses": "9. Datenklassen",
-      "settings": "10. Einstellungen",
-      "aiAnalysis": "11. KI-Anforderungs-Analyse",
-      "usersRoles": "12. Benutzer & Rollen",
-      "keyboardNav": "13. Tastaturnavigation",
-      "glossary": "14. Glossar",
-      "faq": "15. FAQ",
-      "apiIntegration": "16. API-Einbindung"
+      "info": "Info & Lizenz"
     }
   },
   "staleDataWarning": {
     "title": "Diese Ansicht ist veraltet",
-    "messageModifiedBy": "Diese Daten wurden zwischenzeitlich von {{user}} geaendert.",
-    "messageGeneral": "Diese Daten wurden zwischenzeitlich von einer anderen Person geaendert.",
-    "lastModified": "Letzte Aenderung: {{date}}",
+    "messageModifiedBy": "Diese Daten wurden zwischenzeitlich von {{user}} geändert.",
+    "messageGeneral": "Diese Daten wurden zwischenzeitlich von einer anderen Person geändert.",
+    "lastModified": "Letzte Änderung: {{date}}",
     "reload": "Neu laden",
-    "overwrite": "Trotzdem ueberschreiben",
+    "overwrite": "Trotzdem überschreiben",
     "confirmOverwrite": {
-      "title": "Ueberschreiben bestaetigen",
-      "message": "Du bist dabei, die Aenderungen einer anderen Person zu ueberschreiben. Diese Aktion kann nicht rueckgaengig gemacht werden.",
+      "title": "Überschreiben bestätigen",
+      "message": "Du bist dabei, die Änderungen einer anderen Person zu überschreiben. Diese Aktion kann nicht rückgängig gemacht werden.",
       "cancel": "Abbrechen",
-      "confirm": "Trotzdem ueberschreiben"
+      "confirm": "Trotzdem überschreiben"
     }
   },
   "errorBoundary": {
@@ -549,11 +533,11 @@
     "title": "Benutzerverwaltung",
     "createUser": "Neuen Nutzer anlegen",
     "createSuccess": "Nutzer erfolgreich erstellt",
-    "roleChanged": "Rolle erfolgreich geaendert",
+    "roleChanged": "Rolle erfolgreich geändert",
     "activated": "Nutzer ist jetzt aktiv",
     "deactivated": "Nutzer ist jetzt inaktiv",
-    "deleted": "Nutzer \"{{username}}\" erfolgreich geloescht",
-    "passwordChanged": "Passwort erfolgreich geaendert",
+    "deleted": "Nutzer \"{{username}}\" erfolgreich gelöscht",
+    "passwordChanged": "Passwort erfolgreich geändert",
     "columns": {
       "username": "Benutzername",
       "role": "Rolle",
@@ -570,8 +554,8 @@
       "inactive": "inaktiv"
     },
     "actions": {
-      "changePassword": "Passwort aendern",
-      "delete": "Loeschen",
+      "changePassword": "Passwort ändern",
+      "delete": "Löschen",
       "deactivate": "deaktivieren",
       "activate": "aktivieren"
     },
@@ -587,17 +571,17 @@
       "cancel": "Abbrechen"
     },
     "deleteDialog": {
-      "title": "Nutzer loeschen",
-      "confirm": "Moechtest du den Nutzer <strong>{{username}}</strong> wirklich loeschen?",
-      "warning": "Diese Aktion kann nicht rueckgaengig gemacht werden.",
-      "confirmBtn": "Ja - loeschen",
+      "title": "Nutzer löschen",
+      "confirm": "Möchtest du den Nutzer <strong>{{username}}</strong> wirklich löschen?",
+      "warning": "Diese Aktion kann nicht rückgängig gemacht werden.",
+      "confirmBtn": "Ja - löschen",
       "cancel": "Abbrechen"
     },
     "passwordDialog": {
-      "title": "Passwort aendern fuer {{username}}",
+      "title": "Passwort ändern für {{username}}",
       "newPassword": "Neues Passwort",
       "newPasswordPlaceholder": "Neues Passwort",
-      "change": "Aendern",
+      "change": "Ändern",
       "cancel": "Abbrechen"
     }
   },
@@ -613,7 +597,7 @@
     "loadValues": "Werte laden (klick)",
     "keyboardHelp": {
       "newCategory": "Alt+N: Neue Kategorie",
-      "delete": "DEL: Löschen",
+      "delete": "Entf: Löschen",
       "rename": "F2/Doppelklick: Umbenennen",
       "contextMenu": "Rechtsklick: Kontextmenü",
       "sort": "Ziehen: Kategorien und Werte sortieren",
@@ -645,19 +629,19 @@
       "categoryCreated": "Kategorie angelegt",
       "categoryDeleted": "Kategorie gelöscht",
       "categoryRenamed": "Kategorie umbenannt",
-      "categoryTypeChanged": "Kategorie-Typ geaendert",
-      "valueAdded": "Wert hinzugefuegt",
+      "categoryTypeChanged": "Kategorie-Typ geändert",
+      "valueAdded": "Wert hinzugefügt",
       "valueDeleted": "Wert gelöscht",
       "valueRenamed": "Wert umbenannt",
       "orderSaved": "Reihenfolge gespeichert",
       "errorCreate": "Fehler beim Anlegen",
       "errorDelete": "Fehler beim Löschen",
       "errorRename": "Fehler beim Umbenennen",
-      "errorTypeChange": "Fehler beim Aendern des Typs",
-      "errorAdd": "Fehler beim Hinzufuegen",
+      "errorTypeChange": "Fehler beim Ändern des Typs",
+      "errorAdd": "Fehler beim Hinzufügen",
       "errorSort": "Fehler beim Sortieren",
       "error": "Fehler",
-      "valuesApplied": "{{count}} Werte uebernommen",
+      "valuesApplied": "{{count}} Werte übernommen",
       "boundaryValuesAdded": "{{count}} Grenzwerte hinzugefügt",
       "defaultSet": "Default-Wert gesetzt",
       "defaultRemoved": "Default-Wert entfernt",
@@ -724,42 +708,42 @@
   },
   "decisionTableHelp": {
     "title": "Entscheidungstabelle – Hilfe",
-    "close": "Schliessen",
-    "back": "← Zurueck",
+    "close": "Schließen",
+    "back": "← Zurück",
     "next": "Weiter →",
     "done": "Verstanden ✓",
     "step1": {
       "title": "Schritt 1: Kategorien erstellen",
       "content": "Erstelle mindestens <strong>eine Ursache</strong> und <strong>eine Wirkung</strong>.",
       "cause": "Ursache (Condition): Eine Bedingung, die eintreten kann (z.B. \"Benutzer ist angemeldet\")",
-      "effect": "Wirkung (Effect): Eine Aktion oder Ergebnis (z.B. \"Zugriff gewaehrt\")",
+      "effect": "Wirkung (Effect): Eine Aktion oder Ergebnis (z.B. \"Zugriff gewährt\")",
       "warning": "Der Button \"Entscheidungstabelle\" ist erst aktiv, wenn BEIDE Typen existieren!"
     },
     "step2": {
       "title": "Schritt 2: Werte zuweisen (optional)",
-      "content": "Standardmaessig verwendet die Tabelle <strong>Y/N</strong> (Ja/Nein) fuer Ursachen.",
-      "customValues": "Du kannst auch eigene Werte fuer Ursachen erstellen (Extended Entry), z.B.:",
-      "textMode": "Fuer Wirkungen kannst du den <strong>Text-Modus</strong> aktivieren, um freitextliche Werte einzugeben."
+      "content": "Standardmäßig verwendet die Tabelle <strong>Y/N</strong> (Ja/Nein) für Ursachen.",
+      "customValues": "Du kannst auch eigene Werte für Ursachen erstellen (Extended Entry), z.B.:",
+      "textMode": "Für Wirkungen kannst du den <strong>Text-Modus</strong> aktivieren, um freitextliche Werte einzugeben."
     },
     "step3": {
       "title": "Schritt 3: Tabelle generieren",
       "content": "Klicke auf den Button <strong>\"Entscheidungstabelle\"</strong>:",
       "firstClick": "Erster Klick: Aktiviert den Modus",
       "secondClick": "Zweiter Klick (\"Generieren\"): Erstellt die Tabelle",
-      "info": "Die Tabelle zeigt alle moeglichen Kombinationen deiner Ursachen (2^N Regeln).",
+      "info": "Die Tabelle zeigt alle möglichen Kombinationen deiner Ursachen (2^N Regeln).",
       "tip": "Bei 3 Ursachen = 2³ = 8 Regeln. Bei 5 Ursachen = 2⁵ = 32 Regeln."
     },
     "step4": {
-      "title": "Schritt 4: Wirkungen ausfuellen",
-      "content": "Fuer jede Regel trage ein, welche Wirkungen eintreten:",
+      "title": "Schritt 4: Wirkungen ausfüllen",
+      "content": "Für jede Regel trage ein, welche Wirkungen eintreten:",
       "x": "<strong>X</strong> = Diese Wirkung tritt ein",
       "dash": "<strong>—</strong> = Diese Wirkung tritt nicht ein (Don't Care)",
       "dot": "<strong>·</strong> = Noch nicht festgelegt",
       "textMode": "Im <strong>Text-Modus</strong> kannst du statt X/— auch freitextliche Werte eingeben."
     },
     "step5": {
-      "title": "Schritt 5: Constraints hinzufuegen",
-      "content": "Constraints beschreiben logische Zusammenhaenge zwischen Ursachen oder Wirkungen:",
+      "title": "Schritt 5: Constraints hinzufügen",
+      "content": "Constraints beschreiben logische Zusammenhänge zwischen Ursachen oder Wirkungen:",
       "exclusive": "<strong>E (Exclusive):</strong> Maximal eine Ursache kann wahr sein",
       "oneOnlyOne": "<strong>O (One-and-Only-One):</strong> Genau eine Ursache muss wahr sein",
       "inclusive": "<strong>I (Inclusive):</strong> Mindestens eine Ursache muss wahr sein",
@@ -767,10 +751,10 @@
       "mask": "<strong>M (Mask):</strong> Wenn Wirkung A aktiv, dann Wirkung B blockiert"
     },
     "step6": {
-      "title": "Schritt 6: Pruefen und optimieren",
-      "content": "Nutze die Buttons <strong>\"Zusammenfassen\"</strong> und <strong>\"Pruefen\"</strong>:",
+      "title": "Schritt 6: Prüfen und optimieren",
+      "content": "Nutze die Buttons <strong>\"Zusammenfassen\"</strong> und <strong>\"Prüfen\"</strong>:",
       "collapse": "<strong>Zusammenfassen:</strong> Fasst redundante Regeln automatisch zusammen (Collapsing)",
-      "check": "<strong>Pruefen:</strong> Zeigt an, ob die Tabelle vollstaendig ist, ob Widersprueche oder Luecken existieren",
+      "check": "<strong>Prüfen:</strong> Zeigt an, ob die Tabelle vollständig ist, ob Widersprüche oder Lücken existieren",
       "legend": "Grün = vollständig | Gelb = Überschneidungen | Rot = Lücken"
     }
   },
@@ -779,7 +763,7 @@
     "noNodes": "Noch keine Knoten",
     "addChild": "Unterpunkt",
     "addValue": "Wert",
-    "delete": "Loeschen",
+    "delete": "Löschen",
     "deleteConfirm": "Knoten und alle Unterpunkte löschen?",
     "errorCreate": "Fehler beim Anlegen: {{error}}",
     "errorDelete": "Fehler beim Löschen: {{error}}",
@@ -900,24 +884,24 @@
     "modeNew": "Neues Projekt erstellen",
     "modeUpdate": "Bestehendes Projekt aktualisieren",
     "projectSelect": "Projekt auswählen",
-    "previewTitle": "Aenderungsvorschau",
-    "previewLoading": "Aenderungsvorschau wird geladen...",
-    "noChanges": "Keine Aenderungen erkannt.",
-    "added": "hinzugefuegt",
-    "modified": "geaendert",
+    "previewTitle": "Änderungsvorschau",
+    "previewLoading": "Änderungsvorschau wird geladen...",
+    "noChanges": "Keine Änderungen erkannt.",
+    "added": "hinzugefügt",
+    "modified": "geändert",
     "removed": "entfernt",
     "categories": "Kategorien",
     "values": "Werte",
     "rules": "Regeln",
-    "warning": "Bei Aktualisierung werden bestehende Daten teilweise ersetzt. Generierungen bleiben unveraendert.",
+    "warning": "Bei Aktualisierung werden bestehende Daten teilweise ersetzt. Generierungen bleiben unverändert.",
     "confirm": "Modell importieren",
     "confirmLoading": "Importiert...",
     "cancel": "Abbrechen",
-    "errorFileTooLarge": "Datei zu gross. Maximum: 5 MB.",
+    "errorFileTooLarge": "Datei zu groß. Maximum: 5 MB.",
     "errorInvalidFormat": "Ungültiges Dateiformat. Nur .yaml oder .json.",
     "errorImport": "Import fehlgeschlagen: {{error}}",
     "errorValidation": "Validierungsfehler:",
-    "errorPreview": "Aenderungsvorschau fehlgeschlagen: {{error}}",
+    "errorPreview": "Änderungsvorschau fehlgeschlagen: {{error}}",
     "successNew": "Projekt \"{{name}}\" erstellt.",
     "successUpdate": "Projekt \"{{name}}\" aktualisiert."
   },
@@ -930,8 +914,8 @@
     "namePlaceholder": "Constraint-Name...",
     "condition": "Bedingung",
     "consequence": "Folge",
-    "addCondition": "Bedingung hinzufuegen",
-    "addGroup": "Gruppe hinzufuegen",
+    "addCondition": "Bedingung hinzufügen",
+    "addGroup": "Gruppe hinzufügen",
     "andGroup": "UND-Gruppe",
     "orGroup": "ODER-Gruppe",
     "not": "NICHT",
@@ -949,10 +933,10 @@
     "saved": "Constraint gespeichert.",
     "saveError": "Fehler beim Speichern.",
     "validationError": "Validierungsfehler: {{errors}}",
-    "invalidConstraint": "Ungueltig: {{reason}}",
+    "invalidConstraint": "Ungültig: {{reason}}",
     "invalidReasonDeletedReference": "verweist auf eine gelöschte Kategorie oder einen gelöschten Wert. Bitte bearbeiten.",
-    "deleteConfirm": "Constraint \"{{name}}\" wirklich loeschen?",
-    "deleteTitle": "Constraint loeschen",
+    "deleteConfirm": "Constraint \"{{name}}\" wirklich löschen?",
+    "deleteTitle": "Constraint löschen",
     "edit": "Bearbeiten",
     "noConstraints": "Noch keine logischen Constraints.",
     "needOneCategory": "Mindestens eine Kategorie erforderlich.",

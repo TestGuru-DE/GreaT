@@ -1,5 +1,5 @@
 ﻿// REQ-4027 / RISK-S-016: Standard-Credentials fuer Erststart-Hinweis
-// Risikoakzeptanz durch Projektinhaber (Georg Hartel, 2026-11-03).
+// Risikoakzeptanz durch den Projektinhaber (2026-11-03).
 // Der Security Architect hat die Anzeige des Standardpassworts im Klartext
 // als Risiko abgelehnt. Der Projektinhaber akzeptiert das Risiko bewusst.
 // Die Massnahme zur Risikoreduktion ist REQ-4028 (Pflicht-Passwortwechsel).

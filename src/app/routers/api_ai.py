@@ -102,7 +102,7 @@ def _check_config(payload: ProviderIn, has_key: bool) -> None:
     try:
         prov.validate_config(cfg)
     except prov.AiError as exc:
-        raise HTTPException(status_code=422, detail={"code": "ai_config_invalid", "detail": exc.detail})
+        raise HTTPException(status_code=422, detail={"code": "ai_config_invalid", "detail": exc.detail}) from exc
 
 
 def _apply(db: Session, p: AiProvider, payload: ProviderIn) -> None:
@@ -254,7 +254,7 @@ def _specs(db: Session, steps: List[StepIn], chain: str = "values") -> List[ai_p
         ai_prompts.validate_chain(specs, chain)
     except ai_prompts.ChainInvalid as exc:
         raise HTTPException(status_code=422, detail={"code": "ai_chain_invalid", "reason": exc.reason,
-                                                     "detail": exc.detail, "step": exc.step})
+                                                     "detail": exc.detail, "step": exc.step}) from exc
     for i, s in enumerate(specs):
         if s.provider_id is not None and db.get(AiProvider, s.provider_id) is None:
             raise HTTPException(status_code=422, detail={"code": "ai_chain_invalid", "reason": "unknown_provider",

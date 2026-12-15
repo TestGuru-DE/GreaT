@@ -76,7 +76,7 @@ def _decrypt(data: bytes, password: str, salt: bytes = None) -> bytes:
     try:
         return Fernet(_make_key(password, salt)).decrypt(data)
     except InvalidToken:
-        raise HTTPException(status_code=400, detail="Falsches Passwort oder beschadigte Datei")
+        raise HTTPException(status_code=400, detail="Falsches Passwort oder beschadigte Datei") from None
 
 
 # ---------------------------------------------------------------------------
@@ -770,7 +770,7 @@ def _read_attachment_blobs(zf: zipfile.ZipFile, fernet=None) -> dict[str, bytes]
             try:
                 blobs[name[:-4]] = fernet.decrypt(zf.read(name))
             except InvalidToken:
-                raise HTTPException(status_code=400, detail="Falsches Passwort oder beschadigte Datei")
+                raise HTTPException(status_code=400, detail="Falsches Passwort oder beschadigte Datei") from None
         else:
             blobs[name] = zf.read(name)
     return blobs
@@ -823,18 +823,18 @@ def load_backup_zip(content: bytes, password: str | None, max_bytes: int) -> tup
                     detail="Ungueltige Backup-Datei"
                 )
     except zipfile.BadZipFile:
-        raise HTTPException(status_code=400, detail="Keine gueltige ZIP-Datei")
+        raise HTTPException(status_code=400, detail="Keine gueltige ZIP-Datei") from None
 
     # JSON + Pydantic-Validierung
     try:
         data = json.loads(json_bytes)
     except json.JSONDecodeError as e:
-        raise HTTPException(status_code=400, detail=f"Ungueltiges JSON: {e}")
+        raise HTTPException(status_code=400, detail=f"Ungueltiges JSON: {e}") from e
 
     try:
         backup = schemas.BackupSchema.model_validate(data)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Ungueltiges Backup-Format: {e}")
+        raise HTTPException(status_code=400, detail=f"Ungueltiges Backup-Format: {e}") from e
     return backup, blobs
 
 
@@ -952,7 +952,7 @@ async def restore_backup(
         raise HTTPException(
             status_code=500,
             detail="Restore fehlgeschlagen. Datenbank wurde nicht geaendert."
-        )
+        ) from e
 
 
 # ---------------------------------------------------------------------------
@@ -974,4 +974,4 @@ def reset_database(
         return result
     except Exception as exc:
         log.exception("database_reset_failed", error=str(exc))
-        raise HTTPException(status_code=500, detail="Datenbank konnte nicht zurueckgesetzt werden")
+        raise HTTPException(status_code=500, detail="Datenbank konnte nicht zurueckgesetzt werden") from exc

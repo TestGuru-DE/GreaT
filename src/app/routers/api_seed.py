@@ -309,9 +309,9 @@ def api_gap_fill(
                 db, gen.project_id, gid, strategy, t_strength, rule_engine
             )
     except BudgetExceeded:
-        raise _timeout_error(timeout)
+        raise _timeout_error(timeout) from None
     except ValueError as e:  # BUG K-11: unbekannte Strategie
-        raise HTTPException(status_code=422, detail={"code": "invalid_strategy", "detail": str(e)})
+        raise HTTPException(status_code=422, detail={"code": "invalid_strategy", "detail": str(e)}) from e
 
     # Neue Generierung speichern
     new_gen = models.Generation(

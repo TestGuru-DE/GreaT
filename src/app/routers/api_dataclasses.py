@@ -203,7 +203,7 @@ async def import_user_dataclasses(file: UploadFile = File(...), db: Session = De
     try:
         data = json.loads(content)
     except json.JSONDecodeError:
-        raise HTTPException(status_code=400, detail="Ungültige JSON-Datei")
+        raise HTTPException(status_code=400, detail="Ungültige JSON-Datei") from None
     
     classes_data = data.get("dataclasses", [])
     if not classes_data:
@@ -286,7 +286,7 @@ async def import_bugmagnet(
                 raise HTTPException(status_code=502, detail="BugMagnet JSON konnte nicht geladen werden")
             data = r.json()
     except httpx.RequestError as e:
-        raise HTTPException(status_code=502, detail=f"Fehler beim Download von GitHub: {str(e)}")
+        raise HTTPException(status_code=502, detail=f"Fehler beim Download von GitHub: {str(e)}") from e
 
     # 2. Bestehende System-Datenklassen löschen
     existing = db.query(models.DataClass).filter(models.DataClass.is_system == True).all()

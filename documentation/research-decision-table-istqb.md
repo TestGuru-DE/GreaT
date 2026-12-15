@@ -1,6 +1,6 @@
 # Recherche-Befund: Entscheidungstabellentest nach ISTQB
 
-**Projekt:** G.R.E.A.T. (Georg Radikal Einfacher Automatisierter TestcaseDesigner)
+**Projekt:** G.R.E.A.T. (Georgs Radikal Einfacher Automatisierter TestcaseDesigner)
 **Thema:** Decision Table Testing / Cause-Effect Graphing nach ISTQB
 **Datum:** 5. Oktober 2026
 **Auftraggeber:** GREAT Orchestrator → GREAT Web Research Agent
@@ -209,7 +209,7 @@ Fruehe Validierungsfehler machen spaetere Bedingungen zu Don't Care → drastisc
 
 ---
 
-## Entscheidung des Nutzers (Georg Hartel, 2026-10-05)
+## Entscheidung des Projektinhabers (2026-10-05)
 
 | Frage | Entscheidung |
 |---|---|

@@ -56,10 +56,11 @@ def get_max_testcases() -> int:
 # EPIC-18 Security Pre-Tasks (Sprint 11 Vorbereitung)
 # ============================================================================
 
-# CORS-Whitelist (kommaseparierte Origins, Default: Vite Dev + Backend)
+# CORS-Whitelist (kommaseparierte Origins, Default: Vite Dev + Backend auf GREAT_PORT)
+_DEFAULT_CORS_ORIGINS = f"http://localhost:5173,http://localhost:{GREAT_PORT},http://127.0.0.1:{GREAT_PORT}"
 CORS_ORIGINS: list[str] = [
     origin.strip()
-    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:8000").split(",")
+    for origin in os.getenv("CORS_ORIGINS", _DEFAULT_CORS_ORIGINS).split(",")
 ]
 
 # JWT-Secrets (MUSS in Production ueber Env-Var gesetzt werden!)

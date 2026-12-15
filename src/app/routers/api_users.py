@@ -194,5 +194,5 @@ def change_password(
     try:
         admin_set_password(db, target, payload.new_password)
     except PasswordError as exc:
-        raise HTTPException(status_code=400, detail=exc.code)
+        raise HTTPException(status_code=400, detail=exc.code) from exc
     return {"message": f"Passwort fuer '{target.username}' geaendert"}

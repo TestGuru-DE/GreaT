@@ -46,7 +46,7 @@ def diff_model(
     try:
         new_model = GreatModel(**new_data)
     except Exception as e:
-        raise ValueError(f"Ungueltiges Modell-Format: {e}")
+        raise ValueError(f"Ungueltiges Modell-Format: {e}") from e
 
     result = {
         "added": {"categories": [], "values": [], "rules": []},

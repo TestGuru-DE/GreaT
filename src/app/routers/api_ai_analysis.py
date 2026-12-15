@@ -323,7 +323,7 @@ def import_text(analysis_id: int, payload: TextImportIn, db: Session = Depends(g
         items = importer.parse_text(payload.text, payload.title.strip(), payload.mode)
         importer.check_limits(items)
     except importer.ImportFailed as exc:
-        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code)
+        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code) from exc
     added = _store(db, a, items, payload.title.strip() or "Text", "text")
     return {"added": added, "analysis": _analysis_out(db, a, with_requirements=True)}
 
@@ -341,7 +341,7 @@ async def import_file(analysis_id: int, file: UploadFile = File(...),
         items = importer.parse_file(name, data, mode)
         kind = importer.kind_of(name)
     except importer.ImportFailed as exc:
-        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code)
+        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code) from exc
     added = _store(db, a, items, name, kind)
     return {"added": added, "analysis": _analysis_out(db, a, with_requirements=True)}
 

@@ -16,7 +16,7 @@ import httpx
 from ..database import get_db
 from ..api_types import DbId
 from .. import models, schemas
-from ..auth_deps import require_writer, require_api_capable, require_admin, get_current_user
+from ..auth_deps import require_writer, require_api_capable, require_admin
 from ..models.auth import User
 from ..concurrency import update_with_version
 from ..datavalidation import validate_parent_id
@@ -24,32 +24,6 @@ from ..datavalidation import validate_parent_id
 router = APIRouter(tags=["DataNodes"])
 
 BUGMAGNET_URL = "https://raw.githubusercontent.com/gojko/bugmagnet/master/template/config.json"
-
-
-def get_node_depth(node: models.DataNode, db: Session) -> int:
-    """Berechnet die Tiefe eines Knotens im Baum."""
-    depth = 0
-    current = node
-    while current.parent_id is not None:
-        parent = db.get(models.DataNode, current.parent_id)
-        if not parent:
-            break
-        current = parent
-        depth += 1
-        if depth > 20:  # Safety
-            break
-    return depth
-
-
-def get_node_label(node: models.DataNode, db: Session) -> str:
-    """Dynamische Bezeichnung: Kategorie/Gruppe/Klasse."""
-    has_children = len(node.children) > 0
-    if not has_children:
-        return "Klasse"
-    depth = get_node_depth(node, db)
-    if depth == 0:
-        return "Kategorie"
-    return "Gruppe"
 
 
 @router.get("/datanodes/bugmagnet-status")
@@ -82,7 +56,7 @@ async def import_bugmagnet(
                 raise HTTPException(502, "BugMagnet JSON konnte nicht geladen werden")
             data = r.json()
     except httpx.RequestError as e:
-        raise HTTPException(502, f"Fehler beim Download: {str(e)}")
+        raise HTTPException(502, f"Fehler beim Download: {str(e)}") from e
     
     # 2. Alle bisherigen BugMagnet-Knoten löschen
     existing = db.query(models.DataNode).filter(
@@ -371,7 +345,7 @@ async def import_user_datanodes(
     try:
         data = json.loads(content)
     except json.JSONDecodeError:
-        raise HTTPException(status_code=400, detail="Ungueltige JSON-Datei")
+        raise HTTPException(status_code=400, detail="Ungueltige JSON-Datei") from None
     
     imported = 0
     # Neues Format v2.0: {"datanodes": [...]}

@@ -799,33 +799,30 @@ Mit 2.0 kann G.R.E.A.T. Anforderungen (User Storys, Akzeptanzkriterien, Tabellen
 - Nur SQLite (kein PostgreSQL)
 
 ### Roadmap
-Siehe [RELEASE_NOTES.md](RELEASE_NOTES.md) für geplante Features (Phase 3 Sprint 4+ und Phase 4).
+Geplante Features wurden damals in internen Release-Notes geführt; aktuelle Release-Notes stehen unter [Releases](https://github.com/TestGuru-DE/GreaT/releases).
 
 ---
 
-# Changelog � G.R.E.A.T.
-
-Alle wichtigen �nderungen werden in dieser Datei dokumentiert.
-Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
+## Ältere Einträge (Phase 0 bis Phase 1)
 
 ---
 
-## [Phase 1 Sprint 3] � 2026-06-23
+## [Phase 1 Sprint 3] – 2026-06-23
 
 ### Added
 - E2E-Tests mit Playwright/Chromium (tests/e2e/)
-- Start.sh � Startskript f�r Linux / Raspberry Pi (REQ-0010)
-- INSTALLATION.md � Schritt-f�r-Schritt Installation (Windows + RPi)
-- TESTING_GUIDE.md � TDD-Workflow, Coverage, Teststruktur
-- requirements-rpi.txt � Abh�ngigkeiten ohne PySide6 f�r RPi
-- pytest-playwright zu requirements.txt erg�nzt
+- Start.sh – Startskript für Linux / Raspberry Pi (REQ-0010)
+- INSTALLATION.md – Schritt-für-Schritt Installation (Windows + RPi)
+- TESTING_GUIDE.md – TDD-Workflow, Coverage, Teststruktur
+- requirements-rpi.txt – Abhängigkeiten ohne PySide6 für RPi
+- pytest-playwright zu requirements.txt ergänzt
 
 ### Fixed
 - boundary_value.py: Ganzzahlige Floats (18.0) als Integer formatiert
 
 ---
 
-## [Phase 1 Sprint 2] � 2026-06-23
+## [Phase 1 Sprint 2] – 2026-06-23
 
 ### Added
 - Grenzwertanalyse / BVA (REQ-0306): src/combinatorics/boundary_value.py
@@ -838,11 +835,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 ### Fixed
 - test_ui_crud.py: Projektname durch UUID eindeutig
 - test_backend_mvp.py: CSV-Assertion korrigiert
-- test_export_status.py: sep=-Zeile �bersprungen
+- test_export_status.py: sep=-Zeile übersprungen
 
 ---
 
-## [Phase 1 Sprint 1] � 2026-06-10 / 2026-06-23
+## [Phase 1 Sprint 1] – 2026-06-10 / 2026-06-23
 
 ### Added
 - Router-Refactoring DEBT-001: main.py von ~1400 auf 80 Zeilen
@@ -854,7 +851,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
 ---
 
-## [Phase 0] � 2026-06-10
+## [Phase 0] – 2026-06-10
 
 ### Added
 - Bestandsanalyse der Codebasis
@@ -866,11 +863,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
 ---
 
-## [5.8.1] � 2025-10-07 (Legacy/MVP)
+## [5.8.1] – 2025-10-07 (Legacy/MVP)
 
 ### Added
-- Vollst�ndiges Datenmodell SQLite + SQLAlchemy
-- HTMX-Weboberfl�che (Projektverwaltung, Kategorien, Werte, Regeln)
+- Vollständiges Datenmodell SQLite + SQLAlchemy
+- HTMX-Weboberfläche (Projektverwaltung, Kategorien, Werte, Regeln)
 - Pairwise/Orthogonal Generator
 - CSV Export/Import
 - FastAPI mit Swagger-Dokumentation
