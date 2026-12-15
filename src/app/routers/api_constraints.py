@@ -327,29 +327,32 @@ def update_constraint(
     if not constraint:
         raise HTTPException(status_code=404, detail="Constraint nicht gefunden")
 
-    # AST validieren wenn expression oder consequence geaendert wird
-    if payload.expression is not None or payload.consequence is not None:
-        # Bestehendes AST laden als Basis
-        existing_ast = json.loads(constraint.expression_json) if constraint.expression_json else {}
-        
+    new_kind = payload.kind or constraint.kind
+    ast_changed = (payload.expression is not None or payload.consequence is not None
+                   or new_kind != constraint.kind)
+    ast_dict = None
+    if ast_changed:
+        # Neues AST aus dem bestehenden und den geaenderten Teilen; die Art (kind)
+        # bestimmt, ob eine consequence noetig bzw. erlaubt ist.
+        existing_ast = _parse_expression(constraint.expression_json)
         ast_dict = {
-            "kind": payload.kind or constraint.kind,
+            "kind": new_kind,
             "condition": payload.expression if payload.expression is not None else existing_ast.get("condition", {}),
         }
-        
-        # consequence handling
-        existing_consequence = existing_ast.get("consequence")
-        if payload.kind == "implies" or constraint.kind == "implies":
-            if payload.consequence is not None:
-                ast_dict["consequence"] = payload.consequence
-            elif existing_consequence is not None:
-                ast_dict["consequence"] = existing_consequence
+        if new_kind == "implies":
+            consequence = payload.consequence if payload.consequence is not None else existing_ast.get("consequence")
+            if consequence is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail={"message": "implies-Constraints brauchen ein 'consequence'-Feld"},
+                )
+            ast_dict["consequence"] = consequence
         elif payload.consequence is not None:
             raise HTTPException(
                 status_code=400,
                 detail={"message": "forbid-Constraints duerfen kein 'consequence'-Feld haben"},
             )
-        
+
         is_valid, errors = validate_ast(ast_dict)
         if not is_valid:
             raise HTTPException(
@@ -368,50 +371,29 @@ def update_constraint(
             )
 
         _require_own_references(project_id, ast_dict, db)  # BUG K-05
-        # REQ-6001 AK-10: Ein (nach Loeschung) ungueltiges Constraint wird durch
-        # Speichern mit gueltigen Referenzen wieder gueltig.
-        constraint.is_valid = True
 
     # Felder aktualisieren (nur wenn nicht-None)
     if payload.name is not None:
         constraint.name = payload.name
-    if payload.kind is not None:
-        constraint.kind = payload.kind
-    if payload.expression is not None or payload.consequence is not None:
-        # Komplettes AST speichern
-        existing_ast = json.loads(constraint.expression_json) if constraint.expression_json else {}
-        ast_dict = {
-            "kind": payload.kind or constraint.kind,
-            "condition": payload.expression if payload.expression is not None else existing_ast.get("condition", {}),
-        }
-        if payload.kind == "implies" or constraint.kind == "implies":
-            if payload.consequence is not None:
-                ast_dict["consequence"] = payload.consequence
-            elif existing_ast.get("consequence") is not None:
-                ast_dict["consequence"] = existing_ast["consequence"]
+    if ast_dict is not None:
+        constraint.kind = new_kind
         constraint.expression_json = json.dumps(ast_dict, ensure_ascii=False)
-    if payload.is_valid is not None:
-        constraint.is_valid = payload.is_valid
+        # REQ-6001 AK-10: Ein (nach Loeschung) ungueltiges Constraint wird durch
+        # Speichern mit gueltigen Referenzen wieder gueltig.
+        constraint.is_valid = True
+    # Gueltigkeit ergibt sich aus der Pruefung oben; der Client darf ein Constraint nur
+    # als ungueltig markieren (z. B. beim Rueckgaengigmachen), nie als gueltig.
+    if payload.is_valid is False:
+        constraint.is_valid = False
 
     db.commit()
     db.refresh(constraint)
 
-    # REQ-6001 AK-8: Widerspruchspruefung (nur wenn expression geaendert)
+    # REQ-6001 AK-8: Widerspruchspruefung (nur wenn das AST geaendert wurde)
     warnings: List[str] = []
-    if payload.expression is not None or payload.consequence is not None:
-        # Neuestes AST fuer Pruefung bauen
-        existing_ast = json.loads(constraint.expression_json) if constraint.expression_json else {}
-        check_ast = {
-            "kind": payload.kind or constraint.kind,
-            "condition": payload.expression if payload.expression is not None else existing_ast.get("condition", {}),
-        }
-        if (payload.kind or constraint.kind) == "implies":
-            if payload.consequence is not None:
-                check_ast["consequence"] = payload.consequence
-            elif existing_ast.get("consequence") is not None:
-                check_ast["consequence"] = existing_ast["consequence"]
+    if ast_dict is not None:
         warnings = _run_unsatisfiable_check(
-            project_id, check_ast,
+            project_id, ast_dict,
             exclude_constraint_id=constraint_id,
             db=db,
         )
@@ -515,7 +497,7 @@ def convert_rule_to_constraint(
     """REQ-6001 AK-9: Bestehende Regel in Constraint umwandeln.
 
     Mapping:
-    - exclude → forbid (condition: cat=val)
+    - exclude → forbid (condition: if_cat=if_val UND then_cat=then_val)
     - dependency → implies (condition: if_cat=if_val, consequence: then_cat=then_val)
     - combine → implies (condition: if_cat=if_val, consequence: then_cat IN [values])
     """
@@ -532,20 +514,25 @@ def convert_rule_to_constraint(
 
     # Mapping: exclude → forbid, dependency/combine → implies
     if rule.type == "exclude":
+        # exclude verbietet nur die Kombination (if UND then), nicht den if-Wert allein
+        # (gleiche Semantik wie in api_generate.check_testcase).
         kind = "forbid"
-        expression = {
-            "op": "eq",
-            "category_id": rule.if_category_id,
-            "value_id": None,  # wird unten gesetzt
-        }
-        # value_id aus if_value finden
-        val = db.query(models.Value).filter(
+        val_if = db.query(models.Value).filter(
             models.Value.category_id == rule.if_category_id,
             models.Value.value == rule.if_value,
         ).first()
-        if not val:
+        if not val_if:
             raise HTTPException(status_code=400, detail=f"Wert '{rule.if_value}' nicht gefunden")
-        expression["value_id"] = val.id
+        val_then = db.query(models.Value).filter(
+            models.Value.category_id == rule.then_category_id,
+            models.Value.value == rule.then_value,
+        ).first()
+        if not val_then:
+            raise HTTPException(status_code=400, detail=f"Wert '{rule.then_value}' nicht gefunden")
+        expression = {"op": "and", "args": [
+            {"op": "eq", "category_id": rule.if_category_id, "value_id": val_if.id},
+            {"op": "eq", "category_id": rule.then_category_id, "value_id": val_then.id},
+        ]}
 
         constraint = models.Constraint(
             project_id=project_id,
