@@ -285,7 +285,7 @@ def create_backup(db: Session) -> dict:
     from app.database import engine
     from app.routers.api_backup import build_backup_zip
 
-    stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    stamp = datetime.now().astimezone().strftime("%Y-%m-%d_%H-%M-%S")  # lokale Zeit im Dateinamen
     BACKUPS_DIR.mkdir(parents=True, exist_ok=True)
     files = []
     json_path = BACKUPS_DIR / f"vor-update_{stamp}.zip"

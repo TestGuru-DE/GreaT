@@ -34,7 +34,7 @@ import json
 from datetime import datetime, timezone
 from typing import List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -51,20 +51,13 @@ from ..name_validation import reject_control_chars
 from ..review import split_export, split_run, splitting
 from .api_ai_analysis import MAX_REQUIREMENTS, _req_count, _usable_provider
 from .api_reviews import MAX_ITEMS
+from ._helpers import err as _err, iso as _iso, set_review_status as _set_status
 
 # Nur in der Oberflaeche: vertrauliche Anforderungstexte sind fuer API-Tokens gesperrt
 router = APIRouter(prefix="/api/reviews", tags=["reviews"], dependencies=[Depends(reject_api_tokens)])
 
 MAX_TEXT = 20_000
 TITLE_MAX = 300
-
-
-def _err(status: int, code: str, detail: str = "") -> HTTPException:
-    return HTTPException(status_code=status, detail={"code": code, "detail": detail})
-
-
-def _iso(dt) -> Optional[str]:
-    return dt.isoformat() if dt else None
 
 
 def _patterns(values: List[str]) -> List[str]:
@@ -442,17 +435,6 @@ def _level1_parent(db: Session, run: StorySplitRun, parent_id: Optional[int]) ->
     return parent
 
 
-def _set_status(n: StorySplitNode, status: str, reviewer: str) -> None:
-    """Status mit Pruefnachweis setzen; "open" loescht Nachweis und Ablehnungsgrund."""
-    if n.status == status:
-        return
-    n.status = status
-    if status == "open":
-        n.reviewed_by_name = n.reviewed_at = None
-    else:
-        n.reviewed_by_name, n.reviewed_at = reviewer, datetime.now(timezone.utc).replace(tzinfo=None)
-    if status != "rejected":
-        n.reject_reason = n.reject_note = None
 
 
 @router.post("/splits/{split_id}/runs/{run_id}/nodes", status_code=201)

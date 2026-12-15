@@ -9,7 +9,7 @@ Endpoints:
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -82,7 +82,7 @@ def update_project_info(
     project = _project(db, pid)
     project.info_json = dump_info(payload)
     project.last_modified_by = current_user.id
-    project.last_modified_at = datetime.now()
+    project.last_modified_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(project)
     return _response(project)
