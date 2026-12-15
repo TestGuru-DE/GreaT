@@ -1,5 +1,5 @@
 """
-Lineare Expansion ? REQ-0803
+Lineare Expansion – REQ-0803
 ISTQB/Base Choice: Ein Basistestfall (erster Wert jeder Kategorie = Default-Wert, siehe
 services.linear_categories) + je ein Testfall pro abweichendem Wert.
 Genau ein Wert weicht vom Standard ab, alle anderen Werte sind Standardwerte.
@@ -9,27 +9,14 @@ REQ-3040: Constraint-aware Generierung optional via rule_engine.
 import itertools
 from typing import Dict, List, Optional
 from .budget import checkpoint  # BUG B-03
+from .utils import dedupe as _deduplicate, finalize
 
 
-def _deduplicate(testcases: list[dict]) -> list[dict]:
-    """Entfernt Duplikate aus Testfall-Liste (BUG-4 Fix)."""
-    seen = set()
-    result = []
-    for tc in testcases:
-        checkpoint()  # BUG B-03: Zeitbudget
-        key = tuple(sorted(tc.items()))
-        if key not in seen:
-            seen.add(key)
-            result.append(tc)
-    return result
 
 
 def _finalize_if_valid(rule_engine, candidate: Dict[str, str]):
-    """Wendet Dependencies an und verwirft danach ung?ltige Kombinationen."""
-    finalized = rule_engine.apply_dependency_rules(candidate)
-    if not rule_engine.is_combination_valid(finalized):
-        return None
-    return finalized
+    """Wendet Dependencies an und verwirft danach ungültige Kombinationen."""
+    return finalize(candidate, rule_engine)
 
 
 def _find_valid_testcase_for_value(
@@ -73,39 +60,40 @@ def _find_valid_testcase_for_value(
 
 def generate(categories: Dict[str, List[str]], rule_engine=None) -> List[Dict[str, str]]:
     """
-    Erzeugt Testf?lle nach dem Prinzip der linearen Expansion.
+    Erzeugt Testfälle nach dem Prinzip der linearen Expansion.
 
     Algorithmus:
     1. Basisfall: erster Wert jeder Kategorie
-    2. F?r jede Kategorie, f?r jeden nicht-ersten Wert:
-       Basisfall kopieren, diesen einen Wert ersetzen ? neuer Testfall
+    2. Für jede Kategorie, für jeden nicht-ersten Wert:
+       Basisfall kopieren, diesen einen Wert ersetzen → neuer Testfall
 
-    Anzahl Testf?lle: 1 + Summe(len(Werte_i) - 1 f?r alle Kategorien i)
+    Anzahl Testfälle: 1 + Summe(len(Werte_i) - 1 für alle Kategorien i)
     
-    REQ-3040: Mit rule_engine werden ung?ltige Testf?lle ?bersprungen und
+    REQ-3040: Mit rule_engine werden ungültige Testfälle übersprungen und
     Dependencies angewendet.
     
     Args:
-        categories: Dict[str, List[str]] ? Kategorien mit Werten
-        rule_engine: Optional[RuleEngine] ? Regeln zur Constraint-Pr?fung
+        categories: Dict[str, List[str]] – Kategorien mit Werten
+        rule_engine: Optional[RuleEngine] – Regeln zur Constraint-Prüfung
     
     Returns:
-        Liste von Testf?llen (Dict[str, str])
+        Liste von Testfällen (Dict[str, str])
     """
-    if not categories:
+    # Leere Kategorie: kein vollstaendiger Testfall moeglich (wie T-Wise und Pairwise)
+    if not categories or any(len(v) == 0 for v in categories.values()):
         return []
 
     keys = list(categories.keys())
     basis: Dict[str, str] = {k: categories[k][0] for k in keys}
     
-    # REQ-3040: Basisfall auf G?ltigkeit pr?fen
+    # REQ-3040: Basisfall auf Gültigkeit prüfen
     if rule_engine is not None:
         basis = _finalize_if_valid(rule_engine, basis)
         if basis is None:
-            # Versuche einen g?ltigen Basisfall zu finden
+            # Versuche einen gültigen Basisfall zu finden
             basis = _find_valid_base(categories, keys, rule_engine)
             if basis is None:
-                # Kein g?ltiger Basisfall m?glich
+                # Kein gültiger Basisfall möglich
                 return []
     
     result: List[Dict[str, str]] = [dict(basis)]
@@ -113,7 +101,7 @@ def generate(categories: Dict[str, List[str]], rule_engine=None) -> List[Dict[st
     for key in keys:
         checkpoint()  # BUG B-03: Zeitbudget
         werte = categories[key]
-        for wert in werte[1:]:  # alle au?er dem ersten (Standard-)Wert
+        for wert in werte[1:]:  # alle außer dem ersten (Standard-)Wert
             checkpoint()  # BUG B-03: Zeitbudget
             tc = dict(basis)
             tc[key] = wert
@@ -122,7 +110,7 @@ def generate(categories: Dict[str, List[str]], rule_engine=None) -> List[Dict[st
             if rule_engine is not None:
                 tc = _finalize_if_valid(rule_engine, tc)
                 if tc is None:
-                    # ?berspringe ung?ltige Kombination
+                    # Überspringe ungültige Kombination
                     continue
             
             result.append(tc)
@@ -152,7 +140,7 @@ def generate(categories: Dict[str, List[str]], rule_engine=None) -> List[Dict[st
 
 def _find_valid_base(categories: Dict[str, List[str]], keys: List[str], rule_engine) -> Optional[Dict[str, str]]:
     """
-    REQ-3040: Sucht einen g?ltigen Basisfall wenn der Standard-Basisfall (alle ersten Werte) ung?ltig ist.
+    REQ-3040: Sucht einen gültigen Basisfall wenn der Standard-Basisfall (alle ersten Werte) ungültig ist.
     
     Sucht den naechstgelegenen gueltigen Basisfall: zuerst mit einem abweichenden Wert, dann
     mit zwei usw. (frueher nur ein abweichender Wert; war erst eine Belegung mit mehreren

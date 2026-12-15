@@ -26,6 +26,7 @@ Referenzen:
 
 from typing import Dict, List, Optional
 from .budget import checkpoint  # BUG B-03
+from .utils import finalize
 
 
 def generate(categories: Dict[str, List[str]], rule_engine=None) -> List[Dict[str, str]]:
@@ -65,7 +66,8 @@ def generate(categories: Dict[str, List[str]], rule_engine=None) -> List[Dict[st
         - Kein Paar moeglich → Wert in einem gueltigen Testfall; values_without_pair() nennt ihn
         - Dependencies werden angewendet und danach erneut geprueft
     """
-    if not categories:
+    # Leere Kategorie: kein vollstaendiger Testfall moeglich (wie T-Wise und Pairwise)
+    if not categories or any(len(v) == 0 for v in categories.values()):
         return []
 
     keys = list(categories.keys())
@@ -133,8 +135,7 @@ def generate(categories: Dict[str, List[str]], rule_engine=None) -> List[Dict[st
 
 def _finalize(rule_engine, candidate: Dict[str, str]) -> Optional[Dict[str, str]]:
     """Abhaengigkeiten anwenden, danach erneut pruefen (None = ungueltig)."""
-    done = rule_engine.apply_dependency_rules(candidate)
-    return done if rule_engine.is_combination_valid(done) else None
+    return finalize(candidate, rule_engine)
 
 
 def _has_pair(testcases: List[Dict[str, str]], keys: List[str], cat: str, val: str) -> bool:
