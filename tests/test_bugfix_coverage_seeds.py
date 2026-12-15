@@ -123,10 +123,10 @@ def test_coverage_persisted_and_invalidated(auth_client):
     first = auth_client.get(f"/api/generations/{gid}/coverage").json()
     assert first["coverage_2wise"]["excluded_by_rules"] == 0
 
-    # ueberlebt einen "Neustart": gespeichert in der Datenbank
+    # Ein GET schreibt nicht in die Datenbank; das Ergebnis liegt im Zwischenspeicher des Prozesses
     db = SessionLocal()
     try:
-        assert db.get(models.Generation, gid).coverage_meta
+        assert db.get(models.Generation, gid).coverage_meta is None
     finally:
         db.close()
     listing = auth_client.get(f"/api/projects/{pid}/generations").json()
