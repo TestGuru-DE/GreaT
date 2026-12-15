@@ -151,6 +151,8 @@ MESSAGES: dict[str, Tuple[str, str]] = {
     "datanode_import_too_deep": ("Die Datei ist zu tief verschachtelt", "The file is nested too deeply"),
     "datanode_import_too_many": ("Die Datei enthaelt zu viele Knoten", "The file contains too many nodes"),
     "upload_too_large": ("Die Datei ist zu gross", "The file is too large"),
+    "ai_key_required": ("Nach einer Aenderung von URL oder Anbieter bitte den API-Key erneut eingeben",
+                        "After changing the URL or provider, please enter the API key again"),
     "model_import_failed": ("Import fehlgeschlagen", "Import failed"),
     "model_diff_failed": ("Diff-Berechnung fehlgeschlagen", "Calculating the differences failed"),
     "model_update_failed": ("Aktualisierung fehlgeschlagen", "Update failed"),
