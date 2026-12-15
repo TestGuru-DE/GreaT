@@ -15,6 +15,9 @@ import UpdatesCard from '../components/UpdatesCard'
 import AiSettingsCard from '../components/AiSettingsCard'
 import AiChainCard from '../components/AiChainCard'
 import { backupApi, datanodesApi } from '../api/client'
+import { downloadBlob } from '../lib/classificationTreeExport'
+import { errorText } from '../lib/errorText'
+import { useToastStore } from '../components/Toast'
 import { useAuthStore } from '../store/authStore'
 import { useTourStore } from '../store/tourStore'
 import { lessonsFor, pointsOf } from '../tour/lessons'
@@ -46,15 +49,13 @@ export default function SettingsPage() {
       const blob = backupPassword
         ? await backupApi.create(backupPassword)
         : await backupApi.create()
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob)
-      a.download = backupPassword
+      // downloadBlob gibt die Objekt-URL nach dem Speichern wieder frei
+      downloadBlob(blob, backupPassword
         ? `great_backup_encrypted_${new Date().toISOString().split('T')[0]}.zip`
-        : `great_backup_${new Date().toISOString().split('T')[0]}.zip`
-      a.click()
+        : `great_backup_${new Date().toISOString().split('T')[0]}.zip`)
       setBackupPassword('')
     } catch (e) {
-      console.error('Backup fehlgeschlagen:', e)
+      useToastStore.getState().add(errorText(e, t('settings.backup.create.error')), 'error')
     } finally {
       setIsLoading(false)
     }
@@ -80,10 +81,7 @@ export default function SettingsPage() {
     try {
       if (action === 'backup') {
         const blob = await backupApi.create()
-        const a = document.createElement('a')
-        a.href = URL.createObjectURL(blob)
-        a.download = `great_backup_${new Date().toISOString().split('T')[0]}.zip`
-        a.click()
+        downloadBlob(blob, `great_backup_${new Date().toISOString().split('T')[0]}.zip`)
       }
 
       const data = await backupApi.reset()

@@ -728,16 +728,13 @@ export default function ConstraintBuilder({ projectId }: Props) {
     }
 
     try {
-      // Validate first
-      try {
-        const validation = await logicalConstraintsApi.validate(projectId, payload);
-        if (!validation.is_valid && validation.errors.length > 0) {
-          setMsg({ text: t("constraintBuilder.validationError", { errors: validation.errors.join("; ") }), type: "error" });
-          return;
-        }
-      } catch (validationErr: unknown) {
-        // Validation endpoint might not exist yet; proceed with save
-        console.warn("[ConstraintBuilder] Validation failed, proceeding with save:", validationErr);
+      // Erst pruefen: Ohne erfolgreiche Pruefung wird nicht gespeichert (Fehler der Pruefung
+      // landen im catch unten und werden angezeigt)
+      const validation = await logicalConstraintsApi.validate(projectId, payload);
+      if (!validation.is_valid) {
+        const errors = validation.errors.length > 0 ? validation.errors.join("; ") : t("constraintBuilder.invalidNoDetails");
+        setMsg({ text: t("constraintBuilder.validationError", { errors }), type: "error" });
+        return;
       }
 
       if (editingId) {
@@ -869,7 +866,7 @@ export default function ConstraintBuilder({ projectId }: Props) {
           </h3>
 
           {msg && (
-            <div className={`px-3 py-2 rounded-lg text-sm ${
+            <div role={msg.type === "error" ? "alert" : "status"} className={`px-3 py-2 rounded-lg text-sm ${
               msg.type === "ok" ? "bg-theme-success-soft border border-theme-success-border text-theme-success" :
               msg.type === "warn" ? "bg-theme-warning-soft border border-theme-warning-border text-theme-warning" :
               "bg-theme-danger-soft border border-theme-danger-border text-theme-danger"

@@ -380,7 +380,8 @@
         "title": "Create backup",
         "passwordPlaceholder": "Password (optional, for encryption)",
         "downloadBtn": "Download backup",
-        "downloadBtnLoading": "Loading..."
+        "downloadBtnLoading": "Loading...",
+        "error": "The backup could not be created."
       },
       "restore": {
         "title": "Restore backup",
@@ -1005,7 +1006,8 @@
     "unauthorized": "Not authorized. Please log in again.",
     "saveHttp": "Save error (HTTP {{status}}). Please try again.",
     "errorPrefix": "Error: {{message}}",
-    "deleted": "Constraint deleted."
+    "deleted": "Constraint deleted.",
+    "invalidNoDetails": "The constraint is invalid."
   },
   "export": {
     "columns": {

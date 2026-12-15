@@ -380,7 +380,8 @@
         "title": "Sicherung erstellen",
         "passwordPlaceholder": "Passwort (optional, fuer Verschluesselung)",
         "downloadBtn": "Sicherung herunterladen",
-        "downloadBtnLoading": "Lädt..."
+        "downloadBtnLoading": "Lädt...",
+        "error": "Die Sicherung konnte nicht erstellt werden."
       },
       "restore": {
         "title": "Sicherung wiederherstellen",
@@ -1005,7 +1006,8 @@
     "unauthorized": "Nicht autorisiert. Bitte erneut anmelden.",
     "saveHttp": "Speicherfehler (HTTP {{status}}). Bitte erneut versuchen.",
     "errorPrefix": "Fehler: {{message}}",
-    "deleted": "Constraint gelöscht."
+    "deleted": "Constraint gelöscht.",
+    "invalidNoDetails": "Das Constraint ist ungültig."
   },
   "export": {
     "columns": {

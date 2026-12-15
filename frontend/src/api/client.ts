@@ -130,8 +130,9 @@ export const projectsApi = {
   list: () => api.get<Project[]>("/projects").then((r) => r.data),
   create: (data: ProjectCreate) =>
     api.post<Project>("/projects", data).then((r) => r.data),
+  // Ohne force: der Server lehnt das Loeschen ab (409), solange Generierungen existieren; nur forceDelete erzwingt
   delete: (id: number) =>
-    api.delete<{ok: boolean}>("/projects/" + id, {params: {force: true}}).then((r) => r.data),
+    api.delete<{ok: boolean}>("/projects/" + id).then((r) => r.data),
   // REQ-4021: Umbenennen mit Versionspruefung (version weglassen = ohne Pruefung)
   update: (id: number, data: { name: string; version?: number }) =>
     api.put<Project>("/projects/" + id, data).then((r) => r.data),
