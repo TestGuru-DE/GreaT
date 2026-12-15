@@ -23,6 +23,7 @@ vi.mock("../../api/client", async (orig) => ({
   ...(await orig<typeof import("../../api/client")>()),
   groupsApi: { list: vi.fn().mockResolvedValue([]) },
   generateApi: { listGenerations: vi.fn().mockResolvedValue([{ id: 1 }, { id: 2 }]) },
+  projectsApi: { ...(await orig<typeof import("../../api/client")>()).projectsApi, listArchived: vi.fn().mockResolvedValue([]) },
 }));
 
 const project = { id: 3, name: "Retoure" } as Project;

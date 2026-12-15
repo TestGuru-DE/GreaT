@@ -7,15 +7,20 @@ import { describe, it, expect, vi } from "vitest";
 import { render } from "@testing-library/react";
 import SettingsPage from "../SettingsPage";
 
+// Keine echten Netzwerkaufrufe: Datenklassen-Status und API-Tokens gemockt
+vi.mock("../../api/client", async (orig) => ({
+  ...(await orig<typeof import("../../api/client")>()),
+  datanodesApi: { getBugMagnetStatus: vi.fn().mockResolvedValue({ imported: false }) },
+}));
+vi.mock("../../api/apiTokensApi", async (orig) => ({
+  ...(await orig<typeof import("../../api/apiTokensApi")>()),
+  listTokens: vi.fn().mockResolvedValue([]),
+}));
 vi.mock("../../components/MaxTestCasesSettingsCard", () => ({
   MaxTestCasesSettingsCard: () => <div data-testid="max-testcases-mock" />,
 }));
 
 describe("SettingsPage - REQ-3045 Theme-Tokens statt hartkodierter Light-Farben", () => {
-  beforeEach(() => {
-    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ imported: false }) }) as unknown as typeof fetch;
-  });
-
   it("Ueberschrift nutzt Theme-Text-Token statt hartkodiertem text-slate-800", () => {
     const { container } = render(<SettingsPage />);
     const heading = container.querySelector("h1");
