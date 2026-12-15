@@ -1,8 +1,8 @@
 // KI-Review: Start aus dem Review, Stand je Anforderung, Ergebnisseite mit Bewertung und Befunden
 import "../../../i18n";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import i18n from "../../../i18n";
 import ReviewDetailPage from "../../../pages/ReviewDetailPage";
 import ReviewRunPage from "../../../pages/ReviewRunPage";
@@ -126,6 +126,26 @@ describe("Ergebnis eines KI-Reviews", () => {
     btn.focus();
     fireEvent.click(btn);
     expect(item.className).toMatch(/ring-2/);
+  });
+
+  it("eine verspaetete Antwort des vorigen Laufs ueberschreibt den neuen nicht", async () => {
+    let lateResolve!: (r: ReviewRun) => void;
+    vi.mocked(reviewsApi.getRun).mockImplementation(((_id: number, runId: number) => runId === 7
+      ? new Promise<ReviewRun>((r) => { lateResolve = r; })
+      : Promise.resolve({ ...structuredClone(RUN), id: 8, summary: "Neuer Lauf." })) as never);
+    function Jump() {
+      const navigate = useNavigate();
+      return <button onClick={() => navigate("/reviews/4/runs/8")}>springen</button>;
+    }
+    render(
+      <MemoryRouter initialEntries={["/reviews/4/runs/7"]}>
+        <Jump />
+        <Routes><Route path="/reviews/:id/runs/:runId" element={<ReviewRunPage />} /></Routes>
+      </MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "springen" }));
+    expect(await screen.findByTestId("review-run-summary")).toHaveTextContent("Neuer Lauf.");
+    await act(async () => { lateResolve({ ...structuredClone(RUN), summary: "Alter Lauf." }); });
+    expect(screen.getByTestId("review-run-summary")).toHaveTextContent("Neuer Lauf.");
   });
 
   it("nimmt einzeln an und fragt bei unbelegten Befunden nach", async () => {

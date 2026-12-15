@@ -6,6 +6,7 @@ import { Trash2 } from "lucide-react";
 import { analysisApi, type AiRunSummary } from "../../api/client";
 import { useFormattedDate } from "../../hooks/useFormattedDate";
 import { analysisErrorText, runErrorText } from "./analysisErrors";
+import { useLatestRequest, usePolling } from "../../hooks/useLatestRequest";
 
 export const POLL_MS = 2000;
 
@@ -33,15 +34,12 @@ export default function RunList({ analysisId, canWrite }: Props) {
   const [runs, setRuns] = useState<AiRunSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = () => analysisApi.runs(analysisId).then(setRuns).catch((e) => setError(analysisErrorText(e, t)));
+  const latest = useLatestRequest();
+  const load = () => latest(analysisApi.runs(analysisId), setRuns, (e) => setError(analysisErrorText(e, t)));
   useEffect(() => { void load(); }, [analysisId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const running = runs?.some((r) => r.status === "running") ?? false;
-  useEffect(() => {
-    if (!running) return;
-    const h = window.setInterval(() => void load(), POLL_MS);
-    return () => window.clearInterval(h);
-  }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
+  usePolling(running, POLL_MS, load);
 
   const remove = async (r: AiRunSummary) => {
     if (!window.confirm(t("analysis.run.deleteConfirm", { title: r.requirement_title }))) return;

@@ -23,6 +23,7 @@ import ReviewToolbar from "../components/analysis/ReviewToolbar";
 import ReviewStats, { countUnquoted } from "../components/analysis/ReviewStats";
 import AgentDialog from "../components/analysis/AgentDialog";
 import { useTourStore } from "../store/tourStore";
+import { useLatestRequest, usePolling } from "../hooks/useLatestRequest";
 
 export interface Segment { start: number; end: number; ids: number[] }
 
@@ -62,15 +63,12 @@ export default function AnalysisRunPage() {
   const [busy, setBusy] = useState(false);
   const textRef = useRef<HTMLDivElement>(null);
 
-  const load = () => analysisApi.getRun(analysisId, Number(runId)).then(setRun).catch((e) => setError(analysisErrorText(e, t)));
+  const latest = useLatestRequest();
+  const load = () => latest(analysisApi.getRun(analysisId, Number(runId)), setRun, (e) => setError(analysisErrorText(e, t)));
   useEffect(() => { setRun(null); setDeriving(false); setActive(null); void load(); }, [analysisId, runId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const running = run?.status === "running";
-  useEffect(() => {
-    if (!running) return;
-    const h = window.setInterval(() => void load(), POLL_MS);
-    return () => window.clearInterval(h);
-  }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
+  usePolling(running, POLL_MS, load);
 
   const suggestions = run?.suggestions ?? [];
   const isRules = run?.kind === "rules";

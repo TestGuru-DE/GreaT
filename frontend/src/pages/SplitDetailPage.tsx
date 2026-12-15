@@ -26,6 +26,7 @@ import { reviewErrorText } from "../components/review/reviewErrors";
 import { INVEST, RatingBar, ReviewRunBadge } from "../components/review/ReviewRunParts";
 import { InvestChips, PatternBadge, PatternPicker } from "../components/review/SplitParts";
 import SplitUse from "../components/review/SplitUse";
+import { useLatestRequest, usePolling } from "../hooks/useLatestRequest";
 
 type NodeForm = { title: string; text: string; pattern: SplitPattern };
 const EMPTY_FORM: NodeForm = { title: "", text: "", pattern: "other" };
@@ -88,17 +89,15 @@ export default function SplitDetailPage() {
 
   const runId = Number(params.get("run")) || split?.runs?.[0]?.id || null;
 
-  const loadSplit = () => splitsApi.get(splitId).then(setSplit).catch((e) => setError(reviewErrorText(e, t)));
-  const loadRun = (rid: number) => splitsApi.getRun(splitId, rid).then(setRun).catch((e) => setError(reviewErrorText(e, t)));
+  const latestSplit = useLatestRequest();
+  const latestRun = useLatestRequest();
+  const loadSplit = () => latestSplit(splitsApi.get(splitId), setSplit, (e) => setError(reviewErrorText(e, t)));
+  const loadRun = (rid: number) => latestRun(splitsApi.getRun(splitId, rid), setRun, (e) => setError(reviewErrorText(e, t)));
   useEffect(() => { setSplit(null); setRun(null); void loadSplit(); }, [splitId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (runId) void loadRun(runId); else setRun(null); }, [runId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pending = !!split?.running || run?.status === "running" || run?.status === "queued";
-  useEffect(() => {
-    if (!pending) return;
-    const h = window.setInterval(() => { void loadSplit(); if (runId) void loadRun(runId); }, POLL_MS);
-    return () => window.clearInterval(h);
-  }, [pending, runId]); // eslint-disable-line react-hooks/exhaustive-deps
+  usePolling(pending, POLL_MS, () => Promise.all([loadSplit(), runId ? loadRun(runId) : undefined]));
 
   const nodes = useMemo(() => run?.nodes ?? [], [run?.nodes]);
   const level1 = useMemo(() => nodes.filter((n) => n.parent_id == null).sort((a, b) => a.position - b.position), [nodes]);

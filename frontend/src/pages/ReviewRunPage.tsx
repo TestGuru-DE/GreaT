@@ -21,6 +21,7 @@ import ListSuggestions from "../components/review/ListSuggestions";
 import { RatingBar, ReviewRunBadge, SeverityBadge, INVEST } from "../components/review/ReviewRunParts";
 import { segments } from "./AnalysisRunPage";
 import { useTourStore } from "../store/tourStore";
+import { useLatestRequest, usePolling } from "../hooks/useLatestRequest";
 
 export default function ReviewRunPage() {
   const { t } = useTranslation();
@@ -35,15 +36,12 @@ export default function ReviewRunPage() {
   const [busy, setBusy] = useState(false);
   const textRef = useRef<HTMLDivElement>(null);
 
-  const load = () => reviewsApi.getRun(reviewId, Number(runId)).then(setRun).catch((e) => setError(reviewErrorText(e, t)));
+  const latest = useLatestRequest();
+  const load = () => latest(reviewsApi.getRun(reviewId, Number(runId)), setRun, (e) => setError(reviewErrorText(e, t)));
   useEffect(() => { setRun(null); setActive(null); void load(); }, [reviewId, runId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pending = run?.status === "running" || run?.status === "queued";
-  useEffect(() => {
-    if (!pending) return;
-    const h = window.setInterval(() => void load(), POLL_MS);
-    return () => window.clearInterval(h);
-  }, [pending]); // eslint-disable-line react-hooks/exhaustive-deps
+  usePolling(pending, POLL_MS, load);
 
   const findings = useMemo(() => run?.findings ?? [], [run?.findings]);
   const segs = useMemo(() => segments(run?.input_text ?? "", findings
