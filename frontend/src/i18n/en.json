@@ -44,7 +44,8 @@
     "delete": "Delete",
     "close": "Close",
     "edit": "Edit",
-    "linked": "linked"
+    "linked": "linked",
+    "save": "Save"
   },
   "errors": {
     "unknown": "Unknown error",
@@ -392,7 +393,7 @@
     },
     "dataclasses": {
       "title": "Data Classes",
-      "description": "Import example classes from Bug Magnet Git.<br /><span class=\"text-xs text-theme-text-muted\">The author is responsible for the content.</span>",
+      "description": "Import example classes from Bug Magnet Git.<br /><muted>The author is responsible for the content.</muted>",
       "source": "github.com/gojko/bugmagnet/blob/master/template/config.json",
       "importing": "Importing...",
       "refresh": "Refresh",
@@ -715,7 +716,8 @@
     "deadValues": "These values can no longer occur in any test case because of the rules: {{values}}.",
     "unsatisfiable": "With this rule, no combination of values satisfies all rules any more.",
     "checkIncomplete": "The check for dead values was incomplete (model too large).",
-    "deleted": "Rule deleted."
+    "deleted": "Rule deleted.",
+    "loadError": "Rules could not be loaded"
   },
   "decisionTableHelp": {
     "title": "Decision Table – Help",
@@ -1230,7 +1232,9 @@
     "regenerateKeep": "Keep effects",
     "regenerateDiscard": "Discard all effects",
     "regenerateCancel": "Cancel",
-    "caption": "Decision table: causes and effects per rule"
+    "caption": "Decision table: causes and effects per rule",
+    "collapseError": "Rules could not be collapsed",
+    "validateError": "The table could not be validated"
   },
   "ruleVisualization": {
     "exclude": "Forbidden",
@@ -1244,7 +1248,8 @@
     "onlyWith": "⊂ only with",
     "resize": "Adjust height (drag)",
     "refresh": "Refresh",
-    "resizeLabel": "Adjust view height"
+    "resizeLabel": "Adjust view height",
+    "loadError": "The rule diagram could not be loaded"
   },
   "testCasePanel": {
     "strategy": "Strategy",
@@ -1326,7 +1331,8 @@
     "manualResult": "Entered by hand (not overwritten when recalculating)",
     "check": "Check results",
     "checkTitle": "Find test cases without a result, conflicting oracle rules, differing manual entries and outdated values",
-    "tableCaption": "Generated test cases"
+    "tableCaption": "Generated test cases",
+    "renameError": "The generation could not be renamed"
   },
   "bvaValidation": {
     "outside": "outside",
@@ -1344,7 +1350,8 @@
     "rangePrefix": "Range {{n}}",
     "minAndMaxRequired": "{{prefix}}: minimum and maximum required",
     "minGreaterMax": "{{prefix}}: minimum is greater than maximum",
-    "rangesOverlap": "Range {{a}} and range {{b}} overlap"
+    "rangesOverlap": "Range {{a}} and range {{b}} overlap",
+    "maxRequired": "Maximum required"
   },
   "settingsValidation": {
     "maxTestcases": "Please enter a whole number between {{min}} and {{max}}."
@@ -2892,5 +2899,12 @@
     "reviews": "Reviews",
     "settings": "Settings",
     "help": "Help"
+  },
+  "seedStore": {
+    "created": "Seed set created",
+    "updated": "Seed set updated",
+    "deleted": "Seed set deleted",
+    "imported": "{{count}} seeds imported",
+    "gapFilled": "Gap fill: {{count}} added"
   }
 }

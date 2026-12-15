@@ -16,6 +16,7 @@ import { ClipboardList } from "lucide-react";
 import { useTourStore } from "../store/tourStore";
 import { deleteGenerationUndoable, renameGenerationUndoable } from "../store/generationHistory";
 import { useToastStore } from "../components/Toast";
+import { useTimeout } from "../hooks/useTimeout";
 
 interface GenWithProject extends GenerationSummary {
   projectId: number;
@@ -30,6 +31,7 @@ export default function GenerationsPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const hideMsgLater = useTimeout();
   const [error, setError] = useState<string | null>(null);
   const [coverageId, setCoverageId] = useState<number | null>(null);
   const [diffId, setDiffId] = useState<number | null>(null);
@@ -76,7 +78,7 @@ export default function GenerationsPage() {
       } else {
         await generateApi.deleteGeneration(gid);
         setMsg(t("generations.deleteSuccess"));
-        setTimeout(() => setMsg(null), 3000);
+        hideMsgLater(() => setMsg(null), 3000);
       }
       setItems((prev) => prev.filter((g) => g.id !== gid));
     } catch (e) {

@@ -35,11 +35,11 @@ interface CreateTokenResponse {
 }
 
 export function listTokens(): Promise<ApiToken[]> {
-  return client.get('/v1/api-tokens').then(r => r.data);
+  return client.get<ApiToken[]>('/v1/api-tokens').then(r => r.data);
 }
 
 export function createToken(request: CreateTokenRequest): Promise<CreateTokenResponse> {
-  return client.post('/v1/api-tokens', request).then(r => r.data);
+  return client.post<CreateTokenResponse>('/v1/api-tokens', request).then(r => r.data);
 }
 
 export function revokeToken(id: number): Promise<void> {

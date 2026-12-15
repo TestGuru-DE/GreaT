@@ -84,4 +84,13 @@ describe("useSortableTable - REQ-3052", () => {
     expect(result.current.sortCol).toBe(null);
     expect(result.current.sortDir).toBe(null);
   });
+
+  it("sortiert Zahlen in Texten natürlich (9 vor 10, TC-2 vor TC-10)", () => {
+    const rows = [{ name: "TC-10", value: "10" }, { name: "TC-2", value: "9" }, { name: "TC-1", value: "100" }];
+    const { result } = renderHook(() => useSortableTable(rows));
+    act(() => { result.current.toggleSort("value"); });
+    expect(result.current.sorted.map((r) => r.value)).toEqual(["9", "10", "100"]);
+    act(() => { result.current.toggleSort("name"); });
+    expect(result.current.sorted.map((r) => r.name)).toEqual(["TC-1", "TC-2", "TC-10"]);
+  });
 });

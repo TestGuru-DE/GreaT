@@ -58,6 +58,8 @@ interface CategoryStore {
 }
 
 let currentProjectId: number | null = null;
+// Nur die zuletzt gestartete Kategorienabfrage darf den Zustand setzen
+let fetchSeq = 0;
 
 export const useCategoryStore = create<CategoryStore>((set, get) => {
   /** Kategorien und alle bereits geladenen Werte neu vom Server holen (ohne History-Reset). */
@@ -125,12 +127,13 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
       currentProjectId = projectId;
       // Neue Historie nur beim Projektwechsel (erneutes Laden behaelt sie)
       useProjectHistory.getState().setProject(projectId);
+      const seq = ++fetchSeq;
       set({ loading: true, error: null });
       try {
         const categories = await categoriesApi.list(projectId);
-        set({ categories, loading: false });
+        if (seq === fetchSeq) set({ categories, loading: false });
       } catch (e) {
-        set({ error: String(e), loading: false });
+        if (seq === fetchSeq) set({ error: String(e), loading: false });
       }
     },
 

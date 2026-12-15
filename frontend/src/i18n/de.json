@@ -44,7 +44,8 @@
     "delete": "Löschen",
     "close": "Schließen",
     "edit": "Bearbeiten",
-    "linked": "verknüpft"
+    "linked": "verknüpft",
+    "save": "Speichern"
   },
   "errors": {
     "unknown": "Unbekannter Fehler",
@@ -392,7 +393,7 @@
     },
     "dataclasses": {
       "title": "Datenklassen",
-      "description": "Beispielklassen importieren von Bug Magnet Git.<br /><span class=\"text-xs text-theme-text-muted\">Für die Inhalte ist der Urheber verantwortlich.</span>",
+      "description": "Beispielklassen importieren von Bug Magnet Git.<br /><muted>Für die Inhalte ist der Urheber verantwortlich.</muted>",
       "source": "github.com/gojko/bugmagnet/blob/master/template/config.json",
       "importing": "Importiere...",
       "refresh": "Aktualisieren",
@@ -715,7 +716,8 @@
     "deadValues": "Diese Werte können durch die Regeln in keinem Testfall mehr vorkommen: {{values}}.",
     "unsatisfiable": "Mit dieser Regel erfüllt keine Wertekombination mehr alle Regeln.",
     "checkIncomplete": "Die Prüfung auf tote Werte war unvollständig (Modell zu groß).",
-    "deleted": "Regel gelöscht."
+    "deleted": "Regel gelöscht.",
+    "loadError": "Regeln konnten nicht geladen werden"
   },
   "decisionTableHelp": {
     "title": "Entscheidungstabelle – Hilfe",
@@ -1230,7 +1232,9 @@
     "regenerateKeep": "Wirkungen übernehmen",
     "regenerateDiscard": "Alle Wirkungen verwerfen",
     "regenerateCancel": "Abbrechen",
-    "caption": "Entscheidungstabelle: Ursachen und Wirkungen je Regel"
+    "caption": "Entscheidungstabelle: Ursachen und Wirkungen je Regel",
+    "collapseError": "Regeln konnten nicht zusammengefasst werden",
+    "validateError": "Tabelle konnte nicht geprüft werden"
   },
   "ruleVisualization": {
     "exclude": "Verboten",
@@ -1244,7 +1248,8 @@
     "onlyWith": "⊂ nur mit",
     "resize": "Höhe anpassen (ziehen)",
     "refresh": "Aktualisieren",
-    "resizeLabel": "Höhe der Ansicht anpassen"
+    "resizeLabel": "Höhe der Ansicht anpassen",
+    "loadError": "Regeldarstellung konnte nicht geladen werden"
   },
   "testCasePanel": {
     "strategy": "Strategie",
@@ -1326,7 +1331,8 @@
     "manualResult": "Von Hand eingetragen (wird beim Neuberechnen nicht überschrieben)",
     "check": "Ergebnisse prüfen",
     "checkTitle": "Testfälle ohne Ergebnis, widersprüchliche Orakel-Regeln, abweichende Handeinträge und veraltete Werte finden",
-    "tableCaption": "Generierte Testfälle"
+    "tableCaption": "Generierte Testfälle",
+    "renameError": "Generierung konnte nicht umbenannt werden"
   },
   "bvaValidation": {
     "outside": "außerhalb",
@@ -1344,7 +1350,8 @@
     "rangePrefix": "Bereich {{n}}",
     "minAndMaxRequired": "{{prefix}}: Minimum und Maximum erforderlich",
     "minGreaterMax": "{{prefix}}: Minimum ist größer als Maximum",
-    "rangesOverlap": "Bereich {{a}} und Bereich {{b}} überschneiden sich"
+    "rangesOverlap": "Bereich {{a}} und Bereich {{b}} überschneiden sich",
+    "maxRequired": "Maximum erforderlich"
   },
   "settingsValidation": {
     "maxTestcases": "Bitte eine ganze Zahl zwischen {{min}} und {{max}} eingeben."
@@ -2892,5 +2899,12 @@
     "reviews": "Reviews",
     "settings": "Einstellungen",
     "help": "Hilfe"
+  },
+  "seedStore": {
+    "created": "Seed-Satz erstellt",
+    "updated": "Seed-Satz aktualisiert",
+    "deleted": "Seed-Satz gelöscht",
+    "imported": "{{count}} Seeds importiert",
+    "gapFilled": "Lückenschluss: {{count}} ergänzt"
   }
 }

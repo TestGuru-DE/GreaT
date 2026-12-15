@@ -93,6 +93,22 @@ describe("useKeyboardNav", () => {
     expect(items[0].onDelete).not.toHaveBeenCalled();
   });
 
+  it("ignoriert Auswahllisten und bearbeitbare Bereiche; Escape bleibt beim Element", () => {
+    const items = mockItems();
+    const { result } = renderHook(() => useKeyboardNav(items));
+    const select = document.createElement("select");
+    select.setAttribute("data-nav-item", "item");
+    const editable = document.createElement("div");
+    editable.setAttribute("data-nav-item", "item");
+    editable.contentEditable = "true";
+    Object.defineProperty(editable, "isContentEditable", { value: true });
+    container.append(select, editable);
+    expect(press(result.current.onKeyDown, select, "ArrowDown")).not.toHaveBeenCalled();
+    expect(press(result.current.onKeyDown, editable, "Delete")).not.toHaveBeenCalled();
+    expect(press(result.current.onKeyDown, nodes[0], "Escape")).not.toHaveBeenCalled();
+    expect(items[0].onDelete).not.toHaveBeenCalled();
+  });
+
   it("does nothing when disabled", () => {
     const items = mockItems();
     const { result } = renderHook(() => useKeyboardNav(items, false));

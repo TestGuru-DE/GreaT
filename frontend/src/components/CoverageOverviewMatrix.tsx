@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { coverageApi, type CoverageResponse, type UncoveredTuple } from "../api/client";
 import CoverageHeatmap from "./CoverageHeatmap";
+import { downloadBlob } from "../lib/classificationTreeExport";
 
 interface CoverageOverviewMatrixProps {
   generationId: number;
@@ -53,12 +54,7 @@ export default function CoverageOverviewMatrix({ generationId }: CoverageOvervie
   const handleExportCSV = async () => {
     try {
       const blob = await coverageApi.getUncoveredTuples(generationId, 2, "csv");
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `uncovered_tuples_${generationId}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(blob, `uncovered_tuples_${generationId}.csv`);
     } catch {
       // Silently fail
     }

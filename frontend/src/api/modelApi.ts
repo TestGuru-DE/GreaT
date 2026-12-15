@@ -1,5 +1,6 @@
 // REQ-6013: API-Client fuer Modell-Export/Import
 import api from "./client";
+import { downloadBlob } from "../lib/classificationTreeExport";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -61,15 +62,7 @@ export async function exportModel(
   });
 
   // Datei-Download ausloesen
-  const blob = new Blob([response.data], { type: mediaType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  downloadBlob(new Blob([response.data], { type: mediaType }), filename);
 }
 
 // ---------------------------------------------------------------------------

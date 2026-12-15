@@ -7,6 +7,8 @@ import { rulesApi, categoriesApi, valuesApi } from "../api/client";
 import type { Rule } from "../api/client";
 import type { Category, Value } from "../types";
 import { ClipboardList } from "lucide-react";
+import { errorText } from "../lib/errorText";
+import { tr } from "../lib/i18nText";
 
 // refreshKey: aendert sich, wenn Regeln angelegt oder geloescht wurden (Neuladen)
 interface Props { projectId: number; refreshKey?: string; }
@@ -68,6 +70,7 @@ export default function RuleVisualization({ projectId, refreshKey }: Props) {
   const [hoveredRule, setHoveredRule] = useState<RuleWithInfo | null>(null);
   const [viewHeight, setViewHeight] = useState(500); // Anpassbare Höhe (Default größer)
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   
   const svgRef = useRef<SVGSVGElement>(null);
   const resizeHandleRef = useRef<HTMLDivElement>(null);
@@ -89,6 +92,7 @@ export default function RuleVisualization({ projectId, refreshKey }: Props) {
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [ruleList, catList] = await Promise.all([
         rulesApi.list(projectId),
@@ -112,6 +116,8 @@ export default function RuleVisualization({ projectId, refreshKey }: Props) {
         valMap[c.id] = vals;
       }));
       setCatValues(valMap);
+    } catch (e) {
+      setLoadError(errorText(e, tr("ruleVisualization.loadError", "Regeldarstellung konnte nicht geladen werden")));
     } finally {
       setLoading(false);
     }
@@ -150,6 +156,12 @@ export default function RuleVisualization({ projectId, refreshKey }: Props) {
       <div className="flex items-center justify-center py-8 text-sm text-theme-text-secondary animate-pulse">
         {t('ruleVisualization.loading')}
       </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <p role="alert" className="py-4 text-sm text-center text-theme-danger">{loadError}</p>
     );
   }
 

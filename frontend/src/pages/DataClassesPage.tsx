@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { DataNode } from '../types';
 import { DataNodeTree } from '../components/DataNodeTree';
 import { datanodesApi } from '../api/client';
+import RichText from '../components/ui/RichText';
 
 export default function DataClassesPage() {
   const { t } = useTranslation();
@@ -214,7 +215,7 @@ export default function DataClassesPage() {
         <div className="space-y-4">
           {/* BugMagnet Import */}
           <div className="p-4 bg-theme-surface rounded-lg border border-theme-border space-y-2">
-            <p className="text-sm text-theme-text" dangerouslySetInnerHTML={{ __html: t('dataClasses.bugMagnetDesc') }} />
+            <p className="text-sm text-theme-text"><RichText i18nKey="dataClasses.bugMagnetDesc" /></p>
             <a
               href="https://github.com/gojko/bugmagnet/blob/master/template/config.json"
               target="_blank"

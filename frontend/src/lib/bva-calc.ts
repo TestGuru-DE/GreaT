@@ -302,7 +302,7 @@ export function validateBVAConfig(config: BVAConfig): string[] {
   const errors: string[] = [];
 
   if (!config.min) errors.push(tr("bvaValidation.minRequired", "Minimum erforderlich"));
-  if (!config.max) errors.push("Maximum erforderlich");
+  if (!config.max) errors.push(tr("bvaValidation.maxRequired", "Maximum erforderlich"));
 
   try {
     new Decimal(normalizeDecimalInput(config.min));

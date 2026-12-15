@@ -13,7 +13,10 @@ import { useFormattedNumber } from "../hooks/useFormattedNumber";
 import type { Strategy } from "../types";
 import { CircleAlert, Download, Hand, ListChecks, ListOrdered, Pencil, RefreshCw, Search, TriangleAlert, Wand2 } from "lucide-react";
 import { useToastStore } from "./Toast";
+import { useShallow } from "zustand/react/shallow";
 import { ApiError } from "../api/ApiError";
+import { errorText } from "../lib/errorText";
+import { downloadBlob } from "../lib/classificationTreeExport";
 import { useTourStore } from "../store/tourStore";
 import AuditTooltip from "./AuditTooltip";
 import { DeltaBadge } from "./StableDelta";
@@ -32,6 +35,9 @@ const STRATEGIES: { value: Strategy }[] = [
 // REQ-6009: Seeds bei Pairwise, T-Wise, Each Choice oder Linear
 const SEED_STRATEGIES: Strategy[] = ["each", "linear", "pairwise", "t_wise"];
 
+/** Fehlertext für Hinweise: Servermeldung eines ApiError, sonst der Text des Fehlers */
+const messageOf = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
+
 interface Props { projectId: number; /** Leser: Generieren nicht anbieten */ readOnly?: boolean; }
 
 export default function TestCasePanel({ projectId, readOnly = false }: Props) {
@@ -46,13 +52,35 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
     renameTestcase, renameAllTestcases,
     warnings, // BUG R-05
     singleError, setSingleError,
-  } = useGenerateStore();
-  const toast = useToastStore();
+  } = useGenerateStore(useShallow((s) => ({
+    testcases: s.testcases,
+    count: s.count,
+    loading: s.loading,
+    error: s.error,
+    strategy: s.strategy,
+    setStrategy: s.setStrategy,
+    generate: s.generate,
+    generations: s.generations,
+    generationsLoading: s.generationsLoading,
+    fetchGenerations: s.fetchGenerations,
+    loadGeneration: s.loadGeneration,
+    generationId: s.generationId,
+    renameGeneration: s.renameGeneration,
+    riskSummary: s.riskSummary,
+    resultCategories: s.resultCategories,
+    updateAssignment: s.updateAssignment,
+    renameTestcase: s.renameTestcase,
+    renameAllTestcases: s.renameAllTestcases,
+    warnings: s.warnings,
+    singleError: s.singleError,
+    setSingleError: s.setSingleError,
+  })));
+  const toast = useToastStore(useShallow((s) => ({ add: s.add })));
   // Testfall per Doppelklick umbenennen
   const [editingTc, setEditingTc] = useState<{ id: number; text: string } | null>(null);
   // Alle Testfaelle der Generierung benennen ("Portotestfall 1, 2, ...")
   const [bulk, setBulk] = useState<{ prefix: string; start: number } | null>(null);
-  const showError = (e: unknown) => toast.add(e instanceof ApiError ? e.message : String(e), "error");
+  const showError = (e: unknown) => toast.add(messageOf(e), "error");
   // Orakel-Regeln: Ergebnisse der angezeigten Generierung neu berechnen (Handeintraege bleiben)
   const [recalculating, setRecalculating] = useState(false);
   const currentStrategy = generations.find((g) => g.id === generationId)?.strategy;
@@ -83,10 +111,10 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
     setCheckLoading(true);
     oracleRulesApi.check(projectId, generationId)
       .then((r) => { if (!cancelled) setCheck(r); })
-      .catch((e) => { if (!cancelled) { showError(e); setCheckOpen(false); } })
+      .catch((e) => { if (!cancelled) { useToastStore.getState().add(messageOf(e), "error"); setCheckOpen(false); } })
       .finally(() => { if (!cancelled) setCheckLoading(false); });
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- showError ist eine stabile Hilfsfunktion
+    // testcases: nach jeder Änderung der Tabelle neu prüfen
   }, [checkOpen, canRecalculate, projectId, generationId, testcases]);
   const issuesByCell = new Map<string, OracleCheckIssue[]>();
   for (const issue of check?.issues ?? []) {
@@ -121,6 +149,18 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
   const [applyRules, setApplyRules] = useState(false); // REQ-3005
   const applyRulesTouched = useRef(false);
   const [savingName, setSavingName] = useState(false);
+  // Generierung umbenennen: Fehler melden, Knopf in jedem Fall wieder freigeben
+  const saveGenerationName = async (id: number, name: string) => {
+    setSavingName(true);
+    try {
+      await renameGeneration(id, name.trim());
+      setEditingName(null);
+    } catch (e) {
+      toast.add(errorText(e, t('testCasePanel.renameError')), "error");
+    } finally {
+      setSavingName(false);
+    }
+  };
   const [tStrength, setTStrength] = useState(2); // BUG-3: T-Wise Stärke
   // Risikobasiert: Anzahl Testfaelle (leer = Vorschlag) und Verteilung nach Kategorie- und Wertgewichten
   const [riskCount, setRiskCount] = useState("");
@@ -275,15 +315,8 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
     const blob = new Blob([bom + csv], { type: "text/csv;charset=utf-8;" });
 
     // Download auslösen
-    const url = URL.createObjectURL(blob);
     useTourStore.getState().complete("export");
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${t("export.columns.fileName")}_${generationId ?? Date.now()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, `${t("export.columns.fileName")}_${generationId ?? Date.now()}.csv`);
   };
 
   const sortIcon = (col: string) => {
@@ -419,12 +452,10 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
                         value={editingName}
                         onChange={(e) => setEditingName(e.target.value)}
                         className="text-xs px-2 py-0.5 border border-theme-accent rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
-                        onKeyDown={async (e) => {
+                        aria-label={t('testCasePanel.editName')}
+                        onKeyDown={(e) => {
                           if (e.key === "Enter" && editingName.trim()) {
-                            setSavingName(true);
-                            await renameGeneration(generationId, editingName.trim());
-                            setSavingName(false);
-                            setEditingName(null);
+                            void saveGenerationName(generationId, editingName);
                           } else if (e.key === "Escape") {
                             setEditingName(null);
                           }
@@ -433,17 +464,13 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
                       />
                       <button
                         disabled={savingName}
-                        onClick={async () => {
-                          if (editingName.trim()) {
-                            setSavingName(true);
-                            await renameGeneration(generationId, editingName.trim());
-                            setSavingName(false);
-                            setEditingName(null);
-                          }
+                        aria-label={t('common.save')}
+                        onClick={() => {
+                          if (editingName.trim()) void saveGenerationName(generationId, editingName);
                         }}
                         className="text-xs px-2 py-0.5 bg-theme-accent text-white rounded hover:bg-theme-accent-hover"
                       >✓</button>
-                      <button onClick={() => setEditingName(null)} className="text-xs px-2 py-0.5 border rounded hover:bg-theme-surface-hover">✗</button>
+                      <button onClick={() => setEditingName(null)} aria-label={t('common.cancel')} className="text-xs px-2 py-0.5 border rounded hover:bg-theme-surface-hover">✗</button>
                     </>
                   ) : (
                     <button
@@ -699,7 +726,7 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
                 const hasError = tc?.has_error_value ?? false;
                 const risk = Number(row["Risiko"] ?? 0);
                 return (
-                  <tr key={i} className={
+                  <tr key={testcaseId || `row-${i}`} className={
                     "border-b border-theme-border hover:bg-theme-accent-soft transition-colors " +
                     (hasError 
                       ? "bg-theme-danger-soft border-l-4 border-l-theme-danger" 

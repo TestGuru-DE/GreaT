@@ -16,6 +16,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCategoryStore } from "../store/categoryStore";
+import { useShallow } from "zustand/react/shallow";
 import { useProjectStore } from "../store/projectStore";
 import { useGenerateStore } from "../store/generateStore";
 import { computeTreeLayout, LEFT_MARGIN, ROW_HEIGHT } from "../lib/classificationTreeLayout";
@@ -94,7 +95,26 @@ function uniqueName(base: string, existing: string[]): string {
 
 export default function ClassificationTreeView({ projectId }: Props) {
   const { t } = useTranslation();
-  const store = useCategoryStore();
+  // Nur die genutzten Teile abonnieren (kein Neu-Rendern bei fremden Store-Aenderungen)
+  const store = useCategoryStore(useShallow((s) => ({
+    categories: s.categories,
+    values: s.values,
+    fetchAllValues: s.fetchAllValues,
+    renameCategory: s.renameCategory,
+    renameValue: s.renameValue,
+    deleteCategory: s.deleteCategory,
+    deleteValue: s.deleteValue,
+    createCategory: s.createCategory,
+    createValue: s.createValue,
+    reorderCategories: s.reorderCategories,
+    reorderValues: s.reorderValues,
+    undo: s.undo,
+    redo: s.redo,
+    busy: s.busy,
+    canUndo: s.canUndo,
+    canRedo: s.canRedo,
+    error: s.error,
+  })));
   const { categories, values } = store;
   const project = useProjectStore((s) => s.projects.find((p) => p.id === projectId));
 
@@ -120,10 +140,10 @@ export default function ClassificationTreeView({ projectId }: Props) {
 
   // C-15: alle Klassen laden, sobald die Kategorien bekannt sind
   const categoryKey = categories.map((c) => c.id).join(",");
+  const { fetchAllValues } = store;
   useEffect(() => {
-    store.fetchAllValues().catch((e) => setMessage({ text: String(e), error: true }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categoryKey]);
+    fetchAllValues().catch((e) => setMessage({ text: String(e), error: true }));
+  }, [categoryKey, fetchAllValues]);
 
   useEffect(() => {
     generateApi.listGenerations(projectId)

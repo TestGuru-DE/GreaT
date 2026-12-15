@@ -108,7 +108,9 @@ export function BVADialog({
   const setExtra = (key: string, on: boolean) =>
     setExtendedOptions((prev) => ({ ...prev, extras: { ...(prev.extras ?? {}), [key]: on } }));
 
-  // Enter uebernimmt (nicht auf Knoepfen, Auswahllisten und mehrzeiligen Feldern)
+  // Enter uebernimmt (nicht auf Knoepfen, Auswahllisten und mehrzeiligen Feldern).
+  // Der Listener ruft immer die aktuelle Fassung von handleApply auf (Ref statt Abhaengigkeit).
+  const applyRef = useRef<() => void>(() => {});
   useEffect(() => {
     if (!isOpen) return;
 
@@ -118,16 +120,14 @@ export function BVADialog({
         const isValid = validateRanges(dataType, config.ranges ?? [], extendedOptions).length === 0;
         if (isValid && !loading) {
           e.preventDefault();
-          handleApply();
+          applyRef.current();
         }
       }
     };
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-    // handleApply liest genau diese Zustaende; sie stehen in der Liste
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, config, dataType, extendedOptions, loading, onClose]);
+  }, [isOpen, config, dataType, extendedOptions, loading]);
 
   // Fokus auf ersten Input
   useEffect(() => {
@@ -173,6 +173,7 @@ export function BVADialog({
       setLoading(false);
     }
   };
+  applyRef.current = () => { void handleApply(); };
 
   if (!isOpen) return null;
 

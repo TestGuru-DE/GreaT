@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCategoryStore } from "../store/categoryStore";
 import { useToastStore } from "./Toast";
+import { useShallow } from "zustand/react/shallow";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { useKeyboardNav } from "../hooks/useKeyboardNav";
 import ContextMenu, { type ContextMenuItem } from "./ContextMenu";
@@ -44,7 +45,31 @@ export default function CategoryTree({ projectId, readOnly = false }: Props) {
     pasteValues, updateValuesBulk, deleteValuesBulk, // Massenbearbeitung
     updateValueProperties, toggleDefault: storeToggleDefault, setCategoryWeight, setCategoryType,
     recordCreatedValues,
-  } = useCategoryStore();
+  } = useCategoryStore(useShallow((s) => ({
+    categories: s.categories,
+    values: s.values,
+    loading: s.loading,
+    error: s.error,
+    fetchCategories: s.fetchCategories,
+    createCategory: s.createCategory,
+    deleteCategory: s.deleteCategory,
+    fetchValues: s.fetchValues,
+    fetchAllValues: s.fetchAllValues,
+    createValue: s.createValue,
+    deleteValue: s.deleteValue,
+    renameCategory: s.renameCategory,
+    renameValue: s.renameValue,
+    reorderCategories: s.reorderCategories,
+    reorderValues: s.reorderValues,
+    pasteValues: s.pasteValues,
+    updateValuesBulk: s.updateValuesBulk,
+    deleteValuesBulk: s.deleteValuesBulk,
+    updateValueProperties: s.updateValueProperties,
+    toggleDefault: s.toggleDefault,
+    setCategoryWeight: s.setCategoryWeight,
+    setCategoryType: s.setCategoryType,
+    recordCreatedValues: s.recordCreatedValues,
+  })));
   // Hinweis nach dem Loeschen mit "Rueckgaengig" (nimmt genau diese Aenderung zurueck)
   const undoAction = () => {
     const past = useProjectHistory.getState().past;
@@ -59,7 +84,17 @@ export default function CategoryTree({ projectId, readOnly = false }: Props) {
     bvaBefore.current = new Set(list.map((v) => v.id));
     setBvaDialogOpen({ id: cat.id, name: cat.name });
   };
-  const toast = useToastStore();
+  const toast = useToastStore(useShallow((s) => ({ add: s.add })));
+  // Wert-Eigenschaften speichern; ein Fehler wird gemeldet statt still verworfen
+  const saveValueProps = async (catId: number, valId: number, props: Parameters<typeof updateValueProperties>[2]) => {
+    try {
+      await updateValueProperties(catId, valId, props);
+      return true;
+    } catch (e) {
+      toast.add(errorText(e, t("categoryTree.toast.error")), "error");
+      return false;
+    }
+  };
 
   // REQ-6001 AK-10: Bei verweisenden Constraints vor dem Loeschen nachfragen.
   // Liefert true, wenn geloescht wurde, false bei Abbruch durch den Nutzer.
@@ -769,10 +804,11 @@ export default function CategoryTree({ projectId, readOnly = false }: Props) {
                                   aria-label={t('categoryTree.valueRiskFor', { name: v.value })}
                                   title={t('categoryTree.valueRisk')}
                                   onClick={(e) => e.stopPropagation()}
-                                  onChange={async (e) => {
+                                  onChange={(e) => {
                                     const rw = Math.max(1, Math.min(10, Number(e.target.value)));
-                                    await updateValueProperties(cat.id, v.id, { risk_weight: rw });
-                                    if (rw > 1) useTourStore.getState().complete("risk_weight");
+                                    void saveValueProps(cat.id, v.id, { risk_weight: rw }).then((ok) => {
+                                      if (ok && rw > 1) useTourStore.getState().complete("risk_weight");
+                                    });
                                   }}
                                   className="w-10 px-1 py-0.5 text-xs border border-theme-border rounded text-center focus:outline-none focus:ring-1 focus:ring-theme-accent"
                                 />
@@ -782,9 +818,7 @@ export default function CategoryTree({ projectId, readOnly = false }: Props) {
                                   aria-label={t('categoryTree.valueTypeFor', { name: v.value })}
                                   title={t('categoryTree.valueType')}
                                   onClick={(e) => e.stopPropagation()}
-                                  onChange={async (e) => {
-                                    await updateValueProperties(cat.id, v.id, { vtype: e.target.value });
-                                  }}
+                                  onChange={(e) => { void saveValueProps(cat.id, v.id, { vtype: e.target.value }); }}
                                   className="text-xs border border-theme-border rounded px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-theme-accent"
                                 >
                                   {["string","number","date","time","boolean","email","text"].map((t2) => (
@@ -798,9 +832,7 @@ export default function CategoryTree({ projectId, readOnly = false }: Props) {
                                   aria-label={t('categoryTree.errorValueFor', { name: v.value })}
                                   title={t('categoryTree.errorValue')}
                                   onClick={(e) => e.stopPropagation()}
-                                  onChange={async (e) => {
-                                    await updateValueProperties(cat.id, v.id, { allowed: !e.target.checked });
-                                  }}
+                                  onChange={(e) => { void saveValueProps(cat.id, v.id, { allowed: !e.target.checked }); }}
                                   className="rounded border-theme-border text-theme-danger"
                                 />
                               </div>

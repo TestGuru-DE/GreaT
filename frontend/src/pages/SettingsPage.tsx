@@ -22,6 +22,7 @@ import { useAuthStore } from '../store/authStore'
 import { useTourStore } from '../store/tourStore'
 import { lessonsFor, pointsOf } from '../tour/lessons'
 import ModalFrame from '../components/ui/ModalFrame'
+import RichText from '../components/ui/RichText'
 
 // Mindestlaenge des Passworts einer verschluesselten Sicherung (wie im Backend)
 const BACKUP_PASSWORD_MIN_LENGTH = 8
@@ -322,7 +323,7 @@ export default function SettingsPage() {
       <section className="card bg-theme-surface p-6 mb-6">
         <h2 className="text-xl font-bold text-theme-text mb-4">{t('settings.dataclasses.title')}</h2>
         <div className="space-y-3">
-          <p className="text-sm text-theme-text-secondary" dangerouslySetInnerHTML={{ __html: t('settings.dataclasses.description') }} />
+          <p className="text-sm text-theme-text-secondary"><RichText i18nKey="settings.dataclasses.description" /></p>
           <a href="https://github.com/gojko/bugmagnet/blob/master/template/config.json" target="_blank" rel="noopener noreferrer" className="text-xs text-theme-link hover:underline block">
             {t('settings.dataclasses.source')}
           </a>

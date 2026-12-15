@@ -279,8 +279,7 @@ describe("CoverageHeatmap - REQ-6008", () => {
         expect(coverageApi.getHeatmap).toHaveBeenLastCalledWith(
           1,
           "A",
-          "C",
-          expect.anything()
+          "C"
         );
       });
     }
