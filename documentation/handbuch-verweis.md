@@ -1,7 +1,7 @@
-# Handbuch
+# Dokumentation – Wegweiser
 
-Dieses Dokument ist ein Verweis auf das aktuelle Handbuch.
+**Handbuch:** [frontend/src/docs/handbuch.md](../frontend/src/docs/handbuch.md) (Englisch: [handbuch.en.md](../frontend/src/docs/handbuch.en.md)). Maßgeblich ist ausschließlich diese Version; sie wird in die Anwendung eingebunden (*Hilfe*).
 
-**Aktuelles Handbuch:** [frontend/src/docs/handbuch.md](../frontend/src/docs/handbuch.md)
+**Architekturüberblick:** [architecture/current-architecture.md](architecture/current-architecture.md)
 
-Die Dokumentation in `documentation/` wurde archiviert. Massgeblich ist ausschliesslich die Version in `frontend/src/docs/`, da diese vom Build importiert wird.
+**Fachkonzepte:** Die übrigen Dateien in diesem Ordner (`3vl-spec-…`, `component-design-…`, `ux-spec-…`, `research-…`) sind Entwurfs- und Recherchedokumente aus der Entwicklung der jeweiligen Funktion. Ihr Status („Draft“, „Entwurf“) gibt den damaligen Stand wieder; das umgesetzte Verhalten beschreiben Handbuch und Code.
