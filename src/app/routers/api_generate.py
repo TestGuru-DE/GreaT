@@ -1149,6 +1149,17 @@ def export_generation_csv(
 # JSON Export – REQ-1001
 # ---------------------------------------------------------------------------
 
+def _values_by_testcase(db: Session, gen_id: int) -> dict:
+    """Testfallwerte einer Generierung je Testfall (nach ID sortiert), in einer Abfrage."""
+    out: dict = {}
+    for v in (db.query(models.TestCaseValue)
+              .join(models.TestCase, models.TestCase.id == models.TestCaseValue.testcase_id)
+              .filter(models.TestCase.generation_id == gen_id)
+              .order_by(models.TestCaseValue.id)):
+        out.setdefault(v.testcase_id, []).append(v)
+    return out
+
+
 @router.get("/generations/{gen_id}/export/json")
 def export_generation_json(
     gen_id: DbId,
@@ -1182,14 +1193,10 @@ def export_generation_json(
     # REQ-3063: Fehlerwert-Spalte im Export
     error_values = load_error_values(db, gen.project_id)
 
+    values_by_tc = _values_by_testcase(db, gen_id)  # eine Abfrage statt einer je Testfall
     testcases_out: List[dict] = []
     for tc in testcases_db:
-        vals = (
-            db.query(models.TestCaseValue)
-            .filter(models.TestCaseValue.testcase_id == tc.id)
-            .order_by(models.TestCaseValue.id)
-            .all()
-        )
+        vals = values_by_tc.get(tc.id, [])
         assignments = {}
         for v in vals:
             cat_name = name_by_id.get(v.category_id)
@@ -1295,13 +1302,9 @@ def export_generation_xlsx(
         cell.font = Font(bold=True)
 
     # Datenzeilen – B-05: Textwerte escapen, IDs als Zahl belassen
+    values_by_tc = _values_by_testcase(db, gen_id)  # eine Abfrage statt einer je Testfall
     for row_idx, tc in enumerate(testcases_db, start=2):
-        vals = (
-            db.query(models.TestCaseValue)
-            .filter(models.TestCaseValue.testcase_id == tc.id)
-            .order_by(models.TestCaseValue.id)
-            .all()
-        )
+        vals = values_by_tc.get(tc.id, [])
         assignments = {}
         for v in vals:
             cat_name = name_by_id.get(v.category_id)
@@ -1420,14 +1423,10 @@ def export_generation_format(
     # generation_view aufbauen
     from ..version import __version__
 
+    values_by_tc = _values_by_testcase(db, gen_id)  # eine Abfrage statt einer je Testfall
     testcases_out: list[dict] = []
     for tc in testcases_db:
-        vals = (
-            db.query(models.TestCaseValue)
-            .filter(models.TestCaseValue.testcase_id == tc.id)
-            .order_by(models.TestCaseValue.id)
-            .all()
-        )
+        vals = values_by_tc.get(tc.id, [])
         assignments = {}
         for v in vals:
             cat_name = name_by_id.get(v.category_id)

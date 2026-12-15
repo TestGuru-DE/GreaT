@@ -891,13 +891,16 @@ def list_generations(pid: DbId, db: Session = Depends(get_db)):
     user_names = dict(
         db.query(User.id, User.username).filter(User.id.in_(creator_ids)).all()
     ) if creator_ids else {}
+    # Anzahl Testfaelle je Generierung in einer Abfrage
+    tc_counts = dict(
+        db.query(models.TestCase.generation_id, func.count(models.TestCase.id))
+        .filter(models.TestCase.generation_id.in_([g.id for g in gens]))
+        .group_by(models.TestCase.generation_id)
+        .all()
+    ) if gens else {}
     result = []
     for g in gens:
-        tc_count = (
-            db.query(models.TestCase)
-            .filter(models.TestCase.generation_id == g.id)
-            .count()
-        )
+        tc_count = tc_counts.get(g.id, 0)
         # REQ-6008: 2-wise Coverage % aus der gespeicherten Abdeckung (nur wenn aktuell)
         coverage_pct: Optional[float] = None
         cached = read_cached_coverage(g, fingerprint)
