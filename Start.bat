@@ -90,7 +90,7 @@ popd
 echo.
 echo Starte FastAPI Backend...
 set PYTHONPATH=src
-python -m uvicorn src.app.main:app --host %GREAT_HOST% --port %GREAT_PORT%
+python -m uvicorn app.main:app --app-dir src --host %GREAT_HOST% --port %GREAT_PORT%
 rem Exit-Code 75: Neustart fuer ein Update angefordert
 if errorlevel 75 if not errorlevel 76 (
   echo.

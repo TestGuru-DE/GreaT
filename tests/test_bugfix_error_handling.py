@@ -58,7 +58,7 @@ def test_unhandled_exception_returns_json_500(client):
 
 def test_connection_survives_500():
     """Echter Server: Nach 500 funktioniert die naechste Request auf derselben Verbindung."""
-    from src.app.main import app
+    from app.main import app
     import uvicorn
 
     # Test-Route mit Exception

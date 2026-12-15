@@ -35,4 +35,4 @@ timeout /t 2 /nobreak >nul
 echo [3/3] Starte FastAPI Backend (dieses Fenster)...
 echo.
 set PYTHONPATH=src
-python -m uvicorn src.app.main:app --host %GREAT_HOST% --port %GREAT_PORT% --reload
+python -m uvicorn app.main:app --app-dir src --host %GREAT_HOST% --port %GREAT_PORT% --reload
