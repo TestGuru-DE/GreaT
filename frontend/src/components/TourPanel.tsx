@@ -1,24 +1,31 @@
 // Einsteiger-Tour: Willkommensdialog (erster Start, nach "Datenbank zuruecksetzen") und Lernpfad mit Lernpunkten.
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Check, GraduationCap, MapPin, X } from "lucide-react";
 import { useTourStore } from "../store/tourStore";
+import { useModalDialog } from "../hooks/useModalDialog";
 import { useAuthStore } from "../store/authStore";
 import { CHAPTERS, lessonsFor, pointsOf, type Lesson } from "../tour/lessons";
 import { highlight, startOverview } from "../tour/highlight";
 import { projectsApi } from "../api/client";
 
 export function TourWelcome() {
-  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const passwordChangeRequired = useAuthStore((s) => s.passwordChangeRequired);
   const { loaded, seen, dismissed, welcomeClosed, markSeen, closeWelcome, openPanel } = useTourStore();
-  const startRef = useRef<HTMLButtonElement>(null);
   const visible = Boolean(user) && !passwordChangeRequired && loaded && !seen && !dismissed && !welcomeClosed;
-
-  useEffect(() => { if (visible) startRef.current?.focus(); }, [visible]);
   if (!visible) return null;
+  return <TourWelcomeDialog markSeen={markSeen} closeWelcome={closeWelcome} openPanel={openPanel} />;
+}
+
+type WelcomeProps = Pick<ReturnType<typeof useTourStore.getState>, "markSeen" | "closeWelcome" | "openPanel">;
+
+function TourWelcomeDialog({ markSeen, closeWelcome, openPanel }: WelcomeProps) {
+  const { t } = useTranslation();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // Fokusfalle; Escape wirkt wie "Später"
+  useModalDialog(dialogRef, closeWelcome);
 
   const start = () => {
     markSeen();
@@ -27,7 +34,7 @@ export function TourWelcome() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div role="dialog" aria-modal="true" aria-labelledby="tour-welcome-title"
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="tour-welcome-title"
         className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
         <div className="flex items-center gap-3 mb-3">
           <span className="icon-tile tile-teal"><GraduationCap className="w-5 h-5" aria-hidden="true" /></span>
@@ -35,7 +42,7 @@ export function TourWelcome() {
         </div>
         <p className="text-sm text-theme-text-secondary mb-5">{t("tour.welcome.text")}</p>
         <div className="flex flex-col gap-2">
-          <button ref={startRef} type="button" className="btn-primary" onClick={start}>{t("tour.welcome.start")}</button>
+          <button data-autofocus type="button" className="btn-primary" onClick={start}>{t("tour.welcome.start")}</button>
           <button type="button" className="btn-secondary" onClick={closeWelcome}>{t("tour.welcome.later")}</button>
           <button type="button" className="btn-ghost" onClick={() => markSeen(true)}>{t("tour.welcome.never")}</button>
         </div>
@@ -51,15 +58,9 @@ export default function TourPanel() {
   const { panelOpen, closePanel, completed, lastProjectId } = useTourStore();
   const lessons = useMemo(() => lessonsFor(role), [role]);
   const { done, total } = pointsOf(lessons, completed);
-  const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!panelOpen) return;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closePanel(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [panelOpen, closePanel]);
+  const panelRef = useRef<HTMLElement>(null);
+  // Fokus auf "Schließen", Fokusfalle, Escape schließt, Fokus zurück an den Auslöser
+  useModalDialog(panelRef, closePanel, panelOpen);
 
   if (!panelOpen) return null;
 
@@ -85,14 +86,14 @@ export default function TourPanel() {
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={closePanel}>
-      <aside role="dialog" aria-modal="true" aria-labelledby="tour-panel-title" data-testid="tour-panel"
+      <aside ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="tour-panel-title" data-testid="tour-panel"
         className="h-full w-full max-w-md bg-theme-surface border-l border-theme-border shadow-xl flex flex-col"
         onClick={(e) => e.stopPropagation()}>
         <div className="p-5 border-b border-theme-border">
           <div className="flex items-center gap-3">
             <span className="icon-tile tile-teal"><GraduationCap className="w-5 h-5" aria-hidden="true" /></span>
             <h2 id="tour-panel-title" className="text-lg font-semibold text-theme-text flex-1">{t("tour.panel.title")}</h2>
-            <button ref={closeRef} type="button" className="btn-icon btn-ghost" onClick={closePanel}
+            <button data-autofocus type="button" className="btn-icon btn-ghost" onClick={closePanel}
               aria-label={t("tour.close")} title={t("tour.close")}>
               <X className="w-4 h-4" aria-hidden="true" />
             </button>

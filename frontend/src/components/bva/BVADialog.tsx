@@ -11,6 +11,7 @@ import {
   type BVARangeEntry,
 } from "../../lib/bva-calc";
 import { bvaApi, type BVADataType, type BVAExtendedOptions } from "../../api/bva";
+import { useModalDialog } from "../../hooks/useModalDialog";
 import {
   CHARSETS,
   DATE_FORMATS,
@@ -107,16 +108,13 @@ export function BVADialog({
   const setExtra = (key: string, on: boolean) =>
     setExtendedOptions((prev) => ({ ...prev, extras: { ...(prev.extras ?? {}), [key]: on } }));
 
-  // Focus-Trap + ESC
+  // Enter uebernimmt (nicht auf Knoepfen, Auswahllisten und mehrzeiligen Feldern)
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-      if (e.key === "Enter" && !e.shiftKey) {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (e.key === "Enter" && !e.shiftKey && !e.defaultPrevented && tag !== "BUTTON" && tag !== "SELECT" && tag !== "TEXTAREA" && tag !== "A") {
         const isValid = validateRanges(dataType, config.ranges ?? [], extendedOptions).length === 0;
         if (isValid && !loading) {
           e.preventDefault();
@@ -138,6 +136,8 @@ export function BVADialog({
       firstInput?.focus();
     }
   }, [isOpen]);
+  // Fokusfalle, Escape schliesst, Fokus zurueck an den Ausloeser
+  useModalDialog(dialogRef, onClose, isOpen);
 
   const handleApply = async () => {
     if (loading) return; // kein Doppelklick -> keine doppelten Werte

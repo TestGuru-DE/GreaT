@@ -1,9 +1,9 @@
 // REQ-2002: Rueckfrage vor dem Loeschen von Projekten. Erscheint immer (auch ohne Generierungen),
 // damit ein Projekt nicht versehentlich statt geoeffnet geloescht wird. Fokus auf "Abbrechen", Esc bricht ab.
 // REQ-6005: i18n
-import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { Project } from "../types";
+import ModalFrame from "./ui/ModalFrame";
 
 interface Props {
   projects: Project[];          // betroffene Projekte mit Generierungen
@@ -22,20 +22,13 @@ export default function DeleteProjectDialog({ projects, generationCount, targets
   const all = targets ?? projects;
   const isSingle = all.length === 1;
   const withGenerations = generationCount > 0;
-  const cancelRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    cancelRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
 
   const genWord = generationCount === 1 ? t('deleteProjectDialog.generationOne') : t('deleteProjectDialog.generationMany');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div role="dialog" aria-modal="true" aria-labelledby="delete-project-title" className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
+      <ModalFrame aria-labelledby="delete-project-title" onClose={onCancel} className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
         <h3 id="delete-project-title" className="text-lg font-semibold text-theme-text mb-3">
           {isSingle ? t('deleteProjectDialog.titleSingle') : t('deleteProjectDialog.titleMultiple')}
         </h3>
@@ -108,14 +101,14 @@ export default function DeleteProjectDialog({ projects, generationCount, targets
           )}
 
           <button
-            ref={cancelRef}
+            data-autofocus
             onClick={onCancel}
             className="w-full px-4 py-2 border border-theme-border text-theme-text-muted rounded-lg hover:bg-theme-surface-hover text-sm mt-1"
           >
             {t('deleteProjectDialog.cancel')}
           </button>
         </div>
-      </div>
+      </ModalFrame>
     </div>
   );
 }

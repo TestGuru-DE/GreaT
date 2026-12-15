@@ -18,6 +18,7 @@ import { backupApi, datanodesApi } from '../api/client'
 import { useAuthStore } from '../store/authStore'
 import { useTourStore } from '../store/tourStore'
 import { lessonsFor, pointsOf } from '../tour/lessons'
+import ModalFrame from '../components/ui/ModalFrame'
 
 export default function SettingsPage() {
   const { t } = useTranslation()
@@ -257,8 +258,8 @@ export default function SettingsPage() {
       </>)}
 
       {resetDialogOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="dialog" aria-label={t('settings.database.dialog.title')}>
-          <div className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <ModalFrame aria-label={t('settings.database.dialog.title')} onClose={() => { setResetDialogOpen(false); setResetStatus(null); }} className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
             <h3 className="text-lg font-semibold text-theme-text mb-3">{t('settings.database.dialog.title')}</h3>
             <p className="text-sm text-theme-text-secondary mb-2">
               {t('settings.database.dialog.confirm')}
@@ -280,7 +281,7 @@ export default function SettingsPage() {
                 {t('settings.database.dialog.cancel')}
               </button>
             </div>
-          </div>
+          </ModalFrame>
         </div>
       )}
 

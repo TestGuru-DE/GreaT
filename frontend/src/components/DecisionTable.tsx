@@ -12,6 +12,7 @@ import DecisionTableHelp from "./DecisionTableHelp";
 import { CircleHelp, ClipboardList, Download, ListChecks, Search, ToggleLeft, TriangleAlert, Type } from "lucide-react";
 import { decisionTableApi } from "../api/client";
 import { useToastStore } from "./Toast";
+import ModalFrame from "./ui/ModalFrame";
 
 interface DecisionTableProps {
   projectId?: number;
@@ -168,7 +169,7 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
             </button>
             {regenerateAsk && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-                <div role="dialog" aria-modal="true" aria-labelledby="dt-regenerate-title"
+                <ModalFrame aria-labelledby="dt-regenerate-title" onClose={() => setRegenerateAsk(false)}
                   className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
                   <h3 id="dt-regenerate-title" className="text-lg font-semibold text-theme-text mb-3">
                     {t('decisionTableView.regenerateTitle')}
@@ -187,7 +188,7 @@ export default function DecisionTable({ projectId }: DecisionTableProps) {
                       {t('decisionTableView.regenerateCancel')}
                     </button>
                   </div>
-                </div>
+                </ModalFrame>
               </div>
             )}
             <button

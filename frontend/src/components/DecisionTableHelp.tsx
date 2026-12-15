@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FolderOpen, Lock, Pencil, Search, Tags, Zap } from "lucide-react";
+import ModalFrame from "./ui/ModalFrame";
 
 interface HelpDialogProps {
   onClose: () => void;
@@ -125,16 +126,17 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-theme-surface rounded-lg shadow-xl max-w-lg w-full mx-4 max-h-[85vh] overflow-hidden flex flex-col">
+      <ModalFrame aria-labelledby="dt-help-title" onClose={onClose}
+        className="bg-theme-surface rounded-lg shadow-xl max-w-lg w-full mx-4 max-h-[85vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-theme-border">
-          <h2 className="text-lg font-bold text-theme-text">{t('decisionTableHelp.title')}</h2>
+          <h2 id="dt-help-title" className="text-lg font-bold text-theme-text">{t('decisionTableHelp.title')}</h2>
           <button
             onClick={onClose}
             className="text-theme-text-muted hover:text-theme-text-secondary text-xl"
             aria-label={t('decisionTableHelp.close')}
           >
-            ✕
+            <span aria-hidden="true">✕</span>
           </button>
         </div>
 
@@ -185,7 +187,7 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
             </button>
           )}
         </div>
-      </div>
+      </ModalFrame>
     </div>
   );
 }

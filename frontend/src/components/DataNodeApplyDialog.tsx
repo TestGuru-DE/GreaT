@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { datanodesApi } from "../api/client";
 import type { DataNode } from "../types";
+import ModalFrame from "./ui/ModalFrame";
 
 interface Props {
   categoryName: string;
@@ -55,8 +56,9 @@ export default function DataNodeApplyDialog({ categoryName, onClose, onApply }: 
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="dn-apply-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-theme-surface rounded-2xl shadow-xl max-w-lg w-full mx-4 p-6 border border-theme-border">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <ModalFrame aria-labelledby="dn-apply-title" onClose={onClose}
+        className="bg-theme-surface rounded-2xl shadow-xl max-w-lg w-full mx-4 p-6 border border-theme-border">
         <h2 id="dn-apply-title" className="text-lg font-semibold text-theme-text">
           {t('dataNodeApplyDialog.title', { categoryName })}
         </h2>
@@ -96,7 +98,7 @@ export default function DataNodeApplyDialog({ categoryName, onClose, onApply }: 
             {t('dataNodeApplyDialog.apply')}
           </button>
         </div>
-      </div>
+      </ModalFrame>
     </div>
   );
 }

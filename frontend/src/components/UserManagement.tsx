@@ -11,6 +11,7 @@ import {
   changePassword,
   type AppUser,
 } from "../api/usersApi";
+import ModalFrame from "./ui/ModalFrame";
 
 const ROLES = ["admin", "editor", "viewer"] as const;
 type Role = (typeof ROLES)[number];
@@ -242,8 +243,8 @@ export default function UserManagement() {
 
       {/* Dialog: Neuen Nutzer anlegen */}
       {showCreateDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="dialog" aria-label={t('userManagement.createDialog.title')}>
-          <div className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <ModalFrame aria-label={t('userManagement.createDialog.title')} onClose={() => { setShowCreateDialog(false); setError(null); }} className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
             <h3 className="text-lg font-semibold text-theme-text mb-4">{t('userManagement.createDialog.title')}</h3>
 
             <div className="space-y-3">
@@ -302,14 +303,14 @@ export default function UserManagement() {
                 {t('userManagement.createDialog.cancel')}
               </button>
             </div>
-          </div>
+          </ModalFrame>
         </div>
       )}
 
       {/* Dialog: Nutzer loeschen */}
       {showDeleteDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="dialog" aria-label={t('userManagement.deleteDialog.title')}>
-          <div className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <ModalFrame aria-label={t('userManagement.deleteDialog.title')} onClose={() => setShowDeleteDialog(null)} className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
             <h3 className="text-lg font-semibold text-theme-text mb-3">{t('userManagement.deleteDialog.title')}</h3>
             <p className="text-sm text-theme-text-secondary mb-2">
               {t('userManagement.deleteDialog.confirm', { username: showDeleteDialog.username })}
@@ -333,14 +334,14 @@ export default function UserManagement() {
                 {t('userManagement.deleteDialog.cancel')}
               </button>
             </div>
-          </div>
+          </ModalFrame>
         </div>
       )}
 
       {/* Dialog: Passwort aendern */}
       {showPasswordDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="dialog" aria-label={t('userManagement.passwordDialog.title', { username: showPasswordDialog.username })}>
-          <div className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <ModalFrame aria-label={t('userManagement.passwordDialog.title', { username: showPasswordDialog.username })} onClose={() => { setShowPasswordDialog(null); setChangePasswordValue(""); }} className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
             <h3 className="text-lg font-semibold text-theme-text mb-3">
               {t('userManagement.passwordDialog.title', { username: showPasswordDialog.username })}
             </h3>
@@ -377,7 +378,7 @@ export default function UserManagement() {
                 {t('userManagement.passwordDialog.cancel')}
               </button>
             </div>
-          </div>
+          </ModalFrame>
         </div>
       )}
     </section>

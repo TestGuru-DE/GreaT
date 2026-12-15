@@ -8,6 +8,7 @@ import { useState, useEffect } from "react";
 import { useDecisionTableStore } from "../store/decisionTableStore";
 import { constraintsApi } from "../api/client";
 import type { Constraint } from "../api/client";
+import ModalFrame from "./ui/ModalFrame";
 
 interface ConstraintDialogProps {
   projectId: number;
@@ -123,7 +124,7 @@ export default function ConstraintDialog({ projectId, onClose, onChanged }: Cons
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div role="dialog" aria-modal="true" aria-labelledby="constraint-dialog-title" className="bg-theme-surface rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[85vh] flex flex-col">
+      <ModalFrame aria-labelledby="constraint-dialog-title" onClose={onClose} className="bg-theme-surface rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[85vh] flex flex-col">
         <div className="p-6 overflow-y-auto min-h-0">
           <div className="flex items-center justify-between mb-4">
             <h2 id="constraint-dialog-title" className="text-xl font-bold text-theme-text">{t('constraintDialog.title')}</h2>
@@ -286,7 +287,7 @@ export default function ConstraintDialog({ projectId, onClose, onChanged }: Cons
             </div>
           )}
         </div>
-      </div>
+      </ModalFrame>
     </div>
   );
 }
