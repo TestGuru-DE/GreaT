@@ -393,7 +393,7 @@
     },
     "dataclasses": {
       "title": "Data Classes",
-      "description": "Import example classes from Bug Magnet Git.<br /><span class=\"text-xs text-theme-text-muted\">The author is responsible for the content.</span>",
+      "description": "Import example classes from Bug Magnet Git.<br /><muted>The author is responsible for the content.</muted>",
       "source": "github.com/gojko/bugmagnet/blob/master/template/config.json",
       "importing": "Importing...",
       "refresh": "Refresh",

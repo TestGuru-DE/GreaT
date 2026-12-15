@@ -1,5 +1,6 @@
 ﻿import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import RichText from './ui/RichText';
 import {
   DEFAULT_MAX_TESTCASES,
   MIN_MAX_TESTCASES,
@@ -50,7 +51,7 @@ export function MaxTestCasesSettingsCard() {
           onChange={(e) => setValueText(e.target.value)}
           className="w-full px-4 py-2 border border-theme-border rounded-lg bg-theme-bg text-theme-text"
         />
-        <p className="text-sm text-theme-text-secondary" dangerouslySetInnerHTML={{ __html: t('maxTestCases.description', { default: DEFAULT_MAX_TESTCASES }) }} />
+        <p className="text-sm text-theme-text-secondary"><RichText i18nKey="maxTestCases.description" values={{ default: DEFAULT_MAX_TESTCASES }} /></p>
         <p className="text-xs text-theme-text-muted">
           {t('maxTestCases.currentLimit')} <span className="font-mono">{previewValue ?? DEFAULT_MAX_TESTCASES}</span>
         </p>

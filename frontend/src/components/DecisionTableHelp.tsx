@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FolderOpen, Lock, Pencil, Search, Tags, Zap } from "lucide-react";
 import ModalFrame from "./ui/ModalFrame";
+import RichText from "./ui/RichText";
 
 interface HelpDialogProps {
   onClose: () => void;
@@ -22,7 +23,7 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
       icon: FolderOpen, tile: "tile-blue",
       content: (
         <div className="space-y-2">
-          <p dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step1.content') }} />
+          <p><RichText i18nKey="decisionTableHelp.step1.content" /></p>
           <ul className="list-disc pl-5 space-y-1 text-sm">
             <li>
               <span className="text-theme-link font-medium">{t('decisionTableHelp.step1.cause')}</span>
@@ -42,7 +43,7 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
       icon: Tags, tile: "tile-violet",
       content: (
         <div className="space-y-2">
-          <p dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step2.content') }} />
+          <p><RichText i18nKey="decisionTableHelp.step2.content" /></p>
           <p className="text-sm">
             {t('decisionTableHelp.step2.customValues')}
           </p>
@@ -50,7 +51,7 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
             <li>{t('decisionTableHelpExamples.size')}</li>
             <li>{t('decisionTableHelpExamples.color')}</li>
           </ul>
-          <p className="text-sm" dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step2.textMode') }} />
+          <p className="text-sm"><RichText i18nKey="decisionTableHelp.step2.textMode" /></p>
         </div>
       ),
     },
@@ -59,7 +60,7 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
       icon: Zap, tile: "tile-orange",
       content: (
         <div className="space-y-2">
-          <p dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step3.content') }} />
+          <p><RichText i18nKey="decisionTableHelp.step3.content" /></p>
           <ul className="list-disc pl-5 space-y-1 text-sm">
             <li>{t('decisionTableHelp.step3.firstClick')}</li>
             <li>{t('decisionTableHelp.step3.secondClick')}</li>
@@ -80,11 +81,11 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
         <div className="space-y-2">
           <p>{t('decisionTableHelp.step4.content')}</p>
           <ul className="list-disc pl-5 space-y-1 text-sm">
-            <li dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step4.x') }} />
-            <li dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step4.dash') }} />
-            <li dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step4.dot') }} />
+            <li><RichText i18nKey="decisionTableHelp.step4.x" /></li>
+            <li><RichText i18nKey="decisionTableHelp.step4.dash" /></li>
+            <li><RichText i18nKey="decisionTableHelp.step4.dot" /></li>
           </ul>
-          <p className="text-sm" dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step4.textMode') }} />
+          <p className="text-sm"><RichText i18nKey="decisionTableHelp.step4.textMode" /></p>
         </div>
       ),
     },
@@ -97,11 +98,11 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
             {t('decisionTableHelp.step5.content')}
           </p>
           <ul className="list-disc pl-5 space-y-1 text-sm">
-            <li dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step5.exclusive') }} />
-            <li dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step5.oneOnlyOne') }} />
-            <li dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step5.inclusive') }} />
-            <li dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step5.requires') }} />
-            <li dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step5.mask') }} />
+            <li><RichText i18nKey="decisionTableHelp.step5.exclusive" /></li>
+            <li><RichText i18nKey="decisionTableHelp.step5.oneOnlyOne" /></li>
+            <li><RichText i18nKey="decisionTableHelp.step5.inclusive" /></li>
+            <li><RichText i18nKey="decisionTableHelp.step5.requires" /></li>
+            <li><RichText i18nKey="decisionTableHelp.step5.mask" /></li>
           </ul>
         </div>
       ),
@@ -111,10 +112,10 @@ export default function HelpDialog({ onClose }: HelpDialogProps) {
       icon: Search, tile: "tile-teal",
       content: (
         <div className="space-y-2">
-          <p dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step6.content') }} />
+          <p><RichText i18nKey="decisionTableHelp.step6.content" /></p>
           <ul className="list-disc pl-5 space-y-1 text-sm">
-            <li dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step6.collapse') }} />
-            <li dangerouslySetInnerHTML={{ __html: t('decisionTableHelp.step6.check') }} />
+            <li><RichText i18nKey="decisionTableHelp.step6.collapse" /></li>
+            <li><RichText i18nKey="decisionTableHelp.step6.check" /></li>
           </ul>
           <div className="bg-theme-success-soft border border-theme-success-border rounded p-2 text-sm text-theme-success">
             {t('decisionTableHelp.step6.legend')}
