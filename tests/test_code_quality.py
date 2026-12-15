@@ -11,14 +11,7 @@ REPO = Path(__file__).resolve().parents[1]
 SRC = REPO / "src"
 
 # Dateien, die gerade an anderer Stelle ueberarbeitet werden; nach dem Zusammenfuehren entfernen.
-PENDING = {
-    "src/app/config.py",
-    "src/app/auth_utils.py",
-    "src/app/auth_deps.py",
-    "src/app/routers/auth.py",
-    "src/app/models/auth.py",
-    "src/app/main.py",
-}
+PENDING: set[str] = set()
 
 
 def _sources():

@@ -207,10 +207,10 @@ def refresh_token_endpoint(
     # Decode and validate
     try:
         payload = decode_refresh_token(refresh_token_str)
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="Refresh-Token abgelaufen")
-    except jwt.InvalidTokenError:
-        raise HTTPException(status_code=401, detail="Ungültiger Refresh-Token")
+    except jwt.ExpiredSignatureError as exc:
+        raise HTTPException(status_code=401, detail="Refresh-Token abgelaufen") from exc
+    except jwt.InvalidTokenError as exc:
+        raise HTTPException(status_code=401, detail="Ungültiger Refresh-Token") from exc
 
     if payload.get("type") != "refresh":
         raise HTTPException(status_code=401, detail="Ungültiger Token-Typ")
@@ -306,7 +306,7 @@ def change_password(
     try:
         change_own_password(db, current_user, payload.current_password, payload.new_password)
     except PasswordError as exc:
-        raise HTTPException(status_code=400, detail=exc.code)
+        raise HTTPException(status_code=400, detail=exc.code) from exc
     # BUG B-06: Der Wechsel beendet alle Sitzungen (token_version). Die eigene
     # Sitzung erhaelt sofort neue Tokens, damit der Nutzer angemeldet bleibt.
     _issue_session(db, request, response, current_user)
