@@ -36,7 +36,7 @@ from ..services import (
     apply_business_rules,  # B-20/B-21
 )
 from combinatorics.risk_based import sort_by_risk_descending
-from core.rules.rule_engine import RuleEngine, ForbiddenRule, DependencyRule, CombineRule, ConstraintRule
+from core.rules.rule_engine import RuleEngine, CombineRule, ConstraintRule
 
 # REQ-6005 Slice 3: Uebersetzte Spaltenkoepfe fuer Exporte
 _EXPORT_HEADERS = {

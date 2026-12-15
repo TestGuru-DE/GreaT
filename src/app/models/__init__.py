@@ -1,8 +1,8 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, LargeBinary, func
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, LargeBinary
 from sqlalchemy.orm import relationship, deferred
 from ..database import Base
-from sqlalchemy import Boolean, String
+from sqlalchemy import Boolean
 
 # REQ-4023: Import User first (ProjectMembership references it), then ProjectMembership
 from .auth import User  # noqa: F401

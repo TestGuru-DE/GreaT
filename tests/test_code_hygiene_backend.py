@@ -1,6 +1,7 @@
 """Code-Hygiene im Backend (statische Prüfungen ohne Zusatzwerkzeuge).
 
 - SQLAlchemy-Vergleiche mit True/False/None über .is_() statt == (E711/E712)
+- entfernte, ungenutzte Module und Schemas bleiben entfernt
 """
 import pathlib
 import re
@@ -24,3 +25,11 @@ def test_no_equality_comparison_with_bool_or_none_on_columns():
             for i, line in enumerate(text.splitlines(), 1) if COLUMN_COMPARE.search(line)]
     assert hits == []
 
+
+def test_removed_dead_code_stays_removed():
+    from app import schemas, services_seed
+    assert not (ROOT / "exceptions.py").exists()
+    for name in ("CoverageResponse", "HeatmapResponse", "UncoveredTupleResponse", "GapFillRequest",
+                 "SeedCaseCreate", "SeedCSVImportResponse", "SeedGenerateResponse", "UserPreferencesResponse"):
+        assert not hasattr(schemas, name), name
+    assert not hasattr(services_seed, "seed_set_to_list_read")

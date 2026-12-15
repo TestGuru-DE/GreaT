@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from ..database import Base, get_db
 from ..api_types import DbId
 from ..models.auth import User
-from ..auth_deps import get_current_user, require_admin, require_writer
+from ..auth_deps import require_admin
 from ..password_policy import PasswordError
 from ..auth_service import admin_set_password, increment_token_version
 from ..schemas import UserCreate, UserUpdate, UserPasswordChange, UserRead

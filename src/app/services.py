@@ -17,8 +17,8 @@ from .seed_example import seed_example_analyses, seed_example_project
 from .system_dataclasses import seed_system_dataclasses
 from combinatorics import all_combinations, each_choice, ipo, linear_expansion, t_wise, mcdc
 from combinatorics.risk_based import generate as risk_based_generate
-from combinatorics.boundary_value import generate_multi_range_bva, BVARange, BVAMultiRangeResult
-from core.rules.rule_engine import RuleEngine, ForbiddenRule, DependencyRule, CombineRule, ConstraintRule
+from combinatorics.boundary_value import generate_multi_range_bva, BVARange
+from core.rules.rule_engine import RuleEngine, ConstraintRule
 
 
 def reset_database_state(db: Session) -> dict:
@@ -864,7 +864,6 @@ def _expression_refs_value(expr: dict, value_id: int) -> bool:
 # ---------------------------------------------------------------------------
 
 def assignment_from_testcase(db: Session, tc_id: int) -> Dict[str, str]:
-    from sqlalchemy import outerjoin
     rows = (
         db.query(models.TestCaseValue, models.Category.name)
         .outerjoin(models.Category, models.Category.id == models.TestCaseValue.category_id)

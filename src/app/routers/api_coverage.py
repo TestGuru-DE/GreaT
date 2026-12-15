@@ -25,7 +25,7 @@ from ..database import get_db
 from ..export_utils import escape_spreadsheet_value
 from ..project_access import project_access
 from ..auth_deps import require_api_capable
-from .. import models, schemas
+from .. import models
 from ..config import get_generation_timeout
 from combinatorics.budget import BudgetExceeded, time_budget
 from combinatorics.coverage import calculate_coverage, compute_heatmap, coverage_curve
