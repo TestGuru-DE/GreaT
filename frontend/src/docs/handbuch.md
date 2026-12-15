@@ -200,7 +200,7 @@ Beim ersten Start und nach dem Zuruecksetzen der Datenbank legt G.R.E.A.T. fuenf
 | **Retourenabwicklung – Entscheidungstabelle (Beispiel)** | Drei Ursachen und drei Wirkungen; "Generieren" im Reiter Entscheidungstabelle ergibt 2³ = 8 Regeln (Kapitel 4) |
 | **Versandoptionen – Entscheidungstabelle mit Constraints (Beispiel)** | Alle Constraint-Typen E, O, I, R und M; von 2⁷ = 128 Kombinationen bleiben 21 gueltige Regeln, die Wirkungen sind ausgefuellt (Kapitel 4.5) |
 
-Sie koennen die Beispiele bearbeiten oder loeschen. Geloeschte Beispiele kommen erst nach einem Zuruecksetzen der Datenbank wieder. Die Beispiele liegen zusaetzlich als Modelldateien im Ordner `examples/` (Kapitel 2.4).
+Die Beispiele sind fuer alle Benutzer freigegeben. Editoren koennen ihren Inhalt bearbeiten; umbenennen, archivieren, Freigaben aendern und endgueltig loeschen darf nur ein Admin. Loescht ein Editor ein Beispiel, verschwindet es nur aus seiner eigenen Projektliste. Von einem Admin geloeschte Beispiele kommen erst nach einem Zuruecksetzen der Datenbank wieder. In der Freigabeliste eines Beispiels sehen Nicht-Admins nur sich selbst. Die Beispiele liegen zusaetzlich als Modelldateien im Ordner `examples/` (Kapitel 2.4).
 
 Fuer die **KI-Anforderungs-Analyse** (Kapitel 11) legt G.R.E.A.T. ausserdem drei **Beispiel-Analysen** an. Sie enthalten nur die Anforderungen, typische Formen, in denen Anforderungen vorliegen; die KI-Analyse starten Sie selbst (ein Admin muss vorher einen KI-Anbieter freigeben):
 
@@ -1825,7 +1825,7 @@ Die Zerlegung merkt sich die Quelle und verweist darauf zurück. Optional geben 
 Jeder sieht nur die Projekte, die fuer ihn freigegeben sind. **Admins sehen alle Projekte.**
 
 - Wer ein Projekt anlegt oder als Modelldatei importiert, erhaelt automatisch die Freigabe **"Bearbeiten"**.
-- **"Freigaben"** im Kopf der Projektansicht zeigt, wer Zugriff hat. Admins und Editoren mit der Freigabe "Bearbeiten" koennen dort Personen hinzufuegen, ihre Rolle aendern oder die Freigabe entfernen.
+- **"Freigaben"** im Kopf der Projektansicht zeigt, wer Zugriff hat. Admins und Editoren mit der Freigabe "Bearbeiten" koennen dort Personen hinzufuegen, ihre Rolle aendern oder die Freigabe entfernen. Einer anderen Person die Freigabe "Bearbeiten" entziehen oder sie auf "Lesen" herabstufen duerfen nur der Ersteller des Projekts (die aelteste Freigabe "Bearbeiten") und Admins; die eigene Freigabe kann jeder entfernen.
 - **"Bearbeiten"** erlaubt Aenderungen, sofern die Person Editor ist; **"Lesen"** nur das Ansehen und Exportieren. Ein Leser (Rolle Viewer) kann auch mit "Bearbeiten" nichts aendern.
 - Die **Beispielprojekte** sind fuer alle Benutzer freigegeben, auch fuer spaeter angelegte.
 - Technische Benutzer (API-Tokens) brauchen ebenfalls eine Freigabe fuer die Projekte, auf die ihre Pipeline zugreift.

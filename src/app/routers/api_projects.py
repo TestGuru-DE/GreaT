@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session
 
 from ..oracle import invalidate_referencing as invalidate_oracle_rules
 from ..database import get_db
-from ..project_access import accessible_project_ids, can_write, grant, project_access
+from ..project_access import (accessible_project_ids, can_write, ensure_example_admin, grant, hide_example_for,
+                              project_access)
 from ..name_validation import find_project_by_name
 from ..name_validation import reject_control_chars  # BUG A-02
 from ..auth_deps import require_api_capable, require_writer
@@ -98,9 +99,16 @@ def create_project(payload: schemas.ProjectCreate, db: Session = Depends(get_db)
 
 
 @router.delete("/projects/{pid}", dependencies=[Depends(require_writer)])
-def delete_project(pid: DbId, db: Session = Depends(get_db), force: bool = False):
-    """REQ-1206: Projekt loeschen. force=true ignoriert Generierungen."""
+def delete_project(pid: DbId, db: Session = Depends(get_db), force: bool = False,
+                   current_user=Depends(require_writer)):
+    """REQ-1206: Projekt loeschen. force=true ignoriert Generierungen.
+
+    Beispielprojekte loescht nur ein Admin; fuer alle anderen verschwindet das Beispiel nur aus der eigenen Liste.
+    """
     from ..services import delete_project as svc_delete_project
+    if hide_example_for(db, pid, current_user):
+        db.commit()
+        return {"ok": True, "id": pid}
     svc_delete_project(db, pid, force=force)
     return {"ok": True, "id": pid}
 
@@ -123,6 +131,7 @@ def archive_project(pid: DbId, db: Session = Depends(get_db), current_user=Depen
     """Projekt archivieren: aus der Projektliste ausgeblendet und schreibgeschuetzt."""
     from ..project_archive import set_archived
     project = _writable_project(db, pid, current_user)
+    ensure_example_admin(db, pid, current_user)
     if project.archived_at is None:
         set_archived(project, True)
         db.commit()
@@ -917,6 +926,9 @@ def bulk_delete_projects(payload: schemas.BulkDeleteRequest, db: Session = Depen
         p = db.get(models.Project, pid)
         if not p or not can_write(db, pid, current_user):
             continue
+        if hide_example_for(db, pid, current_user):
+            deleted += 1
+            continue
         try:
             svc_delete_project(db, pid, force=False)
             deleted += 1
@@ -938,6 +950,9 @@ def bulk_delete_projects_force(payload: schemas.BulkDeleteRequest, db: Session =
     for pid in payload.project_ids:
         p = db.get(models.Project, pid)
         if not p or not can_write(db, pid, current_user):
+            continue
+        if hide_example_for(db, pid, current_user):
+            deleted += 1
             continue
         force_delete_project(db, pid)
         deleted += 1
@@ -1183,6 +1198,8 @@ def update_project(
     """REQ-4021: Projekt aktualisieren; Version-Konflikt -> 409."""
     from ..concurrency import update_with_version
     update_data = payload.model_dump(exclude={"version"}, exclude_unset=True)
+    if "name" in update_data:
+        ensure_example_admin(db, pid, current_user)
     if update_data.get("name") and find_project_by_name(db, update_data["name"], exclude_id=pid):
         raise HTTPException(status_code=409,
                             detail=f"Ein Projekt mit dem Namen '{update_data['name']}' existiert bereits.")

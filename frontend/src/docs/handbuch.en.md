@@ -200,7 +200,7 @@ On first start and after resetting the database, G.R.E.A.T. creates five example
 | **Retourenabwicklung – Entscheidungstabelle (Beispiel)** (returns handling – decision table) | Three causes and three effects; **"Generate rules"** in the Decision Table tab produces 2³ = 8 rules (chapter 4) |
 | **Versandoptionen – Entscheidungstabelle mit Constraints (Beispiel)** (shipping options – decision table with constraints) | All constraint types E, O, I, R and M; of 2⁷ = 128 combinations, 21 valid rules remain, effects are filled in (chapter 4.5) |
 
-You can edit or delete the examples. Deleted examples only come back after you reset the database. The examples are also available as model files in the `examples/` folder (chapter 2.4).
+The examples are shared with all users. Editors can edit their content; only an admin may rename, archive, change the sharing of or permanently delete them. If an editor deletes an example, it only disappears from their own project list. Examples deleted by an admin only come back after you reset the database. In the sharing list of an example, non-admins only see themselves. The examples are also available as model files in the `examples/` folder (chapter 2.4).
 
 For the **AI requirements analysis** (chapter 11), G.R.E.A.T. also creates three **example analyses**. They contain only the requirements, in typical forms in which requirements come; you start the AI analysis yourself (an admin must approve an AI provider first). The examples are in German:
 
@@ -1828,7 +1828,7 @@ The split remembers its source and links back to it. Optionally give one or more
 Everyone only sees the projects shared with them. **Administrators see all projects.**
 
 - Whoever creates a project or imports it as a model file automatically gets the access **"Edit"**.
-- **"Sharing"** in the header of the project view shows who has access. Administrators and editors with "Edit" access can add people, change their role or remove access there.
+- **"Sharing"** in the header of the project view shows who has access. Administrators and editors with "Edit" access can add people, change their role or remove access there. Only the creator of the project (the oldest "Edit" access) and administrators may remove another person's "Edit" access or downgrade it to "Read"; everyone may remove their own access.
 - **"Edit"** allows changes if the person is an editor; **"Read"** only viewing and exporting. A viewer cannot change anything even with "Edit".
 - The **example projects** are shared with all users, including users created later.
 - Technical users (API tokens) also need access to the projects their pipeline uses.
