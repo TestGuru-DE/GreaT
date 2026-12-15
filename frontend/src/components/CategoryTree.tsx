@@ -127,6 +127,8 @@ export default function CategoryTree({ projectId }: Props) {
         }
       }
     },
+    // Alt+N: in das Feld fuer eine neue Kategorie springen
+    "alt+n": () => newCatRef.current?.focus(),
     // Default-Wert (Lineare Expansion) fuer den gewaehlten Wert umschalten
     "d": () => {
       if (selectedValId) void toggleDefault(selectedValId.catId, selectedValId.valId);
