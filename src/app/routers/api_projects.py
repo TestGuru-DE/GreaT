@@ -651,7 +651,7 @@ def set_default_value(vid: int, db: Session = Depends(get_db)):
     # Vorherigen Default in dieser Kategorie zurücksetzen
     db.query(models.Value).filter(
         models.Value.category_id == val.category_id,
-        models.Value.is_default == True  # noqa: E712
+        models.Value.is_default.is_(True)
     ).update({"is_default": False})
     val.is_default = True
     db.commit()

@@ -184,7 +184,7 @@ def check_testcase(pid: DbId, payload: TestcaseCheckRequest, db: Session = Depen
     val_map = {(v.category_id, v.value): v.id for v in db.query(models.Value).filter(
         models.Value.category_id.in_(cat_map.values()))}
     for c in (db.query(models.Constraint)
-              .filter(models.Constraint.project_id == pid, models.Constraint.is_valid == True)  # noqa: E712
+              .filter(models.Constraint.project_id == pid, models.Constraint.is_valid.is_(True))
               .order_by(models.Constraint.name)):
         rule = ConstraintRule(expression=tree.expand_expression(json.loads(c.expression_json)),
                               category_map=cat_map, value_map=val_map)
@@ -458,7 +458,7 @@ def generate(
                     # Auch logische Constraints werden ohne apply_rules nicht angewendet
                     constraint_count = db.query(models.Constraint).filter(
                         models.Constraint.project_id == pid,
-                        models.Constraint.is_valid == True,  # noqa: E712
+                        models.Constraint.is_valid.is_(True),
                     ).count()
                     parts = []
                     if rule_count > 0:

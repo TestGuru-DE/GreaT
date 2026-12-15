@@ -90,7 +90,7 @@ def may_use(db: Session, user: User, provider: AiProvider) -> bool:
 
 def usable_providers(db: Session, user: User) -> List[AiProvider]:
     """Freigegebene Anbieter, die der Benutzer nutzen darf."""
-    return [p for p in db.query(AiProvider).filter(AiProvider.approved == True).order_by(AiProvider.name)  # noqa: E712
+    return [p for p in db.query(AiProvider).filter(AiProvider.approved.is_(True)).order_by(AiProvider.name)
             if may_use(db, user, p)]
 
 

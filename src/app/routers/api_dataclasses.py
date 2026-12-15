@@ -182,7 +182,7 @@ def apply_dataclass_to_category(cid: int, payload: schemas.ApplyDataClassRequest
 @router.get("/dataclasses/export-user")
 def export_user_dataclasses(db: Session = Depends(get_db)):
     """REQ-4013: Exportiert eigene (nicht-System) Datenklassen als JSON."""
-    classes = db.query(models.DataClass).filter(models.DataClass.is_system == False).order_by(models.DataClass.name).all()
+    classes = db.query(models.DataClass).filter(models.DataClass.is_system.is_(False)).order_by(models.DataClass.name).all()
     result = []
     for dc in classes:
         values = db.query(models.DataClassValue).filter(models.DataClassValue.dataclass_id == dc.id).all()
@@ -232,7 +232,7 @@ def import_user_dataclasses(file: UploadFile = File(...), db: Session = Depends(
         # Prüfe ob bereits vorhanden
         existing = db.query(models.DataClass).filter(
             models.DataClass.name == name,
-            models.DataClass.is_system == False
+            models.DataClass.is_system.is_(False)
         ).first()
         if existing:
             dc = existing
@@ -269,7 +269,7 @@ def bugmagnet_status(
     .. deprecated:: Use /api/datanodes/bugmagnet-status instead.
     """
     has_bugmagnet = db.query(models.DataClass).filter(
-        models.DataClass.is_system == True
+        models.DataClass.is_system.is_(True)
     ).first() is not None
     return {"imported": has_bugmagnet}
 
@@ -298,7 +298,7 @@ def import_bugmagnet(
         raise HTTPException(status_code=502, detail="Fehler beim Download von GitHub") from e
 
     # 2. Bestehende System-Datenklassen löschen
-    existing = db.query(models.DataClass).filter(models.DataClass.is_system == True).all()
+    existing = db.query(models.DataClass).filter(models.DataClass.is_system.is_(True)).all()
     for dc in existing:
         db.delete(dc)
     db.flush()

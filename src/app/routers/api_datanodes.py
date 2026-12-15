@@ -64,7 +64,7 @@ def import_bugmagnet(
     # 2. Alle bisherigen BugMagnet-Knoten löschen
     existing = db.query(models.DataNode).filter(
         models.DataNode.source == "bugmagnet",
-        models.DataNode.parent_id == None
+        models.DataNode.parent_id.is_(None)
     ).all()
     for node in existing:
         db.delete(node)
@@ -85,7 +85,7 @@ def list_root_nodes(
 ):
     """REQ-4018: Alle Wurzelknoten (parent_id=None)."""
     return db.query(models.DataNode).filter(
-        models.DataNode.parent_id == None
+        models.DataNode.parent_id.is_(None)
     ).order_by(models.DataNode.sort_order, models.DataNode.name).all()
 
 
@@ -96,7 +96,7 @@ def get_full_tree(
 ):
     """REQ-4018: Vollständiger Baum (für Frontend-Tree-View)."""
     return db.query(models.DataNode).filter(
-        models.DataNode.parent_id == None
+        models.DataNode.parent_id.is_(None)
     ).order_by(models.DataNode.sort_order, models.DataNode.name).all()
 
 
@@ -124,8 +124,8 @@ def export_user_datanodes(
 ):
     """REQ-4013: Exportiert eigene (nicht-System) DataNodes als JSON."""
     roots = db.query(models.DataNode).filter(
-        models.DataNode.is_system == False,  # noqa: E712
-        models.DataNode.parent_id == None  # noqa: E711
+        models.DataNode.is_system.is_(False),
+        models.DataNode.parent_id.is_(None)
     ).order_by(models.DataNode.sort_order, models.DataNode.name).all()
 
     result = [_node_to_dict(node) for node in roots]
@@ -173,7 +173,7 @@ def _import_node_from_dict(data: dict, parent_id, db: Session):
     existing = db.query(models.DataNode).filter(
         models.DataNode.name == name,
         models.DataNode.parent_id == parent_id,
-        models.DataNode.is_system == False  # noqa: E712
+        models.DataNode.is_system.is_(False)
     ).first()
     if existing:
         node = existing

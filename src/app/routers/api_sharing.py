@@ -66,7 +66,7 @@ def _ensure_may_revoke_editor(db: Session, project_id: int, target: ProjectMembe
 @router.get("/users", response_model=list[ShareableUser])
 def list_shareable_users(db: Session = Depends(get_db), current_user: User = Depends(require_writer)):
     """Aktive Nutzer zur Auswahl beim Freigeben (nur Name und Rolle)."""
-    users = db.query(User).filter(User.is_active == True).order_by(User.username).all()  # noqa: E712
+    users = db.query(User).filter(User.is_active.is_(True)).order_by(User.username).all()
     return [ShareableUser(id=u.id, username=u.username, role=u.role) for u in users]
 
 

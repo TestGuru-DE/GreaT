@@ -86,7 +86,7 @@ def load_categories_values(db: Session, project_id: int) -> Dict[str, List[str]]
     """
     cats = (
         db.query(models.Category)
-        .filter(models.Category.project_id == project_id, models.Category.is_result == False)  # REQ-4016
+        .filter(models.Category.project_id == project_id, models.Category.is_result.is_(False))  # REQ-4016
         .order_by(models.Category.order_index, models.Category.id)
         .all()
     )
@@ -111,7 +111,7 @@ def load_default_values(db: Session, project_id: int) -> Dict[str, str]:
     rows = (
         db.query(models.Category.name, models.Value.value)
         .join(models.Value, models.Value.category_id == models.Category.id)
-        .filter(models.Category.project_id == project_id, models.Value.is_default == True)  # noqa: E712
+        .filter(models.Category.project_id == project_id, models.Value.is_default.is_(True))
         .all()
     )
     defaults = {name: value for name, value in rows}
@@ -131,8 +131,8 @@ def hierarchy_default_warnings(db: Session, project_id: int) -> List[str]:
     rows = (
         db.query(models.Category.name, models.Value.id, models.Value.value)
         .join(models.Value, models.Value.category_id == models.Category.id)
-        .filter(models.Category.project_id == project_id, models.Category.is_result == False,  # noqa: E712
-                models.Value.is_default == True)  # noqa: E712
+        .filter(models.Category.project_id == project_id, models.Category.is_result.is_(False),
+                models.Value.is_default.is_(True))
         .order_by(models.Category.order_index, models.Category.id)
         .all()
     )
@@ -307,7 +307,7 @@ def load_result_categories(db: Session, project_id: int) -> List[dict]:
     """
     cats = (
         db.query(models.Category)
-        .filter(models.Category.project_id == project_id, models.Category.is_result == True)
+        .filter(models.Category.project_id == project_id, models.Category.is_result.is_(True))
         .order_by(models.Category.order_index, models.Category.id)
         .all()
     )
@@ -338,7 +338,7 @@ def load_error_values_by_category(db: Session, project_id: int) -> Dict[str, Lis
     tree = ValueTree(db, project_id)
     if tree.has_hierarchy:
         result_cats = {c.name for c in db.query(models.Category).filter(
-            models.Category.project_id == project_id, models.Category.is_result == True)}  # noqa: E712
+            models.Category.project_id == project_id, models.Category.is_result.is_(True))}
         out_h: Dict[str, List[str]] = {}
         for vid, value in tree.values.items():
             cat = tree.cat_of[vid]
@@ -349,8 +349,8 @@ def load_error_values_by_category(db: Session, project_id: int) -> Dict[str, Lis
     rows = (
         db.query(models.Category.name, models.Value.value)
         .join(models.Value, models.Value.category_id == models.Category.id)
-        .filter(models.Category.project_id == project_id, models.Category.is_result == False,  # noqa: E712
-                models.Value.allowed == False)  # noqa: E712
+        .filter(models.Category.project_id == project_id, models.Category.is_result.is_(False),
+                models.Value.allowed.is_(False))
         .order_by(models.Category.order_index, models.Category.id, models.Value.order_index, models.Value.id)
         .all()
     )
@@ -380,7 +380,7 @@ def load_error_values(db: Session, project_id: int) -> set:
     for c in cats:
         vals = db.query(models.Value).filter(
             models.Value.category_id == c.id,
-            models.Value.allowed == False
+            models.Value.allowed.is_(False)
         ).all()
         error_vals.update(v.value for v in vals)
     return error_vals
@@ -407,7 +407,7 @@ def load_categories_values_weighted(db: Session, project_id: int) -> dict:
     """
     cats = (
         db.query(models.Category)
-        .filter(models.Category.project_id == project_id, models.Category.is_result == False)
+        .filter(models.Category.project_id == project_id, models.Category.is_result.is_(False))
         .order_by(models.Category.order_index, models.Category.id)
         .all()
     )
@@ -419,7 +419,7 @@ def load_categories_values_weighted(db: Session, project_id: int) -> dict:
     for c in cats:
         values = (
             db.query(models.Value)
-            .filter(models.Value.category_id == c.id, models.Value.allowed == True)
+            .filter(models.Value.category_id == c.id, models.Value.allowed.is_(True))
             .order_by(models.Value.order_index, models.Value.id)
             .all()
         )
@@ -670,7 +670,7 @@ def apply_business_rules(
     # REQ-6001: Constraints laden und als ConstraintRule hinzufuegen
     constraints = db.query(models.Constraint).filter(
         models.Constraint.project_id == pid,
-        models.Constraint.is_valid == True,  # noqa: E712
+        models.Constraint.is_valid.is_(True),
     ).all()
 
     # Mapping: category_name -> category_id
@@ -806,7 +806,7 @@ def _invalidate_constraints_for_category(db: Session, project_id: int, category_
     import json as json_mod
     for c in db.query(models.Constraint).filter(
         models.Constraint.project_id == project_id,
-        models.Constraint.is_valid == True,
+        models.Constraint.is_valid.is_(True),
     ).all():
         expr = json_mod.loads(c.expression_json) if c.expression_json else {}
         if _expression_refs_category(expr, category_id):
@@ -818,7 +818,7 @@ def _invalidate_constraints_for_value(db: Session, project_id: int, value_id: in
     import json as json_mod
     for c in db.query(models.Constraint).filter(
         models.Constraint.project_id == project_id,
-        models.Constraint.is_valid == True,
+        models.Constraint.is_valid.is_(True),
     ).all():
         expr = json_mod.loads(c.expression_json) if c.expression_json else {}
         if _expression_refs_value(expr, value_id):

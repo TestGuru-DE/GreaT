@@ -255,5 +255,5 @@ def share_examples_with(db: Session, user: User) -> None:
     """Beispielprojekte einem (neuen) Nutzer freigeben."""
     if is_admin(user):
         return
-    for p in db.query(models.Project).filter(models.Project.is_example == True).all():  # noqa: E712
+    for p in db.query(models.Project).filter(models.Project.is_example.is_(True)).all():
         grant(db, p.id, user.id, default_role_for(user))
