@@ -10,6 +10,8 @@ import { renameGenerationUndoable } from "./generationHistory";
 
 // Projekt der zuletzt geladenen Generierungsliste (zum Neuladen nach Rückgängig/Wiederholen)
 let lastProjectId: number | null = null;
+// Laufende Ladeanfrage: nur die zuletzt gestartete darf den Zustand setzen
+let loadSeq = 0;
 
 interface GenerateStore {
   testcases: TestCaseOut[];
@@ -97,9 +99,11 @@ export const useGenerateStore = create<GenerateStore>((set, get) => ({
   },
 
   loadGeneration: async (generationId) => {
+    const seq = ++loadSeq;
     set({ loading: true, error: null, testcases: [], riskSummary: null, resultCategories: [] });
     try {
       const data = await generateApi.getTestcases(generationId);
+      if (seq !== loadSeq) return;
       set({
         testcases: data.testcases,
         riskSummary: data.risk_summary,
@@ -109,7 +113,7 @@ export const useGenerateStore = create<GenerateStore>((set, get) => ({
         loading: false,
       });
     } catch (e) {
-      set({ error: String(e), loading: false });
+      if (seq === loadSeq) set({ error: String(e), loading: false });
     }
   },
 

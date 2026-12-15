@@ -44,6 +44,7 @@ interface SeedStore {
 
 // Projekt der zuletzt geladenen Liste (zum Neuladen nach Rückgängig/Wiederholen)
 let lastProjectId: number | null = null;
+let loadSetSeq = 0;
 
 /** Inhalt eines Seed-Satzes, um ihn nach dem Löschen oder Ändern wiederherzustellen */
 const contentOf = (s: SeedSet): SeedSetCreate => ({ name: s.name, seeds: s.seed_cases.map((c) => c.assignment) });
@@ -105,12 +106,14 @@ export const useSeedStore = create<SeedStore>((set, get) => ({
   },
 
   loadSeedSet: async (projectId, seedSetId) => {
+    // Nur die zuletzt gestartete Anfrage darf den geöffneten Satz setzen
+    const seq = ++loadSetSeq;
     set({ loading: true, error: null });
     try {
       const seedSet = await seedApi.get(projectId, seedSetId);
-      set({ currentSet: seedSet, loading: false });
+      if (seq === loadSetSeq) set({ currentSet: seedSet, loading: false });
     } catch (e) {
-      set({ error: String(e), loading: false });
+      if (seq === loadSetSeq) set({ error: String(e), loading: false });
     }
   },
 
