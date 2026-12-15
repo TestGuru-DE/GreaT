@@ -20,7 +20,7 @@ from ..auth_deps import require_writer, require_api_capable, require_admin
 from ..models.auth import User
 from ..concurrency import update_with_version
 from ..datavalidation import validate_parent_id
-from ..upload_limits import read_upload
+from ..upload_limits import read_upload_sync
 from ..logging_config import get_logger
 
 router = APIRouter(tags=["DataNodes"])
@@ -41,7 +41,7 @@ def bugmagnet_status(
 
 
 @router.post("/datanodes/bugmagnet-import")
-async def import_bugmagnet(
+def import_bugmagnet(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
@@ -52,8 +52,8 @@ async def import_bugmagnet(
     """
     # 1. JSON von GitHub laden
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            r = await client.get(BUGMAGNET_URL)
+        with httpx.Client(timeout=15.0) as client:
+            r = client.get(BUGMAGNET_URL)
             if r.status_code != 200:
                 raise HTTPException(502, "BugMagnet JSON konnte nicht geladen werden")
             data = r.json()
@@ -187,13 +187,13 @@ def _import_node_from_dict(data: dict, parent_id, db: Session):
 
 
 @router.post("/datanodes/import-user")
-async def import_user_datanodes(
+def import_user_datanodes(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_writer),
 ):
     """REQ-4013: Importiert eigene DataNodes aus einer JSON-Datei (Merge-Strategie)."""
-    content = await read_upload(file)
+    content = read_upload_sync(file)
     try:
         data = json.loads(content)
     except (json.JSONDecodeError, UnicodeDecodeError):

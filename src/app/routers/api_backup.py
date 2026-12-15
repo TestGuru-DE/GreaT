@@ -928,7 +928,7 @@ def _confirm_password(user: User, current_password: str | None) -> None:
 
 
 @router.post("/restore")
-async def restore_backup(
+def restore_backup(
     file: UploadFile = File(...),
     password: str = Form(default=None),
     current_password: str = Form(default=None),
@@ -959,7 +959,7 @@ async def restore_backup(
             detail=f"Datei zu gross. Maximum: {MAX_MB} MB."
         )
 
-    content = await file.read(max_bytes + 1)
+    content = file.file.read(max_bytes + 1)
     if len(content) > max_bytes:
         raise HTTPException(
             status_code=413,

@@ -55,10 +55,10 @@ def test_backup_with_invalid_format_hides_validation_text(admin_client):
 
 
 def test_bugmagnet_download_error_hides_exception_text(admin_client, monkeypatch):
-    async def fail(*_a, **_k):
+    def fail(*_a, **_k):
         raise httpx.ConnectError(SECRET)
 
-    monkeypatch.setattr(httpx.AsyncClient, "get", fail)
+    monkeypatch.setattr(httpx.Client, "get", fail)
     for path in ("/api/datanodes/bugmagnet-import", "/api/dataclasses/bugmagnet-import"):
         r = admin_client.post(path)
         assert r.status_code == 502, path

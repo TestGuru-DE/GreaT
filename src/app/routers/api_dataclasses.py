@@ -21,7 +21,7 @@ from ..api_types import DbId
 from .. import models, schemas
 from ..models.auth import User
 from ..dataclass_validator import validate_value, DATACLASS_TYPES
-from ..upload_limits import read_upload
+from ..upload_limits import read_upload_sync
 from ..logging_config import get_logger
 
 router = APIRouter(tags=["Datenklassen"], dependencies=[Depends(require_api_capable), Depends(project_access)])
@@ -199,9 +199,9 @@ def export_user_dataclasses(db: Session = Depends(get_db)):
 
 
 @router.post("/dataclasses/import-user", dependencies=[Depends(require_writer)])
-async def import_user_dataclasses(file: UploadFile = File(...), db: Session = Depends(get_db)):
+def import_user_dataclasses(file: UploadFile = File(...), db: Session = Depends(get_db)):
     """REQ-4013: Importiert eigene Datenklassen aus einer JSON-Datei (Merge-Strategie)."""
-    content = await read_upload(file)
+    content = read_upload_sync(file)
     try:
         data = json.loads(content)
     except (json.JSONDecodeError, UnicodeDecodeError):
@@ -275,7 +275,7 @@ def bugmagnet_status(
 
 
 @router.post("/dataclasses/bugmagnet-import", deprecated=True)
-async def import_bugmagnet(
+def import_bugmagnet(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
@@ -288,8 +288,8 @@ async def import_bugmagnet(
     """
     # 1. JSON von GitHub laden
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            r = await client.get(BUGMAGNET_URL)
+        with httpx.Client(timeout=15.0) as client:
+            r = client.get(BUGMAGNET_URL)
             if r.status_code != 200:
                 raise HTTPException(status_code=502, detail="BugMagnet JSON konnte nicht geladen werden")
             data = r.json()

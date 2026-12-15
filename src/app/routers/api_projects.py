@@ -168,7 +168,7 @@ def download_project_archive(pid: DbId, db: Session = Depends(get_db), current_u
 
 
 @router.post("/projects/import-archive")
-async def import_project_archive(file: UploadFile = File(...), db: Session = Depends(get_db),
+def import_project_archive(file: UploadFile = File(...), db: Session = Depends(get_db),
                                  current_user=Depends(require_writer)):
     """Archivdatei einlesen; das Projekt wird als aktives Projekt angelegt (bei gleichem Namen umbenannt)."""
     from ..config import GREAT_MAX_BACKUP_MB
@@ -176,7 +176,7 @@ async def import_project_archive(file: UploadFile = File(...), db: Session = Dep
     max_bytes = GREAT_MAX_BACKUP_MB * 1024 * 1024
     if file.size and file.size > max_bytes:
         raise HTTPException(status_code=413, detail=f"Datei zu gross. Maximum: {GREAT_MAX_BACKUP_MB} MB.")
-    content = await file.read(max_bytes + 1)
+    content = file.file.read(max_bytes + 1)
     if len(content) > max_bytes:
         raise HTTPException(status_code=413, detail=f"Datei zu gross. Maximum: {GREAT_MAX_BACKUP_MB} MB.")
     try:
