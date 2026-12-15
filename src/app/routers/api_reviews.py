@@ -38,6 +38,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from ..api_token_guard import reject_api_tokens
 from ..auth_deps import get_current_user, require_writer
 from ..database import get_db
 from ..models.auth import User
@@ -53,7 +54,8 @@ from ..review import run as review_run
 from ..export_utils import content_disposition
 from .api_ai_analysis import _usable_provider
 
-router = APIRouter(prefix="/api/reviews", tags=["reviews"])
+# Nur in der Oberflaeche: vertrauliche Anforderungstexte sind fuer API-Tokens gesperrt
+router = APIRouter(prefix="/api/reviews", tags=["reviews"], dependencies=[Depends(reject_api_tokens)])
 
 Kind = Literal["badword", "check"]
 Language = Literal["de", "en"]

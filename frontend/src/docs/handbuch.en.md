@@ -1958,7 +1958,7 @@ The paths in 16.3 are relative to the base URL, e.g. `/projects` = `http://local
 | `export` | Export test cases |
 | `models:read` / `models:write` | Export / import model files |
 
-The intersection of the token owner's role and the scopes always applies. If a scope is missing, the API responds with 403 `insufficient_scope`. Tokens cannot be used for user management, password changes, token management, or backup/restore. Technical users (role `api_user`) cannot log in to the user interface; an admin creates their tokens.
+The intersection of the token owner's role and the scopes always applies. If a scope is missing, the API responds with 403 `insufficient_scope`. Tokens cannot be used for user management, password changes, token management, backup/restore, AI connection, requirements analysis, reviews or story splitting. Viewers cannot create tokens with write scopes (`projects:write`, `models:write`, `generate`). Technical users (role `api_user`) cannot log in to the user interface; an admin creates their tokens.
 
 ```bash
 export GREAT_URL=http://localhost:8000

@@ -151,6 +151,8 @@ MESSAGES: dict[str, Tuple[str, str]] = {
     "datanode_import_too_deep": ("Die Datei ist zu tief verschachtelt", "The file is nested too deeply"),
     "datanode_import_too_many": ("Die Datei enthaelt zu viele Knoten", "The file contains too many nodes"),
     "upload_too_large": ("Die Datei ist zu gross", "The file is too large"),
+    "api_token_scope_role": ("Fuer diese Rolle sind nur lesende Scopes erlaubt",
+                             "Only read scopes are allowed for this role"),
     "example_project_admin_only": ("Beispielprojekte verwaltet nur ein Admin", "Example projects are managed by an admin"),
     "project_owner_only": ("Bearbeiter-Freigaben anderer aendern nur der Ersteller des Projekts oder ein Admin",
                            "Only the creator of the project or an admin may change other people's editor access"),

@@ -40,6 +40,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..ai import chain as ai_chain
+from ..api_token_guard import reject_api_tokens
 from ..auth_deps import get_current_user, require_writer
 from ..database import get_db
 from ..export_utils import content_disposition
@@ -51,7 +52,8 @@ from ..review import split_export, split_run, splitting
 from .api_ai_analysis import MAX_REQUIREMENTS, _req_count, _usable_provider
 from .api_reviews import MAX_ITEMS
 
-router = APIRouter(prefix="/api/reviews", tags=["reviews"])
+# Nur in der Oberflaeche: vertrauliche Anforderungstexte sind fuer API-Tokens gesperrt
+router = APIRouter(prefix="/api/reviews", tags=["reviews"], dependencies=[Depends(reject_api_tokens)])
 
 MAX_TEXT = 20_000
 TITLE_MAX = 300

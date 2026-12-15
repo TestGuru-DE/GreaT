@@ -1955,7 +1955,7 @@ Die Pfade in 16.3 sind relativ zur Basis-URL angegeben, z. B. `/projects` = `htt
 | `export` | Testfaelle exportieren |
 | `models:read` / `models:write` | Modelldatei exportieren / importieren |
 
-Es gilt immer die Schnittmenge aus Rolle des Token-Besitzers und Scopes. Fehlt ein Scope, antwortet die API mit 403 `insufficient_scope`. Fuer Benutzerverwaltung, Passwortaenderung, Token-Verwaltung und Sicherung/Wiederherstellung sind Tokens gesperrt. Technische Nutzer (Rolle `api_user`) koennen sich nicht an der Oberflaeche anmelden; ein Admin legt ihre Tokens an.
+Es gilt immer die Schnittmenge aus Rolle des Token-Besitzers und Scopes. Fehlt ein Scope, antwortet die API mit 403 `insufficient_scope`. Fuer Benutzerverwaltung, Passwortaenderung, Token-Verwaltung, Sicherung/Wiederherstellung, KI-Anbindung, Anforderungs-Analyse, Reviews und Story-Splitting sind Tokens gesperrt. Leser koennen keine Tokens mit schreibenden Scopes (`projects:write`, `models:write`, `generate`) anlegen. Technische Nutzer (Rolle `api_user`) koennen sich nicht an der Oberflaeche anmelden; ein Admin legt ihre Tokens an.
 
 ```bash
 export GREAT_URL=http://localhost:8000
