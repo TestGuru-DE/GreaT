@@ -10,7 +10,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel, ConfigDict, Field as PydanticField, field_validator
+from pydantic import BaseModel, Field as PydanticField, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -168,7 +168,7 @@ def download_project_archive(pid: DbId, db: Session = Depends(get_db), current_u
 
 
 @router.post("/projects/import-archive")
-async def import_project_archive(file: UploadFile = File(...), db: Session = Depends(get_db),
+def import_project_archive(file: UploadFile = File(...), db: Session = Depends(get_db),
                                  current_user=Depends(require_writer)):
     """Archivdatei einlesen; das Projekt wird als aktives Projekt angelegt (bei gleichem Namen umbenannt)."""
     from ..config import GREAT_MAX_BACKUP_MB
@@ -176,7 +176,7 @@ async def import_project_archive(file: UploadFile = File(...), db: Session = Dep
     max_bytes = GREAT_MAX_BACKUP_MB * 1024 * 1024
     if file.size and file.size > max_bytes:
         raise HTTPException(status_code=413, detail=f"Datei zu gross. Maximum: {GREAT_MAX_BACKUP_MB} MB.")
-    content = await file.read(max_bytes + 1)
+    content = file.file.read(max_bytes + 1)
     if len(content) > max_bytes:
         raise HTTPException(status_code=413, detail=f"Datei zu gross. Maximum: {GREAT_MAX_BACKUP_MB} MB.")
     try:
@@ -651,7 +651,7 @@ def set_default_value(vid: int, db: Session = Depends(get_db)):
     # Vorherigen Default in dieser Kategorie zurücksetzen
     db.query(models.Value).filter(
         models.Value.category_id == val.category_id,
-        models.Value.is_default == True  # noqa: E712
+        models.Value.is_default.is_(True)
     ).update({"is_default": False})
     val.is_default = True
     db.commit()
@@ -891,13 +891,16 @@ def list_generations(pid: DbId, db: Session = Depends(get_db)):
     user_names = dict(
         db.query(User.id, User.username).filter(User.id.in_(creator_ids)).all()
     ) if creator_ids else {}
+    # Anzahl Testfaelle je Generierung in einer Abfrage
+    tc_counts = dict(
+        db.query(models.TestCase.generation_id, func.count(models.TestCase.id))
+        .filter(models.TestCase.generation_id.in_([g.id for g in gens]))
+        .group_by(models.TestCase.generation_id)
+        .all()
+    ) if gens else {}
     result = []
     for g in gens:
-        tc_count = (
-            db.query(models.TestCase)
-            .filter(models.TestCase.generation_id == g.id)
-            .count()
-        )
+        tc_count = tc_counts.get(g.id, 0)
         # REQ-6008: 2-wise Coverage % aus der gespeicherten Abdeckung (nur wenn aktuell)
         coverage_pct: Optional[float] = None
         cached = read_cached_coverage(g, fingerprint)

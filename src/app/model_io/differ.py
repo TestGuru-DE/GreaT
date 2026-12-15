@@ -5,11 +5,10 @@ liefert eine Liste von hinzugefuegten, geaenderten und entfernten Elementen.
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, Set
 
 from sqlalchemy.orm import Session
 
-from app import models
 from app.logging_config import get_logger
 
 from .exporter import export_model
@@ -42,7 +41,6 @@ def diff_model(
     current = export_model(db, project_id)
 
     # Neues Modell parsen
-    from .serializers import parse_input
     try:
         new_model = GreatModel(**new_data)
     except Exception as e:

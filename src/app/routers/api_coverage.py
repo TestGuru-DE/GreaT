@@ -12,7 +12,9 @@ import csv
 import functools
 import io
 import json
+import threading
 import time
+from collections import OrderedDict
 from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -23,7 +25,7 @@ from ..database import get_db
 from ..export_utils import escape_spreadsheet_value
 from ..project_access import project_access
 from ..auth_deps import require_api_capable
-from .. import models, schemas
+from .. import models
 from ..config import get_generation_timeout
 from combinatorics.budget import BudgetExceeded, time_budget
 from combinatorics.coverage import calculate_coverage, compute_heatmap, coverage_curve
@@ -76,8 +78,29 @@ def project_fingerprint(db: Session, pid: int) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+# Zwischenspeicher im Prozess: Ein GET schreibt nie in die Datenbank (auch nicht fuer Leser
+# oder bei archivierten Projekten). Schluessel mit Anlagezeitpunkt, weil SQLite IDs geloeschter
+# Generierungen wiederverwenden kann.
+_MEMORY_CACHE_SIZE = 256
+_memory_cache: "OrderedDict[tuple, dict]" = OrderedDict()
+_memory_lock = threading.Lock()
+
+
+def _memory_key(gen: models.Generation, fingerprint: str) -> tuple:
+    return (gen.id, str(gen.created_at), fingerprint)
+
+
 def read_cached_coverage(gen: models.Generation, fingerprint: str) -> Optional[dict]:
-    """Gespeicherte Abdeckung, wenn sie zum aktuellen Modell passt."""
+    """Zwischengespeicherte Abdeckung, wenn sie zum aktuellen Modell passt.
+
+    Zuerst der Zwischenspeicher im Prozess, dann eine aeltere, in der Generierung
+    gespeicherte Abdeckung (fruehere Versionen, Sicherungen).
+    """
+    with _memory_lock:
+        hit = _memory_cache.get(_memory_key(gen, fingerprint))
+        if hit is not None:
+            _memory_cache.move_to_end(_memory_key(gen, fingerprint))
+            return hit
     if not gen.coverage_meta:
         return None
     try:
@@ -89,9 +112,14 @@ def read_cached_coverage(gen: models.Generation, fingerprint: str) -> Optional[d
     return meta.get("result")
 
 
-def _store_coverage(db: Session, gen: models.Generation, fingerprint: str, result: dict) -> None:
-    gen.coverage_meta = json.dumps({"fingerprint": fingerprint, "result": result}, ensure_ascii=False)
-    db.commit()
+def _store_coverage(gen: models.Generation, fingerprint: str, result: dict) -> None:
+    """Ergebnis im Prozess zwischenspeichern (keine Datenbankaenderung)."""
+    with _memory_lock:
+        key = _memory_key(gen, fingerprint)
+        _memory_cache[key] = result
+        _memory_cache.move_to_end(key)
+        while len(_memory_cache) > _MEMORY_CACHE_SIZE:
+            _memory_cache.popitem(last=False)
 
 
 def _engine_and_checker(db: Session, pid: int, catmap: Dict[str, List[str]]):
@@ -219,8 +247,8 @@ def get_coverage(
     """REQ-6008: t-wise Coverage fuer eine Generierung berechnen und zurueckgeben.
 
     Standard: 1-wise und 2-wise. Bei ?t=3 auch 3-wise.
-    BUG K-08: Ergebnis wird in der Generierung gespeichert und nur wiederverwendet,
-    solange sich Kategorien, Werte, Regeln und Constraints nicht geaendert haben.
+    BUG K-08: Ergebnis wird zwischengespeichert (im Prozess, ohne Datenbankaenderung) und nur
+    wiederverwendet, solange sich Kategorien, Werte, Regeln und Constraints nicht geaendert haben.
     """
     gen = db.get(models.Generation, gid)
     if not gen:
@@ -278,7 +306,7 @@ def get_coverage(
             result["coverage_3wise"] = None
             result["coverage_3wise_error"] = str(e)
 
-    _store_coverage(db, gen, fingerprint, result)
+    _store_coverage(gen, fingerprint, result)
     return {**result, "cached": False}
 
 

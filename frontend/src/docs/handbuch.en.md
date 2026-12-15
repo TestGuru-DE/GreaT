@@ -1157,7 +1157,7 @@ When generating, you choose a seed set. G.R.E.A.T. takes over all seeds and only
 
 ### 6.11 Coverage display
 
-The generation overview shows the **2-wise coverage** in percent for each generation. Combinations that are impossible because of rules or constraints do not count as "possible".
+The generation overview shows the **2-wise coverage** in percent for each generation. Combinations that are impossible because of rules or constraints do not count as "possible". The value appears once the coverage of the generation has been calculated (coverage matrix opened). G.R.E.A.T. keeps the result until the server restarts or the model changes; viewing it does not change any data, not even in archived projects.
 
 **Opening the coverage matrix:** click **"Coverage"** in the row of a generation, either in the project on the **"Generated Test Cases"** tab or under **"Generations"** in the sidebar (which lists the generations of all projects). The coverage matrix expands below it:
 
@@ -1334,6 +1334,8 @@ Exports test cases as a CSV file (semicolon-separated, UTF-8 with BOM for Excel 
 | `bom` | auto | BOM on/off |
 | `status` | `false` | Adds a rule status column |
 
+If a value contains characters that do not exist in cp1252 or ISO-8859-1 (e.g. ✓ or Chinese characters), the export is rejected with 422 (`export_encoding_unsupported`) and names the character. Choose UTF-8 in that case.
+
 > **Security:** Values that start with `=`, `+`, `-` or `@` are protected with an apostrophe in CSV exports so that Excel/LibreOffice does not execute them as formulas (formula injection protection).
 
 ### 8.2 JSON export
@@ -1486,6 +1488,8 @@ In Settings you find the **Data Backup** option. It creates a JSON export of all
 - Hierarchical data nodes
 - Decision table constraints
 - Project information and attachments (2.5)
+
+**Data classes and data nodes** apply to all projects. The backup contains them exactly once, even if there is no project. On restore they are merged with the existing ones: a data node with the same name at the same position is reused and receives any missing values and child nodes. A data class whose name already exists stays unchanged. Older backups that still contain this data per project can still be read; there, too, each node is created only once.
 
 **What is NOT backed up:**
 - **Users and passwords:** For security reasons, no user data or passwords are backed up. After restoring, you must log in with existing accounts.
@@ -2077,8 +2081,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 |---------|----------|-------------|-------|
 | `GET` | `/oracle-rules` | Oracle rules in priority order | All |
 | `POST` | `/oracle-rules` | Create a rule (`name`, `condition` like `expression` or `null` = always, `result_category_id`, `result_value`) | Writer |
-| `PUT` | `/oracle-rules/{rule_id}` | Change a rule | Writer |
-| `DELETE` | `/oracle-rules/{rule_id}` | Delete a rule | Writer |
+| `PUT` | `/oracle-rules/{oracle_rule_id}` | Change a rule | Writer |
+| `DELETE` | `/oracle-rules/{oracle_rule_id}` | Delete a rule | Writer |
 | `PUT` | `/oracle-rules/order` | Set the order (`ids`: all rule IDs) | Writer |
 | `POST` | `/oracle-rules/from-rule/{rule_id}` | Convert a dependency rule with a result | Writer |
 | `POST` | `/generations/{generation_id}/apply-oracle` | Recalculate the results of a generation (manual entries are kept) | Writer |

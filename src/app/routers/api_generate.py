@@ -36,7 +36,7 @@ from ..services import (
     apply_business_rules,  # B-20/B-21
 )
 from combinatorics.risk_based import sort_by_risk_descending
-from core.rules.rule_engine import RuleEngine, ForbiddenRule, DependencyRule, CombineRule, ConstraintRule
+from core.rules.rule_engine import RuleEngine, CombineRule, ConstraintRule
 
 # REQ-6005 Slice 3: Uebersetzte Spaltenkoepfe fuer Exporte
 _EXPORT_HEADERS = {
@@ -184,7 +184,7 @@ def check_testcase(pid: DbId, payload: TestcaseCheckRequest, db: Session = Depen
     val_map = {(v.category_id, v.value): v.id for v in db.query(models.Value).filter(
         models.Value.category_id.in_(cat_map.values()))}
     for c in (db.query(models.Constraint)
-              .filter(models.Constraint.project_id == pid, models.Constraint.is_valid == True)  # noqa: E712
+              .filter(models.Constraint.project_id == pid, models.Constraint.is_valid.is_(True))
               .order_by(models.Constraint.name)):
         rule = ConstraintRule(expression=tree.expand_expression(json.loads(c.expression_json)),
                               category_map=cat_map, value_map=val_map)
@@ -458,7 +458,7 @@ def generate(
                     # Auch logische Constraints werden ohne apply_rules nicht angewendet
                     constraint_count = db.query(models.Constraint).filter(
                         models.Constraint.project_id == pid,
-                        models.Constraint.is_valid == True,  # noqa: E712
+                        models.Constraint.is_valid.is_(True),
                     ).count()
                     parts = []
                     if rule_count > 0:
@@ -1125,7 +1125,15 @@ def export_generation_csv(
             if data_bytes.startswith(b"\xfe\xff"):
                 data_bytes = data_bytes[2:]
     else:
-        data_bytes = csv_text.encode(enc, errors="strict")
+        try:
+            data_bytes = csv_text.encode(enc, errors="strict")
+        except UnicodeEncodeError as exc:
+            # Zeichen ausserhalb des gewaehlten Zeichensatzes (z. B. cp1252): Eingabefehler, kein 500
+            raise HTTPException(status_code=422, detail={
+                "code": "export_encoding_unsupported",
+                "detail": f"Das Zeichen '{exc.object[exc.start:exc.end]}' ist in {encoding} nicht darstellbar. "
+                          "Bitte UTF-8 waehlen.",
+            }) from None
         if bom_default and enc == "utf-8":
             data_bytes = b"\xef\xbb\xbf" + data_bytes
 
@@ -1140,6 +1148,17 @@ def export_generation_csv(
 # ---------------------------------------------------------------------------
 # JSON Export – REQ-1001
 # ---------------------------------------------------------------------------
+
+def _values_by_testcase(db: Session, gen_id: int) -> dict:
+    """Testfallwerte einer Generierung je Testfall (nach ID sortiert), in einer Abfrage."""
+    out: dict = {}
+    for v in (db.query(models.TestCaseValue)
+              .join(models.TestCase, models.TestCase.id == models.TestCaseValue.testcase_id)
+              .filter(models.TestCase.generation_id == gen_id)
+              .order_by(models.TestCaseValue.id)):
+        out.setdefault(v.testcase_id, []).append(v)
+    return out
+
 
 @router.get("/generations/{gen_id}/export/json")
 def export_generation_json(
@@ -1174,14 +1193,10 @@ def export_generation_json(
     # REQ-3063: Fehlerwert-Spalte im Export
     error_values = load_error_values(db, gen.project_id)
 
+    values_by_tc = _values_by_testcase(db, gen_id)  # eine Abfrage statt einer je Testfall
     testcases_out: List[dict] = []
     for tc in testcases_db:
-        vals = (
-            db.query(models.TestCaseValue)
-            .filter(models.TestCaseValue.testcase_id == tc.id)
-            .order_by(models.TestCaseValue.id)
-            .all()
-        )
+        vals = values_by_tc.get(tc.id, [])
         assignments = {}
         for v in vals:
             cat_name = name_by_id.get(v.category_id)
@@ -1287,13 +1302,9 @@ def export_generation_xlsx(
         cell.font = Font(bold=True)
 
     # Datenzeilen – B-05: Textwerte escapen, IDs als Zahl belassen
+    values_by_tc = _values_by_testcase(db, gen_id)  # eine Abfrage statt einer je Testfall
     for row_idx, tc in enumerate(testcases_db, start=2):
-        vals = (
-            db.query(models.TestCaseValue)
-            .filter(models.TestCaseValue.testcase_id == tc.id)
-            .order_by(models.TestCaseValue.id)
-            .all()
-        )
+        vals = values_by_tc.get(tc.id, [])
         assignments = {}
         for v in vals:
             cat_name = name_by_id.get(v.category_id)
@@ -1412,14 +1423,10 @@ def export_generation_format(
     # generation_view aufbauen
     from ..version import __version__
 
+    values_by_tc = _values_by_testcase(db, gen_id)  # eine Abfrage statt einer je Testfall
     testcases_out: list[dict] = []
     for tc in testcases_db:
-        vals = (
-            db.query(models.TestCaseValue)
-            .filter(models.TestCaseValue.testcase_id == tc.id)
-            .order_by(models.TestCaseValue.id)
-            .all()
-        )
+        vals = values_by_tc.get(tc.id, [])
         assignments = {}
         for v in vals:
             cat_name = name_by_id.get(v.category_id)

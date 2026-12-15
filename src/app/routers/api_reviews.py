@@ -53,6 +53,7 @@ from ..review import report as review_report
 from ..review import run as review_run
 from ..export_utils import content_disposition
 from .api_ai_analysis import _usable_provider
+from ._helpers import err as _err, iso as _iso, set_review_status as _set_status
 
 # Nur in der Oberflaeche: vertrauliche Anforderungstexte sind fuer API-Tokens gesperrt
 router = APIRouter(prefix="/api/reviews", tags=["reviews"], dependencies=[Depends(reject_api_tokens)])
@@ -181,10 +182,6 @@ MAX_ITEMS = 2000
 MAX_ITEM_TEXT = 200_000
 
 
-def _err(status: int, code: str, detail: str = "") -> HTTPException:
-    return HTTPException(status_code=status, detail={"code": code, "detail": detail})
-
-
 def _clean(v: str) -> str:
     v = reject_control_chars(v.strip())
     if not v:
@@ -224,10 +221,6 @@ class ItemIn(BaseModel):
     @classmethod
     def _key(cls, v: Optional[str]) -> Optional[str]:
         return (reject_control_chars(v.strip()) or None) if v is not None else None
-
-
-def _iso(dt) -> Optional[str]:
-    return dt.isoformat() if dt else None
 
 
 def _get_review(db: Session, review_id: int) -> Review:
@@ -585,17 +578,6 @@ def delete_run(review_id: int, run_id: int, db: Session = Depends(get_db), _: Us
     db.commit()
 
 
-def _set_status(f: ReviewFinding, status: str, reviewer: str) -> None:
-    """Status mit Pruefnachweis setzen; "open" loescht Nachweis und Ablehnungsgrund."""
-    if f.status == status:
-        return
-    f.status = status
-    if status == "open":
-        f.reviewed_by_name = f.reviewed_at = None
-    else:
-        f.reviewed_by_name, f.reviewed_at = reviewer, datetime.now(timezone.utc).replace(tzinfo=None)
-    if status != "rejected":
-        f.reject_reason = f.reject_note = None
 
 
 @router.put("/sessions/{review_id}/findings/{finding_id}")
@@ -674,6 +656,8 @@ def decide_list_suggestion(review_id: int, run_id: int, index: int, payload: Lis
     if not 0 <= index < len(items):
         raise _err(404, "list_suggestion_not_found")
     x = items[index]
+    if not isinstance(x, dict) or x.get("list") not in review_lists.KINDS:
+        raise _err(422, "list_suggestion_invalid")   # beschaedigter Vorschlag (KI-JSON)
     if payload.action == "adopt":
         term = payload.term or x.get("term", "")
         hint = payload.hint if payload.hint is not None else x.get("hint", "")

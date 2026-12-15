@@ -6,7 +6,6 @@ DELETE /api/v1/api-tokens/{id} - Token widerrufen
 GET  /api/v1/admin/api-tokens - Admin: alle Tokens
 DELETE /api/v1/admin/api-tokens/{id} - Admin: beliebigen Token widerrufen
 """
-from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from typing import Optional
 

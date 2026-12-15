@@ -32,7 +32,6 @@ from ..services_seed import (
     delete_seed_set,
     import_csv_seeds,
     gap_fill_generation,
-    MAX_SEEDS,
 )
 from ..routers.api_generate import _build_rule_engine
 from ..upload_limits import read_upload_sync

@@ -1155,7 +1155,7 @@ Bei der Generierung wählen Sie einen Seed-Satz aus. G.R.E.A.T. übernimmt alle 
 
 ### 6.11 Abdeckungsanzeige
 
-Die Generierungsübersicht zeigt je Generierung die **2-wise-Abdeckung** in Prozent. Kombinationen, die durch Regeln oder Constraints unmöglich sind, zählen nicht als "möglich".
+Die Generierungsübersicht zeigt je Generierung die **2-wise-Abdeckung** in Prozent. Kombinationen, die durch Regeln oder Constraints unmöglich sind, zählen nicht als "möglich". Der Wert erscheint, sobald die Abdeckung der Generierung berechnet wurde (Abdeckungsmatrix geöffnet). G.R.E.A.T. merkt sich das Ergebnis bis zum nächsten Neustart des Servers oder bis zur nächsten Änderung am Modell; das Anzeigen ändert keine Daten, auch nicht in archivierten Projekten.
 
 **Abdeckungsmatrix öffnen:** Klicken Sie in der Zeile einer Generierung auf **"Abdeckung"**, entweder im Projekt im Reiter **"Generierte Testfälle"** oder in der Seitenleiste unter **"Generierungen"** (dort die Generierungen aller Projekte). Darunter klappt die Abdeckungsmatrix auf:
 
@@ -1331,6 +1331,8 @@ Exportiert Testfälle als CSV-Datei (semikolon-getrennt, UTF-8 mit BOM für Exce
 | `bom` | auto | BOM ein/aus |
 | `status` | `false` | Regel-Status-Spalte hinzufügen |
 
+Enthält ein Wert Zeichen, die es in cp1252 bzw. ISO-8859-1 nicht gibt (z. B. ✓ oder chinesische Schriftzeichen), lehnt der Export mit 422 (`export_encoding_unsupported`) ab und nennt das Zeichen. Wählen Sie dann UTF-8.
+
 > **Sicherheit:** Werte, die mit `=`, `+`, `-` oder `@` beginnen, werden beim CSV-Export mit einem Apostroph geschützt, damit Excel/LibreOffice sie nicht als Formel ausführt (Formel-Injection-Schutz).
 
 ### 8.2 JSON-Export
@@ -1483,6 +1485,8 @@ In den Einstellungen finden Sie die Option zur **Datenbank-Sicherung**. Dies ers
 - Hierarchische Datenknoten
 - Entscheidungstabelle-Constraints
 - Projektinformationen und Dateianhänge (2.5)
+
+**Datenklassen und Datenknoten** gelten für alle Projekte. Die Sicherung enthält sie genau einmal, auch wenn es kein Projekt gibt. Beim Wiederherstellen werden sie mit den vorhandenen zusammengeführt: Ein Datenknoten mit gleichem Namen an gleicher Stelle wird weiterverwendet und um fehlende Werte und Unterknoten ergänzt. Eine Datenklasse, deren Name schon existiert, bleibt unverändert. Ältere Sicherungen, die diese Daten noch je Projekt enthalten, lassen sich weiter einlesen; auch dort entsteht jeder Knoten nur einmal.
 
 **Was wird NICHT gesichert:**
 - **Benutzer und Passwörter:** Aus Sicherheitsgründen werden keine Benutzerdaten oder Passwörter gesichert. Nach dem Wiederherstellen müssen Sie sich mit bestehenden Accounts anmelden.
@@ -2075,8 +2079,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 |---------|----------|-------------|-------|
 | `GET` | `/oracle-rules` | Orakel-Regeln in Prioritätsreihenfolge | Alle |
 | `POST` | `/oracle-rules` | Regel anlegen (`name`, `condition` wie `expression` oder `null` = immer, `result_category_id`, `result_value`) | Writer |
-| `PUT` | `/oracle-rules/{rule_id}` | Regel ändern | Writer |
-| `DELETE` | `/oracle-rules/{rule_id}` | Regel löschen | Writer |
+| `PUT` | `/oracle-rules/{oracle_rule_id}` | Regel ändern | Writer |
+| `DELETE` | `/oracle-rules/{oracle_rule_id}` | Regel löschen | Writer |
 | `PUT` | `/oracle-rules/order` | Reihenfolge setzen (`ids`: alle Regel-IDs) | Writer |
 | `POST` | `/oracle-rules/from-rule/{rule_id}` | Abhängigkeitsregel mit Ergebnis umwandeln | Writer |
 | `POST` | `/generations/{generation_id}/apply-oracle` | Ergebnisse einer Generierung neu berechnen (Handeinträge bleiben) | Writer |

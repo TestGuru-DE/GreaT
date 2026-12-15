@@ -582,8 +582,6 @@ class UserPreferencesRequest(BaseModel):
             raise ValueError("language muss 'de' oder 'en' sein.")
         return v
 
-class UserPreferencesResponse(BaseModel):
-    language: Optional[str] = None
 
 # ============================================================================
 # Backup-Schemas (v2.0 Format)
@@ -724,6 +722,9 @@ class BackupSchema(BaseModel):
     version: str
     exported_at: str
     projects: list[BackupProjectSchema]
+    # Projektuebergreifende Daten (aeltere Sicherungen fuehren sie je Projekt)
+    dataclasses: list[BackupDataClassSchema] = []
+    data_nodes: list[BackupDataNodeSchema] = []
 
 
 # ============================================================================
@@ -932,96 +933,10 @@ class ConstraintValidateResponse(BaseModel):
 
 
 # ============================================================================
-# REQ-6008: Coverage Schemas
-# ============================================================================
-
-class CoverageStat(BaseModel):
-    """t-wise Abdeckungsstatistik."""
-    t: int
-    covered: int
-    possible: int
-    percentage: float
-    excluded_by_rules: int = 0
-
-
-class HeatmapPair(BaseModel):
-    """Ein Kategorienpaar in der Uebersichtsmatrix."""
-    cat_a: str
-    cat_b: str
-    coverage_pct: float
-    covered: int
-    possible: int
-
-
-class HeatmapOverview(BaseModel):
-    """Uebersicht aller Kategorienpaare mit Abdeckungsgrad."""
-    categories: List[str]
-    pairs: List[HeatmapPair]
-
-
-class CoverageResponse(BaseModel):
-    """Response fuer GET /api/generations/{gid}/coverage.
-    
-    Enthalt 1-wise und 2-wise Coverage, Uebersicht aller Kategorienpaare,
-    unabgedeckte Tupel und optional 3-wise (bei ?t=3).
-    """
-    generation_id: int
-    coverage_1wise: CoverageStat
-    coverage_2wise: CoverageStat
-    coverage_3wise: Optional[CoverageStat] = None
-    heatmap: HeatmapOverview
-    uncovered_tuples_2wise: List[dict] = []
-    cached: bool = False
-
-
-class HeatmapCellData(BaseModel):
-    """Einzelne Zelle in der Heatmap."""
-    count: int
-    status: str  # "covered" | "uncovered" | "excluded"
-    testcase_ids: List[int] = []
-
-
-class HeatmapResponse(BaseModel):
-    """Response fuer GET /api/generations/{gid}/coverage/pair.
-    
-    Detail-Heatmap fuer zwei Kategorien.
-    """
-    cat_a: str
-    cat_b: str
-    rows: List[str]
-    cols: List[str]
-    cells: Dict[str, HeatmapCellData]
-
-
-class UncoveredTupleResponse(BaseModel):
-    """Response fuer GET /api/generations/{gid}/coverage/missing.
-    
-    Liste unabgedeckter Tupel, sortiert und filterbar.
-    """
-    generation_id: int
-    t: int
-    tuples: List[dict]
-    total: int
-
-
-# ============================================================================
 # REQ-6009: Seed-Saetze und Seed-Testfaelle
 # ============================================================================
 
 MAX_SEEDS_PER_SET = 10000
-
-
-class SeedCaseCreate(BaseModel):
-    """REQ-6009: Einzelner Seed-Testfall (Assignment als JSON)."""
-    assignment: Dict[str, Optional[str]]  # {"A": "a1", "B": None, ...}
-    order_index: int = 0
-
-    @field_validator("assignment")
-    @classmethod
-    def assignment_not_empty(cls, v: Dict[str, Optional[str]]) -> Dict[str, Optional[str]]:
-        if not v:
-            raise ValueError("Assignment darf nicht leer sein.")
-        return v
 
 
 class SeedCaseRead(BaseModel):
@@ -1103,39 +1018,6 @@ class SeedSetListRead(BaseModel):
     created_at: str
 
     model_config = ConfigDict(from_attributes=True)
-
-
-class SeedCSVImportResponse(BaseModel):
-    """REQ-6009: Antwort nach CSV-Import."""
-    seed_set_id: int
-    seed_count: int
-    warnings: List[str] = []
-
-
-class SeedGenerateResponse(BaseModel):
-    """REQ-6009: Antwort nach Seed-Generierung."""
-    generation_id: int
-    count: int
-    seeds_count: int
-    supplemented_count: int
-    coverage_before: float
-    coverage_after: float
-    warnings: List[str] = []
-    report: dict = {}
-
-
-class GapFillRequest(BaseModel):
-    """REQ-6009: Lueckenschluss-Request."""
-    strategy: str = "pairwise"
-    t_strength: Optional[int] = Field(default=None, ge=1, le=10)
-    apply_rules: bool = False
-
-    @field_validator("t_strength", mode="before")
-    @classmethod
-    def resolve_t_strength(cls, v):
-        if v is None:
-            return 2
-        return v
 
 
 class GapFillResponse(BaseModel):

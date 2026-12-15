@@ -55,7 +55,7 @@ def condition_errors(db: Session, project_id: int, condition: Optional[dict]) ->
         return errors
     result_ids = {
         c.id for c in db.query(models.Category.id).filter(
-            models.Category.project_id == project_id, models.Category.is_result == True)  # noqa: E712
+            models.Category.project_id == project_id, models.Category.is_result.is_(True))
     }
     if any(cid in result_ids for cid, _ in iter_references(condition)):
         return ["Die Bedingung darf nur Eingabekategorien pruefen, keine Ergebniskategorien."]
@@ -68,7 +68,7 @@ def rules_referencing(db: Session, project_id: int, category_id: Optional[int] =
     wanted = set(value_ids or [])
     hits = []
     for rule in db.query(models.OracleRule).filter(
-            models.OracleRule.project_id == project_id, models.OracleRule.is_valid == True):  # noqa: E712
+            models.OracleRule.project_id == project_id, models.OracleRule.is_valid.is_(True)):
         for cid, vids in iter_references(rule_condition(rule) or {}):
             if (category_id is not None and cid == category_id) or wanted.intersection(vids):
                 hits.append(rule)
@@ -109,7 +109,7 @@ class _Evaluator:
         self.rules: Dict[int, List[Tuple[models.OracleRule, Optional[dict]]]] = {}
         for rule in (db.query(models.OracleRule)
                      .filter(models.OracleRule.project_id == project_id,
-                             models.OracleRule.is_valid == True)  # noqa: E712
+                             models.OracleRule.is_valid.is_(True))
                      .order_by(models.OracleRule.order_index, models.OracleRule.id)):
             if rule.result_category_id not in self.result_ids:
                 continue
@@ -218,7 +218,7 @@ def check_generation(db: Session, generation: models.Generation) -> CheckResult:
         {"id": r.id, "name": r.name}
         for r in (db.query(models.OracleRule)
                   .filter(models.OracleRule.project_id == generation.project_id,
-                          models.OracleRule.is_valid == False)  # noqa: E712
+                          models.OracleRule.is_valid.is_(False))
                   .order_by(models.OracleRule.order_index, models.OracleRule.id))
     ]
     ev = _Evaluator(db, generation.project_id)

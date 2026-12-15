@@ -4,8 +4,8 @@ Endpunkte unter /api/v1/projects/{project_id}/:
 - GET    oracle-rules                     – Regeln in Reihenfolge listen
 - POST   oracle-rules                     – Regel anlegen (am Ende der Liste)
 - PUT    oracle-rules/order               – Reihenfolge setzen
-- PUT    oracle-rules/{rule_id}           – Regel aendern
-- DELETE oracle-rules/{rule_id}          – Regel loeschen
+- PUT    oracle-rules/{oracle_rule_id}    – Regel aendern
+- DELETE oracle-rules/{oracle_rule_id}   – Regel loeschen
 - POST   oracle-rules/from-rule/{rule_id} – Abhaengigkeitsregel mit Ergebnis umwandeln
 - POST   generations/{generation_id}/apply-oracle – Ergebnisse einer Generierung neu berechnen
 - GET    generations/{generation_id}/oracle-check – Luecken und Widersprueche einer Generierung
@@ -124,10 +124,10 @@ def reorder_oracle_rules(project_id: int, payload: schemas.OracleRuleOrder, db: 
     return [_to_read(rules[rid]) for rid in payload.ids]
 
 
-@router.put("/projects/{project_id}/oracle-rules/{rule_id}", response_model=schemas.OracleRuleRead)
-def update_oracle_rule(project_id: int, rule_id: int, payload: schemas.OracleRuleWrite,
+@router.put("/projects/{project_id}/oracle-rules/{oracle_rule_id}", response_model=schemas.OracleRuleRead)
+def update_oracle_rule(project_id: int, oracle_rule_id: int, payload: schemas.OracleRuleWrite,
                        db: Session = Depends(get_db), current_user=Depends(require_writer)):
-    rule = _rule_or_404(db, project_id, rule_id)
+    rule = _rule_or_404(db, project_id, oracle_rule_id)
     _check(db, project_id, payload)
     rule.name = payload.name
     rule.condition_json = json.dumps(payload.condition, ensure_ascii=False) if payload.condition is not None else None
@@ -140,10 +140,10 @@ def update_oracle_rule(project_id: int, rule_id: int, payload: schemas.OracleRul
     return _to_read(rule)
 
 
-@router.delete("/projects/{project_id}/oracle-rules/{rule_id}", status_code=204,
+@router.delete("/projects/{project_id}/oracle-rules/{oracle_rule_id}", status_code=204,
                dependencies=[Depends(require_writer)])
-def delete_oracle_rule(project_id: int, rule_id: int, db: Session = Depends(get_db)):
-    rule = _rule_or_404(db, project_id, rule_id)
+def delete_oracle_rule(project_id: int, oracle_rule_id: int, db: Session = Depends(get_db)):
+    rule = _rule_or_404(db, project_id, oracle_rule_id)
     # Ergebniszellen behalten ihren Wert; nur der Verweis auf die Regel entfaellt.
     db.query(models.TestCaseValue).filter(models.TestCaseValue.oracle_rule_id == rule.id).update(
         {models.TestCaseValue.oracle_rule_id: None}, synchronize_session=False)

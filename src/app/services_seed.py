@@ -14,7 +14,7 @@ from typing import Dict, List, Optional, Tuple
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from . import models, schemas
+from . import models
 from combinatorics.seed_generation import (
     seed_generation,
     validate_seeds,
@@ -543,17 +543,3 @@ def gap_fill_generation(
     )
 
     return new_tcs, report, gap_warnings
-
-
-# ---------------------------------------------------------------------------
-# Serialization helpers
-# ---------------------------------------------------------------------------
-
-def seed_set_to_list_read(seed_set: models.SeedSet) -> schemas.SeedSetListRead:
-    """SeedSet-Objekt zu Kurzinfo-Read-Schema serialisieren."""
-    return schemas.SeedSetListRead(
-        id=seed_set.id,
-        name=seed_set.name,
-        seed_count=len(seed_set.seed_cases),
-        created_at=seed_set.created_at.isoformat() if seed_set.created_at else "",
-    )

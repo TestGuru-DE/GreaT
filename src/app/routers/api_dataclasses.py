@@ -21,7 +21,7 @@ from ..api_types import DbId
 from .. import models, schemas
 from ..models.auth import User
 from ..dataclass_validator import validate_value, DATACLASS_TYPES
-from ..upload_limits import read_upload
+from ..upload_limits import read_upload_sync
 from ..logging_config import get_logger
 
 router = APIRouter(tags=["Datenklassen"], dependencies=[Depends(require_api_capable), Depends(project_access)])
@@ -182,7 +182,7 @@ def apply_dataclass_to_category(cid: int, payload: schemas.ApplyDataClassRequest
 @router.get("/dataclasses/export-user")
 def export_user_dataclasses(db: Session = Depends(get_db)):
     """REQ-4013: Exportiert eigene (nicht-System) Datenklassen als JSON."""
-    classes = db.query(models.DataClass).filter(models.DataClass.is_system == False).order_by(models.DataClass.name).all()
+    classes = db.query(models.DataClass).filter(models.DataClass.is_system.is_(False)).order_by(models.DataClass.name).all()
     result = []
     for dc in classes:
         values = db.query(models.DataClassValue).filter(models.DataClassValue.dataclass_id == dc.id).all()
@@ -199,9 +199,9 @@ def export_user_dataclasses(db: Session = Depends(get_db)):
 
 
 @router.post("/dataclasses/import-user", dependencies=[Depends(require_writer)])
-async def import_user_dataclasses(file: UploadFile = File(...), db: Session = Depends(get_db)):
+def import_user_dataclasses(file: UploadFile = File(...), db: Session = Depends(get_db)):
     """REQ-4013: Importiert eigene Datenklassen aus einer JSON-Datei (Merge-Strategie)."""
-    content = await read_upload(file)
+    content = read_upload_sync(file)
     try:
         data = json.loads(content)
     except (json.JSONDecodeError, UnicodeDecodeError):
@@ -232,7 +232,7 @@ async def import_user_dataclasses(file: UploadFile = File(...), db: Session = De
         # Prüfe ob bereits vorhanden
         existing = db.query(models.DataClass).filter(
             models.DataClass.name == name,
-            models.DataClass.is_system == False
+            models.DataClass.is_system.is_(False)
         ).first()
         if existing:
             dc = existing
@@ -269,13 +269,13 @@ def bugmagnet_status(
     .. deprecated:: Use /api/datanodes/bugmagnet-status instead.
     """
     has_bugmagnet = db.query(models.DataClass).filter(
-        models.DataClass.is_system == True
+        models.DataClass.is_system.is_(True)
     ).first() is not None
     return {"imported": has_bugmagnet}
 
 
 @router.post("/dataclasses/bugmagnet-import", deprecated=True)
-async def import_bugmagnet(
+def import_bugmagnet(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
@@ -288,8 +288,8 @@ async def import_bugmagnet(
     """
     # 1. JSON von GitHub laden
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            r = await client.get(BUGMAGNET_URL)
+        with httpx.Client(timeout=15.0) as client:
+            r = client.get(BUGMAGNET_URL)
             if r.status_code != 200:
                 raise HTTPException(status_code=502, detail="BugMagnet JSON konnte nicht geladen werden")
             data = r.json()
@@ -298,7 +298,7 @@ async def import_bugmagnet(
         raise HTTPException(status_code=502, detail="Fehler beim Download von GitHub") from e
 
     # 2. Bestehende System-Datenklassen löschen
-    existing = db.query(models.DataClass).filter(models.DataClass.is_system == True).all()
+    existing = db.query(models.DataClass).filter(models.DataClass.is_system.is_(True)).all()
     for dc in existing:
         db.delete(dc)
     db.flush()

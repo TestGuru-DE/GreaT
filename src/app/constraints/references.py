@@ -74,7 +74,7 @@ def referencing_constraints(
     hits = []
     for c in (
         db.query(models.Constraint)
-        .filter(models.Constraint.project_id == project_id, models.Constraint.is_valid == True)  # noqa: E712
+        .filter(models.Constraint.project_id == project_id, models.Constraint.is_valid.is_(True))
         .order_by(models.Constraint.name, models.Constraint.id)
     ):
         try:

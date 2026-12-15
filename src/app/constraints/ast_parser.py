@@ -10,7 +10,7 @@ ADR-020: JSON-AST-Format
 """
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+from typing import List, Tuple
 
 
 # Operatoren, die atomare Vergleiche sind (leaf nodes)

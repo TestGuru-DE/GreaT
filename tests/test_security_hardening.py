@@ -70,7 +70,7 @@ def owned():
         db.close()
     ids = {"pid": pid, "project_id": pid, "cid": cid, "vid": vid, "gid": gid, "gen_id": gid, "generation_id": gid,
            "tcid": tcid,
-           "rid": rid, "rule_id": rid, "ssid": ssid, "aid": aid, "user_id": _user_id("besitzerin")}
+           "rid": rid, "rule_id": rid, "oracle_rule_id": rid, "ssid": ssid, "aid": aid, "user_id": _user_id("besitzerin")}
     return {"owner": owner, "ids": ids, "constraint": cons, "dt_constraint": dtcons}
 
 
