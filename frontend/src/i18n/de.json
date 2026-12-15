@@ -1350,7 +1350,8 @@
     "rangePrefix": "Bereich {{n}}",
     "minAndMaxRequired": "{{prefix}}: Minimum und Maximum erforderlich",
     "minGreaterMax": "{{prefix}}: Minimum ist größer als Maximum",
-    "rangesOverlap": "Bereich {{a}} und Bereich {{b}} überschneiden sich"
+    "rangesOverlap": "Bereich {{a}} und Bereich {{b}} überschneiden sich",
+    "maxRequired": "Maximum erforderlich"
   },
   "settingsValidation": {
     "maxTestcases": "Bitte eine ganze Zahl zwischen {{min}} und {{max}} eingeben."
@@ -2898,5 +2899,12 @@
     "reviews": "Reviews",
     "settings": "Einstellungen",
     "help": "Hilfe"
+  },
+  "seedStore": {
+    "created": "Seed-Satz erstellt",
+    "updated": "Seed-Satz aktualisiert",
+    "deleted": "Seed-Satz gelöscht",
+    "imported": "{{count}} Seeds importiert",
+    "gapFilled": "Lückenschluss: {{count}} ergänzt"
   }
 }
