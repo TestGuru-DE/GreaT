@@ -166,31 +166,19 @@ def _evaluate_boolean(
     if not args:
         return None
 
-    if op == "and":
-        # Multi-Arg AND: F wenn IRGENDEIN Argument F; T wenn ALLE T; sonst U
+    # Kleene-Logik in einem Durchlauf; jedes Argument wird hoechstens einmal ausgewertet.
+    # AND: F, sobald ein Argument F ist; T, wenn alle T; sonst U.
+    # OR:  T, sobald ein Argument T ist; F, wenn alle F; sonst U.
+    if op in ("and", "or"):
+        decisive = op == "or"  # Wert, der das Ergebnis sofort festlegt
+        unknown = False
         for arg in args:
             result = evaluate_3vl(arg, assignment)
-            if result is False:
-                return False  # Kurzschluss: eins falsch -> ganzes AND falsch
-        # Kein False gefunden -> pruefe ob alle True
-        for arg in args:
-            result = evaluate_3vl(arg, assignment)
+            if result is decisive:
+                return decisive  # Kurzschluss
             if result is None:
-                return None  # Mindestens eins unbekannt
-        return True  # Alle True
-
-    if op == "or":
-        # Multi-Arg OR: T wenn IRGENDEIN Argument T; F wenn ALLE F; sonst U
-        for arg in args:
-            result = evaluate_3vl(arg, assignment)
-            if result is True:
-                return True  # Kurzschluss: eins wahr -> ganzes OR wahr
-        # Kein True gefunden -> pruefe ob alle False
-        for arg in args:
-            result = evaluate_3vl(arg, assignment)
-            if result is None:
-                return None  # Mindestens eins unbekannt
-        return False  # Alle False
+                unknown = True
+        return None if unknown else not decisive
 
     return None
 
@@ -399,8 +387,9 @@ def _check_with_sampling(
 ) -> Tuple[bool, List[str]]:
     """Stichproben-Pruefung fuer grossere Modelle (>100 Kombinationen).
 
-    Nimmt eine Stichprobe von max 1000 Kombinationen und prueft diese.
-    Warnung nur wenn Kategorie komplett unerreichbar oder Modell unerfuellbar.
+    Nimmt eine Stichprobe von max 1000 Kombinationen und prueft diese. Eine Stichprobe
+    kann Unerfuellbarkeit nicht beweisen: Ergebnis ist deshalb immer False; findet sie
+    keine gueltige Kombination, gibt es nur einen ehrlichen Hinweis.
     """
     warnings: List[str] = []
 
@@ -414,7 +403,6 @@ def _check_with_sampling(
     rng = random.Random(6001)
 
     start_time = time.monotonic()
-    reachable_values: Dict[int, set] = {cid: set() for cid in cat_ids}
     valid_count = 0
     checked = 0
 
@@ -431,41 +419,13 @@ def _check_with_sampling(
         assignment = dict(zip(cat_ids, combo))
         if check_all_constraints(all_constraints, assignment):
             valid_count += 1
-            for cid, vid in zip(cat_ids, combo):
-                reachable_values[cid].add(vid)
         checked += 1
 
-    if valid_count == 0 and checked < total_combinations:
-        # Keine gueltige Kombination in Stichprobe -> Warnung mit Hinweis
-        warnings.append(
-            f"Keine gueltige Kombination in Stichprobe ({checked} von "
-            f"{total_combinations} Kombinationen geprueft). "
-            "Das Modell koennte unerfuellbar sein."
-        )
-        return True, warnings
-
     if valid_count == 0:
+        # Eine Stichprobe beweist keine Unerfuellbarkeit: nur ehrlich darauf hinweisen.
         warnings.append(
-            "Dieses Constraint macht das Modell wahrscheinlich unerfuellbar "
-            "(Stichprobe: keine gueltige Kombination gefunden)."
+            f"In einer Stichprobe von {checked} der {total_combinations} Kombinationen "
+            "erfüllte keine alle Regeln. Ob das Modell unerfüllbar ist, wurde nicht "
+            "vollständig geprüft."
         )
-        return True, warnings
-
-    # Kategorien komplett unerreichbar? (nur wenn in Stichprobe sichtbar)
-    for cid in cat_ids:
-        cat_info = categories[cid]
-        all_vids = set(cat_info["values"].keys())
-        unreachable = all_vids - reachable_values[cid]
-
-        if unreachable == all_vids:
-            cat_name = cat_info["name"]
-            unreachable_names = [
-                cat_info["values"][vid] for vid in sorted(unreachable)
-            ]
-            warnings.append(
-                f"Alle Werte in Kategorie '{cat_name}' sind in der Stichprobe "
-                "nicht erreichbar gewesen: " + ", ".join(unreachable_names)
-            )
-            return True, warnings
-
     return False, warnings

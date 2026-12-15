@@ -37,9 +37,9 @@ class TestRuleToConstraintConversion:
         assert resp.status_code == 201
         data = resp.json()
         assert data["kind"] == "forbid"
-        # expression ist jetzt direkt die condition (flaches Format)
-        assert data["expression"]["op"] == "eq"
-        assert data["expression"]["category_id"] == cat1["id"]
+        # exclude verbietet nur die Kombination: forbid(and(if, then))
+        assert data["expression"]["op"] == "and"
+        assert [a["category_id"] for a in data["expression"]["args"]] == [cat1["id"], cat2["id"]]
         assert data.get("consequence") is None  # forbid hat keine consequence
 
     def test_convert_dependency_to_implies(self, auth_client):

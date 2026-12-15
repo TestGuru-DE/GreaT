@@ -1,26 +1,13 @@
 import itertools
 from .budget import checkpoint  # BUG B-03
+from .utils import dedupe as deduplicate_testcases, finalize
 
 
-def deduplicate_testcases(testcases: list[dict]) -> list[dict]:
-    """Entfernt Duplikate aus Testfall-Liste (BUG-4 Fix)."""
-    seen = set()
-    result = []
-    for tc in testcases:
-        checkpoint()  # BUG B-03: Zeitbudget
-        key = tuple(sorted(tc.items()))
-        if key not in seen:
-            seen.add(key)
-            result.append(tc)
-    return result
 
 
 def _finalize_if_valid(rule_engine, candidate: dict):
     """Wendet Dependencies an und verwirft danach ungültige Kombinationen."""
-    finalized = rule_engine.apply_dependency_rules(candidate)
-    if not rule_engine.is_combination_valid(finalized):
-        return None
-    return finalized
+    return finalize(candidate, rule_engine)
 
 
 def _find_valid_testcase_for_value(categories: dict, keys: list[str], rule_engine, target_key: str, target_value: str):
@@ -42,7 +29,8 @@ def generate(categories: dict, rule_engine=None) -> list[dict]:
 
     REQ-3040: Optional rule_engine für constraint-aware Generierung.
     """
-    if not categories:
+    # Leere Kategorie: kein vollstaendiger Testfall moeglich (wie T-Wise und Pairwise)
+    if not categories or any(len(v) == 0 for v in categories.values()):
         return []
 
     keys = list(categories.keys())

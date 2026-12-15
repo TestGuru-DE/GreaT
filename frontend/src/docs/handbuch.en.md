@@ -519,6 +519,10 @@ For complex scenarios with several allowed/forbidden ranges:
 2. Define minimum, maximum and allowed/forbidden status for each range
 3. BVA generates values at all boundaries of all ranges
 
+**Open ranges:** If minimum or maximum is left empty, the range is open downwards or upwards. The existing boundary gets the same values as in a closed range, including the value outside. Example: only maximum 100, 2 points gives 100 (valid) and 101 (error value). Whether a value is valid depends only on the range it lies in.
+
+**Decimal places:** The step size follows the boundary with the most decimal places (at most 10), e.g. 0.0000001 for 0 to 0.0000001. Values are always written out in full, never in exponential notation such as 1E-7.
+
 **Result:**
 - Valid values are created as normal values
 - Invalid values (outside the ranges) are automatically marked as **error values** (✕)
@@ -1145,7 +1149,7 @@ The option **"At most one error value per test case"** (checkbox, on by default)
 
 ### 6.10 Mandatory test cases (seeds) and gap filling
 
-**Seeds** are test cases that must be included in every generation, e.g. from bug reports or acceptance tests. In the **Seeds** tab you create seed sets, edit them or import them from a CSV file (column headers = category names). An empty field means "any": generation fills it with a suitable value; in the test case table such fields are shown in *italics*.
+**Seeds** are test cases that must be included in every generation, e.g. from bug reports or acceptance tests. In the **Seeds** tab you create seed sets, edit them or import them from a CSV file (column headers = category names). An empty field means "any": generation fills it with the rule-compliant value that adds the most value pairs not yet covered (on a tie, the first value of the category); in the test case table such fields are shown in *italics*.
 
 When generating, you choose a seed set. G.R.E.A.T. takes over all seeds and only adds the combinations of the chosen strength that are still missing. The test case limit never cuts seeds, only the added test cases (with a notice).
 

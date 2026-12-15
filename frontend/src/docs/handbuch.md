@@ -519,6 +519,10 @@ Für komplexe Szenarien mit mehreren erlaubten/verbotenen Bereichen:
 2. Pro Bereich Minimum, Maximum und erlaubten/verbotenen Status definieren
 3. BVA generiert Werte an allen Grenzen aller Bereiche
 
+**Offene Bereiche:** Bleibt Minimum oder Maximum leer, ist der Bereich nach unten bzw. oben offen. An der vorhandenen Grenze entstehen dieselben Werte wie bei einem geschlossenen Bereich, auch der Wert außerhalb. Beispiel: nur Maximum 100, 2 Punkte ergibt 100 (gültig) und 101 (Fehlerwert). Ob ein Wert gültig ist, richtet sich allein danach, in welchem Bereich er liegt.
+
+**Nachkommastellen:** Die Schrittweite richtet sich nach der Grenze mit den meisten Nachkommastellen (höchstens 10), z. B. 0,0000001 bei 0 bis 0,0000001. Werte werden immer ausgeschrieben, nie in Exponentialschreibweise wie 1E-7.
+
 **Ergebnis:**
 - Gültige Werte werden als normale Werte angelegt
 - Ungültige Werte (außerhalb der Bereiche) werden automatisch als **Fehlerwerte** (✕) markiert
@@ -1143,7 +1147,7 @@ Die Option **"Höchstens ein Fehlerwert je Testfall"** (Checkbox, standardmäßi
 
 ### 6.10 Pflicht-Testfälle (Seeds) und Lückenschluss
 
-**Seeds** sind Testfälle, die in jeder Generierung enthalten sein müssen, z. B. aus Fehlerberichten oder Abnahmetests. Im Reiter **Seeds** legen Sie Seed-Sätze an, bearbeiten sie oder importieren sie aus einer CSV-Datei (Spaltenköpfe = Kategorienamen). Ein leeres Feld bedeutet "beliebig": Die Generierung füllt es passend auf; in der Testfalltabelle sind solche Felder *kursiv* markiert.
+**Seeds** sind Testfälle, die in jeder Generierung enthalten sein müssen, z. B. aus Fehlerberichten oder Abnahmetests. Im Reiter **Seeds** legen Sie Seed-Sätze an, bearbeiten sie oder importieren sie aus einer CSV-Datei (Spaltenköpfe = Kategorienamen). Ein leeres Feld bedeutet "beliebig": Die Generierung füllt es passend auf, und zwar mit dem regelkonformen Wert, der die meisten noch nicht abgedeckten Wertepaare ergänzt (bei Gleichstand der erste Wert der Kategorie); in der Testfalltabelle sind solche Felder *kursiv* markiert.
 
 Bei der Generierung wählen Sie einen Seed-Satz aus. G.R.E.A.T. übernimmt alle Seeds und ergänzt nur die noch fehlenden Kombinationen der gewählten Stärke. Das Limit für die Testfallanzahl kürzt nie Seeds, sondern nur die Ergänzung (mit Hinweis).
 

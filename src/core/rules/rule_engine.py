@@ -225,9 +225,10 @@ class RuleEngine:
         for regel in self._forbidden_rules:
             result = [tc for tc in result if not regel.matches(tc)]
 
-        # 3. DependencyRules: Werte setzen
-        for regel in self._dependency_rules:
-            result = [regel.apply(tc) for tc in result]
+        # 3. DependencyRules: Werte setzen, verkettete Abhaengigkeiten bis zum Fixpunkt
+        #    (wie apply_dependency_rules, unabhaengig von der Reihenfolge der Regeln)
+        if self._dependency_rules:
+            result = [self.apply_dependency_rules(tc) for tc in result]
         
         # 4. REQ-6001: Constraint-Regeln anwenden (dreiwertige Logik)
         for regel in self._constraint_rules:
