@@ -8,6 +8,8 @@ nicht in die Datensicherung uebernommen.
 from __future__ import annotations
 
 import os
+import threading
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -25,21 +27,37 @@ def _key_file() -> Path:
     return Path(config._jwt_secrets_dir) / KEY_FILE_NAME
 
 
+_key_lock = threading.Lock()
+
+
+def _read_existing_key(path: Path) -> bytes:
+    """Schluessel aus der Datei lesen; legt ein anderer Prozess sie gerade an, kurz warten."""
+    for _ in range(50):
+        key = path.read_bytes().strip()
+        if key:
+            return key
+        time.sleep(0.02)
+    raise SecretUnavailable("Schluesseldatei ist leer")
+
+
 def _load_key() -> bytes:
     env = os.getenv("GREAT_SECRET_KEY")
     if env:
         return env.encode("ascii")
     path = _key_file()
-    if path.exists():
-        return path.read_bytes().strip()
-    key = Fernet.generate_key()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(key)
-    try:
-        path.chmod(0o600)
-    except OSError:
-        pass
-    return key
+    with _key_lock:  # Threads dieses Prozesses; O_EXCL schuetzt zusaetzlich gegen andere Prozesse
+        if path.exists():
+            return _read_existing_key(path)
+        key = Fernet.generate_key()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            # Sofort mit Modus 0o600 anlegen (nie mit offeneren Rechten), nur wenn noch nicht vorhanden
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+        except FileExistsError:
+            return _read_existing_key(path)  # ein anderer Prozess war schneller
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(key)
+        return key
 
 
 def _fernet() -> Fernet:
