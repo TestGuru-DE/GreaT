@@ -830,12 +830,16 @@ def load_backup_zip(content: bytes, password: str | None, max_bytes: int) -> tup
     try:
         data = json.loads(json_bytes)
     except json.JSONDecodeError as e:
-        raise HTTPException(status_code=400, detail=f"Ungueltiges JSON: {e}")
+        log.warning("backup_invalid_json", error=str(e))
+        raise HTTPException(status_code=400, detail="Ungueltiges JSON in der Sicherung")
 
     try:
         backup = schemas.BackupSchema.model_validate(data)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Ungueltiges Backup-Format: {e}")
+        # Validierungsdetails nur ins Log (sie enthalten Inhalte der Datei)
+        log.warning("backup_invalid_format", error_type=type(e).__name__,
+                    errors=getattr(e, "error_count", lambda: None)())
+        raise HTTPException(status_code=400, detail="Ungueltiges Backup-Format")
     return backup, blobs
 
 

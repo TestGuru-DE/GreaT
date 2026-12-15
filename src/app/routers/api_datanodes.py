@@ -21,6 +21,7 @@ from ..models.auth import User
 from ..concurrency import update_with_version
 from ..datavalidation import validate_parent_id
 from ..upload_limits import read_upload
+from ..logging_config import get_logger
 
 router = APIRouter(tags=["DataNodes"])
 
@@ -83,7 +84,8 @@ async def import_bugmagnet(
                 raise HTTPException(502, "BugMagnet JSON konnte nicht geladen werden")
             data = r.json()
     except httpx.RequestError as e:
-        raise HTTPException(502, f"Fehler beim Download: {str(e)}")
+        get_logger(__name__).warning("bugmagnet_download_failed", error=str(e))  # Details nur im Log
+        raise HTTPException(502, "Fehler beim Download von GitHub")
     
     # 2. Alle bisherigen BugMagnet-Knoten löschen
     existing = db.query(models.DataNode).filter(

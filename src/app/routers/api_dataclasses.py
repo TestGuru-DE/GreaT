@@ -22,6 +22,7 @@ from .. import models, schemas
 from ..models.auth import User
 from ..dataclass_validator import validate_value, DATACLASS_TYPES
 from ..upload_limits import read_upload
+from ..logging_config import get_logger
 
 router = APIRouter(tags=["Datenklassen"], dependencies=[Depends(require_api_capable), Depends(project_access)])
 
@@ -293,7 +294,8 @@ async def import_bugmagnet(
                 raise HTTPException(status_code=502, detail="BugMagnet JSON konnte nicht geladen werden")
             data = r.json()
     except httpx.RequestError as e:
-        raise HTTPException(status_code=502, detail=f"Fehler beim Download von GitHub: {str(e)}")
+        get_logger(__name__).warning("bugmagnet_download_failed", error=str(e))  # Details nur im Log
+        raise HTTPException(status_code=502, detail="Fehler beim Download von GitHub")
 
     # 2. Bestehende System-Datenklassen löschen
     existing = db.query(models.DataClass).filter(models.DataClass.is_system == True).all()
