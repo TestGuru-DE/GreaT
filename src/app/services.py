@@ -795,10 +795,8 @@ def force_delete_value(db: Session, vid: int) -> int:
     # REQ-6001 AK-10: Constraints, die diesen Wert referenzieren, als ungueltig markieren
     if pid:
         _invalidate_constraints_for_value(db, pid, vid)
-    db.query(models.TestCaseValue).filter(
-        models.TestCaseValue.category_id == cid,
-        models.TestCaseValue.value == v.value,
-    ).delete(synchronize_session=False)
+    # Historische Testfallwerte bleiben erhalten (wie bei force_delete_category und der API):
+    # Sie speichern den Wert als Text und dokumentieren bereits erzeugte Testfaelle.
     db.delete(v)
     return cid
 
