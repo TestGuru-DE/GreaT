@@ -153,7 +153,7 @@ Beim allerersten Start des Systems zeigt die Login-Seite das **Standardpasswort*
 - Nach der ersten Anmeldung sind Sie **verpflichtet**, das Passwort zu aendern (siehe 1.3)
 - Das Standardpasswort funktioniert **nur am eigenen Rechner** (localhost). Von anderen Rechnern aus wird die Anmeldung damit abgewiesen, und die Login-Seite zeigt dort keinen Hinweis darauf.
 
-**Netzwerk:** G.R.E.A.T. ist standardmaessig nur am eigenen Rechner erreichbar (`127.0.0.1`). Fuer den Zugriff aus dem Netz setzen Sie `GREAT_HOST=0.0.0.0` als Umgebungsvariable oder als Zeile in der Datei `.env` und starten neu. Aendern Sie vorher das Admin-Passwort.
+**Netzwerk:** G.R.E.A.T. ist standardmaessig nur am eigenen Rechner erreichbar (`127.0.0.1`). Fuer den Zugriff aus dem Netz setzen Sie `GREAT_HOST=0.0.0.0` als Umgebungsvariable oder als Zeile in der Datei `.env` und starten neu. Aendern Sie vorher das Admin-Passwort. Aufrufen laesst sich G.R.E.A.T. dann ueber den Rechnernamen und die eigenen IP-Adressen; fuer weitere Namen (z. B. einen DNS-Alias oder einen Reverse-Proxy) tragen Sie diese in `GREAT_ALLOWED_HOSTS` ein. Hinter einem Reverse-Proxy setzen Sie ausserdem `GREAT_TRUST_PROXY_HEADERS=true` und `GREAT_TRUSTED_PROXIES` (Adressen der Proxies).
 
 > **Hinweis:** Kopieren Sie das Standardpasswort sofort in einen Passwort-Manager. Nach dem Verlassen der Login-Seite ist es nicht mehr einsehbar.
 

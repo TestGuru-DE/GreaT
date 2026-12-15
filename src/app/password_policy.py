@@ -88,10 +88,11 @@ def validate_new_password(password: str) -> None:
 
     B-23: Prueft auch auf gebräuchliche Passwörter und Zeichen-Vielfalt.
     """
-    if _is_common_password(password):
-        raise PasswordError(ERROR_PASSWORD_TOO_COMMON)
+    # Erst-Passwort zuerst: es steht auch in der Liste gebraeuchlicher Passwoerter
     if is_known_default_password(password):
         raise PasswordError(ERROR_PASSWORD_IS_DEFAULT)
+    if _is_common_password(password):
+        raise PasswordError(ERROR_PASSWORD_TOO_COMMON)
     if len(password.strip()) < MIN_PASSWORD_LENGTH:
         raise PasswordError(ERROR_PASSWORD_TOO_SHORT)
     if len(password) > MAX_PASSWORD_LENGTH:

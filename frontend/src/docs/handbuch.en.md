@@ -153,7 +153,7 @@ The very first time the system starts, the login page shows the **default passwo
 - After your first login you **must** change the password (see 1.3)
 - The default password only works **on this computer** (localhost). Sign-ins with it from other computers are rejected, and the login page shows no hint there.
 
-**Network:** by default, G.R.E.A.T. is only reachable on this computer (`127.0.0.1`). For access from the network, set `GREAT_HOST=0.0.0.0` as an environment variable or as a line in the `.env` file and restart. Change the admin password first.
+**Network:** by default, G.R.E.A.T. is only reachable on this computer (`127.0.0.1`). For access from the network, set `GREAT_HOST=0.0.0.0` as an environment variable or as a line in the `.env` file and restart. Change the admin password first. G.R.E.A.T. can then be opened via the computer name and its own IP addresses; add further names (e.g. a DNS alias or a reverse proxy) to `GREAT_ALLOWED_HOSTS`. Behind a reverse proxy, also set `GREAT_TRUST_PROXY_HEADERS=true` and `GREAT_TRUSTED_PROXIES` (addresses of the proxies).
 
 > **Note:** Copy the default password into a password manager right away. Once you leave the login page, you can no longer see it.
 

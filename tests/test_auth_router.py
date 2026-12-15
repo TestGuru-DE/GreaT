@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
+from app.auth_utils import hash_refresh_token
 from app.database import SessionLocal, engine, Base
 from app.models.auth import User, RefreshToken
 from app.rate_limiter import RateLimiter, login_rate_limiter
@@ -153,7 +154,7 @@ class TestLogout:
         db = SessionLocal()
         try:
             rt = db.query(RefreshToken).filter(
-                RefreshToken.token == login_resp.cookies.get("refresh_token", "")
+                RefreshToken.token == hash_refresh_token(login_resp.cookies.get("refresh_token", ""))
             ).first()
             assert rt is not None
             assert rt.is_revoked is True
@@ -208,7 +209,7 @@ class TestRefresh:
         db = SessionLocal()
         try:
             rt = db.query(RefreshToken).filter(
-                RefreshToken.token == login_resp.cookies.get("refresh_token", "")
+                RefreshToken.token == hash_refresh_token(login_resp.cookies.get("refresh_token", ""))
             ).first()
             if rt:
                 rt.is_revoked = True
@@ -284,7 +285,7 @@ class TestRefresh:
 
         # Old refresh token should be revoked in DB
         rt = db.query(RefreshToken).filter(
-            RefreshToken.token == old_refresh
+            RefreshToken.token == hash_refresh_token(old_refresh)
         ).first()
         assert rt is not None
         assert rt.is_revoked is True, "Alter Refresh-Token muss revokiert sein"

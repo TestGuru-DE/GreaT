@@ -76,6 +76,14 @@ class User(Base):
             return False
 
 
+class RevokedAccessToken(Base):
+    """Nach dem Abmelden gesperrte Access-Tokens (jti) bis zu ihrem Ablauf; gilt ueber Neustarts hinweg."""
+    __tablename__ = "revoked_access_tokens"
+
+    jti = Column(String(64), primary_key=True)
+    expires_at = Column(DateTime, nullable=False, index=True)
+
+
 class RefreshToken(Base):
     """Serverseitiger Refresh-Token-Speicher fuer Logout/Revocation.
 
@@ -86,7 +94,7 @@ class RefreshToken(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    token = Column(String(500), nullable=False, index=True)  # B2: Kein UNIQUE – Rotation erzeugt mehrere Eintraege
+    token = Column(String(500), nullable=False, index=True)  # SHA-256 des Tokens (nie der Token selbst)
     expires_at = Column(DateTime, nullable=False)
     is_revoked = Column(Boolean, default=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)

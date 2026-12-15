@@ -4,6 +4,14 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+### 🔒 Anmeldung und Sitzungen
+- Anmeldung, Sitzungen und Herkunftsprüfung überarbeitet: Angaben eines Reverse-Proxys zählen nur noch von dort eingetragenen Adressen (`GREAT_TRUSTED_PROXIES`), die Instanz antwortet nur unter bekannten Host-Namen (`GREAT_ALLOWED_HOSTS`; Rechnername und eigene Adressen sind automatisch erlaubt).
+- Grenzen für Fehlversuche je Konto und je Adresse (einstellbar über `GREAT_LOGIN_*`); wer die richtigen Anmeldedaten hat, wird durch das Adress-Limit nicht ausgesperrt.
+- Abmelden gilt auch nach einem Neustart; Refresh-Tokens werden nur noch als Hash gespeichert. Cookies erhalten bei HTTPS automatisch das Secure-Flag, dazu kommt Strict-Transport-Security.
+- `/health` meldet ohne Anmeldung nur den Zustand; Version und Details sehen angemeldete Admins.
+- Startbefehl vereinheitlicht: `python -m uvicorn app.main:app --app-dir src` (Start.bat und start-dev.bat angepasst).
+- Hinweis zum Update: Nach dem Update ist eine neue Anmeldung nötig. Wer G.R.E.A.T. unter einem zusätzlichen Namen aufruft, trägt diesen in `GREAT_ALLOWED_HOSTS` ein.
+
 ### 🎓 Lernpfad
 - Neue Aufgabe „Stabil neu generieren“ im Kapitel „Für Fortgeschrittene“ (2 Lernpunkte, insgesamt 38).
 

@@ -269,8 +269,8 @@ def test_default_password_only_from_this_computer():
         db.close()
     remote = _remote_client()
     r = remote.post("/auth/login", data={"username": "erststart", "password": "changeme123!"})
-    assert r.status_code == 403
-    assert "nur an diesem Rechner" in r.json()["detail"]
+    # aus dem Netz wie ein falsches Passwort (keine Auskunft, ob das Erst-Passwort noch gilt)
+    assert r.status_code == 401
     assert remote.get("/auth/first-start-hint").json() == {"show_hint": False}
     local = TestClient(app, client=("127.0.0.1", 40000))
     assert local.post("/auth/login", data={"username": "erststart", "password": "changeme123!"}).status_code == 200

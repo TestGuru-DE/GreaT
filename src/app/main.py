@@ -208,13 +208,13 @@ async def log_requests(request, call_next):
         )
 
 
-# CSRF-Schutz (Herkunftspruefung) und Security-Header
-from .middleware import security as _security  # noqa: E402
-from .config import GREAT_TRUST_PROXY_HEADERS  # noqa: E402
-_security.install(app, CORS_ORIGINS, GREAT_TRUST_PROXY_HEADERS)
-
-# RISK-S-006/007: Docs-Auth-Middleware muss ZULETZT registriert werden (LIFO -> aeusserste Schicht)
+# RISK-S-006/007: Schutz der API-Dokumentation
 app.add_middleware(DocsAuthMiddleware)
+
+# Host-Pruefung, CSRF-Schutz (Herkunft) und Security-Header als aeusserste Schicht (zuletzt registriert,
+# LIFO): gilt damit auch fuer Antworten der Doku-Sperre.
+from .middleware import security as _security  # noqa: E402
+_security.install(app, CORS_ORIGINS)
 
 
 def _add_default_password_active_column(conn) -> None:
