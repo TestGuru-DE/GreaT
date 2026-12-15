@@ -25,7 +25,7 @@ import AgentDialog from "../components/analysis/AgentDialog";
 import { useTourStore } from "../store/tourStore";
 import { useLatestRequest, usePolling } from "../hooks/useLatestRequest";
 
-export interface Segment { start: number; end: number; ids: number[] }
+interface Segment { start: number; end: number; ids: number[] }
 
 function covers(r: { start: number; end: number }, start: number, end: number): boolean {
   return r.start <= start && end <= r.end;

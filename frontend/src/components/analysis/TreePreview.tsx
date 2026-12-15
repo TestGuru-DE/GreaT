@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** Werte der Gruppe (Unterklassen gehoeren zur Gruppe ihres Werts); Kategorien ohne solche Werte fehlen. */
-export function inGroup(suggestions: AiSuggestion[], group: AiValueGroup): AiSuggestion[] {
+function inGroup(suggestions: AiSuggestion[], group: AiValueGroup): AiSuggestion[] {
   const byId = new Map(suggestions.map((s) => [s.id, s]));
   const top = (s: AiSuggestion): AiSuggestion => {
     let x = s;

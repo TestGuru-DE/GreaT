@@ -1,26 +1,26 @@
 ﻿// REQ-3041, REQ-6007: API-Wrapper fuer BVA-Endpunkte
 import api from "./client";
 
-export interface BVARequest {
+interface BVARequest {
   min_val: number;
   max_val: number;
   points: 2 | 3 | 4;
   allowed?: boolean;
 }
 
-export interface BVARangeRequest {
+interface BVARangeRequest {
   id: string;
   minVal: string;
   maxVal: string;
   allowed: boolean;
 }
 
-export interface BVAMultiRangeRequest {
+interface BVAMultiRangeRequest {
   ranges: BVARangeRequest[];
   points: 2 | 3 | 4;
 }
 
-export interface BVAResponse {
+interface BVAResponse {
   values: string[];
   category_id: number;
 }
@@ -28,7 +28,7 @@ export interface BVAResponse {
 // REQ-6007: Erweiterte BVA-Typen
 export type BVADataType = "number" | "date" | "time" | "datetime" | "strlen";
 
-export interface BVAExtendedRange {
+interface BVAExtendedRange {
   min_val: string;
   max_val: string;
   allowed: boolean;
@@ -42,21 +42,21 @@ export interface BVAExtendedOptions {
   extras?: Record<string, boolean>;  // Typspezifische Zusatzwerte
 }
 
-export interface BVAExtendedRequest {
+interface BVAExtendedRequest {
   type: BVADataType;
   ranges: BVAExtendedRange[];
   points: 2 | 3 | 4;
   options?: BVAExtendedOptions;
 }
 
-export interface BVAExtendedResult {
+interface BVAExtendedResult {
   value: string;
   is_error: boolean;
   vtype: string;
   label: string;
 }
 
-export interface BVAExtendedResponse {
+interface BVAExtendedResponse {
   // BUG C-03: Backend liefert "values" (schemas.BVAExtendedResponse)
   values: BVAExtendedResult[];
   category_id: number;

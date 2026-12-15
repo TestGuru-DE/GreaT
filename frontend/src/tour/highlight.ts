@@ -4,7 +4,7 @@ import "driver.js/dist/driver.css";
 import i18n from "i18next";
 
 /** Wartet, bis ein Element im DOM steht (z. B. nach einem Seitenwechsel). */
-export function waitForElement(selector: string, timeoutMs = 3000): Promise<Element | null> {
+function waitForElement(selector: string, timeoutMs = 3000): Promise<Element | null> {
   return new Promise((resolve) => {
     const started = Date.now();
     const check = () => {

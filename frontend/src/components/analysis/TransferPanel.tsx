@@ -60,7 +60,7 @@ interface Props {
 }
 
 /** Zahl der angenommenen Grenzwerte einer angenommenen Kategorie. */
-export function acceptedBoundaries(run: AiRun, categoryId: number): number {
+function acceptedBoundaries(run: AiRun, categoryId: number): number {
   const cat = run.suggestions.find((s) => s.id === categoryId);
   if (!cat || cat.status !== "accepted") return 0;
   return run.suggestions.filter((s) => s.parent_id === categoryId && s.kind === "value" && s.status === "accepted"

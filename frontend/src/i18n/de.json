@@ -41,30 +41,12 @@
     "loading": "Wird geladen...",
     "error": "Fehler",
     "cancel": "Abbrechen",
-    "save": "Speichern",
     "delete": "Loeschen",
-    "confirm": "Bestaetigen",
     "close": "Schließen",
-    "back": "Zurueck",
-    "next": "Weiter",
-    "create": "Erstellen",
-    "rename": "Umbenennen",
     "edit": "Bearbeiten",
-    "search": "Suchen",
-    "yes": "Ja",
-    "no": "Nein",
-    "ok": "OK",
-    "undo": "Rueckgaengig",
-    "redo": "Wiederholen",
     "linked": "verknüpft"
   },
   "errors": {
-    "invalidCredentials": "Ungültige Anmeldedaten",
-    "accountDeactivated": "Konto ist deaktiviert",
-    "sessionExpired": "Sitzung abgelaufen, bitte neu anmelden",
-    "internalError": "Interner Serverfehler",
-    "passwordChangeRequired": "Passwortwechsel erforderlich",
-    "tooManyAttempts": "Zu viele Versuche. Bitte versuche es spaeter erneut.",
     "unknown": "Unbekannter Fehler",
     "serverUnreachable": "Server nicht erreichbar",
     "status": "Fehler ({{status}})",
@@ -304,9 +286,6 @@
     },
     "actions": {
       "edit": "Umbenennen",
-      "json": "JSON",
-      "excel": "Excel",
-      "csv": "CSV",
       "delete": "Löschen",
       "coverage": "Abdeckung",
       "gapFill": "Lücken schließen"
@@ -420,7 +399,6 @@
     },
     "apiTokens": {
       "title": "API-Tokens",
-      "description": "API-Tokens erlauben CI/CD-Systemen den Zugriff auf G.R.E.A.T. ohne Benutzeranmeldung.",
       "createButton": "Neues Token erstellen",
       "createTitle": "Neues API-Token erstellen",
       "name": "Name",
@@ -510,7 +488,6 @@
   "errorBoundary": {
     "title": "Ein Fehler ist aufgetreten",
     "message": "Die Anwendung konnte nicht korrekt geladen werden.",
-    "unknownError": "Unbekannter Fehler",
     "reload": "Seite neu laden",
     "unknown": "Unbekannter Fehler"
   },
@@ -806,15 +783,10 @@
     }
   },
   "dataNodeTree": {
-    "loading": "Lade...",
-    "noNodes": "Noch keine Knoten",
     "addChild": "Unterpunkt",
     "addValue": "Wert",
     "delete": "Loeschen",
     "deleteConfirm": "Knoten und alle Unterpunkte löschen?",
-    "errorCreate": "Fehler beim Anlegen: {{error}}",
-    "errorDelete": "Fehler beim Löschen: {{error}}",
-    "errorAddValue": "Fehler beim Hinzufügen: {{error}}",
     "category": "Kategorie",
     "group": "Gruppe",
     "class": "Klasse",
@@ -833,7 +805,6 @@
     "search": "Suche...",
     "apply": "Übernehmen",
     "cancel": "Abbrechen",
-    "success": "{{count}} Werte übernommen",
     "loading": "Lade Datenklassen...",
     "empty": "Keine Datenklassen vorhanden."
   },
@@ -913,7 +884,6 @@
   "toast": {
     "success": "Erfolg",
     "error": "Fehler",
-    "warning": "Warnung",
     "info": "Hinweis",
     "region": "Benachrichtigungen",
     "close": "Hinweis schließen"
@@ -993,14 +963,7 @@
     "noConstraints": "Noch keine logischen Constraints.",
     "needOneCategory": "Mindestens eine Kategorie erforderlich.",
     "loadError": "Fehler beim Laden der Daten: {{error}}",
-    "ifThen": "WENN",
-    "thenNot": "DANN NICHT",
-    "then": "DANN",
-    "forbidNot": "NICHT",
     "emptyCondition": "(leere Bedingung)",
-    "valuesCheckbox": "Werte (Mehrfachauswahl)",
-    "addGroupAnd": "UND-Gruppe",
-    "addGroupOr": "ODER-Gruppe",
     "saveInvalid": "Speicherfehler: Ungültiges Constraint. Bitte Bedingung und Folge prüfen.",
     "projectNotFound": "Projekt nicht gefunden.",
     "unauthorized": "Nicht autorisiert. Bitte erneut anmelden.",
@@ -1013,9 +976,6 @@
     "columns": {
       "id": "#",
       "risk": "Risiko",
-      "testCaseId": "TC-ID",
-      "generationId": "Generierungs-ID",
-      "strategy": "Strategie",
       "errorValue": "Fehlerwert",
       "yes": "JA",
       "no": "NEIN",
@@ -1048,9 +1008,6 @@
     "fit": "Einpassen",
     "addCategory": "Klassifikation",
     "newCategory": "Neue Klassifikation",
-    "deleteConfirm": "Kategorie löschen?",
-    "subCategory": "Unter-Kategorie",
-    "hierarchy": "Hierarchie",
     "title": "Klassifikationsbaum",
     "canvasLabel": "Klassifikationsbaum und Testfallmatrix",
     "addClass": "Klasse",
@@ -1143,9 +1100,6 @@
     "importing": "Importiere …",
     "cancel": "Abbrechen"
   },
-  "app": {
-    "helpLoading": "Hilfe wird geladen …"
-  },
   "bvaInput": {
     "ranges": "Bereiche",
     "addRange": "Bereich hinzufügen",
@@ -1179,8 +1133,7 @@
   "causeEffect": {
     "empty": "Keine Ursache/Wirkung für den Graphen",
     "cause": "Ursache",
-    "effect": "Wirkung",
-    "loading": "Graph lädt …"
+    "effect": "Wirkung"
   },
   "constraintDialog": {
     "title": "Constraint hinzufügen",
@@ -1446,7 +1399,6 @@
     "removeFor": "Freigabe für {{name}} entfernen",
     "removeConfirm": "Freigabe für „{{name}}“ entfernen? Die Person sieht das Projekt danach nicht mehr.",
     "roleFor": "Rolle für {{name}}",
-    "userIdPlaceholder": "Benutzer-ID",
     "userFallback": "Benutzer #{{id}}",
     "add": "Freigeben",
     "person": "Person",
@@ -2049,10 +2001,8 @@
       "suggestionCount_other": "{{count}} Vorschläge",
       "back": "Zur Analyse",
       "tokens": "{{tokens}} Tokens",
-      "progress": "Die KI arbeitet: Schritt {{done}} von {{total}} abgeschlossen. Die Seite aktualisiert sich selbst.",
       "failedStep": "Abgebrochen in Schritt {{step}}: {{text}}",
       "failed": "Abgebrochen: {{text}}",
-      "questions": "Offene Fragen",
       "questionsHint": "Diese Punkte hat die KI im Text nicht eindeutig gefunden. Klären Sie sie mit dem Fachbereich.",
       "text": "Analysierter Text",
       "suggestions": "Vorschläge",
@@ -2063,7 +2013,6 @@
       "noSource": "ohne Beleg",
       "sourceMissing": "Textstelle nicht wörtlich gefunden: „{{quote}}“",
       "name": "Name",
-      "kind": "Art",
       "kinds": {
         "valid": "gültig",
         "invalid": "ungültig",
@@ -2078,8 +2027,6 @@
       "reopenName": "„{{name}}“ wieder auf offen setzen",
       "edit": "Bearbeiten",
       "editName": "„{{name}}“ bearbeiten",
-      "dialog_one": "Agenten-Dialog ({{count}} Schritt)",
-      "dialog_other": "Agenten-Dialog ({{count}} Schritte)",
       "refinements": "Unterklassen von „{{name}}“",
       "progressStep": "Die KI arbeitet: Schritt {{current}} von {{total}}",
       "progressHint": "Die Seite aktualisiert sich selbst. Sie können sie verlassen; der Lauf geht weiter.",
@@ -2209,7 +2156,6 @@
       "rules": "Constraints aus dem Regel-Lauf",
       "noRules": "Ohne Regel-Lauf",
       "withConstraints": "Constraints",
-      "withTable": "Entscheidungstabelle",
       "preview": "Vorschau",
       "nothing": "Es gibt nichts Neues zu übernehmen.",
       "submit": "Übernehmen",

@@ -23,7 +23,7 @@ export interface TreeNode {
   parentId?: number | null;
 }
 
-export interface TreeEdge {
+interface TreeEdge {
   x1: number;
   y1: number;
   x2: number;
@@ -40,7 +40,7 @@ export interface TreeColumn {
   width: number;
 }
 
-export interface LayoutResult {
+interface LayoutResult {
   nodes: TreeNode[];
   edges: TreeEdge[];
   columns: TreeColumn[];
@@ -49,14 +49,14 @@ export interface LayoutResult {
   totalHeight: number;
 }
 
-export interface LayoutCategory {
+interface LayoutCategory {
   id: number;
   name: string;
   isResult?: boolean;
   values: LayoutValue[];
 }
 
-export interface LayoutValue {
+interface LayoutValue {
   id?: number;
   name: string;
   isError?: boolean;
@@ -65,8 +65,8 @@ export interface LayoutValue {
   parentId?: number | null;
 }
 
-export const ROOT_HEIGHT = 40;
-export const CATEGORY_HEIGHT = 44;
+const ROOT_HEIGHT = 40;
+const CATEGORY_HEIGHT = 44;
 export const VALUE_HEIGHT = 44;
 export const ROW_HEIGHT = 24;
 const MIN_CLASS_WIDTH = 72;

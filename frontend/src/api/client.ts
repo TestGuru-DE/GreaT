@@ -269,9 +269,9 @@ export interface GenerationSummary {
   delta_counts?: DeltaCounts | null;
 }
 
-export interface DeltaCounts { unchanged: number; changed: number; new: number; removed: number; }
-export interface RegenerateResult { generation_id: number; counts: DeltaCounts; warnings: string[]; }
-export interface RemovedTestcase {
+interface DeltaCounts { unchanged: number; changed: number; new: number; removed: number; }
+interface RegenerateResult { generation_id: number; counts: DeltaCounts; warnings: string[]; }
+interface RemovedTestcase {
   name: string;
   values: Record<string, string>;
   reason: "not_repairable" | "duplicate";
@@ -312,7 +312,7 @@ export interface GenerationParams extends GenerateRequest {
 }
 
 // REQ-3051: Testcases Response mit risk_summary
-export interface TestcasesResponse {
+interface TestcasesResponse {
   testcases: TestCaseOut[];
   risk_summary: RiskSummary;
   result_categories: ResultCategory[];
@@ -424,7 +424,7 @@ export interface Rule {
   then_values_json: string | null;
 }
 
-export interface RuleInput {
+interface RuleInput {
   type: string;
   name?: string;
   if_category_id: number;
@@ -499,7 +499,7 @@ export interface DecisionTableGap {
   message: string;
 }
 
-export interface DecisionTableSavedState {
+interface DecisionTableSavedState {
   causes: DecisionTableCause[];
   effects: DecisionTableEffect[];
   rules: DecisionTableRow[];
@@ -641,7 +641,7 @@ export interface ConstraintCreatePayload {
   consequence?: ConstraintNode;
 }
 
-export interface ConstraintUpdatePayload {
+interface ConstraintUpdatePayload {
   name?: string;
   kind?: ConstraintKind;
   expression?: ConstraintNode;
@@ -649,7 +649,7 @@ export interface ConstraintUpdatePayload {
   is_valid?: boolean;
 }
 
-export interface ConstraintValidateResponse {
+interface ConstraintValidateResponse {
   is_valid: boolean;
   errors: string[];
 }
@@ -670,14 +670,14 @@ export interface OracleRule {
   last_modified_by_name?: string | null;
 }
 
-export interface OracleRulePayload {
+interface OracleRulePayload {
   name: string;
   condition: ConstraintNode | null;
   result_category_id: number;
   result_value: string;
 }
 
-export interface OracleApplyResult {
+interface OracleApplyResult {
   filled: number;
   cleared: number;
   manual_kept: number;
@@ -849,7 +849,7 @@ export const seedApi = {
 
 export type UpdateMode = "off" | "check" | "auto";
 
-export interface UpdateReleaseInfo {
+interface UpdateReleaseInfo {
   version: string;
   name: string;
   notes: string;
@@ -931,7 +931,7 @@ export interface AiTestResult {
   output_tokens?: number;
 }
 
-export interface AiLimits { per_analysis: number; per_month: number; }
+interface AiLimits { per_analysis: number; per_month: number; }
 
 export interface AiSettings {
   limits: AiLimits;
@@ -1062,11 +1062,11 @@ export interface AiAnalysis extends AiAnalysisSummary {
   requirements: AiRequirement[];
 }
 
-export type AiRunStatus = "running" | "done" | "failed";
+type AiRunStatus = "running" | "done" | "failed";
 export type AiValueKind = "valid" | "invalid" | "boundary";
 export type AiSuggestionStatus = "open" | "accepted" | "rejected";
 
-export type AiRunKind = "values" | "rules";
+type AiRunKind = "values" | "rules";
 
 export interface AiRunSummary {
   id: number;
@@ -1093,7 +1093,7 @@ export interface AiRunSummary {
 }
 
 export type AiSuggestionKind = "category" | "value" | "constraint" | "dt_role" | "dt_rule" | "dt_constraint";
-export type AiAtomOp = "eq" | "ne" | "in" | "not_in";
+type AiAtomOp = "eq" | "ne" | "in" | "not_in";
 
 export interface AiAtom {
   category: string;
@@ -1102,7 +1102,7 @@ export interface AiAtom {
 }
 
 /** Inhalt strukturierter Vorschlaege (Regel-Lauf); Kategorien und Werte stehen als Namen darin. */
-export type AiSuggestionData =
+type AiSuggestionData =
   | { kind: "forbid" | "implies"; if: AiAtom[]; then: AiAtom[] }
   | { role: "cause" | "effect" }
   | { causes: Record<string, string>; effects: Record<string, string> }
@@ -1111,7 +1111,7 @@ export type AiSuggestionData =
 
 export type AiDtConstraintType = "E" | "O" | "I" | "R" | "M";
 
-export interface AiCatalogCategory {
+interface AiCatalogCategory {
   name: string;
   values: { name: string; kind: AiValueKind; children: { name: string; kind: AiValueKind }[] }[];
 }
@@ -1165,7 +1165,7 @@ export interface AiRun extends AiRunSummary {
   chain_changed?: boolean | null;
 }
 
-export interface AiTransferInfo {
+interface AiTransferInfo {
   project_id: number;
   project_name: string;
   elements: number;
@@ -1229,7 +1229,7 @@ export const aiTraceApi = {
   list: (projectId: number) => api.get<AiTrace[]>(`/projects/${projectId}/ai-traces`).then((r) => r.data),
 };
 
-export interface AiAnalysisInput {
+interface AiAnalysisInput {
   title: string;
   description?: string | null;
   language: "de" | "en";
@@ -1397,7 +1397,7 @@ export interface ReviewListSuggestion {
 }
 
 export type ReviewSeverity = "critical" | "high" | "medium" | "low";
-export type ReviewRunStatus = "queued" | "running" | "done" | "failed";
+type ReviewRunStatus = "queued" | "running" | "done" | "failed";
 
 export interface ReviewRunSummary {
   id: number;
@@ -1500,7 +1500,7 @@ export const SPLIT_PATTERNS = ["workflow", "operations", "rules", "data", "inter
   "effort_first", "nonfunctional", "spike"] as const;
 export type SplitPattern = (typeof SPLIT_PATTERNS)[number] | "other";
 
-export interface StorySplitRunSummary {
+interface StorySplitRunSummary {
   id: number;
   split_id: number;
   provider_name: string;
@@ -1579,7 +1579,7 @@ export interface StorySplit {
   runs?: StorySplitRunSummary[];
 }
 
-export interface StorySplitIn {
+interface StorySplitIn {
   title?: string;
   text?: string;
   language?: ReviewLanguage;
@@ -1588,7 +1588,7 @@ export interface StorySplitIn {
   requirement_id?: number;
 }
 
-export interface StorySplitNodeIn {
+interface StorySplitNodeIn {
   status?: AiSuggestionStatus;
   reject_reason?: AiRejectReason | "";
   reject_note?: string;
@@ -1627,7 +1627,7 @@ export const splitsApi = {
 };
 
 export type StorySplitExportFormat = "md" | "csv" | "json";
-export interface StorySplitAdoptIn {
+interface StorySplitAdoptIn {
   target: "review" | "analysis";
   /** leer = neues Review bzw. neue Analyse */
   target_id?: number | null;

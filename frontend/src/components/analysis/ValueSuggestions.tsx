@@ -27,7 +27,7 @@ type UpdateResult = Promise<boolean>;
 /** Vorschlag aendern; liefert true, wenn der Server die Aenderung angenommen hat. */
 export type OnSuggestionUpdate = (s: AiSuggestion, data: SuggestionUpdate) => UpdateResult;
 
-export function kindClass(kind: AiValueKind | null, group: AiValueGroup = "ec"): string {
+function kindClass(kind: AiValueKind | null, group: AiValueGroup = "ec"): string {
   if (group === "boundary") {
     return kind === "invalid" ? "badge !bg-theme-danger-soft !text-theme-text border border-theme-warning-border"
       : "badge !bg-theme-warning-soft !text-theme-text";

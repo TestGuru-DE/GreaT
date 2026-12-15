@@ -7,7 +7,7 @@
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-export interface ExportOptions {
+interface ExportOptions {
   withMatrix: boolean;
   /** Hoehe des Baums ohne Matrix (fuer den Export ohne Matrix) */
   treeHeight: number;

@@ -25,7 +25,7 @@ export interface CreateTokenRequest {
 }
 
 
-export interface CreateTokenResponse {
+interface CreateTokenResponse {
   token: string;
   id: number;
   name: string;

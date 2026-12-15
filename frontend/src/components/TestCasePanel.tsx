@@ -806,7 +806,7 @@ export default function TestCasePanel({ projectId, readOnly = false }: Props) {
     </div>
   );
 }
-export type TestcaseFilterKind = "all" | "negative" | "positive" | "seed" | "supplemented" | "issues" | "changed" | "new";
+type TestcaseFilterKind = "all" | "negative" | "positive" | "seed" | "supplemented" | "issues" | "changed" | "new";
 
 /** Zeilen der Testfalltabelle nach Art (Negativ/Positiv/Herkunft) und Suchtext (Name oder Wert) filtern. */
 export function filterTestcaseRows<T extends Record<string, unknown>>(

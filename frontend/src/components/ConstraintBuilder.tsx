@@ -92,7 +92,7 @@ function createOrGroup(): BuilderGroup {
 }
 
 // Convert AST (ConstraintNode) back to BuilderNode for editing
-export function astToBuilderNode(node: ConstraintNode): BuilderNode {
+function astToBuilderNode(node: ConstraintNode): BuilderNode {
   if (!node) {
     // Fallback: should not happen, but return a dummy atom
     return { _type: "atom", op: "eq", category_id: 0, value_id: 0, value_ids: [] };

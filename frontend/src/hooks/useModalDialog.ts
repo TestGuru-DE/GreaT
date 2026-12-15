@@ -13,7 +13,7 @@ const FOCUSABLE = [
 ].join(",");
 
 /** Bedienbare Elemente im Dialog in Tab-Reihenfolge (sichtbare zuerst; jsdom kennt kein Layout) */
-export function focusableIn(node: HTMLElement): HTMLElement[] {
+function focusableIn(node: HTMLElement): HTMLElement[] {
   return Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE))
     .filter((el) => !el.closest("[hidden],[aria-hidden='true'],[inert]"));
 }

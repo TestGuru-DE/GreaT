@@ -5,7 +5,7 @@ import { tr } from "./i18nText";
 import type { BVADataType, BVAExtendedOptions } from "../api/bva";
 import type { BVARangeEntry } from "./bva-calc";
 
-export type ExtendedType = Exclude<BVADataType, "number">;
+type ExtendedType = Exclude<BVADataType, "number">;
 
 /** Zusatzwert-Schluessel exakt wie im Backend (snake_case, boundary_value.py). */
 export const EXTRAS_BY_TYPE: Record<ExtendedType, string[]> = {

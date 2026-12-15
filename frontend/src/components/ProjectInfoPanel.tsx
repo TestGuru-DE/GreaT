@@ -25,7 +25,7 @@ type TextKey = {
 }[keyof ProjectInfo];
 
 const LINK_RE = /^https?:\/\//i;
-export const isValidLink = (link: string) => !link.trim() || LINK_RE.test(link.trim());
+const isValidLink = (link: string) => !link.trim() || LINK_RE.test(link.trim());
 
 function errorMessage(err: unknown): string {
   if (err instanceof ApiError) return err.message;

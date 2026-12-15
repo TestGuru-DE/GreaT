@@ -11,7 +11,7 @@ import { tr } from "../lib/i18nText";
 type ToastType = "success" | "error" | "info";
 
 /** Optionale Aktion im Hinweis, z. B. "Rückgängig" nach dem Löschen */
-export interface ToastAction {
+interface ToastAction {
   label: string;
   run: () => void;
 }

@@ -27,7 +27,7 @@ export function constraintText(data: { kind: "forbid" | "implies"; if: AiAtom[];
 }
 
 /** Constraint der Entscheidungstabelle als Text: "E: A | B" bzw. "R: A → B". */
-export function dtConstraintText(data: { type: AiDtConstraintType; targets?: string[]; from?: string; to?: string }): string {
+function dtConstraintText(data: { type: AiDtConstraintType; targets?: string[]; from?: string; to?: string }): string {
   return data.targets ? `${data.type}: ${data.targets.join(" | ")}` : `${data.type}: ${data.from ?? ""} → ${data.to ?? ""}`;
 }
 

@@ -9,7 +9,7 @@ import {
 import { usersApi, type AppUser } from "../api/usersApi";
 import { useAuthStore } from "../store/authStore";
 
-export const AI_KINDS: AiKind[] = ["openai", "azure_openai", "anthropic", "gemini", "mistral", "openai_compatible"];
+const AI_KINDS: AiKind[] = ["openai", "azure_openai", "anthropic", "gemini", "mistral", "openai_compatible"];
 const CLOUD_KINDS: AiKind[] = ["openai", "azure_openai", "anthropic", "gemini", "mistral"];
 
 // Nur Vorschlaege; jedes Modell des Anbieters kann frei eingetragen werden

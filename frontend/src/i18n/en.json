@@ -41,30 +41,12 @@
     "loading": "Loading...",
     "error": "Error",
     "cancel": "Cancel",
-    "save": "Save",
     "delete": "Delete",
-    "confirm": "Confirm",
     "close": "Close",
-    "back": "Back",
-    "next": "Next",
-    "create": "Create",
-    "rename": "Rename",
     "edit": "Edit",
-    "search": "Search",
-    "yes": "Yes",
-    "no": "No",
-    "ok": "OK",
-    "undo": "Undo",
-    "redo": "Redo",
     "linked": "linked"
   },
   "errors": {
-    "invalidCredentials": "Invalid credentials",
-    "accountDeactivated": "Account is deactivated",
-    "sessionExpired": "Session expired, please log in again",
-    "internalError": "Internal server error",
-    "passwordChangeRequired": "Password change required",
-    "tooManyAttempts": "Too many attempts. Please try again later.",
     "unknown": "Unknown error",
     "serverUnreachable": "Server not reachable",
     "status": "Error ({{status}})",
@@ -304,9 +286,6 @@
     },
     "actions": {
       "edit": "Rename",
-      "json": "JSON",
-      "excel": "Excel",
-      "csv": "CSV",
       "delete": "Delete",
       "coverage": "Coverage",
       "gapFill": "Fill gaps"
@@ -420,7 +399,6 @@
     },
     "apiTokens": {
       "title": "API Tokens",
-      "description": "API tokens allow CI/CD systems to access G.R.E.A.T. without user login.",
       "createButton": "Create new token",
       "createTitle": "Create new API token",
       "name": "Name",
@@ -510,7 +488,6 @@
   "errorBoundary": {
     "title": "An error occurred",
     "message": "The application could not be loaded correctly.",
-    "unknownError": "Unknown error",
     "reload": "Reload page",
     "unknown": "Unknown error"
   },
@@ -806,15 +783,10 @@
     }
   },
   "dataNodeTree": {
-    "loading": "Loading...",
-    "noNodes": "No nodes yet",
     "addChild": "Sub-item",
     "addValue": "Value",
     "delete": "Delete",
     "deleteConfirm": "Delete node and all sub-items?",
-    "errorCreate": "Error creating: {{error}}",
-    "errorDelete": "Error deleting: {{error}}",
-    "errorAddValue": "Error adding: {{error}}",
     "category": "Category",
     "group": "Group",
     "class": "Class",
@@ -833,7 +805,6 @@
     "search": "Search...",
     "apply": "Apply",
     "cancel": "Cancel",
-    "success": "{{count}} values applied",
     "loading": "Loading data classes...",
     "empty": "No data classes available."
   },
@@ -913,7 +884,6 @@
   "toast": {
     "success": "Success",
     "error": "Error",
-    "warning": "Warning",
     "info": "Info",
     "region": "Notifications",
     "close": "Close notification"
@@ -993,14 +963,7 @@
     "noConstraints": "No logical constraints yet.",
     "needOneCategory": "At least one category required.",
     "loadError": "Error loading data: {{error}}",
-    "ifThen": "IF",
-    "thenNot": "THEN NOT",
-    "then": "THEN",
-    "forbidNot": "NOT",
     "emptyCondition": "(empty condition)",
-    "valuesCheckbox": "Values (multiple selection)",
-    "addGroupAnd": "AND group",
-    "addGroupOr": "OR group",
     "saveInvalid": "Save error: invalid constraint. Please check condition and consequence.",
     "projectNotFound": "Project not found.",
     "unauthorized": "Not authorized. Please log in again.",
@@ -1013,9 +976,6 @@
     "columns": {
       "id": "#",
       "risk": "Risk",
-      "testCaseId": "TC-ID",
-      "generationId": "Generation ID",
-      "strategy": "Strategy",
       "errorValue": "Error Value",
       "yes": "YES",
       "no": "NO",
@@ -1048,9 +1008,6 @@
     "fit": "Fit",
     "addCategory": "Classification",
     "newCategory": "New classification",
-    "deleteConfirm": "Delete category?",
-    "subCategory": "Sub-Category",
-    "hierarchy": "Hierarchy",
     "title": "Classification tree",
     "canvasLabel": "Classification tree and test case matrix",
     "addClass": "Class",
@@ -1143,9 +1100,6 @@
     "importing": "Importing …",
     "cancel": "Cancel"
   },
-  "app": {
-    "helpLoading": "Loading help …"
-  },
   "bvaInput": {
     "ranges": "Ranges",
     "addRange": "Add range",
@@ -1179,8 +1133,7 @@
   "causeEffect": {
     "empty": "No cause/effect for the graph",
     "cause": "Cause",
-    "effect": "Effect",
-    "loading": "Loading graph …"
+    "effect": "Effect"
   },
   "constraintDialog": {
     "title": "Add constraint",
@@ -1446,7 +1399,6 @@
     "removeFor": "Remove access for {{name}}",
     "removeConfirm": "Remove access for “{{name}}”? The person will no longer see the project.",
     "roleFor": "Role for {{name}}",
-    "userIdPlaceholder": "User ID",
     "userFallback": "User #{{id}}",
     "add": "Share",
     "person": "Person",
@@ -2049,10 +2001,8 @@
       "suggestionCount_other": "{{count}} suggestions",
       "back": "Back to analysis",
       "tokens": "{{tokens}} tokens",
-      "progress": "The AI is working: step {{done}} of {{total}} finished. The page refreshes itself.",
       "failedStep": "Stopped at step {{step}}: {{text}}",
       "failed": "Stopped: {{text}}",
-      "questions": "Open questions",
       "questionsHint": "The AI could not find these points clearly in the text. Clarify them with the business side.",
       "text": "Analysed text",
       "suggestions": "Suggestions",
@@ -2063,7 +2013,6 @@
       "noSource": "no source",
       "sourceMissing": "Passage not found verbatim: “{{quote}}”",
       "name": "Name",
-      "kind": "Kind",
       "kinds": {
         "valid": "valid",
         "invalid": "invalid",
@@ -2078,8 +2027,6 @@
       "reopenName": "Set “{{name}}” back to open",
       "edit": "Edit",
       "editName": "Edit “{{name}}”",
-      "dialog_one": "Agent dialogue ({{count}} step)",
-      "dialog_other": "Agent dialogue ({{count}} steps)",
       "refinements": "Sub-classes of “{{name}}”",
       "progressStep": "The AI is working: step {{current}} of {{total}}",
       "progressHint": "The page refreshes itself. You can leave it; the run continues.",
@@ -2209,7 +2156,6 @@
       "rules": "Constraints from the rules run",
       "noRules": "Without rules run",
       "withConstraints": "Constraints",
-      "withTable": "Decision table",
       "preview": "Preview",
       "nothing": "There is nothing new to transfer.",
       "submit": "Transfer",
