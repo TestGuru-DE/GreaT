@@ -1942,7 +1942,8 @@
       "no_accepted_boundaries": "Es gibt keine angenommenen Grenzwerte.",
       "group_not_allowed": "Unterklassen gehören immer zur Gruppe ihres Werts.",
       "no_accepted_decision_table": "Im Regel-Lauf ist noch keine Bedingung (Ursache) der Entscheidungstabelle angenommen.",
-      "reason_requires_rejected": "Einen Grund gibt es nur für abgelehnte Vorschläge."
+      "reason_requires_rejected": "Einen Grund gibt es nur für abgelehnte Vorschläge.",
+      "analysis_change_forbidden": "Nur der Ersteller oder ein Admin darf Titel, Beschreibung und Sprache der Analyse ändern."
     },
     "tree": {
       "title": "Anforderungen ({{count}})",
@@ -2476,7 +2477,10 @@
       "run_not_done": "Teil-Stories lassen sich nur in einem abgeschlossenen Lauf bearbeiten.",
       "split_nothing_accepted": "Es ist noch keine Teil-Story angenommen.",
       "split_target_full": "Das Ziel ist voll (höchstens {{value}} Einträge).",
-      "analysis_not_found": "Die Analyse gibt es nicht (mehr)."
+      "analysis_not_found": "Die Analyse gibt es nicht (mehr).",
+      "review_change_forbidden": "Nur wer das Review angelegt hat oder ein Admin darf Titel, Beschreibung und Sprache ändern.",
+      "split_change_forbidden": "Nur wer die Zerlegung angelegt hat oder ein Admin darf die Story ändern.",
+      "split_delete_forbidden": "Nur wer die Zerlegung angelegt hat oder ein Admin darf sie löschen."
     },
     "ai": {
       "startAll": "KI-Review starten",

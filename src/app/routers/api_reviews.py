@@ -297,8 +297,11 @@ def get_review(review_id: int, db: Session = Depends(get_db), _: User = Depends(
 
 @router.put("/sessions/{review_id}")
 def update_review(review_id: int, payload: ReviewIn, db: Session = Depends(get_db),
-                  _: User = Depends(require_writer)) -> dict:
+                  user: User = Depends(require_writer)) -> dict:
     r = _get_review(db, review_id)
+    # Titel, Beschreibung und Sprache aendern nur Ersteller oder Admin (wie beim Loeschen)
+    if user.role != "admin" and r.created_by != user.id:
+        raise _err(403, "review_change_forbidden")
     r.title, r.description, r.language = payload.title, payload.description, payload.language
     _touch(r)
     db.commit()

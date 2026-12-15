@@ -315,8 +315,11 @@ def get_split(split_id: int, db: Session = Depends(get_db), _: User = Depends(ge
 
 @router.put("/splits/{split_id}")
 def update_split(split_id: int, payload: SplitUpdateIn, db: Session = Depends(get_db),
-                 _: User = Depends(require_writer)) -> dict:
+                 user: User = Depends(require_writer)) -> dict:
     s = _get_split(db, split_id)
+    # Story, Titel und Muster aendern nur Ersteller oder Admin
+    if user.role != "admin" and s.created_by != user.id:
+        raise _err(403, "split_change_forbidden")
     _ensure_idle(db, split_id)
     if payload.text is not None:
         if not payload.text.strip():
@@ -334,8 +337,10 @@ def update_split(split_id: int, payload: SplitUpdateIn, db: Session = Depends(ge
 
 
 @router.delete("/splits/{split_id}", status_code=204)
-def delete_split(split_id: int, db: Session = Depends(get_db), _: User = Depends(require_writer)) -> None:
+def delete_split(split_id: int, db: Session = Depends(get_db), user: User = Depends(require_writer)) -> None:
     s = _get_split(db, split_id)
+    if user.role != "admin" and s.created_by != user.id:
+        raise _err(403, "split_delete_forbidden")
     _ensure_idle(db, split_id)
     _delete_runs(db, [r.id for r in _runs(db, split_id)])
     db.delete(s)

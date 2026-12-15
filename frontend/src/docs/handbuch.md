@@ -1579,7 +1579,7 @@ Unbekannte Platzhalter werden beim Speichern gemeldet. Andere geschweifte Klamme
 
 ### 11.4 Anforderungen sammeln
 
-Unter **Anforderungs-Analyse** in der Seitenleiste sammeln Sie die Anforderungen, aus denen die KI später Testvorschläge ableitet. Admins und Editoren legen Analysen an und bearbeiten sie, Viewer sehen sie. Löschen darf eine Analyse nur, wer sie angelegt hat, oder ein Admin.
+Unter **Anforderungs-Analyse** in der Seitenleiste sammeln Sie die Anforderungen, aus denen die KI später Testvorschläge ableitet. Admins und Editoren legen Analysen an und bearbeiten sie, Viewer sehen sie. Titel, Beschreibung und Sprache ändern und die Analyse löschen darf nur, wer sie angelegt hat, oder ein Admin.
 
 **Neue Analyse:** Titel und Sprache der Analyse (Deutsch oder Englisch) festlegen. Die Sprache bestimmt später, in welcher Sprache die KI antwortet.
 
@@ -1719,7 +1719,7 @@ Für jede Anforderung zeigt G.R.E.A.T.:
 - den Text mit **markierten Bad-Words** (Hinweis beim Darüberfahren), ohne KI;
 - den **Typ**: **Anforderung** oder **User Story**. User Stories erkennt G.R.E.A.T. am Muster „Als … möchte ich …“ („As a … I want …“); der Hinweis „erkannt“ zeigt das. Stimmt die Erkennung nicht, stellen Sie den Typ um; er gilt dann als „von Hand“ gesetzt. Beim Bearbeiten stellt „automatisch erkennen“ die Erkennung wieder her. Das KI-Review (12.3) bewertet alle Anforderungen nach ISO 29148, User Stories zusätzlich nach INVEST.
 
-Über den Stift ändern Sie Kennung, Titel, Text und Typ; der Papierkorb entfernt eine Anforderung. Das Baum-Symbol an einer User Story legt eine Zerlegung im Story-Splitting an (12.7). Ein Review löschen darf, wer es angelegt hat, oder ein Admin. Reviews sind wie Analysen nicht Teil der Datensicherung.
+Über den Stift ändern Sie Kennung, Titel, Text und Typ; der Papierkorb entfernt eine Anforderung. Das Baum-Symbol an einer User Story legt eine Zerlegung im Story-Splitting an (12.7). Titel, Beschreibung und Sprache eines Reviews ändern und das Review löschen darf, wer es angelegt hat, oder ein Admin. Reviews sind wie Analysen nicht Teil der Datensicherung.
 
 ### 12.3 KI-Review
 
@@ -1798,7 +1798,7 @@ Die Zerlegung merkt sich die Quelle und verweist darauf zurück. Optional geben 
 - **Teil-Stories** als Baum mit höchstens zwei Ebenen (Stories und kleine Stories): Kennung, Muster, Text mit Akzeptanzkriterien, Begründung des Musters, INVEST je Teil (K 4 = Klein 4 von 5) und Abhängigkeiten („Hängt ab von: S1“).
 - den **Dialog der Agenten**.
 
-**Prüfen und bearbeiten** (Admin, Editor): Teil-Stories annehmen, ablehnen (optional mit Grund) oder wieder öffnen, einzeln oder mit „Alle annehmen“. Bearbeiten ändert Titel, Text und Muster. Mit den Pfeilen ändern Sie die Reihenfolge, mit den Einrück-Symbolen machen Sie eine Story zur kleinen Story der vorherigen oder umgekehrt; eine Story mit kleinen Stories bleibt oben. Eigene Stories und kleine Stories ergänzen Sie mit „+“; sie gelten als angenommen. Ändern Sie die Ausgangs-Story oder die Muster, starten Sie danach einen neuen Lauf; frühere Läufe bleiben wählbar.
+**Prüfen und bearbeiten** (Admin, Editor): Teil-Stories annehmen, ablehnen (optional mit Grund) oder wieder öffnen, einzeln oder mit „Alle annehmen“. Bearbeiten ändert Titel, Text und Muster. Mit den Pfeilen ändern Sie die Reihenfolge, mit den Einrück-Symbolen machen Sie eine Story zur kleinen Story der vorherigen oder umgekehrt; eine Story mit kleinen Stories bleibt oben. Eigene Stories und kleine Stories ergänzen Sie mit „+“; sie gelten als angenommen. Ändern Sie die Ausgangs-Story oder die Muster, starten Sie danach einen neuen Lauf; frühere Läufe bleiben wählbar. Ausgangs-Story, Titel und Muster ändern und die Zerlegung löschen darf, wer sie angelegt hat, oder ein Admin.
 
 **Weiterverwenden:** Unter dem Baum steht die Karte „Weiterverwenden“.
 - **Exportieren** (alle Nutzer): Markdown, CSV (Jira) oder JSON, wahlweise nur angenommene oder alle Teil-Stories. Die CSV-Datei (Komma, UTF-8) passt zum Jira-Import: Die Ausgangs-Story wird ein Epic (`Issue Id` E), Stories und kleine Stories werden Stories mit `Parent Id`; das Muster steht in `Labels`. Ordnen Sie die Spalten beim Import in Jira zu.
@@ -2162,7 +2162,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/ai/chain/defaults?chain=values\|rules` | Standard-Prompts je Rolle | Admin |
 | `POST` | `/ai/chain/trial` | Probelauf der Kette mit Beispieltext | Admin |
 | `GET` / `POST` | `/ai/analyses` | Anforderungs-Analysen auflisten / anlegen | Alle / Editor |
-| `GET` / `PUT` / `DELETE` | `/ai/analyses/{analysis_id}` | Analyse mit Anforderungsbaum lesen, aendern, loeschen | Alle / Editor / Ersteller oder Admin |
+| `GET` / `PUT` / `DELETE` | `/ai/analyses/{analysis_id}` | Analyse mit Anforderungsbaum lesen, aendern, loeschen | Alle / Ersteller oder Admin / Ersteller oder Admin |
 | `POST` | `/ai/analyses/{analysis_id}/import/text` | Eingefuegten Text uebernehmen | Editor |
 | `POST` | `/ai/analyses/{analysis_id}/import/file` | Datei importieren (txt, md, feature, docx, pdf, csv, xlsx) | Editor |
 | `PUT` / `DELETE` | `/ai/analyses/{analysis_id}/requirements/{req_id}` | Anforderung aendern / mit Unterpunkten loeschen | Editor |
@@ -2189,7 +2189,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/reviews/sessions` | Alle Reviews mit Anzahl der Anforderungen | Alle |
 | `POST` | `/reviews/sessions` | Review anlegen (`title`, `language`, optional `description`) | Writer |
 | `GET` | `/reviews/sessions/{review_id}` | Review mit Anforderungen, Typ und Bad-Word-Fundstellen (`hits`) | Alle |
-| `PUT` | `/reviews/sessions/{review_id}` | Titel, Beschreibung, Sprache ändern | Writer |
+| `PUT` | `/reviews/sessions/{review_id}` | Titel, Beschreibung, Sprache ändern (Ersteller oder Admin) | Writer |
 | `DELETE` | `/reviews/sessions/{review_id}` | Review löschen (Ersteller oder Admin) | Writer |
 | `POST` | `/reviews/sessions/{review_id}/import/text` | Text importieren (`title`, `text`, `mode`: `whole`, `paragraphs`, `auto`) | Writer |
 | `POST` | `/reviews/sessions/{review_id}/import/file` | Datei importieren (Multipart `file`, `mode`) | Writer |
@@ -2204,7 +2204,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/reviews/sessions/{review_id}/runs/{run_id}/list-suggestions/{index}` | Listen-Vorschlag der KI übernehmen (`action`: `adopt`, optional `term`, `hint`; Herkunft `ai`), verwerfen (`dismiss`) oder wieder öffnen (`reopen`) | Writer |
 | `GET` | `/reviews/sessions/{review_id}/report?format=md\|csv` | Bericht: Bewertung und angenommene Befunde je Anforderung | Alle |
 | `GET`, `POST` | `/reviews/splits` | Zerlegungen (Story-Splitting) auflisten; anlegen aus Text oder aus einer Anforderung (`review_item_id` eines Reviews, `requirement_id` der Analyse), optional mit vorgegebenen Mustern (`patterns`) | Alle / Writer |
-| `GET`, `PUT`, `DELETE` | `/reviews/splits/{split_id}` | Zerlegung mit Läufen; Titel, Text, Sprache, Muster ändern; löschen | Alle / Writer |
+| `GET`, `PUT`, `DELETE` | `/reviews/splits/{split_id}` | Zerlegung mit Läufen; Titel, Text, Sprache, Muster ändern; löschen | Alle / Ersteller oder Admin |
 | `POST` | `/reviews/splits/{split_id}/runs` | Zerlegen mit der Kette „Zerlegen“ starten (`provider_id`, `privacy_ack`) | Writer |
 | `GET`, `DELETE` | `/reviews/splits/{split_id}/runs/{run_id}` | Ergebnis: INVEST vorher, Empfehlung, Teil-Stories mit Muster, Begründung, INVEST und Abhängigkeiten; Lauf löschen | Alle / Writer |
 | `POST` | `/reviews/splits/{split_id}/runs/{run_id}/nodes` | Eigene Teil-Story ergänzen (`title`, `text`, `pattern`, optional `parent_id`); gilt als angenommen | Writer |

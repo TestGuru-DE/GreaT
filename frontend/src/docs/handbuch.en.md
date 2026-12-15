@@ -1582,7 +1582,7 @@ Unknown placeholders are reported when saving. Other curly braces, such as a JSO
 
 ### 11.4 Collecting requirements
 
-Under **Requirements analysis** in the sidebar you collect the requirements from which the AI will later derive test suggestions. Admins and editors create and edit analyses, viewers can read them. An analysis can only be deleted by its creator or an admin.
+Under **Requirements analysis** in the sidebar you collect the requirements from which the AI will later derive test suggestions. Admins and editors create and edit analyses, viewers can read them. Only the creator or an admin may change the title, description and language of an analysis or delete it.
 
 **New analysis:** Set the title and the language of the analysis (German or English). The language later determines the language of the AI's answers.
 
@@ -1722,7 +1722,7 @@ For each requirement G.R.E.A.T. shows:
 - the text with **marked bad words** (hint on hover), without AI;
 - the **type**: **requirement** or **user story**. G.R.E.A.T. detects user stories by the pattern "As a … I want …" ("Als … möchte ich …"); the note "detected" shows this. If the detection is wrong, switch the type; it then counts as "set manually". When editing, "detect automatically" restores the detection. The AI review (12.3) rates all requirements against ISO 29148, user stories additionally against INVEST.
 
-The pencil changes ID, title, text and type; the bin removes a requirement. The tree icon on a user story creates a split in story splitting (12.7). A review may be deleted by its creator or an admin. Like analyses, reviews are not part of the backup.
+The pencil changes ID, title, text and type; the bin removes a requirement. The tree icon on a user story creates a split in story splitting (12.7). Only the creator or an admin may change the title, description and language of a review or delete it. Like analyses, reviews are not part of the backup.
 
 ### 12.3 AI review
 
@@ -1801,7 +1801,7 @@ The split remembers its source and links back to it. Optionally give one or more
 - **Parts** as a tree with at most two levels (stories and small stories): ID, pattern, text with acceptance criteria, reason for the pattern, INVEST per part (S 4 = Small 4 of 5) and dependencies ("Depends on: S1").
 - the **agent dialogue**.
 
-**Review and edit** (admin, editor): accept, reject (optionally with reason) or reopen parts, one by one or with "Accept all". Editing changes title, text and pattern. The arrows change the order, the indent icons make a story a small story of the previous one or the other way round; a story with small stories stays on top. Add your own stories and small stories with "+"; they count as accepted. If you change the original story or the patterns, start a new run afterwards; earlier runs remain selectable.
+**Review and edit** (admin, editor): accept, reject (optionally with reason) or reopen parts, one by one or with "Accept all". Editing changes title, text and pattern. The arrows change the order, the indent icons make a story a small story of the previous one or the other way round; a story with small stories stays on top. Add your own stories and small stories with "+"; they count as accepted. If you change the original story or the patterns, start a new run afterwards; earlier runs remain selectable. Only the creator of a split or an admin may change its original story, title and patterns or delete it.
 
 **Use the result:** below the tree is the "Use the result" card.
 - **Export** (all users): Markdown, CSV (Jira) or JSON, either accepted parts only or all parts. The CSV file (comma, UTF-8) fits the Jira import: the original story becomes an epic (`Issue Id` E), stories and small stories become stories with a `Parent Id`; the pattern is in `Labels`. Map the columns during the Jira import.
@@ -2165,7 +2165,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/ai/chain/defaults?chain=values\|rules` | Default prompts per role | Admin |
 | `POST` | `/ai/chain/trial` | Trial run of the chain with a sample text | Admin |
 | `GET` / `POST` | `/ai/analyses` | List / create requirements analyses | All / Editor |
-| `GET` / `PUT` / `DELETE` | `/ai/analyses/{analysis_id}` | Read, update, delete analysis with requirement tree | All / Editor / Creator or admin |
+| `GET` / `PUT` / `DELETE` | `/ai/analyses/{analysis_id}` | Read, update, delete analysis with requirement tree | All / Creator or admin / Creator or admin |
 | `POST` | `/ai/analyses/{analysis_id}/import/text` | Add pasted text | Editor |
 | `POST` | `/ai/analyses/{analysis_id}/import/file` | Import file (txt, md, feature, docx, pdf, csv, xlsx) | Editor |
 | `PUT` / `DELETE` | `/ai/analyses/{analysis_id}/requirements/{req_id}` | Update requirement / delete with sub-items | Editor |
@@ -2192,7 +2192,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/reviews/sessions` | All reviews with the number of requirements | All |
 | `POST` | `/reviews/sessions` | Create a review (`title`, `language`, optional `description`) | Writer |
 | `GET` | `/reviews/sessions/{review_id}` | Review with requirements, type and bad word occurrences (`hits`) | All |
-| `PUT` | `/reviews/sessions/{review_id}` | Change title, description, language | Writer |
+| `PUT` | `/reviews/sessions/{review_id}` | Change title, description, language (creator or admin) | Writer |
 | `DELETE` | `/reviews/sessions/{review_id}` | Delete a review (creator or admin) | Writer |
 | `POST` | `/reviews/sessions/{review_id}/import/text` | Import text (`title`, `text`, `mode`: `whole`, `paragraphs`, `auto`) | Writer |
 | `POST` | `/reviews/sessions/{review_id}/import/file` | Import a file (multipart `file`, `mode`) | Writer |
@@ -2207,7 +2207,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/reviews/sessions/{review_id}/runs/{run_id}/list-suggestions/{index}` | Adopt an AI list suggestion (`action`: `adopt`, optional `term`, `hint`; origin `ai`), dismiss (`dismiss`) or reopen (`reopen`) it | Writer |
 | `GET` | `/reviews/sessions/{review_id}/report?format=md\|csv` | Report: rating and accepted findings per requirement | All |
 | `GET`, `POST` | `/reviews/splits` | List story splits; create from text or from a requirement (`review_item_id` of a review, `requirement_id` of the analysis), optionally with given patterns (`patterns`) | All / Writer |
-| `GET`, `PUT`, `DELETE` | `/reviews/splits/{split_id}` | Split with its runs; change title, text, language, patterns; delete | All / Writer |
+| `GET`, `PUT`, `DELETE` | `/reviews/splits/{split_id}` | Split with its runs; change title, text, language, patterns; delete | All / Creator or admin |
 | `POST` | `/reviews/splits/{split_id}/runs` | Start splitting with the "Split" chain (`provider_id`, `privacy_ack`) | Writer |
 | `GET`, `DELETE` | `/reviews/splits/{split_id}/runs/{run_id}` | Result: INVEST before, recommendation, parts with pattern, reason, INVEST and dependencies; delete run | All / Writer |
 | `POST` | `/reviews/splits/{split_id}/runs/{run_id}/nodes` | Add an own part (`title`, `text`, `pattern`, optional `parent_id`); counts as accepted | Writer |
