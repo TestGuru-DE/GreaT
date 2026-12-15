@@ -23,6 +23,7 @@ import TraceBadge from "./trace/TraceBadge";
 import { useProjectHistory } from "../store/projectHistoryStore";
 import { constraintRefs, moveRef, snapshotConstraint, constraintInput } from "../store/modelRefs";
 import { useToastStore } from "./Toast";
+import { useTimeout } from "../hooks/useTimeout";
 
 /* ------------------------------------------------------------------ */
 /*  Helper types for the builder's editable state                     */
@@ -533,6 +534,8 @@ export default function ConstraintBuilder({ projectId }: Props) {
   const [catValues, setCatValues] = useState<Record<number, Value[]>>({});
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ text: string; type: "ok" | "warn" | "error" } | null>(null);
+  const hideMsgLater = useTimeout();
+  const resetCopiedLater = useTimeout();
 
   // Form state
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -691,7 +694,7 @@ export default function ConstraintBuilder({ projectId }: Props) {
       setConditionNodes([]);
       setConsequenceNodes([]);
       setMsg({ text: t("constraintBuilder.saved"), type: "ok" });
-      setTimeout(() => setMsg(null), 4000);
+      hideMsgLater(() => setMsg(null), 4000);
     } catch (err: unknown) {
       console.error("[ConstraintBuilder] Save failed:", err);
 
@@ -756,7 +759,7 @@ export default function ConstraintBuilder({ projectId }: Props) {
   const handleCopy = () => {
     navigator.clipboard.writeText(textPreview).then(() => {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      resetCopiedLater(() => setCopied(false), 2000);
     });
   };
 

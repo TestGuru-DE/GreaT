@@ -11,6 +11,7 @@ import { useTourStore } from "../store/tourStore";
 import { useProjectHistory } from "../store/projectHistoryStore";
 import { useToastStore } from "./Toast";
 import { errorText } from "../lib/errorText";
+import { useTimeout } from "../hooks/useTimeout";
 import { tr } from "../lib/i18nText";
 import { ruleRefs, refFor, moveRef, snapshotRule, ruleInput } from "../store/modelRefs";
 
@@ -32,6 +33,7 @@ export default function RulesPanel({ projectId }: Props) {
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ text: string; type: "ok" | "warn" | "error" } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const later = useTimeout();
   // Bearbeiten: id der Regel im Formular (null = neue Regel anlegen)
   const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -127,7 +129,7 @@ export default function RulesPanel({ projectId }: Props) {
       setMsg({ text: parts.join(" "), type: "warn" });
     } else {
       setMsg({ text: t('rulesPanel.saved'), type: "ok" });
-      setTimeout(() => setMsg(null), 4000);
+      later(() => setMsg(null), 4000);
     }
   };
 
