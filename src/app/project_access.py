@@ -132,6 +132,9 @@ def _project_of(db: Session, name: str, value: int, path: str) -> Optional[int]:
     if name in ("rid", "rule_id"):
         obj = db.get(models.Rule, value)
         return obj.project_id if obj else None
+    if name == "oracle_rule_id":
+        obj = db.get(models.OracleRule, value)
+        return obj.project_id if obj else None
     if name == "ssid":
         obj = db.get(SeedSet, value)
         return obj.project_id if obj else None
@@ -145,7 +148,8 @@ def _project_of(db: Session, name: str, value: int, path: str) -> Optional[int]:
     return None
 
 
-_PARAMS = ("pid", "project_id", "cid", "vid", "gid", "gen_id", "tcid", "rid", "rule_id", "ssid", "aid", "constraint_id")
+_PARAMS = ("pid", "project_id", "cid", "vid", "gid", "gen_id", "tcid", "rid", "rule_id", "oracle_rule_id", "ssid", "aid",
+           "constraint_id")
 
 
 async def project_access(request: Request, db: Session = Depends(get_db),

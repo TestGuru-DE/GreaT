@@ -2073,8 +2073,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 |---------|----------|-------------|-------|
 | `GET` | `/oracle-rules` | Orakel-Regeln in Prioritätsreihenfolge | Alle |
 | `POST` | `/oracle-rules` | Regel anlegen (`name`, `condition` wie `expression` oder `null` = immer, `result_category_id`, `result_value`) | Writer |
-| `PUT` | `/oracle-rules/{rule_id}` | Regel ändern | Writer |
-| `DELETE` | `/oracle-rules/{rule_id}` | Regel löschen | Writer |
+| `PUT` | `/oracle-rules/{oracle_rule_id}` | Regel ändern | Writer |
+| `DELETE` | `/oracle-rules/{oracle_rule_id}` | Regel löschen | Writer |
 | `PUT` | `/oracle-rules/order` | Reihenfolge setzen (`ids`: alle Regel-IDs) | Writer |
 | `POST` | `/oracle-rules/from-rule/{rule_id}` | Abhängigkeitsregel mit Ergebnis umwandeln | Writer |
 | `POST` | `/generations/{generation_id}/apply-oracle` | Ergebnisse einer Generierung neu berechnen (Handeinträge bleiben) | Writer |

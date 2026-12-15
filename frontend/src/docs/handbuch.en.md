@@ -2075,8 +2075,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 |---------|----------|-------------|-------|
 | `GET` | `/oracle-rules` | Oracle rules in priority order | All |
 | `POST` | `/oracle-rules` | Create a rule (`name`, `condition` like `expression` or `null` = always, `result_category_id`, `result_value`) | Writer |
-| `PUT` | `/oracle-rules/{rule_id}` | Change a rule | Writer |
-| `DELETE` | `/oracle-rules/{rule_id}` | Delete a rule | Writer |
+| `PUT` | `/oracle-rules/{oracle_rule_id}` | Change a rule | Writer |
+| `DELETE` | `/oracle-rules/{oracle_rule_id}` | Delete a rule | Writer |
 | `PUT` | `/oracle-rules/order` | Set the order (`ids`: all rule IDs) | Writer |
 | `POST` | `/oracle-rules/from-rule/{rule_id}` | Convert a dependency rule with a result | Writer |
 | `POST` | `/generations/{generation_id}/apply-oracle` | Recalculate the results of a generation (manual entries are kept) | Writer |
