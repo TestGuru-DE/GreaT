@@ -21,6 +21,7 @@ from ..api_types import DbId
 from .. import models, schemas
 from ..models.auth import User
 from ..dataclass_validator import validate_value, DATACLASS_TYPES
+from ..upload_limits import read_upload
 
 router = APIRouter(tags=["Datenklassen"], dependencies=[Depends(require_api_capable), Depends(project_access)])
 
@@ -199,18 +200,24 @@ def export_user_dataclasses(db: Session = Depends(get_db)):
 @router.post("/dataclasses/import-user", dependencies=[Depends(require_writer)])
 async def import_user_dataclasses(file: UploadFile = File(...), db: Session = Depends(get_db)):
     """REQ-4013: Importiert eigene Datenklassen aus einer JSON-Datei (Merge-Strategie)."""
-    content = await file.read()
+    content = await read_upload(file)
     try:
         data = json.loads(content)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, UnicodeDecodeError):
         raise HTTPException(status_code=400, detail="Ungültige JSON-Datei")
+    if not isinstance(data, dict):
+        raise HTTPException(status_code=400, detail="Die Datei hat nicht das erwartete Format")
     
     classes_data = data.get("dataclasses", [])
     if not classes_data:
         # Legacy-Format: direkt dict {name: [values]}
         if isinstance(data, dict) and all(isinstance(v, list) for v in data.values()):
             classes_data = [{"name": k, "values": v} for k, v in data.items()]
-    
+    if not isinstance(classes_data, list) or not all(
+            isinstance(i, dict) and isinstance(i.get("name", ""), str) and isinstance(i.get("values", []), list)
+            for i in classes_data):
+        raise HTTPException(status_code=400, detail="Die Datei hat nicht das erwartete Format")
+
     imported = 0
     for item in classes_data:
         name = item.get("name", "").strip()

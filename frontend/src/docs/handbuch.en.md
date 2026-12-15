@@ -1416,6 +1416,8 @@ G.R.E.A.T. provides predefined data classes (equivalence classes) for common tes
 
 Apply the values to a category with **"Apply data class"** (9.3).
 
+Only admins change or delete system data classes and the nodes of an imported system catalogue (e.g. BugMagnet); editors use them read-only. You import your own data classes and data nodes as a JSON file of up to 5 MB.
+
 ### 9.2 Your own data classes
 
 Create your own data classes in the **Data Classes** view (`/dataclasses`). A data class is a named set of values that you can reuse in several projects.

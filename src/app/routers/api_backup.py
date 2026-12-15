@@ -931,7 +931,7 @@ async def restore_backup(
             detail=f"Datei zu gross. Maximum: {MAX_MB} MB."
         )
 
-    content = await file.read()
+    content = await file.read(max_bytes + 1)
     if len(content) > max_bytes:
         raise HTTPException(
             status_code=413,

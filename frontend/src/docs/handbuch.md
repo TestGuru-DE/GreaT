@@ -1413,6 +1413,8 @@ G.R.E.A.T. liefert vordefinierte Datenklassen (Aequivalenzklassen) fuer haeufige
 
 Die Werte uebernehmen Sie mit **"Datenklasse anwenden"** in eine Kategorie (9.3).
 
+System-Datenklassen und die Knoten eines importierten System-Katalogs (z. B. BugMagnet) aendern und loeschen nur Admins; Editoren nutzen sie lesend. Eigene Datenklassen und Datenknoten importieren Sie als JSON-Datei bis 5 MB.
+
 ### 9.2 Eigene Datenklassen
 
 Erstellen Sie eigene Datenklassen in der **Datenklassen-Ansicht** (`/dataclasses`). Eine Datenklasse ist eine benannte Menge von Werten, die in mehreren Projekten wiederverwendbar ist.
