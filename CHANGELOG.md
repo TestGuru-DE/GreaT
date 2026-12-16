@@ -10,6 +10,10 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 ### 🔧 Korrekturen
 - Nach einem Sprachwechsel erscheinen alle Meldungen und geladenen Texte sofort in der neuen Sprache.
 
+### ⚡ Geändert
+- Die Abdeckung einer Generierung wird beim Erzeugen berechnet und gespeichert (Generierung, stabile Neugenerierung, Lückenschluss, Entscheidungstabelle, Rückgängig nach dem Löschen). Die Generierungsübersicht zeigt sie sofort; Abdeckungsmatrix und -übersicht öffnen schneller. Ändert sich ein Testfall oder das Modell, wird sie bei Bedarf neu berechnet; ältere Generierungen funktionieren wie bisher.
+- Wiederherstellen einer Sicherung: Datenklassen werden wie Datenknoten zusammengeführt. Eine vorhandene Datenklasse mit gleichem Namen erhält fehlende Werte, statt unverändert zu bleiben; auch ältere Sicherungen mit Datenklassen je Projekt werden so eingelesen.
+
 ## [2.4.1] – 2026-12-16 – Sicherheit, Barrierefreiheit und Korrekturen
 
 Wartungsrelease mit gehärteter Anmeldung, vollständiger Tastaturbedienung und zahlreichen Korrekturen aus Tests und Code-Review.

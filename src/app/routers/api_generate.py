@@ -572,6 +572,10 @@ def generate(
     db.flush()
     db.refresh(gen)
     apply_to_generation(db, gen)
+    if export is None or persist:
+        # Abdeckung einmal beim Anlegen berechnen und speichern
+        from .api_coverage import store_generation_coverage
+        store_generation_coverage(db, gen)
 
     if export is not None:
         # BUG A-09: Export aus derselben Sitzung; bei persist=false wird alles verworfen.
@@ -945,6 +949,11 @@ def update_testcase_assignment(
     if category.is_result:
         testcase_value.source = SOURCE_MANUAL if payload.value.strip() else None
         testcase_value.oracle_rule_id = None
+
+    # Eingaben bestimmen die Abdeckung: gespeicherte Abdeckung verwerfen
+    if not category.is_result:
+        from .api_coverage import invalidate_generation_coverage
+        invalidate_generation_coverage(generation)
 
     # REQ-4024: Audit-Trail
     testcase.last_modified_by = getattr(current_user, "id", None)

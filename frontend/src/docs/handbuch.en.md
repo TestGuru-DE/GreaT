@@ -1157,7 +1157,7 @@ When generating, you choose a seed set. G.R.E.A.T. takes over all seeds and only
 
 ### 6.11 Coverage display
 
-The generation overview shows the **2-wise coverage** in percent for each generation. Combinations that are impossible because of rules or constraints do not count as "possible". The value appears once the coverage of the generation has been calculated (coverage matrix opened). G.R.E.A.T. keeps the result until the server restarts or the model changes; viewing it does not change any data, not even in archived projects.
+The generation overview shows the **2-wise coverage** in percent for each generation. Combinations that are impossible because of rules or constraints do not count as "possible". G.R.E.A.T. calculates the coverage once when the generation is created and stores it with the generation. If the model or a test case of the generation changes afterwards, it is recalculated the next time the coverage matrix is opened; the same applies to generations from older versions. Viewing it does not change any data, not even in archived projects.
 
 **Opening the coverage matrix:** click **"Coverage"** in the row of a generation, either in the project on the **"Generated Test Cases"** tab or under **"Generations"** in the sidebar (which lists the generations of all projects). The coverage matrix expands below it:
 
@@ -1489,7 +1489,7 @@ In Settings you find the **Data Backup** option. It creates a JSON export of all
 - Decision table constraints
 - Project information and attachments (2.5)
 
-**Data classes and data nodes** apply to all projects. The backup contains them exactly once, even if there is no project. On restore they are merged with the existing ones: a data node with the same name at the same position is reused and receives any missing values and child nodes. A data class whose name already exists stays unchanged. Older backups that still contain this data per project can still be read; there, too, each node is created only once.
+**Data classes and data nodes** apply to all projects. The backup contains them exactly once, even if there is no project. On restore they are merged with the existing ones: a data node with the same name at the same position is reused and receives any missing values and child nodes. Likewise, a data class with the same name is reused and receives any missing values; existing values and the value type stay, system data classes stay unchanged. Older backups that still contain this data per project can still be read; there, too, each node and each data class is created only once.
 
 **What is NOT backed up:**
 - **Users and passwords:** For security reasons, no user data or passwords are backed up. After restoring, you must log in with existing accounts.

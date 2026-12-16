@@ -12,9 +12,11 @@ import csv
 import functools
 import io
 import json
+import logging
 import threading
 import time
 from collections import OrderedDict
+from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -29,6 +31,8 @@ from .. import models
 from ..config import get_generation_timeout
 from combinatorics.budget import BudgetExceeded, time_budget
 from combinatorics.coverage import calculate_coverage, compute_heatmap, coverage_curve
+
+_log = logging.getLogger("great.api.coverage")
 
 router = APIRouter(tags=["API"], dependencies=[Depends(require_api_capable), Depends(project_access)])
 
@@ -87,20 +91,29 @@ _memory_lock = threading.Lock()
 
 
 def _memory_key(gen: models.Generation, fingerprint: str) -> tuple:
-    return (gen.id, str(gen.created_at), fingerprint)
+    # updated_at: eine geaenderte Testfall-Zuordnung verwirft den Eintrag auch in anderen Prozessen
+    return (gen.id, str(gen.created_at), str(gen.updated_at), fingerprint)
 
 
 def read_cached_coverage(gen: models.Generation, fingerprint: str) -> Optional[dict]:
     """Zwischengespeicherte Abdeckung, wenn sie zum aktuellen Modell passt.
 
-    Zuerst der Zwischenspeicher im Prozess, dann eine aeltere, in der Generierung
-    gespeicherte Abdeckung (fruehere Versionen, Sicherungen).
+    Zuerst der Zwischenspeicher im Prozess, dann die beim Anlegen der Generierung
+    gespeicherte Abdeckung (coverage_meta).
     """
     with _memory_lock:
         hit = _memory_cache.get(_memory_key(gen, fingerprint))
         if hit is not None:
             _memory_cache.move_to_end(_memory_key(gen, fingerprint))
             return hit
+    return read_stored_coverage(gen, fingerprint)
+
+
+def read_stored_coverage(gen: models.Generation, fingerprint: str) -> Optional[dict]:
+    """In der Generierung gespeicherte Abdeckung, wenn sie zum aktuellen Modell passt.
+
+    Fehlt sie oder hat sie ein altes Format (anderer Fingerabdruck), ist das Ergebnis None.
+    """
     if not gen.coverage_meta:
         return None
     try:
@@ -109,7 +122,8 @@ def read_cached_coverage(gen: models.Generation, fingerprint: str) -> Optional[d
         return None
     if not isinstance(meta, dict) or meta.get("fingerprint") != fingerprint:
         return None
-    return meta.get("result")
+    result = meta.get("result")
+    return result if isinstance(result, dict) else None
 
 
 def _store_coverage(gen: models.Generation, fingerprint: str, result: dict) -> None:
@@ -215,6 +229,84 @@ def _tuple_catmap(db: Session, gen, catmap: Dict[str, List[str]]) -> Dict[str, L
     return valid_only_catmap(db, gen.project_id, catmap)
 
 
+def _prepare_coverage(db: Session, gid: int) -> dict:
+    """Testfaelle, Werte und Regel-Engine fuer die Abdeckungsberechnung einer Generierung."""
+    gen, _categories, catmap, testcases, result_names, _names, _tcs = _load_generation_data(db, gid)
+    rule_engine, checker = _engine_and_checker(db, gen.project_id, catmap)
+    # 1-wise: alle Werte; Paare/Tripel: bei "ein Fehlerwert je Testfall" nur gueltige Werte
+    full_catmap, full_checker = catmap, checker
+    catmap = _tuple_catmap(db, gen, catmap)
+    if catmap is not full_catmap:
+        rule_engine, checker = _engine_and_checker(db, gen.project_id, catmap)
+    return {"testcases": testcases, "full_catmap": full_catmap, "full_checker": full_checker,
+            "catmap": catmap, "engine": rule_engine, "checker": checker, "result_names": result_names}
+
+
+def _base_result(gid: int, p: dict) -> dict:
+    """1-wise, 2-wise und Heatmap-Uebersicht (ohne 3-wise)."""
+    testcases, catmap, rule_engine, checker = p["testcases"], p["catmap"], p["engine"], p["checker"]
+    c1 = calculate_coverage(testcases, p["full_catmap"], 1, rule_engine, p["result_names"],
+                            feasibility=p["full_checker"])
+    c2 = calculate_coverage(testcases, catmap, 2, rule_engine, p["result_names"], feasibility=checker)
+
+    # Heatmap-Uebersicht aller Kategorienpaare
+    cat_names = sorted(catmap.keys())
+    pairs = []
+    for cat_a, cat_b in combinations(cat_names, 2):
+        hm = compute_heatmap(cat_a, cat_b, testcases, catmap, rule_engine, feasibility=checker)
+        covered_cells = sum(1 for cell in hm.cells.values() if cell.status == "covered")
+        excluded_cells = sum(1 for cell in hm.cells.values() if cell.status == "excluded")
+        possible = len(hm.rows) * len(hm.cols) - excluded_cells
+        pct = round((covered_cells / possible) * 100, 2) if possible > 0 else 0.0
+        pairs.append({
+            "cat_a": cat_a,
+            "cat_b": cat_b,
+            "coverage_pct": pct,
+            "covered": covered_cells,
+            "possible": possible,
+        })
+
+    return {
+        "generation_id": gid,
+        "coverage_1wise": _coverage_dict(c1),
+        "coverage_2wise": _coverage_dict(c2),
+        "heatmap": {"categories": cat_names, "pairs": pairs},
+        "uncovered_tuples_2wise": _tuples_out(c2.uncovered_tuples),
+        "excluded_tuples_2wise": _tuples_out(c2.excluded_tuples),
+    }
+
+
+def store_generation_coverage(db: Session, gen: models.Generation) -> None:
+    """Abdeckung einer neu angelegten Generierung einmal berechnen und in coverage_meta speichern.
+
+    Nur in schreibenden Anfragen aufrufen (Generierung, Neugenerierung, Lueckenschluss,
+    Entscheidungstabelle, Wiederherstellen); der Aufrufer committet. Passt eine bereits
+    gespeicherte Abdeckung zum aktuellen Modell, bleibt sie. Scheitert die Berechnung (z. B.
+    Zeitlimit), bleibt die Generierung ohne gespeicherte Abdeckung; GET berechnet dann bei Bedarf.
+    """
+    db.flush()
+    try:
+        with time_budget(time.time() + get_generation_timeout()):
+            fingerprint = project_fingerprint(db, gen.project_id)
+            if read_stored_coverage(gen, fingerprint) is not None:
+                return
+            result = _base_result(gen.id, _prepare_coverage(db, gen.id))
+    except Exception:  # noqa: BLE001 - die Generierung selbst darf daran nicht scheitern
+        _log.warning("Abdeckung fuer Generierung %s nicht gespeichert", gen.id, exc_info=True)
+        gen.coverage_meta = None
+        return
+    gen.coverage_meta = json.dumps({"fingerprint": fingerprint, "result": result}, ensure_ascii=False)
+
+
+def invalidate_generation_coverage(gen: models.Generation) -> None:
+    """Gespeicherte Abdeckung verwerfen, wenn sich Testfaelle der Generierung aendern."""
+    gen.coverage_meta = None
+    gen.updated_at = datetime.now(timezone.utc)  # neuer Schluessel fuer den Zwischenspeicher
+    with _memory_lock:
+        for key in [k for k in _memory_cache if k[0] == gen.id]:
+            del _memory_cache[key]
+
+
 # ---------------------------------------------------------------------------
 # GET /api/generations/{gid}/coverage
 # ---------------------------------------------------------------------------
@@ -247,8 +339,10 @@ def get_coverage(
     """REQ-6008: t-wise Coverage fuer eine Generierung berechnen und zurueckgeben.
 
     Standard: 1-wise und 2-wise. Bei ?t=3 auch 3-wise.
-    BUG K-08: Ergebnis wird zwischengespeichert (im Prozess, ohne Datenbankaenderung) und nur
-    wiederverwendet, solange sich Kategorien, Werte, Regeln und Constraints nicht geaendert haben.
+    Die Abdeckung wird beim Anlegen der Generierung berechnet und in coverage_meta gespeichert.
+    Fehlt sie oder passt sie nicht mehr zum Modell (Altbestaende, geaenderte Kategorien, Werte,
+    Regeln oder Constraints), wird sie hier berechnet und nur im Prozess zwischengespeichert:
+    ein GET schreibt nie in die Datenbank.
     """
     gen = db.get(models.Generation, gid)
     if not gen:
@@ -256,47 +350,14 @@ def get_coverage(
     fingerprint = project_fingerprint(db, gen.project_id)
     cached = read_cached_coverage(gen, fingerprint)
     if cached is not None and (t < 3 or "coverage_3wise" in cached):
-        return {**cached, "cached": True}
+        # generation_id aus der Anfrage: eine wiederhergestellte Generierung hat eine neue ID
+        return {**cached, "generation_id": gid, "cached": True}
 
-    gen, categories, catmap, testcases, result_names, name_by_id, testcases_db = _load_generation_data(db, gid)
-    rule_engine, checker = _engine_and_checker(db, gen.project_id, catmap)
-    # 1-wise: alle Werte; Paare/Tripel: bei "ein Fehlerwert je Testfall" nur gueltige Werte
-    full_catmap, full_checker = catmap, checker
-    catmap = _tuple_catmap(db, gen, catmap)
-    if catmap is not full_catmap:
-        rule_engine, checker = _engine_and_checker(db, gen.project_id, catmap)
-
-    if cached is not None:
-        result = dict(cached)
-    else:
-        c1 = calculate_coverage(testcases, full_catmap, 1, rule_engine, result_names, feasibility=full_checker)
-        c2 = calculate_coverage(testcases, catmap, 2, rule_engine, result_names, feasibility=checker)
-
-        # Heatmap-Uebersicht aller Kategorienpaare
-        cat_names = sorted(catmap.keys())
-        pairs = []
-        for cat_a, cat_b in combinations(cat_names, 2):
-            hm = compute_heatmap(cat_a, cat_b, testcases, catmap, rule_engine, feasibility=checker)
-            covered_cells = sum(1 for cell in hm.cells.values() if cell.status == "covered")
-            excluded_cells = sum(1 for cell in hm.cells.values() if cell.status == "excluded")
-            possible = len(hm.rows) * len(hm.cols) - excluded_cells
-            pct = round((covered_cells / possible) * 100, 2) if possible > 0 else 0.0
-            pairs.append({
-                "cat_a": cat_a,
-                "cat_b": cat_b,
-                "coverage_pct": pct,
-                "covered": covered_cells,
-                "possible": possible,
-            })
-
-        result = {
-            "generation_id": gid,
-            "coverage_1wise": _coverage_dict(c1),
-            "coverage_2wise": _coverage_dict(c2),
-            "heatmap": {"categories": cat_names, "pairs": pairs},
-            "uncovered_tuples_2wise": _tuples_out(c2.uncovered_tuples),
-            "excluded_tuples_2wise": _tuples_out(c2.excluded_tuples),
-        }
+    prepared = _prepare_coverage(db, gid)
+    result = dict(cached) if cached is not None else _base_result(gid, prepared)
+    testcases, catmap, rule_engine, checker, result_names = (
+        prepared["testcases"], prepared["catmap"], prepared["engine"], prepared["checker"],
+        prepared["result_names"])
 
     if t == 3:
         try:
@@ -306,6 +367,7 @@ def get_coverage(
             result["coverage_3wise"] = None
             result["coverage_3wise_error"] = str(e)
 
+    result["generation_id"] = gid
     _store_coverage(gen, fingerprint, result)
     return {**result, "cached": False}
 

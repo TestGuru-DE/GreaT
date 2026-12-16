@@ -1155,7 +1155,7 @@ Bei der Generierung wählen Sie einen Seed-Satz aus. G.R.E.A.T. übernimmt alle 
 
 ### 6.11 Abdeckungsanzeige
 
-Die Generierungsübersicht zeigt je Generierung die **2-wise-Abdeckung** in Prozent. Kombinationen, die durch Regeln oder Constraints unmöglich sind, zählen nicht als "möglich". Der Wert erscheint, sobald die Abdeckung der Generierung berechnet wurde (Abdeckungsmatrix geöffnet). G.R.E.A.T. merkt sich das Ergebnis bis zum nächsten Neustart des Servers oder bis zur nächsten Änderung am Modell; das Anzeigen ändert keine Daten, auch nicht in archivierten Projekten.
+Die Generierungsübersicht zeigt je Generierung die **2-wise-Abdeckung** in Prozent. Kombinationen, die durch Regeln oder Constraints unmöglich sind, zählen nicht als "möglich". G.R.E.A.T. berechnet die Abdeckung einmal beim Erzeugen der Generierung und speichert sie mit ihr. Ändert sich danach das Modell oder ein Testfall der Generierung, wird sie beim nächsten Öffnen der Abdeckungsmatrix neu berechnet; das gilt auch für Generierungen aus älteren Versionen. Das Anzeigen ändert keine Daten, auch nicht in archivierten Projekten.
 
 **Abdeckungsmatrix öffnen:** Klicken Sie in der Zeile einer Generierung auf **"Abdeckung"**, entweder im Projekt im Reiter **"Generierte Testfälle"** oder in der Seitenleiste unter **"Generierungen"** (dort die Generierungen aller Projekte). Darunter klappt die Abdeckungsmatrix auf:
 
@@ -1486,7 +1486,7 @@ In den Einstellungen finden Sie die Option zur **Datenbank-Sicherung**. Dies ers
 - Entscheidungstabelle-Constraints
 - Projektinformationen und Dateianhänge (2.5)
 
-**Datenklassen und Datenknoten** gelten für alle Projekte. Die Sicherung enthält sie genau einmal, auch wenn es kein Projekt gibt. Beim Wiederherstellen werden sie mit den vorhandenen zusammengeführt: Ein Datenknoten mit gleichem Namen an gleicher Stelle wird weiterverwendet und um fehlende Werte und Unterknoten ergänzt. Eine Datenklasse, deren Name schon existiert, bleibt unverändert. Ältere Sicherungen, die diese Daten noch je Projekt enthalten, lassen sich weiter einlesen; auch dort entsteht jeder Knoten nur einmal.
+**Datenklassen und Datenknoten** gelten für alle Projekte. Die Sicherung enthält sie genau einmal, auch wenn es kein Projekt gibt. Beim Wiederherstellen werden sie mit den vorhandenen zusammengeführt: Ein Datenknoten mit gleichem Namen an gleicher Stelle wird weiterverwendet und um fehlende Werte und Unterknoten ergänzt. Ebenso wird eine Datenklasse mit gleichem Namen weiterverwendet und um fehlende Werte ergänzt; vorhandene Werte und der Wertetyp bleiben, System-Datenklassen bleiben unverändert. Ältere Sicherungen, die diese Daten noch je Projekt enthalten, lassen sich weiter einlesen; auch dort entsteht jeder Knoten und jede Datenklasse nur einmal.
 
 **Was wird NICHT gesichert:**
 - **Benutzer und Passwörter:** Aus Sicherheitsgründen werden keine Benutzerdaten oder Passwörter gesichert. Nach dem Wiederherstellen müssen Sie sich mit bestehenden Accounts anmelden.
