@@ -2,6 +2,11 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [Unreleased]
+
+### Korrekturen
+- Nach einem Sprachwechsel erscheinen alle Meldungen und geladenen Texte sofort in der neuen Sprache.
+
 ## [2.4.1] – 2026-12-16 – Sicherheit, Barrierefreiheit und Korrekturen
 
 Wartungsrelease mit gehärteter Anmeldung, vollständiger Tastaturbedienung und zahlreichen Korrekturen aus Tests und Code-Review.
