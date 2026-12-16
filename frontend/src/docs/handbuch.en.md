@@ -2,7 +2,7 @@
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner** (Georg's radically simple automated test case designer)
 
-*Version 2.4.1 | As of December 2026*
+*Version 2.4.2 | As of December 2026*
 
 > **Note on screenshots:** The screenshots show the German user interface, and some of them were taken with an earlier version (for example, the sidebar without project groups, archive, analysis and reviews). Labels and layout in your installation may differ; the text of this manual describes the current version.
 
