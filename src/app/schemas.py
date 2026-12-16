@@ -468,6 +468,18 @@ class BVAExtendedResponse(BaseModel):
     category_id: int
 
 
+class BVAPreviewResult(BVAExtendedResult):
+    """Ein Vorschauwert; bei Zahlen mit Lage und erzeugendem Bereich."""
+    kind: str = ""  # boundary, inside, outside (nur Zahlen)
+    source_range: str = ""
+
+
+class BVAPreviewResponse(BaseModel):
+    """Vorschau der Grenzwertanalyse (nichts wird gespeichert)."""
+    values: List[BVAPreviewResult]
+    category_id: int
+
+
 # REQ-4018: Hierarchische Datenklassen
 class DataNodeValueBase(BaseModel):
     value: str
