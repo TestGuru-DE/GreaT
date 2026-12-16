@@ -383,6 +383,8 @@ def api_gap_fill(
 
     db.flush()
     apply_to_generation(db, new_gen)
+    from .api_coverage import store_generation_coverage
+    store_generation_coverage(db, new_gen)
     db.commit()
 
     return {

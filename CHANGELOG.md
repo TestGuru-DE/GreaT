@@ -2,6 +2,11 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [Unreleased]
+
+### Geändert
+- Die Abdeckung einer Generierung wird beim Erzeugen berechnet und gespeichert (Generierung, stabile Neugenerierung, Lückenschluss, Entscheidungstabelle, Rückgängig nach dem Löschen). Die Generierungsübersicht zeigt sie sofort; Abdeckungsmatrix und -übersicht öffnen schneller. Ändert sich ein Testfall oder das Modell, wird sie bei Bedarf neu berechnet; ältere Generierungen funktionieren wie bisher.
+
 ## [2.4.1] – 2026-12-16 – Sicherheit, Barrierefreiheit und Korrekturen
 
 Wartungsrelease mit gehärteter Anmeldung, vollständiger Tastaturbedienung und zahlreichen Korrekturen aus Tests und Code-Review.

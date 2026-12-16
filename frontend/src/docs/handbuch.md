@@ -1155,7 +1155,7 @@ Bei der Generierung wählen Sie einen Seed-Satz aus. G.R.E.A.T. übernimmt alle 
 
 ### 6.11 Abdeckungsanzeige
 
-Die Generierungsübersicht zeigt je Generierung die **2-wise-Abdeckung** in Prozent. Kombinationen, die durch Regeln oder Constraints unmöglich sind, zählen nicht als "möglich". Der Wert erscheint, sobald die Abdeckung der Generierung berechnet wurde (Abdeckungsmatrix geöffnet). G.R.E.A.T. merkt sich das Ergebnis bis zum nächsten Neustart des Servers oder bis zur nächsten Änderung am Modell; das Anzeigen ändert keine Daten, auch nicht in archivierten Projekten.
+Die Generierungsübersicht zeigt je Generierung die **2-wise-Abdeckung** in Prozent. Kombinationen, die durch Regeln oder Constraints unmöglich sind, zählen nicht als "möglich". G.R.E.A.T. berechnet die Abdeckung einmal beim Erzeugen der Generierung und speichert sie mit ihr. Ändert sich danach das Modell oder ein Testfall der Generierung, wird sie beim nächsten Öffnen der Abdeckungsmatrix neu berechnet; das gilt auch für Generierungen aus älteren Versionen. Das Anzeigen ändert keine Daten, auch nicht in archivierten Projekten.
 
 **Abdeckungsmatrix öffnen:** Klicken Sie in der Zeile einer Generierung auf **"Abdeckung"**, entweder im Projekt im Reiter **"Generierte Testfälle"** oder in der Seitenleiste unter **"Generierungen"** (dort die Generierungen aller Projekte). Darunter klappt die Abdeckungsmatrix auf:
 

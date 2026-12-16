@@ -1,6 +1,7 @@
 """GET /generations/{gid}/coverage schreibt nicht in die Datenbank.
 
-Das Ergebnis wird im Prozess zwischengespeichert; die Generierungsliste zeigt den Wert trotzdem.
+Die Abdeckung wird beim Erzeugen gespeichert. Fehlt sie (Altbestand), rechnet GET und haelt
+das Ergebnis im Prozess; die Generierungsliste zeigt den Wert trotzdem.
 Gilt auch für Leser und archivierte Projekte.
 """
 from app import models
@@ -21,9 +22,23 @@ def _meta(db, gid):
     return db.get(models.Generation, gid).coverage_meta
 
 
+def _as_legacy(db, gid):
+    """Altbestand: Generierung ohne gespeicherte Abdeckung."""
+    from app.routers import api_coverage
+    db.get(models.Generation, gid).coverage_meta = None
+    db.commit()
+    with api_coverage._memory_lock:
+        api_coverage._memory_cache.clear()
+
+
 def test_get_coverage_does_not_write(auth_client, db_session):
     pid, gid = _project(auth_client, "CoverageNurLesen")
-    assert _meta(db_session, gid) is None
+    stored = _meta(db_session, gid)
+    assert stored is not None  # beim Erzeugen gespeichert
+    assert auth_client.get(f"/api/generations/{gid}/coverage").json()["cached"] is True
+    assert _meta(db_session, gid) == stored
+
+    _as_legacy(db_session, gid)
     first = auth_client.get(f"/api/generations/{gid}/coverage")
     assert first.status_code == 200
     assert first.json()["cached"] is False
@@ -37,6 +52,7 @@ def test_get_coverage_does_not_write(auth_client, db_session):
 
 def test_get_coverage_archived_project_does_not_write(auth_client, db_session):
     pid, gid = _project(auth_client, "CoverageArchiviert")
+    _as_legacy(db_session, gid)
     assert auth_client.post(f"/api/projects/{pid}/archive").status_code == 200
     r = auth_client.get(f"/api/generations/{gid}/coverage")
     assert r.status_code == 200

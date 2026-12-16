@@ -227,6 +227,8 @@ def create_generation(db: Session, project_id: int, lang: str = "de") -> models.
             raw = rule.get("effects", {}).get(str(effect.id))
             db.add(models.TestCaseValue(testcase_id=testcase.id, category_id=effect.id, category_name=effect.name,
                                         value=_effect_value(raw, state.effect_mode, yes_no[effect.id], lang)))
+    from .routers.api_coverage import store_generation_coverage
+    store_generation_coverage(db, generation)
     db.commit()
     db.refresh(generation)
     return generation

@@ -1032,6 +1032,8 @@ def restore_generation(pid: DbId, payload: schemas.GenerationRestoreRequest, db:
     except (generation_restore.RestoreError, ValueError, TypeError):
         db.rollback()
         raise HTTPException(status_code=400, detail="Die Generierung kann nicht wiederhergestellt werden.") from None
+    from .api_coverage import store_generation_coverage
+    store_generation_coverage(db, gen)
     db.commit()
     return {"id": gen.id, "name": gen.name}
 

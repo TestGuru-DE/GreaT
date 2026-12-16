@@ -120,13 +120,21 @@ def test_missing_three_wise_too_large_is_422(auth_client, monkeypatch):
 def test_coverage_persisted_and_invalidated(auth_client):
     pid, info = _project(auth_client, CHAIN)
     gid = _generate(auth_client, pid, strategy="all")["generation_id"]
-    first = auth_client.get(f"/api/generations/{gid}/coverage").json()
-    assert first["coverage_2wise"]["excluded_by_rules"] == 0
-
-    # Ein GET schreibt nicht in die Datenbank; das Ergebnis liegt im Zwischenspeicher des Prozesses
     db = SessionLocal()
     try:
-        assert db.get(models.Generation, gid).coverage_meta is None
+        stored = db.get(models.Generation, gid).coverage_meta
+    finally:
+        db.close()
+    # Beim Erzeugen gespeichert
+    assert stored is not None
+    first = auth_client.get(f"/api/generations/{gid}/coverage").json()
+    assert first["cached"] is True
+    assert first["coverage_2wise"]["excluded_by_rules"] == 0
+
+    # Ein GET schreibt nicht in die Datenbank
+    db = SessionLocal()
+    try:
+        assert db.get(models.Generation, gid).coverage_meta == stored
     finally:
         db.close()
     listing = auth_client.get(f"/api/projects/{pid}/generations").json()
