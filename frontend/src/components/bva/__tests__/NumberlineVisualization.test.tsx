@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import { NumberlineVisualization } from "../NumberlineVisualization";
-import type { BVAPoint } from "../../../lib/bva-calc";
+import type { BVAPoint } from "../../../lib/bva-types";
 
 describe("NumberlineVisualization", () => {
   it("rendert SVG-Element", () => {

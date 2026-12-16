@@ -1,6 +1,6 @@
 // REQ-3041, REQ-4015: PreviewTable – Live-Vorschau der zu erzeugenden Werte mit is_error
 import { useTranslation } from "react-i18next";
-import type { MultiRangeBVAPoint } from "../../lib/bva-calc";
+import type { MultiRangeBVAPoint } from "../../lib/bva-types";
 
 interface PreviewTableProps {
   points: MultiRangeBVAPoint[];

@@ -3,7 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import i18n from "../../i18n";
 import { useSeedStore } from "../seedStore";
 import { seedApi } from "../../api/client";
-import { validateBVAConfig } from "../../lib/bva-calc";
+import { bvaErrorText } from "../../components/bva/useBvaPreview";
+import { ApiError } from "../../api/ApiError";
 
 vi.mock("../../api/client", () => ({
   seedApi: {
@@ -30,9 +31,11 @@ describe("Seed-Store und Grenzwert-Prüfung auf Englisch", () => {
     expect(useSeedStore.getState().msg?.text).not.toMatch(/importiert/);
   });
 
-  it("verlangt das Maximum auf Englisch", () => {
-    const errors = validateBVAConfig({ min: "1", max: "" } as never);
-    expect(errors).toContain(i18n.t("bvaValidation.maxRequired"));
-    expect(errors.join(" ")).not.toMatch(/erforderlich/);
+  it("meldet Fehler der Grenzwert-Prüfung auf Englisch", () => {
+    const err = new ApiError(400, { code: "bva_range_bounds_required", detail: "Minimum oder Maximum erforderlich",
+      params: { range: 2 } }, "bva_range_bounds_required");
+    const text = bvaErrorText(err);
+    expect(text).toBe(`${i18n.t("bvaValidation.rangePrefix", { n: 2 })}: ${i18n.t("errors.codes.bva_range_bounds_required")}`);
+    expect(text).not.toMatch(/erforderlich|Bereich/);
   });
 });

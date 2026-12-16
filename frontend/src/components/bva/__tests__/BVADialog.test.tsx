@@ -1,8 +1,9 @@
 ﻿// REQ-3041: Tests fuer BVADialog-Komponente
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BVADialog } from "../BVADialog";
+import { ApiError } from "../../../api/ApiError";
 
 // REQ-6005: i18n mock for BVADialog tests
 vi.mock("react-i18next", () => ({
@@ -29,11 +30,25 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
+const preview = vi.fn();
 vi.mock("../../../api/bva", () => ({
   bvaApi: {
     generateMultiRange: vi.fn().mockResolvedValue({ values: ["10"], category_id: 1 }),
+    preview: (...a: unknown[]) => preview(...a),
   },
 }));
+
+const previewValues = [
+  { value: "9", is_error: true, vtype: "number", label: "min-1", kind: "outside", source_range: "10-20 (erlaubt)" },
+  { value: "10", is_error: false, vtype: "number", label: "min", kind: "boundary", source_range: "10-20 (erlaubt)" },
+  { value: "20", is_error: false, vtype: "number", label: "max", kind: "boundary", source_range: "10-20 (erlaubt)" },
+  { value: "21", is_error: true, vtype: "number", label: "max+1", kind: "outside", source_range: "10-20 (erlaubt)" },
+];
+
+beforeEach(() => {
+  preview.mockReset();
+  preview.mockResolvedValue({ category_id: 1, values: previewValues });
+});
 
 describe("BVADialog", () => {
   const mockOnClose = vi.fn();
@@ -124,6 +139,35 @@ describe("BVADialog", () => {
     await waitFor(() => {
       expect(screen.getByText(/^Fehler$/)).toBeInTheDocument();
     }, { timeout: 3000 });
+  });
+
+  it("Vorschau und Zahlenstrahl zeigen die Werte des Backends", async () => {
+    const user = userEvent.setup();
+    render(<BVADialog {...defaultProps} />);
+    await user.type(screen.getAllByLabelText(/Minimum/i)[0], "10");
+    await user.type(screen.getAllByLabelText(/Maximum/i)[0], "20");
+    expect(await screen.findByText("Vorschau (4 Werte)")).toBeInTheDocument();
+    expect(screen.getByText("Zahlenstrahl")).toBeInTheDocument();
+    expect(screen.getAllByText("max+1").length).toBeGreaterThan(0);
+    // entprellt: nicht je Tastendruck eine Anfrage
+    expect(preview.mock.calls.length).toBeLessThan(4);
+    expect(preview).toHaveBeenLastCalledWith(1, {
+      type: "number", points: 2, options: {},
+      ranges: [{ min_val: "10", max_val: "20", allowed: true }],
+    }, expect.any(AbortSignal));
+  });
+
+  it("Fehler aus der Vorschau werden angezeigt und sperren Anwenden", async () => {
+    preview.mockRejectedValue(new ApiError(400, {
+      code: "bva_min_greater_max", detail: "Min ist größer als Max: 20 > 10", params: { range: 1 },
+    }, "bva_min_greater_max"));
+    const user = userEvent.setup();
+    render(<BVADialog {...defaultProps} />);
+    await user.type(screen.getAllByLabelText(/Minimum/i)[0], "20");
+    await user.type(screen.getAllByLabelText(/Maximum/i)[0], "10");
+    expect(await screen.findByText(/größer als Max/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Anwenden/i })).toBeDisabled();
+    expect(screen.queryByText("Zahlenstrahl")).toBeNull();
   });
 
   it("Focus-Trap: erster Fokus auf Min-Input", () => {

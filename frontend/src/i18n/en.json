@@ -54,7 +54,24 @@
     "readOnly": "No permission: you only have read access to this project.",
     "codes": {
       "export_encoding_unsupported": "The test cases contain characters that cannot be represented in the selected encoding. Please choose UTF-8.",
-      "list_suggestion_invalid": "The AI suggestion is incomplete and cannot be applied. Please generate the suggestion again."
+      "list_suggestion_invalid": "The AI suggestion is incomplete and cannot be applied. Please generate the suggestion again.",
+      "bva_invalid_number": "Invalid number",
+      "bva_number_too_large": "Number too large (absolute value at most 10^15)",
+      "bva_too_many_decimals": "Too many decimal places (at most {{max}})",
+      "bva_min_greater_max": "Minimum is greater than maximum",
+      "bva_ranges_overlap": "Range {{a}} and range {{b}} overlap",
+      "bva_range_bounds_required": "Minimum or maximum required",
+      "bva_invalid_date": "Date expected in the format YYYY-MM-DD",
+      "bva_invalid_time": "Time expected in the format HH:MM or HH:MM:SS",
+      "bva_invalid_datetime": "Date+time expected in the format YYYY-MM-DDTHH:MM",
+      "bva_invalid_strlen": "Whole number >= 0 expected",
+      "bva_strlen_too_large": "String length too large (at most {{max}})",
+      "bva_invalid_timezone": "Time zone expected in the format +HH:MM, -HH:MM or Z (at most ±14:00)",
+      "bva_mixed_timezone": "Values with and without time zone are mixed. Please enter them consistently or set the time zone.",
+      "bva_unknown_option": "Unknown option for this data type: {{options}}",
+      "bva_invalid_option": "Invalid option",
+      "bva_invalid_points": "2, 3 or 4 points per boundary are possible",
+      "bva_unknown_type": "Unknown data type"
     }
   },
   "home": {
@@ -859,7 +876,8 @@
         "leading_whitespace": "Leading whitespace",
         "trailing_whitespace": "Trailing whitespace"
       }
-    }
+    },
+    "previewLoading": "Calculating preview …"
   },
   "undoRedo": {
     "undo": "Undo",
@@ -1339,23 +1357,7 @@
     "renameError": "The generation could not be renamed"
   },
   "bvaValidation": {
-    "outside": "outside",
-    "needRange": "At least one range required",
-    "invalidNumberInRange": "Range {{n}}: invalid numeric value",
-    "minOrMaxRequired": "Range {{n}}: minimum or maximum required",
-    "noOverlapOrTouch": "Ranges must not overlap or touch.",
-    "minRequired": "Minimum required",
-    "invalidNumber": "Invalid numeric value",
-    "formatDate": "Date expected in the format YYYY-MM-DD",
-    "formatTime": "Time expected in the format HH:MM or HH:MM:SS",
-    "formatDatetime": "Date+time expected in the format YYYY-MM-DDTHH:MM",
-    "formatStrlen": "Whole number >= 0 expected",
-    "formatTimezone": "Time zone expected in the format +HH:MM, -HH:MM or Z",
-    "rangePrefix": "Range {{n}}",
-    "minAndMaxRequired": "{{prefix}}: minimum and maximum required",
-    "minGreaterMax": "{{prefix}}: minimum is greater than maximum",
-    "rangesOverlap": "Range {{a}} and range {{b}} overlap",
-    "maxRequired": "Maximum required"
+    "rangePrefix": "Range {{n}}"
   },
   "settingsValidation": {
     "maxTestcases": "Please enter a whole number between {{min}} and {{max}}."

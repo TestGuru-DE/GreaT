@@ -41,6 +41,23 @@ describe('BVA-Vertrag (R-02/C-01)', () => {
     });
     expect(res.values.map((v) => v.value)).toEqual(['a']);
   });
+
+  it('Vorschau ruft /bva/preview mit dem Format der Übernahme auf', async () => {
+    const signal = new AbortController().signal;
+    post.mockResolvedValue({ data: { category_id: 7, values: [] } });
+    await bvaApi.preview(7, {
+      type: 'number',
+      points: 3,
+      ranges: [{ min_val: '1', max_val: '', allowed: false }],
+      options: {},
+    }, signal);
+    expect(post).toHaveBeenCalledWith('/categories/7/bva/preview', {
+      type: 'number',
+      points: 3,
+      ranges: [{ min_val: '1', max_val: '', allowed: false }],
+      options: {},
+    }, { signal });
+  });
 });
 
 describe('API-Token-Vertrag (A-04)', () => {

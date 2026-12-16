@@ -1,6 +1,6 @@
 // REQ-3041, REQ-4015: NumberlineVisualization – SVG-Zahlenstrahl mit Markierungen und Fehlerwert-Kennzeichnung
 import { useTranslation } from "react-i18next";
-import type { MultiRangeBVAPoint } from "../../lib/bva-calc";
+import type { MultiRangeBVAPoint } from "../../lib/bva-types";
 import Decimal from "decimal.js";
 
 interface NumberlineVisualizationProps {

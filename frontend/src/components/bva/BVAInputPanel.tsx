@@ -1,26 +1,22 @@
 // REQ-3041, REQ-3043, REQ-3064: BVAInputPanel – Min/Max-Felder + Multi-Range-Eingabe
 import { useTranslation } from "react-i18next";
-import type { BVAConfig } from "../../lib/bva-calc";
-import { validateBVAConfig, validateMultiRangeBVAConfig } from "../../lib/bva-calc";
+import type { BVAConfig } from "../../lib/bva-types";
 import type { BVADataType } from "../../api/bva";
-import { PLACEHOLDERS, validateExtendedRanges } from "../../lib/bva-extended-input";
+import { PLACEHOLDERS } from "../../lib/bva-extended-input";
 
 interface BVAInputPanelProps {
   config: BVAConfig;
   onChange: (config: BVAConfig) => void;
   /** BUG C-02: Datentyp bestimmt Pruefung und Platzhalter (Standard: Zahl). */
   dataType?: BVADataType;
+  /** Prüfungsfehler aus der Vorschau des Backends (das Panel prüft nicht selbst). */
+  errors?: string[];
 }
 
-export function BVAInputPanel({ config, onChange, dataType = "number" }: BVAInputPanelProps) {
+export function BVAInputPanel({ config, onChange, dataType = "number", errors = [] }: BVAInputPanelProps) {
   const { t } = useTranslation();
   const hasRanges = Array.isArray(config.ranges) && config.ranges.length > 0;
   const isNumber = dataType === "number";
-  const errors = !isNumber
-    ? validateExtendedRanges(dataType, config.ranges ?? [])
-    : hasRanges
-      ? validateMultiRangeBVAConfig(config.ranges ?? [])
-      : validateBVAConfig(config);
   const placeholderMin = isNumber ? "−∞" : PLACEHOLDERS[dataType].min;
   const placeholderMax = isNumber ? "∞" : PLACEHOLDERS[dataType].max;
   const inputMode = isNumber || dataType === "strlen" ? "decimal" : "text";
@@ -254,7 +250,7 @@ export function BVAInputPanel({ config, onChange, dataType = "number" }: BVAInpu
 
       {/* Validierungsfehler */}
       {errors.length > 0 && (
-        <div className="bg-theme-danger-soft border border-theme-danger-border rounded-lg p-3">
+        <div role="alert" className="bg-theme-danger-soft border border-theme-danger-border rounded-lg p-3">
           {errors.map((err, idx) => (
             <p key={idx} className="text-sm text-theme-danger">
               {err}

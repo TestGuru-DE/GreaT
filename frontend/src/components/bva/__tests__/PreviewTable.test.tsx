@@ -3,7 +3,7 @@ import "../../../i18n"; // Texte in deutscher Sprache (A-14: Komponente nutzt t(
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { PreviewTable } from "../PreviewTable";
-import type { BVAPoint } from "../../../lib/bva-calc";
+import type { BVAPoint } from "../../../lib/bva-types";
 
 describe("PreviewTable", () => {
   it("rendert leere Tabelle wenn keine Punkte", () => {

@@ -8,7 +8,12 @@ Boundary Value Analysis (BVA) - ISTQB-konform.
 Quelle: ISTQB Foundation Level Syllabus, Boundary Value Analysis.
 
 REQ-6007: Erweiterung fuer Datum, Uhrzeit, Datum+Uhrzeit und Stringlaengen.
+
+Diese Berechnung ist die einzige: Die Oberflaeche holt Vorschau und Pruefung ueber
+POST /api/categories/{cid}/bva/preview (calculate_bva) und rechnet nicht selbst.
 """
+import re
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
@@ -20,27 +25,54 @@ def _normalize_decimal_text(raw: Union[str, int, float]) -> str:
 
 
 class BVAError(ValueError):
-    """Wird geworfen bei ungültigen BVA-Parametern (Rückwärtskompatibilität)."""
+    """Ungueltige BVA-Parameter.
+
+    code: sprachneutraler Fehlercode (die Oberflaeche uebersetzt errors.codes.<code>),
+    params: Platzhalter fuer die Meldung, z. B. {"range": 2} fuer den zweiten Bereich.
+    """
+
+    def __init__(self, message: str, code: str = "bva_invalid", params: Optional[dict] = None):
+        super().__init__(message)
+        self.code = code
+        self.params = dict(params or {})
+
+
+@contextmanager
+def _range_context(index: int):
+    """Fehler beim Lesen eines Bereichs nennen die Nummer des Bereichs (ab 1)."""
+    try:
+        yield
+    except BVAError as exc:
+        exc.params.setdefault("range", index)
+        raise
 
 
 # BUG C-04: Grenzen fuer Zahlen. Darueber rundet Decimal (28 Stellen) min-1 zu min
 # bzw. str(int(...)) erzeugt riesige Zeichenketten.
 _MAX_DECIMALS = 10
+# Nur Dezimalschreibweise (auch mit Exponent); kein Hex, kein NaN/Unendlich
+_NUMBER_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 
 
 def _parse_number(raw: Union[str, int, float]) -> Decimal:
     """Zahl fuer die BVA lesen; BVAError statt 500 bei NaN, Unendlich, Riesenwerten, Text."""
+    text = _normalize_decimal_text(raw)
+    if not _NUMBER_RE.match(text):
+        raise BVAError(f"Ungültige Zahl: {raw!r}", "bva_invalid_number", {"value": str(raw)})
     try:
-        value = Decimal(_normalize_decimal_text(raw))
+        value = Decimal(text)
     except ArithmeticError as exc:  # InvalidOperation, aber auch Overflow (z. B. 1e999999999)
-        raise BVAError(f"Ungültige Zahl: {raw!r}") from exc
+        raise BVAError(f"Ungültige Zahl: {raw!r}", "bva_invalid_number", {"value": str(raw)}) from exc
     if not value.is_finite():
-        raise BVAError(f"Ungültige Zahl: {raw!r} (NaN/Unendlich nicht erlaubt)")
+        raise BVAError(f"Ungültige Zahl: {raw!r} (NaN/Unendlich nicht erlaubt)", "bva_invalid_number",
+                       {"value": str(raw)})
     # Groesse ueber den Exponenten pruefen: abs() wuerde bei 1e999999999 selbst ueberlaufen
     if value != 0 and value.adjusted() >= 15:
-        raise BVAError(f"Zahl zu groß: {raw!r} (Betrag maximal 10^15)")
+        raise BVAError(f"Zahl zu groß: {raw!r} (Betrag maximal 10^15)", "bva_number_too_large",
+                       {"value": str(raw)})
     if value != 0 and value.as_tuple().exponent < -_MAX_DECIMALS:
-        raise BVAError(f"Zu viele Nachkommastellen: {raw!r} (maximal {_MAX_DECIMALS})")
+        raise BVAError(f"Zu viele Nachkommastellen: {raw!r} (maximal {_MAX_DECIMALS})",
+                       "bva_too_many_decimals", {"value": str(raw), "max": _MAX_DECIMALS})
     return value
 
 
@@ -93,7 +125,7 @@ def generate_bva_values(
         candidates = [lo - 2*eps, lo - eps, lo, lo + eps,
                       hi - eps,   hi,        hi + eps, hi + 2*eps]
     else:
-        raise BVAError(f"points muss 2, 3 oder 4 sein, nicht {points!r}")
+        raise BVAError(f"points muss 2, 3 oder 4 sein, nicht {points!r}", "bva_invalid_points")
 
     # Deduplizieren + sortieren
     seen: set[Decimal] = set()
@@ -122,12 +154,14 @@ class BVARange:
     is_valid: bool = True  # REQ-4015: Explizites Flag für erlaubte/unerlaubte Äquivalenzklassen
 
 
-@dataclass  
+@dataclass
 class BVAMultiRangeResult:
     """Ergebnis einer Multi-Range-BVA."""
     value: str
     is_error: bool
     source_range: str  # z.B. "1-100 (erlaubt)"
+    label: str = ""    # Position zur Grenze, z. B. "min-1", "max"
+    kind: str = ""     # Lage zum erzeugenden Bereich: boundary, inside, outside
 
 
 def _parse_optional_decimal(raw: str) -> Optional[Decimal]:
@@ -145,12 +179,19 @@ def _format_bound(raw: str, is_min: bool) -> str:
     return str(raw)
 
 
+def _min_greater_max(r) -> BVAError:
+    # BUG C-05 / REQ-6007: Min > Max wird gemeldet statt still vertauscht
+    return BVAError(f"Min ist größer als Max: {r.min_val} > {r.max_val}", "bva_min_greater_max")
+
+
 def _normalize_range(r: BVARange) -> tuple[Optional[Decimal], Optional[Decimal], str, str]:
     lo = _parse_optional_decimal(r.min_val)
     hi = _parse_optional_decimal(r.max_val)
+    if lo is None and hi is None:
+        # Ein Bereich ohne jede Grenze ergab frueher still keine Werte
+        raise BVAError("Minimum oder Maximum erforderlich", "bva_range_bounds_required")
     if lo is not None and hi is not None and lo > hi:
-        # BUG C-05 / REQ-6007: Min > Max wird gemeldet statt still vertauscht
-        raise BVAError(f"Min ist größer als Max: {r.min_val} > {r.max_val}")
+        raise _min_greater_max(r)
     return lo, hi, _format_bound(r.min_val, True), _format_bound(r.max_val, False)
 
 
@@ -168,31 +209,33 @@ def _range_overlaps(left: tuple[Optional[Decimal], Optional[Decimal]], right: tu
     return left_hi_cmp >= right_lo_cmp
 
 
-def _generate_range_candidates(lo: Optional[Decimal], hi: Optional[Decimal], points: int) -> list[Decimal]:
+def _generate_range_candidates(lo: Optional[Decimal], hi: Optional[Decimal],
+                               points: int) -> list[tuple[Decimal, str]]:
+    """(Wert, Beschriftung) je Punkt der 2/3/4-Punkt-Methode.
+
+    Halboffene Bereiche: dieselben Punkte wie an der entsprechenden Grenze eines
+    geschlossenen Bereichs, also auch der ungültige Außenpunkt (max+1 bzw. min-1).
+    """
+    offsets = _offsets(points)
     if lo is None and hi is None:
         return []
+    eps = _epsilon(lo if lo is not None else hi, hi if hi is not None else lo)
+    result = []
+    for offset, label, at_min in offsets:
+        bound = lo if at_min else hi
+        if bound is not None:
+            # Offset 0: die Grenze in der eingegebenen Schreibweise (1 statt 1.00)
+            result.append((bound + offset * eps if offset else bound, label))
+    return result
 
-    # Halboffene Bereiche: dieselben Punkte wie an der entsprechenden Grenze eines
-    # geschlossenen Bereichs, also auch der ungültige Außenpunkt (max+1 bzw. min-1).
-    if lo is None:
-        eps = _epsilon(hi, hi)
-        return [hi + offset * eps for offset, _label, at_min in _offsets(points) if not at_min]
 
-    if hi is None:
-        eps = _epsilon(lo, lo)
-        return [lo + offset * eps for offset, _label, at_min in _offsets(points) if at_min]
-
-    eps = _epsilon(lo, hi)
-    if points == 2:
-        return [lo - eps, lo, hi, hi + eps]
-    if points == 3:
-        return [lo - eps, lo, lo + eps, hi - eps, hi, hi + eps]
-    if points == 4:
-        return [
-            lo - (eps * 2), lo - eps, lo, lo + eps,
-            hi - eps, hi, hi + eps, hi + (eps * 2),
-        ]
-    raise BVAError(f"points muss 2, 3 oder 4 sein, nicht {points!r}")
+def _kind(value: Decimal, lo: Optional[Decimal], hi: Optional[Decimal]) -> str:
+    """Lage eines Werts zu seinem Bereich: Grenze, innerhalb oder außerhalb."""
+    if value == lo or value == hi:
+        return "boundary"
+    if (lo is not None and value < lo) or (hi is not None and value > hi):
+        return "outside"
+    return "inside"
 
 
 def generate_multi_range_bva(
@@ -219,15 +262,21 @@ def generate_multi_range_bva(
     """
     if not ranges:
         return []
+    _offsets(points)  # ungueltige Methode vor allen anderen Pruefungen melden
 
-    normalized_ranges = [_normalize_range(r) for r in ranges]
+    normalized_ranges = []
+    for number, r in enumerate(ranges, 1):
+        with _range_context(number):
+            normalized_ranges.append(_normalize_range(r))
     ordered = sorted(enumerate(normalized_ranges), key=lambda item: _range_sort_key(item[1][0], item[1][1]))
 
     for idx in range(1, len(ordered)):
         prev = ordered[idx - 1][1][:2]
         current = ordered[idx][1][:2]
         if _range_overlaps(prev, current):
-            raise BVAError("Bereiche dürfen sich nicht überschneiden oder berühren.")
+            first, second = sorted((ordered[idx - 1][0] + 1, ordered[idx][0] + 1))
+            raise BVAError("Bereiche dürfen sich nicht überschneiden oder berühren.", "bva_ranges_overlap",
+                           {"a": first, "b": second})
 
     all_candidates: dict[Decimal, BVAMultiRangeResult] = {}
 
@@ -235,7 +284,7 @@ def generate_multi_range_bva(
         raw_values = _generate_range_candidates(lo, hi, points)
         source_range = f"{min_label}-{max_label} ({'erlaubt' if ranges[index].allowed else 'nicht erlaubt'})"
 
-        for candidate in raw_values:
+        for candidate, label in raw_values:
             value_str = _format_decimal(candidate)
             if candidate in all_candidates:
                 continue
@@ -243,6 +292,8 @@ def generate_multi_range_bva(
                 value=value_str,
                 is_error=_classify_value(candidate, ranges),
                 source_range=source_range,
+                label=label,
+                kind=_kind(candidate, lo, hi),
             )
 
     return [all_candidates[k] for k in sorted(all_candidates.keys())]
@@ -293,6 +344,8 @@ class BVAValue:
     is_error: bool
     vtype: str  # 'date', 'time', 'datetime', 'strlen', 'number'
     label: str = ""  # Beschreibung, z.B. "min", "29.02. Schaltjahr"
+    kind: str = ""  # nur Zahlen: boundary, inside, outside (Zahlenstrahl der Vorschau)
+    source_range: str = ""  # nur Zahlen: erzeugender Bereich, z. B. "1-100 (erlaubt)"
 
 
 @dataclass
@@ -319,7 +372,7 @@ _MAX_ENUM_EXTRAS = 12
 
 def _offsets(points: int):
     if points not in _OFFSETS:
-        raise BVAError(f"points muss 2, 3 oder 4 sein, nicht {points!r}")
+        raise BVAError(f"points muss 2, 3 oder 4 sein, nicht {points!r}", "bva_invalid_points")
     return _OFFSETS[points]
 
 
@@ -331,7 +384,8 @@ def _normalize_extras(extras) -> dict:
         return {str(k): bool(v) for k, v in extras.items()}
     if isinstance(extras, (list, tuple, set)):
         return {str(k): True for k in extras}
-    raise BVAError("extras muss ein Objekt {Name: true/false} oder eine Liste von Namen sein")
+    raise BVAError("extras muss ein Objekt {Name: true/false} oder eine Liste von Namen sein",
+                   "bva_invalid_option")
 
 
 def _limit_enum(values: list) -> list:
@@ -341,11 +395,15 @@ def _limit_enum(values: list) -> list:
 
 
 def _check_overlaps(intervals: list[tuple]) -> None:
-    """Intervalle (lo, hi) eines geordneten Typs duerfen sich nicht ueberschneiden."""
-    ordered = sorted(intervals)
-    for (lo1, hi1), (lo2, hi2) in zip(ordered, ordered[1:]):
-        if lo2 <= hi1:
-            raise BVAError("Bereiche dürfen sich nicht überschneiden.")
+    """Intervalle (lo, hi[, Bereichsnummer]) eines geordneten Typs duerfen sich nicht ueberschneiden."""
+    ordered = sorted(intervals, key=lambda item: (item[0], item[1]))
+    for left, right in zip(ordered, ordered[1:]):
+        if right[0] <= left[1]:
+            params = {}
+            if len(left) > 2 and len(right) > 2:
+                first, second = sorted((left[2], right[2]))
+                params = {"a": first, "b": second}
+            raise BVAError("Bereiche dürfen sich nicht überschneiden.", "bva_ranges_overlap", params)
 
 
 class _Collector:
@@ -377,16 +435,18 @@ def _in_allowed(intervals_with_flag: list[tuple], key) -> bool:
 
 # --- Datum ----------------------------------------------------------------
 
+_DATE_RE = re.compile(r"^(\d{4})-(\d{1,2})-(\d{1,2})$")
+
+
 def _parse_date(raw: str) -> date:
-    """Parsiert ein Datum im Format 'YYYY-MM-DD'."""
+    """Parsiert ein Datum im Format 'YYYY-MM-DD' (ohne Vorzeichen)."""
     try:
-        parts = str(raw).strip().split("-")
-        if len(parts) != 3:
+        match = _DATE_RE.match(str(raw).strip())
+        if not match:
             raise ValueError
-        y, m, d = int(parts[0]), int(parts[1]), int(parts[2])
-        return date(y, m, d)
-    except (ValueError, IndexError, TypeError, OverflowError) as exc:
-        raise BVAError(f"Ungültiges Datum: {raw!r}. Format: YYYY-MM-DD") from exc
+        return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise BVAError(f"Ungültiges Datum: {raw!r}. Format: YYYY-MM-DD", "bva_invalid_date") from exc
 
 
 _DATE_FORMATS = ("iso", "de")
@@ -451,14 +511,15 @@ def generate_multi_range_bva_date(
     """
     extras = _normalize_extras(extras)
     if fmt not in _DATE_FORMATS:
-        raise BVAError(f"Unbekanntes Datumsformat: {fmt!r}. Erlaubt: iso, de")
+        raise BVAError(f"Unbekanntes Datumsformat: {fmt!r}. Erlaubt: iso, de", "bva_invalid_option")
     parsed = []
-    for r in ranges:
-        lo, hi = _parse_date(r.min_val), _parse_date(r.max_val)
-        if lo > hi:
-            raise BVAError(f"Min ist größer als Max: {r.min_val} > {r.max_val}")
+    for number, r in enumerate(ranges, 1):
+        with _range_context(number):
+            lo, hi = _parse_date(r.min_val), _parse_date(r.max_val)
+            if lo > hi:
+                raise _min_greater_max(r)
         parsed.append((lo.toordinal(), hi.toordinal(), r.allowed))
-    _check_overlaps([(lo, hi) for lo, hi, _ in parsed])
+    _check_overlaps([(lo, hi, n) for n, (lo, hi, _) in enumerate(parsed, 1)])
 
     first, last = date.min.toordinal(), date.max.toordinal()
     out = _Collector(
@@ -523,17 +584,18 @@ _TIME_FORMATS = ("HH:MM", "HH:MM:SS")
 _STEPS = {"minute": 60, "second": 1}
 
 
+_TIME_RE = re.compile(r"^(\d{1,2}):(\d{2})(?::(\d{2}))?$")
+
+
 def _parse_time(raw: str) -> time:
-    """Parsiert eine Uhrzeit im Format 'HH:MM' oder 'HH:MM:SS'."""
+    """Parsiert eine Uhrzeit im Format 'HH:MM' oder 'HH:MM:SS' (ohne Vorzeichen, z. B. nicht -00:01)."""
     try:
-        parts = str(raw).strip().split(":")
-        if len(parts) == 2:
-            return time(int(parts[0]), int(parts[1]))
-        if len(parts) == 3:
-            return time(int(parts[0]), int(parts[1]), int(parts[2]))
-        raise ValueError
-    except (ValueError, IndexError, TypeError) as exc:
-        raise BVAError(f"Ungültige Uhrzeit: {raw!r}. Format: HH:MM oder HH:MM:SS") from exc
+        match = _TIME_RE.match(str(raw).strip())
+        if not match:
+            raise ValueError
+        return time(int(match.group(1)), int(match.group(2)), int(match.group(3) or 0))
+    except (ValueError, TypeError) as exc:
+        raise BVAError(f"Ungültige Uhrzeit: {raw!r}. Format: HH:MM oder HH:MM:SS", "bva_invalid_time") from exc
 
 
 def _format_time(t: time, fmt: str = "HH:MM") -> str:
@@ -557,7 +619,7 @@ def _seconds_to_time(sec: int) -> Optional[time]:
 
 def _step_seconds(step: str) -> int:
     if step not in _STEPS:
-        raise BVAError(f"Unbekannte Schrittweite: {step!r}. Erlaubt: minute, second")
+        raise BVAError(f"Unbekannte Schrittweite: {step!r}. Erlaubt: minute, second", "bva_invalid_option")
     return _STEPS[step]
 
 
@@ -577,17 +639,18 @@ def generate_multi_range_bva_time(
     """
     extras = _normalize_extras(extras)
     if fmt not in _TIME_FORMATS:
-        raise BVAError(f"Unbekanntes Zeitformat: {fmt!r}. Erlaubt: HH:MM, HH:MM:SS")
+        raise BVAError(f"Unbekanntes Zeitformat: {fmt!r}. Erlaubt: HH:MM, HH:MM:SS", "bva_invalid_option")
     step_sec = _step_seconds(step)
     if step_sec == 1:
         fmt = "HH:MM:SS"  # Sekundenschritte brauchen Sekunden im Format
 
     parsed = []    # (lo, hi, allowed) in Sekunden; lo > hi = ueber Mitternacht
     intervals = []  # fuer die Ueberschneidungspruefung, Mitternachtsbereiche geteilt
-    for r in ranges:
-        lo, hi = _time_to_seconds(_parse_time(r.min_val)), _time_to_seconds(_parse_time(r.max_val))
+    for number, r in enumerate(ranges, 1):
+        with _range_context(number):
+            lo, hi = _time_to_seconds(_parse_time(r.min_val)), _time_to_seconds(_parse_time(r.max_val))
         parsed.append((lo, hi, r.allowed))
-        intervals += [(lo, hi)] if lo <= hi else [(lo, _DAY - 1), (0, hi)]
+        intervals += [(lo, hi, number)] if lo <= hi else [(lo, _DAY - 1, number), (0, hi, number)]
     _check_overlaps(intervals)
 
     def contains(lo, hi, sec):
@@ -632,6 +695,10 @@ def generate_bva_time(
 
 # --- Datum+Uhrzeit -----------------------------------------------------------
 
+# Real vorkommende Offsets: -14:00 bis +14:00, Minuten 00-59
+_TZ_RE = re.compile(r"^([+-])(0\d|1[0-4]):([0-5]\d)$")
+
+
 def _parse_tz(raw: Optional[str]):
     """BUG C-10: Zeitzone als ISO-8601-Offset (+02:00, -05:30, Z)."""
     if raw is None or str(raw).strip() == "":
@@ -639,10 +706,11 @@ def _parse_tz(raw: Optional[str]):
     text = str(raw).strip()
     if text.upper() == "Z":
         return timezone.utc
-    try:
-        return datetime.fromisoformat("2000-01-01T00:00:00" + text).tzinfo
-    except ValueError as exc:
-        raise BVAError(f"Ungültige Zeitzone: {raw!r}. Format: +HH:MM, -HH:MM oder Z") from exc
+    match = _TZ_RE.match(text)
+    if not match:
+        raise BVAError(f"Ungültige Zeitzone: {raw!r}. Format: +HH:MM, -HH:MM oder Z", "bva_invalid_timezone")
+    offset = timedelta(hours=int(match.group(2)), minutes=int(match.group(3)))
+    return timezone(-offset if match.group(1) == "-" else offset)
 
 
 def _parse_datetime(raw: str, tz=None) -> datetime:
@@ -650,7 +718,7 @@ def _parse_datetime(raw: str, tz=None) -> datetime:
     try:
         dt = datetime.fromisoformat(str(raw).strip())
     except (ValueError, AttributeError, TypeError) as exc:
-        raise BVAError(f"Ungültiges Datum+Uhrzeit: {raw!r}. Format: ISO 8601") from exc
+        raise BVAError(f"Ungültiges Datum+Uhrzeit: {raw!r}. Format: ISO 8601", "bva_invalid_datetime") from exc
     if tz is not None:
         dt = dt.replace(tzinfo=tz) if dt.tzinfo is None else dt.astimezone(tz)
     return dt
@@ -675,16 +743,17 @@ def generate_multi_range_bva_datetime(
     tzinfo = _parse_tz(tz)
 
     parsed = []
-    for r in ranges:
-        lo, hi = _parse_datetime(r.min_val, tzinfo), _parse_datetime(r.max_val, tzinfo)
-        if (lo.tzinfo is None) != (hi.tzinfo is None) or (
-                parsed and (parsed[0][0].tzinfo is None) != (lo.tzinfo is None)):
-            raise BVAError("Angaben mit und ohne Zeitzone gemischt. Bitte einheitlich angeben "
-                           "oder die Zeitzonen-Option setzen.")
-        if lo > hi:
-            raise BVAError(f"Min ist größer als Max: {r.min_val} > {r.max_val}")
+    for number, r in enumerate(ranges, 1):
+        with _range_context(number):
+            lo, hi = _parse_datetime(r.min_val, tzinfo), _parse_datetime(r.max_val, tzinfo)
+            if (lo.tzinfo is None) != (hi.tzinfo is None) or (
+                    parsed and (parsed[0][0].tzinfo is None) != (lo.tzinfo is None)):
+                raise BVAError("Angaben mit und ohne Zeitzone gemischt. Bitte einheitlich angeben "
+                               "oder die Zeitzonen-Option setzen.", "bva_mixed_timezone")
+            if lo > hi:
+                raise _min_greater_max(r)
         parsed.append((lo, hi, r.allowed))
-    _check_overlaps([(lo, hi) for lo, hi, _ in parsed])
+    _check_overlaps([(lo, hi, n) for n, (lo, hi, _) in enumerate(parsed, 1)])
 
     out = _Collector("datetime", classify=lambda dt: not _in_allowed(parsed, dt),
                      render=lambda dt: dt.isoformat(), sort_key=lambda dt: (dt, 0))
@@ -736,10 +805,11 @@ def _parse_length(raw) -> int:
     text = str(raw).strip()
     # Nur ASCII-Ziffern: "²".isdigit() ist True, int("²") wirft aber ValueError
     if not (text.isascii() and text.isdigit()):
-        raise BVAError(f"Stringlänge muss eine ganze Zahl >= 0 sein, nicht {raw!r}")
+        raise BVAError(f"Stringlänge muss eine ganze Zahl >= 0 sein, nicht {raw!r}", "bva_invalid_strlen")
     value = int(text)
     if value > _MAX_STRLEN:
-        raise BVAError(f"Stringlänge zu groß: {value} (maximal {_MAX_STRLEN})")
+        raise BVAError(f"Stringlänge zu groß: {value} (maximal {_MAX_STRLEN})", "bva_strlen_too_large",
+                       {"max": _MAX_STRLEN})
     return value
 
 
@@ -759,14 +829,16 @@ def generate_multi_range_bva_strlen(
 
     extras = _normalize_extras(extras)
     if charset not in CHARSETS:
-        raise BVAError(f"Unbekanntes charset: {charset!r}. Erlaubt: {list(CHARSETS.keys())}")
+        raise BVAError(f"Unbekanntes charset: {charset!r}. Erlaubt: {list(CHARSETS.keys())}",
+                       "bva_invalid_option")
     parsed = []
-    for r in ranges:
-        lo, hi = _parse_length(r.min_val), _parse_length(r.max_val)
-        if lo > hi:
-            raise BVAError(f"Min ist größer als Max: {r.min_val} > {r.max_val}")
+    for number, r in enumerate(ranges, 1):
+        with _range_context(number):
+            lo, hi = _parse_length(r.min_val), _parse_length(r.max_val)
+            if lo > hi:
+                raise _min_greater_max(r)
         parsed.append((lo, hi, r.allowed))
-    _check_overlaps([(lo, hi) for lo, hi, _ in parsed])
+    _check_overlaps([(lo, hi, n) for n, (lo, hi, _) in enumerate(parsed, 1)])
 
     def render(length: int) -> str:
         return "" if length == 0 else make_value(length, charset)
@@ -811,9 +883,10 @@ def generate_bva_strlen(
     try:
         min_number = int(min_len)
     except (TypeError, ValueError) as exc:
-        raise BVAError(f"Stringlänge muss eine ganze Zahl >= 0 sein, nicht {min_len!r}") from exc
+        raise BVAError(f"Stringlänge muss eine ganze Zahl >= 0 sein, nicht {min_len!r}",
+                       "bva_invalid_strlen") from exc
     if min_number < 0:
-        raise BVAError(f"min_len muss >= 0 sein, nicht {min_len}")
+        raise BVAError(f"min_len muss >= 0 sein, nicht {min_len}", "bva_invalid_strlen")
     return generate_multi_range_bva_strlen([TypedRange(str(min_len), str(max_len))], points, charset, extras)
 
 
@@ -826,7 +899,7 @@ def generate_multi_range_bva_typed(
     """REQ-6007: Einstieg fuer die API (type: date, time, datetime, strlen)."""
     options = options or {}
     if not isinstance(options, dict):
-        raise BVAError("options muss ein Objekt sein")
+        raise BVAError("options muss ein Objekt sein", "bva_invalid_option")
     extras = options.get("extras")
     if bva_type == "date":
         return generate_multi_range_bva_date(ranges, points, options.get("format", "iso"), extras)
@@ -838,4 +911,41 @@ def generate_multi_range_bva_typed(
                                                  extras, options.get("timezone"))
     if bva_type == "strlen":
         return generate_multi_range_bva_strlen(ranges, points, options.get("charset", "alpha"), extras)
-    raise BVAError(f"Unbekannter BVA-Typ: {bva_type!r}")
+    raise BVAError(f"Unbekannter BVA-Typ: {bva_type!r}", "bva_unknown_type")
+
+
+# Erlaubte Optionen je Typ (Restbefund C-14: unpassende Optionen nicht still ignorieren)
+ALLOWED_OPTIONS = {
+    "number": set(),
+    "date": {"format", "extras"},
+    "time": {"format", "step", "extras"},
+    "datetime": {"step", "extras", "timezone"},
+    "strlen": {"charset", "extras"},
+}
+
+
+def calculate_bva(
+    bva_type: str,
+    ranges: list[TypedRange],
+    points: int = 2,
+    options: Optional[dict] = None,
+) -> list[BVAValue]:
+    """Einzige BVA-Berechnung fuer Vorschau und Uebernahme (alle Typen).
+
+    Zahlen tragen zusaetzlich Lage (kind) und erzeugenden Bereich (source_range)
+    fuer Zahlenstrahl und Vorschautabelle.
+    """
+    options = options or {}
+    if not isinstance(options, dict):
+        raise BVAError("options muss ein Objekt sein", "bva_invalid_option")
+    if bva_type not in ALLOWED_OPTIONS:
+        raise BVAError(f"Unbekannter BVA-Typ: {bva_type!r}", "bva_unknown_type")
+    unknown = sorted(set(options) - ALLOWED_OPTIONS[bva_type])
+    if unknown:
+        raise BVAError(f"Unbekannte Option(en) fuer Typ {bva_type}: {', '.join(unknown)}",
+                       "bva_unknown_option", {"options": ", ".join(unknown)})
+    if bva_type == "number":
+        results = generate_multi_range_bva([BVARange(r.min_val, r.max_val, r.allowed) for r in ranges], points)
+        return [BVAValue(value=r.value, is_error=r.is_error, vtype="number", label=r.label,
+                         kind=r.kind, source_range=r.source_range) for r in results]
+    return generate_multi_range_bva_typed(bva_type, ranges, points, options)
