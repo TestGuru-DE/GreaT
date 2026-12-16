@@ -1383,6 +1383,7 @@ Im JSON-Format "data-driven" behalten `id`, `has_error_value` und `origin` ihre 
 
 - Spaltenköpfe folgen der Sprache der Oberfläche. Per API wählt `?lang=de|en` die Sprache; ohne Angabe gilt der Header `Accept-Language`, sonst Deutsch.
 - Sehr lange Werte aus der Grenzwertanalyse (Stringlänge über 500 Zeichen) speichert G.R.E.A.T. als Platzhalter, z. B. `<STR len=1001 charset=alnum>`. Beim Export der Testfälle wird daraus eine echte Zeichenkette der angegebenen Länge; derselbe Platzhalter ergibt immer dieselbe Zeichenkette. In der Oberfläche und in der Modelldatei bleibt der Platzhalter stehen.
+- Für ausgeschriebene Langwerte gelten zwei Grenzen: Ein Wert mit mehr als 1 Million Zeichen bleibt auch im Export als Platzhalter stehen. Haben alle Langwerte eines Exports zusammen mehr als 50 Millionen Zeichen, bricht der Export mit einer Meldung ab; verwenden Sie dann weniger oder kürzere Langwerte. Jeder Testfall zählt einzeln, auch wenn derselbe Wert mehrfach vorkommt.
 
 ### 8.6 Weitere Exportformate
 

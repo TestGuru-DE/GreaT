@@ -21,7 +21,7 @@ from ..auth_deps import require_api_capable, require_writer, require_scope
 from ..api_types import DbId
 from .. import generation_snapshot, models, schemas
 from ..config import get_max_testcases, get_max_combinations, get_generation_timeout, get_max_tuples  # REQ-4018: konfigurierbare Obergrenze
-from ..export_utils import concrete_assignments, concrete_value, escape_spreadsheet_value  # B-05, REQ-6007
+from ..export_utils import ConcreteValues, escape_spreadsheet_value  # B-05, REQ-6007
 from combinatorics.utils import compute_cartesian_size
 from ..services import (
     load_categories_values,
@@ -724,9 +724,10 @@ def export_generation_delta(
     writer = csv.writer(out, delimiter=";", lineterminator="\r\n", quoting=csv.QUOTE_MINIMAL)
     writer.writerow([escape_spreadsheet_value(h) for h in
                      [words["status"], words["testCase"], *headers, words["changes"]]])
+    concrete = ConcreteValues()
     for row in rows:
         writer.writerow([words[row["status"]], escape_spreadsheet_value(row["name"]),
-                         *[escape_spreadsheet_value(concrete_value(row["values"].get(h, ""))) for h in headers],
+                         *[escape_spreadsheet_value(concrete.value(row["values"].get(h, ""))) for h in headers],
                          escape_spreadsheet_value(describe(row))])
     return Response(content=("\ufeff" + out.getvalue()).encode("utf-8"),
                     media_type="text/csv; charset=utf-8",
@@ -1090,10 +1091,11 @@ def export_generation_csv(
     headers.append(exh["errorValue"])  # REQ-3063 / REQ-6005
     writer.writerow(headers)
 
+    concrete = ConcreteValues()
     for tc in tcs:
         a = assignment_from_testcase(db, tc.id)
         row = [escape_spreadsheet_value(tc.name)]
-        row += [escape_spreadsheet_value(concrete_value(a.get(h, ""))) for h in cat_headers]  # B-05, REQ-6007
+        row += [escape_spreadsheet_value(concrete.value(a.get(h, ""))) for h in cat_headers]  # B-05, REQ-6007
         row += [tc.id, gen.id, gen.strategy]
         if include_status:
             row.append(status_for_assignment(gen.project_id, a, db))
@@ -1204,6 +1206,7 @@ def export_generation_json(
 
     values_by_tc = _values_by_testcase(db, gen_id)  # eine Abfrage statt einer je Testfall
     testcases_out: List[dict] = []
+    concrete = ConcreteValues()
     for tc in testcases_db:
         vals = values_by_tc.get(tc.id, [])
         assignments = {}
@@ -1218,7 +1221,7 @@ def export_generation_json(
         has_error = any(val in error_values for val in assignments.values() if val)
         testcases_out.append({
             "name": tc.name,
-            "assignments": concrete_assignments(assignments),  # REQ-6007: symbolische Werte aufloesen
+            "assignments": concrete.assignments(assignments),  # REQ-6007: symbolische Werte aufloesen
             "has_error_value": has_error,
         })
 
@@ -1312,6 +1315,7 @@ def export_generation_xlsx(
 
     # Datenzeilen – B-05: Textwerte escapen, IDs als Zahl belassen
     values_by_tc = _values_by_testcase(db, gen_id)  # eine Abfrage statt einer je Testfall
+    concrete = ConcreteValues()
     for row_idx, tc in enumerate(testcases_db, start=2):
         vals = values_by_tc.get(tc.id, [])
         assignments = {}
@@ -1322,7 +1326,7 @@ def export_generation_xlsx(
             elif cat_name is None:
                 cat_name = f"cat#{v.category_id}"
             assignments[cat_name] = v.value
-        row_data = [tc.name] + [concrete_value(assignments.get(h, "")) for h in cat_headers]  # REQ-6007
+        row_data = [tc.name] + [concrete.value(assignments.get(h, "")) for h in cat_headers]  # REQ-6007
         row_data += [tc.id, gen.id, gen.strategy]
         # REQ-3063: Fehlerwert markieren
         has_error = any(val in error_values for val in assignments.values() if val)
@@ -1434,6 +1438,7 @@ def export_generation_format(
 
     values_by_tc = _values_by_testcase(db, gen_id)  # eine Abfrage statt einer je Testfall
     testcases_out: list[dict] = []
+    concrete = ConcreteValues()
     for tc in testcases_db:
         vals = values_by_tc.get(tc.id, [])
         assignments = {}
@@ -1449,7 +1454,7 @@ def export_generation_format(
         testcases_out.append({
             "id": tc.id,
             "name": tc.name,
-            "assignments": concrete_assignments(assignments),  # REQ-6007: symbolische Werte aufloesen
+            "assignments": concrete.assignments(assignments),  # REQ-6007: symbolische Werte aufloesen
             "has_error_value": has_error,
             "origin": tc.origin,  # REQ-6009 / Restbefund 9b: Herkunft im Export
         })

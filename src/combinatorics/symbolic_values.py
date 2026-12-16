@@ -21,6 +21,7 @@ from typing import Optional
 # ---------------------------------------------------------------------------
 
 MAX_VALUE_LENGTH = 500  # Werte darueber werden symbolisch gespeichert
+MAX_CONCRETE_LENGTH = 1_000_000  # laengere Werte werden nicht als echte Zeichenkette erzeugt
 
 # Charsets (Zeichenvoerraete)
 CHARSET_ALPHA = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -151,11 +152,13 @@ def concretize_symbolic(symbolic_str: str, seed: Optional[int] = None) -> str:
         Echter String mit der angegebenen Laenge aus dem Zeichenvorrat.
 
     Raises:
-        ValueError: Bei ungültigem symbolischem Wert.
+        ValueError: Bei ungültigem symbolischem Wert oder mehr als MAX_CONCRETE_LENGTH Zeichen.
     """
     sv = parse_symbolic_value(symbolic_str)
     if sv is None:
         raise ValueError(f"Kein gueltiger symbolischer Wert: {symbolic_str!r}")
+    if sv.length > MAX_CONCRETE_LENGTH:
+        raise ValueError(f"Länge {sv.length} überschreitet die Grenze von {MAX_CONCRETE_LENGTH} Zeichen")
 
     charset_chars = CHARSETS[sv.charset]
     if seed is not None:

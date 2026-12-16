@@ -5,7 +5,16 @@ B-05: Schuetzt Werte vor Formel-Injection in Tabellenkalkulationen.
 from __future__ import annotations
 
 import re
+import zlib
 from typing import Any
+
+from fastapi import HTTPException
+
+from .i18n.server_messages import MESSAGES
+
+# Obergrenze fuer alle ausgeschriebenen Langwerte eines Exports zusammen
+MAX_EXPORT_CONCRETE_CHARS = 50_000_000
+EXPORT_TOO_LARGE = MESSAGES["export_too_large"][0]
 
 # Regex fuer reine Zahlen (optional mit Vorzeichen und Dezimaltrenner . oder ,)
 _NUMBER_RE = re.compile(r"^[+-]?\d+([.,]\d+)?$")
@@ -43,27 +52,42 @@ def escape_spreadsheet_value(value: Any) -> Any:
     return value
 
 
-def concrete_value(value: Any) -> Any:
-    """REQ-6007 / Restbefund 9b-9c: Symbolische Langwerte (<STR len=N charset=X>) fuer
-    Testfall-Exporte in echte Zeichenketten aufloesen.
+class ConcreteValues:
+    """REQ-6007 / Restbefund 9b-9c: Symbolische Langwerte (<STR len=N charset=X>) eines
+    Testfall-Exports in echte Zeichenketten aufloesen. Je Export eine Instanz.
 
     Deterministisch: Der Seed haengt nur vom Platzhalter ab, derselbe Wert ergibt in jedem
-    Export dieselbe Zeichenkette. Andere Werte bleiben unveraendert.
+    Export dieselbe Zeichenkette. Andere Werte bleiben unveraendert, ebenso ungueltige Platzhalter
+    und solche ueber MAX_CONCRETE_LENGTH. Alle aufgeloesten Werte zusammen duerfen hoechstens
+    `limit` Zeichen haben (sonst 422), damit kurze Platzhalter den Server nicht ueberlasten.
     """
-    if not isinstance(value, str) or not value.startswith("<STR "):
-        return value
-    import zlib
-    from combinatorics.symbolic_values import concretize_symbolic, is_symbolic
 
-    if not is_symbolic(value):
-        return value
-    return concretize_symbolic(value, seed=zlib.crc32(value.encode("utf-8")))
+    def __init__(self, limit: int | None = None):
+        self._limit = MAX_EXPORT_CONCRETE_CHARS if limit is None else limit
+        self._total = 0
+        self._cache: dict[str, str] = {}
 
+    def value(self, value: Any) -> Any:
+        if not isinstance(value, str) or not value.startswith("<STR "):
+            return value
+        from combinatorics import symbolic_values
 
-def concrete_assignments(assignments: dict) -> dict:
-    """Alle Werte einer Belegung mit concrete_value aufloesen."""
-    return {k: concrete_value(v) for k, v in assignments.items()}
+        try:
+            symbolic = symbolic_values.parse_symbolic_value(value)
+        except ValueError:  # unbekannter Zeichensatz, Laenge 0 oder nicht lesbar
+            return value
+        if symbolic is None or symbolic.length > symbolic_values.MAX_CONCRETE_LENGTH:
+            return value
+        self._total += symbolic.length
+        if self._total > self._limit:
+            raise HTTPException(status_code=422, detail=EXPORT_TOO_LARGE)
+        if value not in self._cache:
+            self._cache[value] = symbolic_values.concretize_symbolic(value, seed=zlib.crc32(value.encode("utf-8")))
+        return self._cache[value]
 
+    def assignments(self, assignments: dict) -> dict:
+        """Alle Werte einer Belegung aufloesen."""
+        return {k: self.value(v) for k, v in assignments.items()}
 
 
 def content_disposition(filename: str) -> str:

@@ -38,6 +38,10 @@ MESSAGES: dict[str, Tuple[str, str]] = {
     "testcase_name_exists": ("Ein Testfall mit diesem Namen existiert in dieser Generierung bereits",
                              "A test case with this name already exists in this generation"),
     "invalid_export_format": ("Unbekanntes Exportformat", "Unknown export format"),
+    "export_too_large": ("Der Export ist zu gross: Die ausgeschriebenen Langwerte haben zusammen mehr als 50 Millionen Zeichen. "
+                         "Bitte weniger oder kuerzere Langwerte verwenden.",
+                         "The export is too large: the long values written out have more than 50 million characters in total. "
+                         "Please use fewer or shorter long values."),
     "invalid_update_mode": ("Unbekannter Update-Modus", "Unknown update mode"),
     "update_not_possible": ("Das Update kann nicht vorbereitet werden", "The update cannot be prepared"),
     "restart_not_supported": ("Neustart nur moeglich, wenn G.R.E.A.T. mit Start.bat oder start.sh gestartet wurde",
