@@ -1489,7 +1489,7 @@ In Settings you find the **Data Backup** option. It creates a JSON export of all
 - Decision table constraints
 - Project information and attachments (2.5)
 
-**Data classes and data nodes** apply to all projects. The backup contains them exactly once, even if there is no project. On restore they are merged with the existing ones: a data node with the same name at the same position is reused and receives any missing values and child nodes. A data class whose name already exists stays unchanged. Older backups that still contain this data per project can still be read; there, too, each node is created only once.
+**Data classes and data nodes** apply to all projects. The backup contains them exactly once, even if there is no project. On restore they are merged with the existing ones: a data node with the same name at the same position is reused and receives any missing values and child nodes. Likewise, a data class with the same name is reused and receives any missing values; existing values and the value type stay, system data classes stay unchanged. Older backups that still contain this data per project can still be read; there, too, each node and each data class is created only once.
 
 **What is NOT backed up:**
 - **Users and passwords:** For security reasons, no user data or passwords are backed up. After restoring, you must log in with existing accounts.

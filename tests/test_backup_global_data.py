@@ -129,3 +129,91 @@ def test_restore_top_level_dataclasses(admin_client, db_session):
     assert db_session.query(DataClass).filter(DataClass.name == "KR-DK").count() == 1
     db_session.delete(db_session.query(DataClass).filter(DataClass.name == "KR-DK").one())
     db_session.commit()
+
+
+# ---------------------------------------------------------------------------
+# Datenklassen werden wie Datenknoten zusammengefuehrt (gleicher Name)
+# ---------------------------------------------------------------------------
+
+def _dataclass(db, name, values, is_system=False, description=None):
+    from app.models import DataClass, DataClassValue
+    dc = DataClass(name=name, value_type="text", is_system=is_system, description=description)
+    db.add(dc)
+    db.flush()
+    for i, v in enumerate(values):
+        db.add(DataClassValue(dataclass_id=dc.id, value=v, sort_order=i))
+    db.commit()
+    return dc.id
+
+
+def _dc_values(db, name):
+    from app.models import DataClass, DataClassValue
+    db.expire_all()
+    dcs = db.query(DataClass).filter(DataClass.name == name).all()
+    assert len(dcs) == 1
+    return [v.value for v in db.query(DataClassValue).filter(DataClassValue.dataclass_id == dcs[0].id)
+            .order_by(DataClassValue.sort_order, DataClassValue.id)]
+
+
+def _drop_dataclass(db, name):
+    from app.models import DataClass
+    db.expire_all()
+    for dc in db.query(DataClass).filter(DataClass.name == name):
+        db.delete(dc)
+    db.commit()
+
+
+def test_restore_twice_merges_dataclasses(admin_client, db_session):
+    _dataclass(db_session, "KR-DK-Zweimal", ["1", "2"])
+    r = admin_client.get("/api/backup")
+    for _ in range(2):
+        files = {"file": ("backup.zip", io.BytesIO(r.content), "application/zip")}
+        res = admin_client.post("/api/backup/restore", files=files, data={"current_password": "testpass123"})
+        assert res.status_code == 200, res.text
+    assert _dc_values(db_session, "KR-DK-Zweimal") == ["1", "2"]
+    _drop_dataclass(db_session, "KR-DK-Zweimal")
+
+
+def test_restore_merges_new_dataclass_values(admin_client, db_session):
+    _dataclass(db_session, "KR-DK-Merge", ["1", "2"])
+    data = {
+        "version": "2.0", "exported_at": "2026-01-01T00:00:00+00:00", "projects": [],
+        "dataclasses": [{"name": "KR-DK-Merge", "value_type": "text", "description": "Zahlen",
+                         "values": ["2", "3", "3", "4"]}],
+    }
+    res = _restore(admin_client, data)
+    assert res.status_code == 200, res.text
+    assert _dc_values(db_session, "KR-DK-Merge") == ["1", "2", "3", "4"]
+    from app.models import DataClass
+    assert db_session.query(DataClass).filter(DataClass.name == "KR-DK-Merge").one().description == "Zahlen"
+    _drop_dataclass(db_session, "KR-DK-Merge")
+
+
+def test_restore_old_backup_with_dataclasses_per_project_merges_values(admin_client, db_session):
+    data = {
+        "version": "2.0", "exported_at": "2026-01-01T00:00:00+00:00",
+        "projects": [
+            {"name": "KR-DK-Alt-P1", "dataclasses": [{"name": "KR-DK-Alt", "value_type": "text", "values": ["x"]}]},
+            {"name": "KR-DK-Alt-P2", "dataclasses": [{"name": "KR-DK-Alt", "value_type": "text", "values": ["x", "y"]}]},
+            {"name": "KR-DK-Alt-P3", "dataclasses": [{"name": "KR-DK-Alt", "value_type": "text", "values": ["z"]}]},
+        ],
+    }
+    res = _restore(admin_client, data)
+    assert res.status_code == 200, res.text
+    assert _dc_values(db_session, "KR-DK-Alt") == ["x", "y", "z"]
+    _drop_dataclass(db_session, "KR-DK-Alt")
+
+
+def test_restore_does_not_change_system_dataclass(admin_client, db_session):
+    _dataclass(db_session, "KR-DK-System", ["s"], is_system=True, description="System")
+    data = {
+        "version": "2.0", "exported_at": "2026-01-01T00:00:00+00:00", "projects": [],
+        "dataclasses": [{"name": "KR-DK-System", "value_type": "text", "description": "fremd",
+                         "values": ["s", "fremd"]}],
+    }
+    res = _restore(admin_client, data)
+    assert res.status_code == 200, res.text
+    assert _dc_values(db_session, "KR-DK-System") == ["s"]
+    from app.models import DataClass
+    assert db_session.query(DataClass).filter(DataClass.name == "KR-DK-System").one().description == "System"
+    _drop_dataclass(db_session, "KR-DK-System")
