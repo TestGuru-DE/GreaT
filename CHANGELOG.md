@@ -2,7 +2,16 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
-## [Unreleased]
+## [2.4.1] – 2026-12-16 – Sicherheit, Barrierefreiheit und Korrekturen
+
+Wartungsrelease mit gehärteter Anmeldung, vollständiger Tastaturbedienung und zahlreichen Korrekturen aus Tests und Code-Review.
+
+**Wichtig beim Update**
+- Nach dem Update ist eine neue Anmeldung nötig.
+- Wer G.R.E.A.T. unter einem zusätzlichen Namen aufruft (DNS-Alias, Reverse-Proxy), trägt diesen in `GREAT_ALLOWED_HOSTS` ein.
+- Manueller Start: `python -m uvicorn app.main:app --app-dir src` (Start.bat, Start.sh und start-dev.bat sind angepasst; der bisherige Befehl funktioniert weiter).
+- Das automatische Update aus älteren Versionen (ab 1.12) startet danach zuverlässig mit dem neuen Startskript.
+- Wiederherstellen und Zurücksetzen der Datenbank verlangen das eigene Anmeldepasswort.
 
 ### 🔒 Anmeldung und Sitzungen
 - Anmeldung, Sitzungen und Herkunftsprüfung überarbeitet: Angaben eines Reverse-Proxys zählen nur noch von dort eingetragenen Adressen (`GREAT_TRUSTED_PROXIES`), die Instanz antwortet nur unter bekannten Host-Namen (`GREAT_ALLOWED_HOSTS`; Rechnername und eigene Adressen sind automatisch erlaubt).
