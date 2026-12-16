@@ -521,7 +521,9 @@ Für komplexe Szenarien mit mehreren erlaubten/verbotenen Bereichen:
 
 **Offene Bereiche:** Bleibt Minimum oder Maximum leer, ist der Bereich nach unten bzw. oben offen. An der vorhandenen Grenze entstehen dieselben Werte wie bei einem geschlossenen Bereich, auch der Wert außerhalb. Beispiel: nur Maximum 100, 2 Punkte ergibt 100 (gültig) und 101 (Fehlerwert). Ob ein Wert gültig ist, richtet sich allein danach, in welchem Bereich er liegt.
 
-**Nachkommastellen:** Die Schrittweite richtet sich nach der Grenze mit den meisten Nachkommastellen (höchstens 10), z. B. 0,0000001 bei 0 bis 0,0000001. Werte werden immer ausgeschrieben, nie in Exponentialschreibweise wie 1E-7.
+**Nachkommastellen:** Die Schrittweite richtet sich nach der Grenze mit den meisten Nachkommastellen (höchstens 10), z. B. 0,0000001 bei 0 bis 0,0000001. Auch nachgestellte Nullen zählen: 1,50 bis 2,50 ergibt die Schrittweite 0,01 (1,49 und 2,51), 0,1 bis 0,9 ergibt 0,0 und 1,0. Werte werden immer ausgeschrieben, nie in Exponentialschreibweise wie 1E-7.
+
+**Vorschau und Prüfung:** Während der Eingabe zeigt der Dialog für alle Datentypen eine Vorschau der Werte mit Position (z. B. min-1, max), Bereich und Status, bei Zahlen zusätzlich den Zahlenstrahl. Die Vorschau berechnet der Server mit derselben Berechnung wie beim Anwenden; sie zeigt also genau die Werte, die angelegt werden. Ungültige Eingaben (z. B. Minimum größer als Maximum, sich überschneidende Bereiche, ein Bereich ganz ohne Grenzen, Text statt Zahl) meldet der Dialog mit der Nummer des Bereichs; **Anwenden** ist dann gesperrt.
 
 **Ergebnis:**
 - Gültige Werte werden als normale Werte angelegt
@@ -2050,6 +2052,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/projects/{pid}/values/delete` | Mehrere Werte löschen (`value_ids`, `force` wie beim einzelnen Löschen) | Writer |
 | `POST` | `/categories/{cid}/bva` | BVA für Kategorie (Grenzwertanalyse); vertauschte Grenzen werden getauscht und mit `swapped` und `warnings` gemeldet | Writer |
 | `POST` | `/categories/{cid}/bva/ranges` | BVA mit mehreren Bereichen | Writer |
+| `POST` | `/categories/{cid}/bva/preview` | Vorschau der BVA ohne Speichern (`type`, `ranges`, `points`, `options` wie `/bva/extended`); Antwort `values` mit `value`, `is_error`, `label`, `kind`, `source_range`; Fehler mit `detail.code` und `detail.params` | Writer |
 
 #### Regeln (`/projects/{pid}/rules/*`)
 

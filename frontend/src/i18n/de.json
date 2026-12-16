@@ -54,7 +54,24 @@
     "readOnly": "Keine Berechtigung: Für dieses Projekt haben Sie nur Lesezugriff.",
     "codes": {
       "export_encoding_unsupported": "Die Testfälle enthalten Zeichen, die in der gewählten Zeichenkodierung nicht darstellbar sind. Bitte UTF-8 wählen.",
-      "list_suggestion_invalid": "Der KI-Vorschlag ist unvollständig und kann nicht übernommen werden. Bitte den Vorschlag neu erzeugen."
+      "list_suggestion_invalid": "Der KI-Vorschlag ist unvollständig und kann nicht übernommen werden. Bitte den Vorschlag neu erzeugen.",
+      "bva_invalid_number": "Ungültige Zahl",
+      "bva_number_too_large": "Zahl zu groß (Betrag höchstens 10^15)",
+      "bva_too_many_decimals": "Zu viele Nachkommastellen (höchstens {{max}})",
+      "bva_min_greater_max": "Minimum ist größer als Maximum",
+      "bva_ranges_overlap": "Bereich {{a}} und Bereich {{b}} überschneiden sich",
+      "bva_range_bounds_required": "Minimum oder Maximum erforderlich",
+      "bva_invalid_date": "Datum im Format JJJJ-MM-TT erwartet",
+      "bva_invalid_time": "Uhrzeit im Format HH:MM oder HH:MM:SS erwartet",
+      "bva_invalid_datetime": "Datum+Uhrzeit im Format JJJJ-MM-TTTHH:MM erwartet",
+      "bva_invalid_strlen": "Ganze Zahl >= 0 erwartet",
+      "bva_strlen_too_large": "Stringlänge zu groß (höchstens {{max}})",
+      "bva_invalid_timezone": "Zeitzone im Format +HH:MM, -HH:MM oder Z erwartet (höchstens ±14:00)",
+      "bva_mixed_timezone": "Angaben mit und ohne Zeitzone gemischt. Bitte einheitlich angeben oder die Zeitzone setzen.",
+      "bva_unknown_option": "Unbekannte Option für diesen Datentyp: {{options}}",
+      "bva_invalid_option": "Ungültige Option",
+      "bva_invalid_points": "Es sind 2, 3 oder 4 Punkte pro Grenze möglich",
+      "bva_unknown_type": "Unbekannter Datentyp"
     }
   },
   "home": {
@@ -859,7 +876,8 @@
         "leading_whitespace": "Führendes Leerzeichen",
         "trailing_whitespace": "Abschließendes Leerzeichen"
       }
-    }
+    },
+    "previewLoading": "Vorschau wird berechnet …"
   },
   "undoRedo": {
     "undo": "Rückgängig",
@@ -1339,23 +1357,7 @@
     "renameError": "Generierung konnte nicht umbenannt werden"
   },
   "bvaValidation": {
-    "outside": "außerhalb",
-    "needRange": "Mindestens ein Bereich erforderlich",
-    "invalidNumberInRange": "Bereich {{n}}: Ungültiger numerischer Wert",
-    "minOrMaxRequired": "Bereich {{n}}: Minimum oder Maximum erforderlich",
-    "noOverlapOrTouch": "Bereiche dürfen sich nicht überschneiden oder berühren.",
-    "minRequired": "Minimum erforderlich",
-    "invalidNumber": "Ungültiger numerischer Wert",
-    "formatDate": "Datum im Format JJJJ-MM-TT erwartet",
-    "formatTime": "Uhrzeit im Format HH:MM oder HH:MM:SS erwartet",
-    "formatDatetime": "Datum+Uhrzeit im Format JJJJ-MM-TTTHH:MM erwartet",
-    "formatStrlen": "Ganze Zahl >= 0 erwartet",
-    "formatTimezone": "Zeitzone im Format +HH:MM, -HH:MM oder Z erwartet",
-    "rangePrefix": "Bereich {{n}}",
-    "minAndMaxRequired": "{{prefix}}: Minimum und Maximum erforderlich",
-    "minGreaterMax": "{{prefix}}: Minimum ist größer als Maximum",
-    "rangesOverlap": "Bereich {{a}} und Bereich {{b}} überschneiden sich",
-    "maxRequired": "Maximum erforderlich"
+    "rangePrefix": "Bereich {{n}}"
   },
   "settingsValidation": {
     "maxTestcases": "Bitte eine ganze Zahl zwischen {{min}} und {{max}} eingeben."
