@@ -1,6 +1,6 @@
 // Agenten-Kette der KI-Analyse (nur Admins): Schritte mit Rolle, Anbieter und Prompts DE/EN,
 // Platzhalter-Hilfe, Standard wiederherstellen und Probelauf mit einem Beispieltext.
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { ArrowDown, ArrowUp, FlaskConical, Plus, RotateCcw, Trash2, TriangleAlert, Workflow } from "lucide-react";
@@ -9,6 +9,7 @@ import {
 } from "../api/client";
 import { ApiError } from "../api/ApiError";
 import { useAuthStore } from "../store/authStore";
+import { useErrorText } from "../hooks/useErrorText";
 
 const ROLES: AiRole[] = ["analyst", "critic", "merger"];
 const CHAINS: AiChainName[] = ["values", "rules", "review", "split"];
@@ -34,20 +35,21 @@ export default function AiChainCard() {
   const [defaults, setDefaults] = useState<AiChainDefaults | null>(null);
   const [providers, setProviders] = useState<AiProvider[]>([]);
   const [lang, setLang] = useState<Lang>(i18n.language.startsWith("en") ? "en" : "de");
-  const [error, setError] = useState<string | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useErrorText(chainError);
+  // Erfolgsmeldung als Schluessel, damit sie nach einem Sprachwechsel neu uebersetzt wird
+  const [msg, setMsg] = useState<"saved" | "resetDone" | null>(null);
   const [busy, setBusy] = useState(false);
   const [chain, setChain] = useState<AiChainName>("values");
   const [trial, setTrial] = useState({ provider_id: 0, text: "", language: lang as Lang, categories: "" });
   const [trialRun, setTrialRun] = useState<AiTrialResult | "running" | null>(null);
 
-  const apply = (c: { steps: AiChainStep[]; is_default: boolean; placeholders: string[]; max_steps: number }) => {
+  const apply = useCallback((c: { steps: AiChainStep[]; is_default: boolean; placeholders: string[]; max_steps: number }) => {
     setSteps(c.steps);
     setSaved(JSON.stringify(c.steps));
     setIsDefault(c.is_default);
     setPlaceholders(c.placeholders);
     setMaxSteps(c.max_steps);
-  };
+  }, []);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -57,9 +59,9 @@ export default function AiChainCard() {
   useEffect(() => {
     if (!isAdmin) return;
     setError(null); setMsg(null); setTrialRun(null);
-    aiApi.getChain(chain).then(apply).catch((e) => setError(chainError(e, t)));
+    aiApi.getChain(chain).then(apply).catch((e) => setError(e));
     aiApi.chainDefaults(chain).then(setDefaults).catch(() => setDefaults(null));
-  }, [isAdmin, chain]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isAdmin, chain, apply, setError]);
 
   const switchChain = (next: AiChainName) => {
     if (next === chain) return;
@@ -106,9 +108,9 @@ export default function AiChainCard() {
     setError(null); setMsg(null); setBusy(true);
     try {
       apply(await aiApi.saveChain(steps, chain));
-      setMsg(t("ai.chain.saved"));
+      setMsg("saved");
     } catch (e) {
-      setError(chainError(e, t));
+      setError(e);
     } finally {
       setBusy(false);
     }
@@ -119,9 +121,9 @@ export default function AiChainCard() {
     setError(null); setMsg(null);
     try {
       apply(await aiApi.resetChain(chain));
-      setMsg(t("ai.chain.resetDone"));
+      setMsg("resetDone");
     } catch (e) {
-      setError(chainError(e, t));
+      setError(e);
     }
   };
 
@@ -134,7 +136,7 @@ export default function AiChainCard() {
       setTrialRun(await aiApi.trialChain({ ...trial, steps, chain, categories: chain === "rules" ? trial.categories : "" }));
     } catch (e) {
       setTrialRun(null);
-      setError(chainError(e, t));
+      setError(e);
     }
   };
 
@@ -156,7 +158,7 @@ export default function AiChainCard() {
         {dirty && <span className="badge ml-2" data-testid="ai-chain-dirty">{t("ai.chain.unsaved")}</span>}
       </p>
 
-      {msg && <div className="banner banner-success text-sm mb-4">{msg}</div>}
+      {msg && <div className="banner banner-success text-sm mb-4">{t(`ai.chain.${msg}`)}</div>}
       {error && <div role="alert" className="banner banner-warning text-sm mb-4" data-testid="ai-chain-error">{error}</div>}
 
       <details className="mb-4 text-sm" data-testid="ai-chain-placeholders">

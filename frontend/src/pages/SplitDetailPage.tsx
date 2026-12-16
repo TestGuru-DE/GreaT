@@ -1,6 +1,6 @@
 // Story-Splitting: Ausgangs-Story, Zerlegen starten, Ergebnis mit INVEST vorher, Empfehlung und Baum der Teil-Stories.
 // Teil-Stories pruefen (annehmen/ablehnen), bearbeiten, ergaenzen, verschieben und loeschen (Admin/Editor).
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -27,6 +27,7 @@ import { INVEST, RatingBar, ReviewRunBadge } from "../components/review/ReviewRu
 import { InvestChips, PatternBadge, PatternPicker } from "../components/review/SplitParts";
 import SplitUse from "../components/review/SplitUse";
 import { useLatestRequest, usePolling } from "../hooks/useLatestRequest";
+import { useErrorText } from "../hooks/useErrorText";
 
 type NodeForm = { title: string; text: string; pattern: SplitPattern };
 const EMPTY_FORM: NodeForm = { title: "", text: "", pattern: "other" };
@@ -80,21 +81,23 @@ export default function SplitDetailPage() {
   const canWrite = role === "admin" || role === "editor";
   const [split, setSplit] = useState<StorySplit | null>(null);
   const [run, setRun] = useState<StorySplitRun | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(reviewErrorText);
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
   const [editingStory, setEditingStory] = useState<{ title: string; text: string; language: ReviewLanguage; patterns: SplitPattern[] } | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const [adding, setAdding] = useState<{ parentId: number | null } | null>(null);
 
-  const runId = Number(params.get("run")) || split?.runs?.[0]?.id || null;
+  // Erst wenn die Zerlegung zur aktuellen ID geladen ist, gilt ihr neuester Lauf (sonst fragte ein Wechsel den Lauf der alten an)
+  const runId = Number(params.get("run")) || (split?.id === splitId ? split.runs?.[0]?.id : null) || null;
 
   const latestSplit = useLatestRequest();
   const latestRun = useLatestRequest();
-  const loadSplit = () => latestSplit(splitsApi.get(splitId), setSplit, (e) => setError(reviewErrorText(e, t)));
-  const loadRun = (rid: number) => latestRun(splitsApi.getRun(splitId, rid), setRun, (e) => setError(reviewErrorText(e, t)));
-  useEffect(() => { setSplit(null); setRun(null); void loadSplit(); }, [splitId]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (runId) void loadRun(runId); else setRun(null); }, [runId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const loadSplit = useCallback(() => latestSplit(splitsApi.get(splitId), setSplit, setError), [latestSplit, splitId, setError]);
+  const loadRun = useCallback((rid: number) => latestRun(splitsApi.getRun(splitId, rid), setRun, setError),
+    [latestRun, splitId, setError]);
+  useEffect(() => { setSplit(null); setRun(null); void loadSplit(); }, [loadSplit]);
+  useEffect(() => { if (runId) void loadRun(runId); else setRun(null); }, [runId, loadRun]);
 
   const pending = !!split?.running || run?.status === "running" || run?.status === "queued";
   usePolling(pending, POLL_MS, () => Promise.all([loadSplit(), runId ? loadRun(runId) : undefined]));
@@ -112,7 +115,7 @@ export default function SplitDetailPage() {
       setRun(await action());
       return true;
     } catch (e) {
-      setError(reviewErrorText(e, t));
+      setError(e);
       return false;
     } finally {
       setBusy(false);
@@ -126,7 +129,7 @@ export default function SplitDetailPage() {
       setSplit(await splitsApi.update(splitId, editingStory));
       setEditingStory(null);
     } catch (e) {
-      setError(reviewErrorText(e, t));
+      setError(e);
     }
   };
 
@@ -146,7 +149,7 @@ export default function SplitDetailPage() {
       setRun(null);
       await loadSplit();
     } catch (e) {
-      setError(reviewErrorText(e, t));
+      setError(e);
     }
   };
 

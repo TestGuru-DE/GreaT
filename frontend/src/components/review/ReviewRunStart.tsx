@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Sparkles } from "lucide-react";
 import { aiApi, reviewsApi, type AiAvailableProvider, type ReviewRunSummary } from "../../api/client";
 import { reviewErrorText } from "./reviewErrors";
+import { useErrorText } from "../../hooks/useErrorText";
 
 interface Props {
   reviewId?: number;
@@ -28,7 +29,7 @@ export default function ReviewRunStart({ reviewId, itemIds, label, count, onStar
   const [providerId, setProviderId] = useState(0);
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(reviewErrorText);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => { ref.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" }); }, []);
 
@@ -36,8 +37,8 @@ export default function ReviewRunStart({ reviewId, itemIds, label, count, onStar
     aiApi.available().then((list) => {
       setProviders(list);
       if (list.length) setProviderId(list[0].id);
-    }).catch((e) => { setProviders([]); setError(reviewErrorText(e, t)); });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    }).catch((e) => { setProviders([]); setError(e); });
+  }, [setError]);
 
   const provider = providers?.find((p) => p.id === providerId);
   useEffect(() => setAck(false), [providerId]);
@@ -50,7 +51,7 @@ export default function ReviewRunStart({ reviewId, itemIds, label, count, onStar
       if (custom) await custom(provider.id, ack);
       else onStarted?.(await reviewsApi.startRuns(reviewId ?? 0, { item_ids: itemIds ?? [], provider_id: provider.id, privacy_ack: ack }));
     } catch (e) {
-      setError(reviewErrorText(e, t));
+      setError(e);
       setBusy(false);
     }
   };

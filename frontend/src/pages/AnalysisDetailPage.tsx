@@ -12,6 +12,7 @@ import RunList from "../components/analysis/RunList";
 import RunStartPanel from "../components/analysis/RunStartPanel";
 import { analysisErrorText } from "../components/analysis/analysisErrors";
 import { reviewErrorText } from "../components/review/reviewErrors";
+import { useErrorText } from "../hooks/useErrorText";
 
 export default function AnalysisDetailPage() {
   const { t } = useTranslation();
@@ -22,14 +23,14 @@ export default function AnalysisDetailPage() {
   const role = useAuthStore((s) => s.user?.role);
   const canWrite = role === "admin" || role === "editor";
   const [analysis, setAnalysis] = useState<AiAnalysis | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(analysisErrorText);
   const [editing, setEditing] = useState(false);
   const [analyzing, setAnalyzing] = useState<AiRequirement[] | null>(null);
   const [form, setForm] = useState({ title: "", description: "", language: "de" as "de" | "en" });
 
   useEffect(() => {
-    analysisApi.get(analysisId).then(setAnalysis).catch((e) => setError(analysisErrorText(e, t)));
-  }, [analysisId]); // eslint-disable-line react-hooks/exhaustive-deps
+    analysisApi.get(analysisId).then(setAnalysis).catch((e) => setError(e));
+  }, [analysisId, setError]);
 
   const startEdit = (a: AiAnalysis) => {
     setForm({ title: a.title, description: a.description ?? "", language: a.language });
@@ -43,7 +44,7 @@ export default function AnalysisDetailPage() {
       }));
       setEditing(false);
     } catch (e) {
-      setError(analysisErrorText(e, t));
+      setError(e);
     }
   };
 
@@ -120,7 +121,7 @@ export default function AnalysisDetailPage() {
             onSplitStory={canWrite ? (r) => {
               setError(null);
               splitsApi.create({ requirement_id: r.id }).then((s) => navigate(`/reviews/splits/${s.id}`))
-                .catch((e) => setError(reviewErrorText(e, t)));
+                .catch((e) => setError(e, reviewErrorText));
             } : undefined} />
           <RunList analysisId={analysisId} canWrite={canWrite} />
         </>

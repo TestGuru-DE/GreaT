@@ -3,7 +3,7 @@
 // 3 Regeln (Regel-Laeufe starten und oeffnen), 4 Uebernehmen (Aequivalenzklassen und Grenzwerte getrennt).
 // Regel-Lauf: Pruefen mit "Weiter zur Uebernahme". Reiter "KI-Dialog" zeigt die Antworten der Agenten lesbar.
 // Waehrend der Lauf arbeitet, wird neu geladen.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CircleHelp, FolderInput, GitBranch, MessagesSquare } from "lucide-react";
@@ -24,6 +24,7 @@ import ReviewStats, { countUnquoted } from "../components/analysis/ReviewStats";
 import AgentDialog from "../components/analysis/AgentDialog";
 import { useTourStore } from "../store/tourStore";
 import { useLatestRequest, usePolling } from "../hooks/useLatestRequest";
+import { useErrorText } from "../hooks/useErrorText";
 
 interface Segment { start: number; end: number; ids: number[] }
 
@@ -57,15 +58,17 @@ export default function AnalysisRunPage() {
   const role = useAuthStore((s) => s.user?.role);
   const canWrite = role === "admin" || role === "editor";
   const [run, setRun] = useState<AiRun | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(analysisErrorText);
   const [active, setActive] = useState<number | null>(null);
   const [deriving, setDeriving] = useState(false);
   const [busy, setBusy] = useState(false);
   const textRef = useRef<HTMLDivElement>(null);
 
   const latest = useLatestRequest();
-  const load = () => latest(analysisApi.getRun(analysisId, Number(runId)), setRun, (e) => setError(analysisErrorText(e, t)));
-  useEffect(() => { setRun(null); setDeriving(false); setActive(null); void load(); }, [analysisId, runId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const load = useCallback(() => latest(analysisApi.getRun(analysisId, Number(runId)), setRun, setError),
+    [latest, analysisId, runId, setError]);
+  // Neuer Lauf (andere Analyse oder Lauf-ID): Ansicht zuruecksetzen und laden
+  useEffect(() => { setRun(null); setDeriving(false); setActive(null); void load(); }, [load]);
 
   const running = run?.status === "running";
   usePolling(running, POLL_MS, load);
@@ -74,7 +77,9 @@ export default function AnalysisRunPage() {
   const isRules = run?.kind === "rules";
   const [useGroup, setUseGroup] = useState(true);
   const [projectGroup, setProjectGroup] = useState("");
-  useEffect(() => { if (run) setProjectGroup((g) => g || run.requirement_title.slice(0, 200)); }, [run?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Projektgruppe mit dem Titel der Anforderung vorbelegen, eine Eingabe aber nie ueberschreiben
+  const runTitle = run?.requirement_title;
+  useEffect(() => { if (runTitle) setProjectGroup((g) => g || runTitle.slice(0, 200)); }, [runTitle]);
   const hasBoundaries = suggestions.some((s) => s.kind === "value" && groupOf(s) === "boundary");
   // Grenzwerte: je Kategorie mit Grenzwerten ein eigenes Projekt
   const boundaryCats = suggestions.filter((c) => c.kind === "category"
@@ -113,7 +118,7 @@ export default function AnalysisRunPage() {
       if (data.status && data.status !== "open") useTourStore.getState().complete("ai_review");
       return true;
     } catch (e) {
-      setError(analysisErrorText(e, t));
+      setError(e);
       return false;
     }
   };
@@ -127,7 +132,7 @@ export default function AnalysisRunPage() {
         { status, ...(kinds ? { kinds } : {}), ...(onlyQuoted ? { only_quoted: true } : {}) }));
       if (status !== "open") useTourStore.getState().complete("ai_review");
     } catch (e) {
-      setError(analysisErrorText(e, t));
+      setError(e);
     } finally {
       setBusy(false);
     }
