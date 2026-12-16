@@ -73,7 +73,7 @@ export default function AnalysisRunPage() {
   const running = run?.status === "running";
   usePolling(running, POLL_MS, load);
 
-  const suggestions = run?.suggestions ?? [];
+  const suggestions = useMemo(() => run?.suggestions ?? [], [run?.suggestions]);
   const isRules = run?.kind === "rules";
   const [useGroup, setUseGroup] = useState(true);
   const [projectGroup, setProjectGroup] = useState("");
