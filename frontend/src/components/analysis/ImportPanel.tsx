@@ -6,6 +6,7 @@ import { ClipboardPaste, FileUp } from "lucide-react";
 import { analysisApi, type ImportMode } from "../../api/client";
 import { analysisErrorText } from "./analysisErrors";
 import { useTourStore } from "../../store/tourStore";
+import { useErrorText } from "../../hooks/useErrorText";
 
 const ACCEPT = ".txt,.md,.markdown,.feature,.docx,.pdf,.csv,.xlsx,.xlsm";
 
@@ -28,7 +29,7 @@ export default function ImportPanel<R extends { added: number }>({
   const [fileMode, setFileMode] = useState<ImportMode>("auto");
   const [pdf, setPdf] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(analysisErrorText);
   const [msg, setMsg] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -45,7 +46,7 @@ export default function ImportPanel<R extends { added: number }>({
       if (tourStep) useTourStore.getState().complete("ai_requirements");
       reset();
     } catch (e) {
-      setError(analysisErrorText(e, t));
+      setError(e);
     } finally {
       setBusy(false);
     }

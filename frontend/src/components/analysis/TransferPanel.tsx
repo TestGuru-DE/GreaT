@@ -2,7 +2,7 @@
 // Aequivalenzklassen (fachliche Kombinationen, wahlweise mit den Constraints eines Regel-Laufs), Grenzwerte
 // (je Wertebereich ein eigenes Projekt) oder Entscheidungstabelle eines Regel-Laufs (eigenes Projekt mit
 // Bedingungen, Regelzeilen und Constraints E/O/I/R/M). Vor dem Uebernehmen zeigt eine Vorschau (dry_run), was passiert.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Link } from "react-router-dom";
@@ -12,6 +12,7 @@ import type { Project } from "../../types";
 import { useFormattedDate } from "../../hooks/useFormattedDate";
 import { useTourStore } from "../../store/tourStore";
 import { analysisErrorText } from "./analysisErrors";
+import { useErrorText } from "../../hooks/useErrorText";
 
 type Target = "existing" | "new";
 
@@ -90,7 +91,7 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
   const [withConstraints, setWithConstraints] = useState(true);
   const [preview, setPreview] = useState<AiTransferResult | null>(null);
   const [done, setDone] = useState<AiTransferResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(analysisErrorText);
   const [busy, setBusy] = useState(false);
 
   const transfers = run.transfers ?? [];
@@ -104,10 +105,11 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
     }).catch(() => setProjects([]));
   }, [open]);
 
-  const payload = (dry: boolean): AiTransferInput | null => {
+  const categoryId = category?.id;
+  const payload = useCallback((dry: boolean): AiTransferInput | null => {
     const base = {
       group,
-      category_id: group === "boundary" ? category?.id : undefined,
+      category_id: group === "boundary" ? categoryId : undefined,
       project_group: projectGroup?.trim() || undefined,
       rules_run_id: rulesRunId === "" || !card ? undefined : rulesRunId,
       include_constraints: withConstraints,
@@ -117,7 +119,7 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
     };
     if (target === "existing") return projectId === "" ? null : { ...base, project_id: projectId };
     return newName.trim() ? { ...base, new_project_name: newName.trim() } : null;
-  };
+  }, [group, categoryId, projectGroup, rulesRunId, card, withConstraints, target, projectId, newName]);
 
   // Vorschau bei jeder Aenderung der Auswahl (kurz verzoegert, damit Tippen nicht jedes Mal fragt)
   useEffect(() => {
@@ -127,10 +129,10 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
     setError(null);
     if (!data || (dt && data.rules_run_id === undefined)) return;
     const h = window.setTimeout(() => {
-      analysisApi.transfer(analysisId, run.id, data).then(setPreview).catch((e) => setError(analysisErrorText(e, t)));
+      analysisApi.transfer(analysisId, run.id, data).then(setPreview).catch((e) => setError(e));
     }, 300);
     return () => window.clearTimeout(h);
-  }, [open, done, target, projectId, newName, rulesRunId, withConstraints, projectGroup]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, done, payload, dt, analysisId, run.id, setError]);
 
   const submit = async () => {
     const data = payload(false);
@@ -142,7 +144,7 @@ export default function TransferPanel({ analysisId, run, canWrite, onDone, group
       useTourStore.getState().complete("ai_transfer");
       onDone();
     } catch (e) {
-      setError(analysisErrorText(e, t));
+      setError(e);
     } finally {
       setBusy(false);
     }

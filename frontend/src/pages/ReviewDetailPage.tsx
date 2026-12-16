@@ -1,6 +1,6 @@
 // Ein Review: Anforderungen importieren, Typ (Anforderung/User Story) pruefen, Bad-Words je Anforderung sehen,
 // KI-Review starten und den Stand je Anforderung sehen.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ClipboardCheck, FileDown, ListTree, Pencil, Sparkles, Trash2 } from "lucide-react";
@@ -15,6 +15,7 @@ import { POLL_MS } from "../components/analysis/RunList";
 import { downloadBlob } from "../lib/classificationTreeExport";
 import { useTourStore } from "../store/tourStore";
 import { useLatestRequest, usePolling } from "../hooks/useLatestRequest";
+import { useErrorText } from "../hooks/useErrorText";
 
 interface StartTarget { itemIds: number[]; label: string; count: number }
 
@@ -27,17 +28,17 @@ export default function ReviewDetailPage() {
   const user = useAuthStore((s) => s.user);
   const canWrite = user?.role === "admin" || user?.role === "editor";
   const [review, setReview] = useState<ReviewSession | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(reviewErrorText);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [starting, setStarting] = useState<StartTarget | null>(null);
 
   const latest = useLatestRequest();
-  const load = () => latest(reviewsApi.getSession(reviewId), setReview, (e) => setError(reviewErrorText(e, t)));
+  const load = useCallback(() => latest(reviewsApi.getSession(reviewId), setReview, setError), [latest, reviewId, setError]);
   useEffect(() => {
     setReview(null);
     setStarting(null);
     void load();
-  }, [reviewId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [load]);
 
   // Waehrend ein KI-Review laeuft, den Stand regelmaessig neu laden
   const running = !!review?.running;
@@ -49,7 +50,7 @@ export default function ReviewDetailPage() {
       setReview(await action());
       return true;
     } catch (e) {
-      setError(reviewErrorText(e, t));
+      setError(e);
       return false;
     }
   };
@@ -79,7 +80,7 @@ export default function ReviewDetailPage() {
       downloadBlob(await reviewsApi.report(reviewId, format), `review-${safe}.${format}`);
       useTourStore.getState().complete("review_report");
     } catch (e) {
-      setError(reviewErrorText(e, t));
+      setError(e);
     }
   };
 
@@ -222,7 +223,7 @@ export default function ReviewDetailPage() {
                                   onClick={() => {
                                     setError(null);
                                     splitsApi.create({ review_item_id: x.id }).then((s) => navigate(`/reviews/splits/${s.id}`))
-                                      .catch((e) => setError(reviewErrorText(e, t)));
+                                      .catch((e) => setError(e));
                                   }}>
                                   <ListTree className="w-4 h-4" aria-hidden="true" />
                                 </button>

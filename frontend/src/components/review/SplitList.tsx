@@ -9,6 +9,7 @@ import { useFormattedDate } from "../../hooks/useFormattedDate";
 import { reviewErrorText } from "./reviewErrors";
 import { ReviewRunBadge } from "./ReviewRunParts";
 import { PatternPicker } from "./SplitParts";
+import { useErrorText } from "../../hooks/useErrorText";
 
 export default function SplitList() {
   const { t, i18n } = useTranslation();
@@ -17,7 +18,7 @@ export default function SplitList() {
   const role = useAuthStore((s) => s.user?.role);
   const canWrite = role === "admin" || role === "editor";
   const [items, setItems] = useState<StorySplit[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(reviewErrorText);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({
     title: "", text: "", patterns: [] as SplitPattern[],
@@ -25,8 +26,8 @@ export default function SplitList() {
   });
 
   useEffect(() => {
-    splitsApi.list().then(setItems).catch((e) => { setItems([]); setError(reviewErrorText(e, t)); });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    splitsApi.list().then(setItems).catch((e) => { setItems([]); setError(e); });
+  }, [setError]);
 
   const create = async (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -36,7 +37,7 @@ export default function SplitList() {
       const s = await splitsApi.create({ title: form.title.trim(), text: form.text, language: form.language, patterns: form.patterns });
       navigate(`/reviews/splits/${s.id}`);
     } catch (e) {
-      setError(reviewErrorText(e, t));
+      setError(e);
     }
   };
 
@@ -47,7 +48,7 @@ export default function SplitList() {
       await splitsApi.remove(s.id);
       setItems((items ?? []).filter((x) => x.id !== s.id));
     } catch (e) {
-      setError(reviewErrorText(e, t));
+      setError(e);
     }
   };
 

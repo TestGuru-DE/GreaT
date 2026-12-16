@@ -7,6 +7,9 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 ### 🔁 Kompatibilität
 - Jede neue Version wird automatisch gegen alle Releases ab 1.12.0 geprüft: Die Datenbank älterer Installationen wird beim Start aktualisiert, und Datensicherungen, Modelldateien und Projektarchive älterer Versionen lassen sich einspielen. Ablauf und Kompatibilitätsfenster: `docs/RELEASE_CHECKLISTE.md`.
 
+### 🔧 Korrekturen
+- Nach einem Sprachwechsel erscheinen alle Meldungen und geladenen Texte sofort in der neuen Sprache.
+
 ## [2.4.1] – 2026-12-16 – Sicherheit, Barrierefreiheit und Korrekturen
 
 Wartungsrelease mit gehärteter Anmeldung, vollständiger Tastaturbedienung und zahlreichen Korrekturen aus Tests und Code-Review.

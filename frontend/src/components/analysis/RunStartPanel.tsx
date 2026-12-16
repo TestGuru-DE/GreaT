@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { Sparkles } from "lucide-react";
 import { aiApi, analysisApi, type AiAvailableProvider, type AiRequirement, type AiRunSummary } from "../../api/client";
 import { analysisErrorText } from "./analysisErrors";
+import { useErrorText } from "../../hooks/useErrorText";
 
 type RunTarget =
   | { kind: "values"; requirements: AiRequirement[] }
@@ -25,7 +26,7 @@ export default function RunStartPanel({ analysisId, target, onClose }: Props) {
   const [providerId, setProviderId] = useState(0);
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(analysisErrorText);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => { ref.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" }); }, []);
 
@@ -33,8 +34,8 @@ export default function RunStartPanel({ analysisId, target, onClose }: Props) {
     aiApi.available().then((list) => {
       setProviders(list);
       if (list.length) setProviderId(list[0].id);
-    }).catch((e) => { setProviders([]); setError(analysisErrorText(e, t)); });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    }).catch((e) => { setProviders([]); setError(e); });
+  }, [setError]);
 
   const provider = providers?.find((p) => p.id === providerId);
   useEffect(() => setAck(false), [providerId]);
@@ -51,7 +52,7 @@ export default function RunStartPanel({ analysisId, target, onClose }: Props) {
         : await analysisApi.startRulesRun(analysisId, target.sourceRun.id, { provider_id: provider.id, privacy_ack: ack });
       navigate(`/analysis/${analysisId}/runs/${run.id}`);
     } catch (e) {
-      setError(analysisErrorText(e, t));
+      setError(e);
       setBusy(false);
     }
   };

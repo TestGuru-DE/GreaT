@@ -7,6 +7,7 @@ import { analysisApi, type AiAnalysisSummary } from "../api/client";
 import { useAuthStore } from "../store/authStore";
 import { useFormattedDate } from "../hooks/useFormattedDate";
 import { analysisErrorText } from "../components/analysis/analysisErrors";
+import { useErrorText } from "../hooks/useErrorText";
 
 export default function AnalysisListPage() {
   const { t, i18n } = useTranslation();
@@ -15,13 +16,13 @@ export default function AnalysisListPage() {
   const user = useAuthStore((s) => s.user);
   const canWrite = user?.role === "admin" || user?.role === "editor";
   const [items, setItems] = useState<AiAnalysisSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(analysisErrorText);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ title: "", language: (i18n.language.startsWith("en") ? "en" : "de") as "de" | "en" });
 
   useEffect(() => {
-    analysisApi.list().then(setItems).catch((e) => { setItems([]); setError(analysisErrorText(e, t)); });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    analysisApi.list().then(setItems).catch((e) => { setItems([]); setError(e); });
+  }, [setError]);
 
   const create = async (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -31,7 +32,7 @@ export default function AnalysisListPage() {
       const a = await analysisApi.create({ title: form.title.trim(), language: form.language });
       navigate(`/analysis/${a.id}`);
     } catch (e) {
-      setError(analysisErrorText(e, t));
+      setError(e);
     }
   };
 
@@ -42,7 +43,7 @@ export default function AnalysisListPage() {
       await analysisApi.remove(a.id);
       setItems((items ?? []).filter((x) => x.id !== a.id));
     } catch (e) {
-      setError(analysisErrorText(e, t));
+      setError(e);
     }
   };
 

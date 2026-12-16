@@ -604,7 +604,7 @@ export default function ConstraintBuilder({ projectId }: Props) {
         : builderToAST({ _type: "group", op: "and", children: consequenceNodes });
     
     return { condition: cond, consequence: cons };
-  }, [conditionNodes, consequenceNodes, catValues]);
+  }, [conditionNodes, consequenceNodes]);
 
   // Text preview
   const textPreview = useMemo(() => {

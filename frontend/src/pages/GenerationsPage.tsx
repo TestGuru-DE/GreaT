@@ -2,7 +2,7 @@
 // REQ-6005: i18n
 // REQ-6011: Export-Menü-Dropdown
 // BUG K-09: Abdeckung (REQ-6008) und Lückenschluss (REQ-6009) eingebunden
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { generateApi, projectsApi, seedApi } from "../api/client";
 import type { GenerationSummary } from "../api/client";
@@ -40,9 +40,9 @@ export default function GenerationsPage() {
   const [fillingId, setFillingId] = useState<number | null>(null);
 
   // B-47: Fehler werden angezeigt statt als unbehandelte Promise-Fehler zu enden
-  const showError = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
+  const showError = useCallback((e: unknown) => setError(e instanceof Error ? e.message : String(e)), []);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const projects = await projectsApi.list();
@@ -58,11 +58,10 @@ export default function GenerationsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showError]);
 
-  // Einmal beim Oeffnen laden; danach laden die Aktionen selbst neu
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { load(); }, []);
+  // Einmal beim Oeffnen laden (load ist stabil); danach laden die Aktionen selbst neu
+  useEffect(() => { void load(); }, [load]);
 
   const handleDelete = async (gid: number) => {
     if (!confirm(t("generations.deleteConfirm"))) return;

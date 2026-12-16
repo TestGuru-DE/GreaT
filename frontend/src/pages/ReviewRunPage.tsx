@@ -1,6 +1,6 @@
 // Ergebnis eines KI-Reviews: Bewertung je Kriterium, Befunde mit Zitat und Vorschlag pruefen, Dialog der Agenten.
 // Angenommene Befunde gehen in den Bericht; der Anforderungstext bleibt unveraendert.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, ClipboardCheck, MessagesSquare } from "lucide-react";
@@ -22,6 +22,7 @@ import { RatingBar, ReviewRunBadge, SeverityBadge, INVEST } from "../components/
 import { segments } from "./AnalysisRunPage";
 import { useTourStore } from "../store/tourStore";
 import { useLatestRequest, usePolling } from "../hooks/useLatestRequest";
+import { useErrorText } from "../hooks/useErrorText";
 
 export default function ReviewRunPage() {
   const { t } = useTranslation();
@@ -31,14 +32,15 @@ export default function ReviewRunPage() {
   const role = useAuthStore((s) => s.user?.role);
   const canWrite = role === "admin" || role === "editor";
   const [run, setRun] = useState<ReviewRun | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(reviewErrorText);
   const [active, setActive] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const textRef = useRef<HTMLDivElement>(null);
 
   const latest = useLatestRequest();
-  const load = () => latest(reviewsApi.getRun(reviewId, Number(runId)), setRun, (e) => setError(reviewErrorText(e, t)));
-  useEffect(() => { setRun(null); setActive(null); void load(); }, [reviewId, runId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const load = useCallback(() => latest(reviewsApi.getRun(reviewId, Number(runId)), setRun, setError),
+    [latest, reviewId, runId, setError]);
+  useEffect(() => { setRun(null); setActive(null); void load(); }, [load]);
 
   const pending = run?.status === "running" || run?.status === "queued";
   usePolling(pending, POLL_MS, load);
@@ -55,7 +57,7 @@ export default function ReviewRunPage() {
       setRun(await action());
       return true;
     } catch (e) {
-      setError(reviewErrorText(e, t));
+      setError(e);
       return false;
     } finally {
       setBusy(false);
