@@ -1,0 +1,19 @@
+{
+  "version": "1.14.0",
+  "files": [
+    "backup.zip",
+    "model.yaml",
+    "model.json"
+  ],
+  "projects": 5,
+  "generations_created": 5,
+  "model_project": "Lieferbedingungen – Regeln (Beispiel)",
+  "archive_status": 404,
+  "counts": {
+    "projects": 5,
+    "categories": 36,
+    "generations": 5,
+    "testcases": 56,
+    "constraints": 5
+  }
+}

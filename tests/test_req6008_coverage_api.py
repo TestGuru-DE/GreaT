@@ -208,14 +208,15 @@ class TestCoverageAPIWithRules:
 class TestCoverageAPICaching:
     """Coverage wird nach erstem Aufruf gecached."""
 
-    def test_coverage_uncached_first_call(self, auth_client, project_with_2x2):
-        """TEST-REQ-6008-API-009: Erster Aufruf cached=false."""
+    def test_coverage_stored_at_generation(self, auth_client, project_with_2x2):
+        """TEST-REQ-6008-API-009: Die Abdeckung wird beim Erzeugen gespeichert; schon der
+        erste Aufruf liefert sie aus dem Speicher (cached=true)."""
         pid, gen_id = project_with_2x2
 
         resp = auth_client.get(f"/api/generations/{gen_id}/coverage")
         data = resp.json()
 
-        assert data.get("cached") is False
+        assert data.get("cached") is True
 
     def test_coverage_cached_second_call(self, auth_client, project_with_2x2):
         """TEST-REQ-6008-API-010: Zweiter Aufruf cached=true."""

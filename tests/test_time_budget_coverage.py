@@ -63,7 +63,15 @@ def project():
 def _generation(client, pid):
     r = client.post(f"/api/projects/{pid}/generate", json={"strategy": "pairwise"})
     assert r.status_code == 200, r.text
-    return r.json()["generation_id"]
+    gid = r.json()["generation_id"]
+    # Wie ein Altbestand ohne gespeicherte Abdeckung: GET muss selbst rechnen
+    db = SessionLocal()
+    try:
+        db.get(models.Generation, gid).coverage_meta = None
+        db.commit()
+    finally:
+        db.close()
+    return gid
 
 
 # ---------------------------------------------------------------------------

@@ -1,16 +1,12 @@
 // REQ-3041, REQ-6007: BVADialog – Modal-Container fuer Grenzwertanalyse
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { BVAInputPanel } from "./BVAInputPanel";
 import { PreviewTable } from "./PreviewTable";
 import { NumberlineVisualization } from "./NumberlineVisualization";
-import {
-  calculateMultiRangeBVAPoints,
-  validateMultiRangeBVAConfig,
-  type BVAConfig,
-  type BVARangeEntry,
-} from "../../lib/bva-calc";
-import { bvaApi, type BVADataType, type BVAExtendedOptions } from "../../api/bva";
+import { useBvaPreview } from "./useBvaPreview";
+import type { BVAConfig, BVARangeEntry } from "../../lib/bva-types";
+import { bvaApi, type BVADataType, type BVAExtendedOptions, type BVAExtendedRequest } from "../../api/bva";
 import { useModalDialog } from "../../hooks/useModalDialog";
 import {
   CHARSETS,
@@ -19,8 +15,6 @@ import {
   STEPS,
   TIME_FORMATS,
   defaultExtendedOptions,
-  validateExtendedRanges,
-  validateTimezone,
 } from "../../lib/bva-extended-input";
 
 interface BVADialogProps {
@@ -57,11 +51,23 @@ function optionsForType(type: BVADataType, options: BVAExtendedOptions): BVAExte
   ) as BVAExtendedOptions;
 }
 
-function validateRanges(type: BVADataType, ranges: BVARangeEntry[], options: BVAExtendedOptions = {}): string[] {
-  if (type === "number") return validateMultiRangeBVAConfig(ranges);
-  const errors = validateExtendedRanges(type, ranges);
-  const tzError = type === "datetime" ? validateTimezone(options.timezone) : null;  // BUG C-10
-  return tzError ? [...errors, tzError] : errors;
+/**
+ * Anfrage fuer Vorschau und Pruefung im Backend; null, solange noch keine Grenze
+ * eingegeben ist (dann gibt es weder Vorschau noch Fehlermeldung).
+ */
+function previewRequest(
+  type: BVADataType,
+  ranges: BVARangeEntry[],
+  points: 2 | 3 | 4,
+  options: BVAExtendedOptions,
+): BVAExtendedRequest | null {
+  if (ranges.every((r) => !r.minVal.trim() && !r.maxVal.trim())) return null;
+  return {
+    type,
+    points,
+    ranges: ranges.map((r) => ({ min_val: r.minVal, max_val: r.maxVal, allowed: r.allowed })),
+    options: optionsForType(type, options),
+  };
 }
 
 function createDefaultRanges(_type: BVADataType): BVARangeEntry[] {
@@ -88,6 +94,14 @@ export function BVADialog({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Vorschau und Pruefung rechnet das Backend (dieselbe Berechnung wie beim Anwenden)
+  const request = useMemo(
+    () => (isOpen ? previewRequest(dataType, config.ranges ?? [], config.pointsPerBoundary, extendedOptions) : null),
+    [isOpen, dataType, config.ranges, config.pointsPerBoundary, extendedOptions],
+  );
+  const preview = useBvaPreview(categoryId, request);
+  const isValid = preview.ready;
 
   // REQ-6007: Datentyp wechseln
   const handleDataTypeChange = (newType: BVADataType) => {
@@ -117,7 +131,6 @@ export function BVADialog({
     const handleKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (e.key === "Enter" && !e.shiftKey && !e.defaultPrevented && tag !== "BUTTON" && tag !== "SELECT" && tag !== "TEXTAREA" && tag !== "A") {
-        const isValid = validateRanges(dataType, config.ranges ?? [], extendedOptions).length === 0;
         if (isValid && !loading) {
           e.preventDefault();
           applyRef.current();
@@ -127,7 +140,7 @@ export function BVADialog({
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, config, dataType, extendedOptions, loading]);
+  }, [isOpen, isValid, loading]);
 
   // Fokus auf ersten Input
   useEffect(() => {
@@ -177,12 +190,9 @@ export function BVADialog({
 
   if (!isOpen) return null;
 
-  const isValid = validateRanges(dataType, config.ranges ?? [], extendedOptions).length === 0;
-  // Zahlenstrahl und Vorschau gibt es nur fuer Zahlen; fuer die anderen Typen
-  // berechnet das Backend die Werte.
-  const points = dataType === "number" && isValid
-    ? calculateMultiRangeBVAPoints(config.ranges ?? [], config.pointsPerBoundary)
-    : [];
+  // Vorschau fuer alle Typen; den Zahlenstrahl gibt es nur fuer Zahlen
+  const points = preview.points;
+  const timezoneInvalid = preview.errorCode === "bva_invalid_timezone";  // BUG C-10
   const optionLabel = (key: string) => t(`bvaDialog.options.${key}`);
 
   return (
@@ -237,7 +247,7 @@ export function BVADialog({
             </select>
           </div>
 
-          <BVAInputPanel config={config} onChange={setConfig} dataType={dataType} />
+          <BVAInputPanel config={config} onChange={setConfig} dataType={dataType} errors={preview.errors} />
 
           {/* BUG C-02: Typspezifische Optionen (REQ-6007) */}
           {dataType !== "number" && (
@@ -285,10 +295,10 @@ export function BVADialog({
                       onChange={(e) => setOption({ timezone: e.target.value })}
                       placeholder="+02:00"
                       title={optionLabel("timezoneHint")}
-                      aria-invalid={validateTimezone(extendedOptions.timezone) !== null}
+                      aria-invalid={timezoneInvalid}
                       className="w-24 px-2 py-1 border border-theme-border rounded-lg"
                     />
-                    {validateTimezone(extendedOptions.timezone) && (
+                    {timezoneInvalid && (
                       <span role="alert" className="text-xs text-theme-danger">{optionLabel("timezoneHint")}</span>
                     )}
                   </label>
@@ -328,8 +338,13 @@ export function BVADialog({
             </fieldset>
           )}
 
+          {/* Berechnung der Vorschau im Backend laeuft */}
+          <p className="text-xs text-theme-text-muted min-h-[1rem]" aria-live="polite" data-testid="bva-preview-status">
+            {preview.loading ? t('bvaDialog.previewLoading') : ""}
+          </p>
+
           {/* Visualisierung */}
-          {points.length > 0 && (
+          {dataType === "number" && points.length > 0 && (
             <div className="bg-theme-surface-2 rounded-lg p-4">
               <h3 className="text-sm font-semibold text-theme-text mb-3">
                 {t('bvaDialog.numberline')}

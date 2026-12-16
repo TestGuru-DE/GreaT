@@ -521,7 +521,9 @@ Für komplexe Szenarien mit mehreren erlaubten/verbotenen Bereichen:
 
 **Offene Bereiche:** Bleibt Minimum oder Maximum leer, ist der Bereich nach unten bzw. oben offen. An der vorhandenen Grenze entstehen dieselben Werte wie bei einem geschlossenen Bereich, auch der Wert außerhalb. Beispiel: nur Maximum 100, 2 Punkte ergibt 100 (gültig) und 101 (Fehlerwert). Ob ein Wert gültig ist, richtet sich allein danach, in welchem Bereich er liegt.
 
-**Nachkommastellen:** Die Schrittweite richtet sich nach der Grenze mit den meisten Nachkommastellen (höchstens 10), z. B. 0,0000001 bei 0 bis 0,0000001. Werte werden immer ausgeschrieben, nie in Exponentialschreibweise wie 1E-7.
+**Nachkommastellen:** Die Schrittweite richtet sich nach der Grenze mit den meisten Nachkommastellen (höchstens 10), z. B. 0,0000001 bei 0 bis 0,0000001. Auch nachgestellte Nullen zählen: 1,50 bis 2,50 ergibt die Schrittweite 0,01 (1,49 und 2,51), 0,1 bis 0,9 ergibt 0,0 und 1,0. Werte werden immer ausgeschrieben, nie in Exponentialschreibweise wie 1E-7.
+
+**Vorschau und Prüfung:** Während der Eingabe zeigt der Dialog für alle Datentypen eine Vorschau der Werte mit Position (z. B. min-1, max), Bereich und Status, bei Zahlen zusätzlich den Zahlenstrahl. Die Vorschau berechnet der Server mit derselben Berechnung wie beim Anwenden; sie zeigt also genau die Werte, die angelegt werden. Ungültige Eingaben (z. B. Minimum größer als Maximum, sich überschneidende Bereiche, ein Bereich ganz ohne Grenzen, Text statt Zahl) meldet der Dialog mit der Nummer des Bereichs; **Anwenden** ist dann gesperrt.
 
 **Ergebnis:**
 - Gültige Werte werden als normale Werte angelegt
@@ -1155,7 +1157,7 @@ Bei der Generierung wählen Sie einen Seed-Satz aus. G.R.E.A.T. übernimmt alle 
 
 ### 6.11 Abdeckungsanzeige
 
-Die Generierungsübersicht zeigt je Generierung die **2-wise-Abdeckung** in Prozent. Kombinationen, die durch Regeln oder Constraints unmöglich sind, zählen nicht als "möglich". Der Wert erscheint, sobald die Abdeckung der Generierung berechnet wurde (Abdeckungsmatrix geöffnet). G.R.E.A.T. merkt sich das Ergebnis bis zum nächsten Neustart des Servers oder bis zur nächsten Änderung am Modell; das Anzeigen ändert keine Daten, auch nicht in archivierten Projekten.
+Die Generierungsübersicht zeigt je Generierung die **2-wise-Abdeckung** in Prozent. Kombinationen, die durch Regeln oder Constraints unmöglich sind, zählen nicht als "möglich". G.R.E.A.T. berechnet die Abdeckung einmal beim Erzeugen der Generierung und speichert sie mit ihr. Ändert sich danach das Modell oder ein Testfall der Generierung, wird sie beim nächsten Öffnen der Abdeckungsmatrix neu berechnet; das gilt auch für Generierungen aus älteren Versionen. Das Anzeigen ändert keine Daten, auch nicht in archivierten Projekten.
 
 **Abdeckungsmatrix öffnen:** Klicken Sie in der Zeile einer Generierung auf **"Abdeckung"**, entweder im Projekt im Reiter **"Generierte Testfälle"** oder in der Seitenleiste unter **"Generierungen"** (dort die Generierungen aller Projekte). Darunter klappt die Abdeckungsmatrix auf:
 
@@ -1486,7 +1488,7 @@ In den Einstellungen finden Sie die Option zur **Datenbank-Sicherung**. Dies ers
 - Entscheidungstabelle-Constraints
 - Projektinformationen und Dateianhänge (2.5)
 
-**Datenklassen und Datenknoten** gelten für alle Projekte. Die Sicherung enthält sie genau einmal, auch wenn es kein Projekt gibt. Beim Wiederherstellen werden sie mit den vorhandenen zusammengeführt: Ein Datenknoten mit gleichem Namen an gleicher Stelle wird weiterverwendet und um fehlende Werte und Unterknoten ergänzt. Eine Datenklasse, deren Name schon existiert, bleibt unverändert. Ältere Sicherungen, die diese Daten noch je Projekt enthalten, lassen sich weiter einlesen; auch dort entsteht jeder Knoten nur einmal.
+**Datenklassen und Datenknoten** gelten für alle Projekte. Die Sicherung enthält sie genau einmal, auch wenn es kein Projekt gibt. Beim Wiederherstellen werden sie mit den vorhandenen zusammengeführt: Ein Datenknoten mit gleichem Namen an gleicher Stelle wird weiterverwendet und um fehlende Werte und Unterknoten ergänzt. Ebenso wird eine Datenklasse mit gleichem Namen weiterverwendet und um fehlende Werte ergänzt; vorhandene Werte und der Wertetyp bleiben, System-Datenklassen bleiben unverändert. Ältere Sicherungen, die diese Daten noch je Projekt enthalten, lassen sich weiter einlesen; auch dort entsteht jeder Knoten und jede Datenklasse nur einmal.
 
 **Was wird NICHT gesichert:**
 - **Benutzer und Passwörter:** Aus Sicherheitsgründen werden keine Benutzerdaten oder Passwörter gesichert. Nach dem Wiederherstellen müssen Sie sich mit bestehenden Accounts anmelden.
@@ -2050,6 +2052,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/projects/{pid}/values/delete` | Mehrere Werte löschen (`value_ids`, `force` wie beim einzelnen Löschen) | Writer |
 | `POST` | `/categories/{cid}/bva` | BVA für Kategorie (Grenzwertanalyse); vertauschte Grenzen werden getauscht und mit `swapped` und `warnings` gemeldet | Writer |
 | `POST` | `/categories/{cid}/bva/ranges` | BVA mit mehreren Bereichen | Writer |
+| `POST` | `/categories/{cid}/bva/preview` | Vorschau der BVA ohne Speichern (`type`, `ranges`, `points`, `options` wie `/bva/extended`); Antwort `values` mit `value`, `is_error`, `label`, `kind`, `source_range`; Fehler mit `detail.code` und `detail.params` | Writer |
 
 #### Regeln (`/projects/{pid}/rules/*`)
 

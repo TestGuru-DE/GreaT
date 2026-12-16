@@ -27,10 +27,12 @@ export default function ContextMenu({ x, y, items, onClose, label }: Props) {
 
   useLayoutEffect(() => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    ref.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    // Menue-Element festhalten: beim Aushaengen ist ref.current schon geloest
+    const menu = ref.current;
+    menu?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
     return () => {
       const active = document.activeElement;
-      const lost = !active || active === document.body || (ref.current?.contains(active) ?? false);
+      const lost = !active || active === document.body || (menu?.contains(active) ?? false);
       if (lost && opener.current && document.contains(opener.current)) opener.current.focus();
     };
   }, []);

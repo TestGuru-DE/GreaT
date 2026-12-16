@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { analysisApi, type AiAnalysis, type AiRequirement } from "../../api/client";
 import { analysisErrorText } from "./analysisErrors";
+import { useErrorText } from "../../hooks/useErrorText";
 
 const SPLIT_MARK = "---";
 
@@ -40,7 +41,7 @@ export default function RequirementTree({ analysis, canWrite, onChange, onAnalyz
   const [form, setForm] = useState({ title: "", key: "", text: "" });
   const [splitText, setSplitText] = useState("");
   const [mergeTitle, setMergeTitle] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(analysisErrorText);
 
   const byParent = useMemo(() => {
     const m = new Map<number | null, AiRequirement[]>();
@@ -59,7 +60,7 @@ export default function RequirementTree({ analysis, canWrite, onChange, onAnalyz
       onChange(await fn());
       return true;
     } catch (e) {
-      setError(analysisErrorText(e, t));
+      setError(e);
       return false;
     }
   };
@@ -106,7 +107,7 @@ export default function RequirementTree({ analysis, canWrite, onChange, onAnalyz
       setMergeTitle("");
       setOpen(new Set(open).add(res.id));
     } catch (e) {
-      setError(analysisErrorText(e, t));
+      setError(e);
     }
   };
 

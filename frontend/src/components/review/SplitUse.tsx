@@ -10,6 +10,7 @@ import {
 import { downloadBlob } from "../../lib/classificationTreeExport";
 import { reviewErrorText } from "./reviewErrors";
 import { useTourStore } from "../../store/tourStore";
+import { useErrorText } from "../../hooks/useErrorText";
 
 interface Props {
   splitId: number;
@@ -29,7 +30,7 @@ export default function SplitUse({ splitId, splitTitle, run, canWrite }: Props) 
   const [dest, setDest] = useState("");
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(reviewErrorText);
   const [done, setDone] = useState<StorySplitAdoptResult | null>(null);
   const accepted = run.accepted_count;
 
@@ -51,7 +52,7 @@ export default function SplitUse({ splitId, splitTitle, run, canWrite }: Props) 
         `story-splitting-${safe}.${format}`);
       useTourStore.getState().complete("split_use");
     } catch (e) {
-      setError(reviewErrorText(e, t));
+      setError(e);
     }
   };
 
@@ -63,7 +64,7 @@ export default function SplitUse({ splitId, splitTitle, run, canWrite }: Props) 
       setDone(await splitsApi.adopt(splitId, run.id, { target, target_id: dest ? Number(dest) : null, title: dest ? "" : title.trim() }));
       useTourStore.getState().complete("split_use");
     } catch (e) {
-      setError(reviewErrorText(e, t));
+      setError(e);
     } finally {
       setBusy(false);
     }

@@ -1,0 +1,170 @@
+schemaVersion: 1
+projectName: Lieferbedingungen – Regeln (Beispiel)
+categories:
+- name: Zahlungsart
+  orderIndex: 0
+  isResult: false
+  categoryType: standard
+  riskWeight: 1
+  values:
+  - value: Vorkasse
+    riskWeight: 1
+    vtype: string
+    allowed: true
+    orderIndex: 0
+    isDefault: false
+  - value: Rechnung
+    riskWeight: 2
+    vtype: string
+    allowed: true
+    orderIndex: 1
+    isDefault: false
+  - value: Nachnahme
+    riskWeight: 3
+    vtype: string
+    allowed: true
+    orderIndex: 2
+    isDefault: false
+  - value: PayPal
+    riskWeight: 1
+    vtype: string
+    allowed: true
+    orderIndex: 3
+    isDefault: false
+- name: Versandart
+  orderIndex: 1
+  isResult: false
+  categoryType: standard
+  riskWeight: 1
+  values:
+  - value: Standard
+    riskWeight: 1
+    vtype: string
+    allowed: true
+    orderIndex: 0
+    isDefault: false
+  - value: Express
+    riskWeight: 2
+    vtype: string
+    allowed: true
+    orderIndex: 1
+    isDefault: false
+  - value: Abholung im Laden
+    riskWeight: 1
+    vtype: string
+    allowed: true
+    orderIndex: 2
+    isDefault: false
+- name: Zielland
+  orderIndex: 2
+  isResult: false
+  categoryType: standard
+  riskWeight: 1
+  values:
+  - value: Deutschland
+    riskWeight: 1
+    vtype: string
+    allowed: true
+    orderIndex: 0
+    isDefault: false
+  - value: EU
+    riskWeight: 2
+    vtype: string
+    allowed: true
+    orderIndex: 1
+    isDefault: false
+  - value: Schweiz
+    riskWeight: 3
+    vtype: string
+    allowed: true
+    orderIndex: 2
+    isDefault: false
+- name: Kundentyp
+  orderIndex: 3
+  isResult: false
+  categoryType: standard
+  riskWeight: 1
+  values:
+  - value: Neukunde
+    riskWeight: 2
+    vtype: string
+    allowed: true
+    orderIndex: 0
+    isDefault: false
+  - value: Stammkunde
+    riskWeight: 1
+    vtype: string
+    allowed: true
+    orderIndex: 1
+    isDefault: false
+  - value: Geschäftskunde
+    riskWeight: 1
+    vtype: string
+    allowed: true
+    orderIndex: 2
+    isDefault: false
+- name: Lieferzeit
+  orderIndex: 4
+  isResult: true
+  categoryType: standard
+  riskWeight: 1
+  values:
+  - value: sofort
+    riskWeight: 1
+    vtype: string
+    allowed: true
+    orderIndex: 0
+    isDefault: false
+  - value: 1 Werktag
+    riskWeight: 1
+    vtype: string
+    allowed: true
+    orderIndex: 1
+    isDefault: false
+  - value: 2–3 Werktage
+    riskWeight: 1
+    vtype: string
+    allowed: true
+    orderIndex: 2
+    isDefault: false
+  - value: 5–7 Werktage
+    riskWeight: 1
+    vtype: string
+    allowed: true
+    orderIndex: 3
+    isDefault: false
+rules:
+- type: dependency
+  ifCategoryName: Versandart
+  ifValue: Abholung im Laden
+  thenCategoryName: Zielland
+  thenValue: Deutschland
+  thenValuesJson: null
+- type: exclude
+  ifCategoryName: Zahlungsart
+  ifValue: Nachnahme
+  thenCategoryName: Zielland
+  thenValue: Schweiz
+  thenValuesJson: null
+- type: exclude
+  ifCategoryName: Kundentyp
+  ifValue: Neukunde
+  thenCategoryName: Zahlungsart
+  thenValue: Rechnung
+  thenValuesJson: null
+- type: combine
+  ifCategoryName: Zielland
+  ifValue: Schweiz
+  thenCategoryName: Versandart
+  thenValue: ''
+  thenValuesJson: '["Standard", "Express"]'
+- type: dependency
+  ifCategoryName: Kundentyp
+  ifValue: Geschäftskunde
+  thenCategoryName: Zahlungsart
+  thenValue: Rechnung
+  thenValuesJson: null
+decisionConstraints: []
+constraints: []
+oracleRules: []
+seedSets: []

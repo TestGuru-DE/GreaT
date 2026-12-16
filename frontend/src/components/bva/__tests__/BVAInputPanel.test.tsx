@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { BVAInputPanel } from "../BVAInputPanel";
-import type { BVAConfig } from "../../../lib/bva-calc";
+import type { BVAConfig } from "../../../lib/bva-types";
 
 describe("BVAInputPanel", () => {
   const mockOnChange = vi.fn();
@@ -58,17 +58,16 @@ describe("BVAInputPanel", () => {
     expect(mockOnChange).toHaveBeenCalledWith(expect.objectContaining({ markAsErrorCase: true }));
   });
 
-  it("auto-swap bei min > max (kein Fehler mehr)", () => {
-    const invalidConfig: BVAConfig = { ...defaultConfig, min: "30", max: "10", pointsPerBoundary: 2 };
-    render(<BVAInputPanel config={invalidConfig} onChange={mockOnChange} />);
-    // Kein Fehler mehr, da auto-swap
-    expect(screen.queryByText(/Minimum darf nicht größer/i)).not.toBeInTheDocument();
+  // Die Prüfung rechnet das Backend (Vorschau); das Panel zeigt nur die übergebenen Fehler
+  it("zeigt übergebene Prüfungsfehler", () => {
+    render(<BVAInputPanel config={defaultConfig} onChange={mockOnChange} errors={["Bereich 1: Ungültige Zahl"]} />);
+    expect(screen.getByText("Bereich 1: Ungültige Zahl")).toBeInTheDocument();
   });
 
-  it("zeigt Fehler bei nicht-numerischem Input", () => {
-    const invalidConfig: BVAConfig = { ...defaultConfig, min: "abc", max: "10", pointsPerBoundary: 2 };
-    render(<BVAInputPanel config={invalidConfig} onChange={mockOnChange} />);
-    expect(screen.getByText(/Ungültiger numerischer Wert/i)).toBeInTheDocument();
+  it("zeigt ohne Fehler keinen Fehlerkasten", () => {
+    const config: BVAConfig = { ...defaultConfig, min: "abc", max: "10" };
+    render(<BVAInputPanel config={config} onChange={mockOnChange} />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("zeigt Infinity im Multi-Range-Modus", () => {

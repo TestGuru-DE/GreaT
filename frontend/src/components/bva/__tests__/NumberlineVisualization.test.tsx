@@ -2,9 +2,25 @@
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import { NumberlineVisualization } from "../NumberlineVisualization";
-import type { BVAPoint } from "../../../lib/bva-calc";
+import type { BVAPoint } from "../../../lib/bva-types";
 
 describe("NumberlineVisualization", () => {
+  it("Legende liegt unterhalb aller Beschriftungen und im sichtbaren Bereich", () => {
+    const points = [
+      { value: "1.49", type: "boundary", label: "min-1", isError: true, sourceRange: "1.50-2.50 (erlaubt)" },
+      { value: "1.50", type: "boundary", label: "min", sourceRange: "1.50-2.50 (erlaubt)" },
+    ] as unknown as BVAPoint[];
+    const { container } = render(<NumberlineVisualization points={points} />);
+    const svg = container.querySelector("svg")!;
+    const height = Number(svg.getAttribute("height"));
+    const legend = Array.from(svg.querySelectorAll("g")).find((g) => (g.getAttribute("transform") ?? "").startsWith("translate"))!;
+    const legendY = Number(/translate\([^,]+,\s*([\d.]+)\)/.exec(legend.getAttribute("transform")!)![1]);
+    const labelYs = Array.from(svg.querySelectorAll("text")).filter((el) => !legend.contains(el)).map((el) => Number(el.getAttribute("y")));
+    expect(labelYs.length).toBeGreaterThan(3);
+    expect(legendY - 8).toBeGreaterThan(Math.max(...labelYs));
+    expect(legendY + 6).toBeLessThanOrEqual(height);
+  });
+
   it("rendert SVG-Element", () => {
     const points: BVAPoint[] = [
       { value: "10", type: "boundary", label: "min" },

@@ -7,6 +7,7 @@ import { reviewsApi, type ReviewLanguage, type ReviewSession } from "../../api/c
 import { useAuthStore } from "../../store/authStore";
 import { useFormattedDate } from "../../hooks/useFormattedDate";
 import { reviewErrorText } from "./reviewErrors";
+import { useErrorText } from "../../hooks/useErrorText";
 
 export default function ReviewSessionList() {
   const { t, i18n } = useTranslation();
@@ -15,13 +16,13 @@ export default function ReviewSessionList() {
   const user = useAuthStore((s) => s.user);
   const canWrite = user?.role === "admin" || user?.role === "editor";
   const [items, setItems] = useState<ReviewSession[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(reviewErrorText);
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ title: "", language: (i18n.language.startsWith("en") ? "en" : "de") as ReviewLanguage });
 
   useEffect(() => {
-    reviewsApi.listSessions().then(setItems).catch((e) => { setItems([]); setError(reviewErrorText(e, t)); });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    reviewsApi.listSessions().then(setItems).catch((e) => { setItems([]); setError(e); });
+  }, [setError]);
 
   const create = async (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -31,7 +32,7 @@ export default function ReviewSessionList() {
       const r = await reviewsApi.createSession({ title: form.title.trim(), language: form.language });
       navigate(`/reviews/${r.id}`);
     } catch (e) {
-      setError(reviewErrorText(e, t));
+      setError(e);
     }
   };
 
@@ -42,7 +43,7 @@ export default function ReviewSessionList() {
       await reviewsApi.removeSession(r.id);
       setItems((items ?? []).filter((x) => x.id !== r.id));
     } catch (e) {
-      setError(reviewErrorText(e, t));
+      setError(e);
     }
   };
 

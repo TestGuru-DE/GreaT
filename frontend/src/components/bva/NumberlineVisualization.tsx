@@ -1,6 +1,6 @@
 // REQ-3041, REQ-4015: NumberlineVisualization – SVG-Zahlenstrahl mit Markierungen und Fehlerwert-Kennzeichnung
 import { useTranslation } from "react-i18next";
-import type { MultiRangeBVAPoint } from "../../lib/bva-calc";
+import type { MultiRangeBVAPoint } from "../../lib/bva-types";
 import Decimal from "decimal.js";
 
 interface NumberlineVisualizationProps {
@@ -11,9 +11,10 @@ interface NumberlineVisualizationProps {
 export function NumberlineVisualization({ points, useSymbolicSpacing = true }: NumberlineVisualizationProps) {
   const { t } = useTranslation();
   const width = 700;
-  const height = 140;
+  const height = 160;
   const margin = { left: 50, right: 50, top: 20, bottom: 50 };
-  const lineY = height / 2;
+  // Linie oben, darunter Wert, Position und Bereich, ganz unten die Legende (ohne Ueberlappung)
+  const lineY = 45;
   const lineX1 = margin.left;
   const lineX2 = width - margin.right;
 
@@ -131,7 +132,7 @@ export function NumberlineVisualization({ points, useSymbolicSpacing = true }: N
       })}
       
       {/* Legende */}
-      <g transform={`translate(${lineX1}, ${height - 30})`}>
+      <g transform={`translate(${lineX1}, ${height - 14})`}>
         <circle cx={0} cy={0} r={4} fill="var(--color-link)" stroke="var(--color-surface)" strokeWidth="1" />
         <text x={12} y={4} fontSize="10" fill="var(--color-text-secondary)">{t('numberline.boundary')}</text>
         

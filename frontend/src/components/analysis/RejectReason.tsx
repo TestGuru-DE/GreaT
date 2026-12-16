@@ -23,10 +23,17 @@ export default function RejectReason({ s, label, onSave }: Props) {
   // Feste Position neben dem Knopf: die Vorschlagsliste scrollt und wuerde ein absolut platziertes Feld abschneiden
   const [pos, setPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
 
+  // Beim Oeffnen den gespeicherten Stand uebernehmen (nicht im Effekt, der nur vom Oeffnen abhaengen soll)
+  const toggle = () => {
+    if (!open) {
+      setReason(s.reject_reason ?? "");
+      setNote(s.reject_note ?? "");
+    }
+    setOpen(!open);
+  };
+
   useEffect(() => {
     if (!open) return;
-    setReason(s.reject_reason ?? "");
-    setNote(s.reject_note ?? "");
     const r = btn.current?.getBoundingClientRect();
     if (r) {
       const width = 288, height = 230;
@@ -42,7 +49,7 @@ export default function RejectReason({ s, label, onSave }: Props) {
     document.addEventListener("mousedown", close);
     window.addEventListener("scroll", onScroll, true);
     return () => { document.removeEventListener("mousedown", close); window.removeEventListener("scroll", onScroll, true); };
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const current = s.reject_reason ? t(`analysis.review.reasons.${s.reject_reason}`) : null;
   const save = (r: AiRejectReason | "", n: string) => { onSave(r, n.trim()); setOpen(false); };
@@ -50,7 +57,7 @@ export default function RejectReason({ s, label, onSave }: Props) {
   return (
     <div className="relative">
       <button type="button" ref={btn} className="btn-ghost !px-1.5 !py-0.5 text-xs inline-flex items-center gap-1 text-theme-text-secondary"
-        onClick={() => setOpen(!open)} aria-expanded={open} data-testid={`sugg-reason-${s.id}`}
+        onClick={toggle} aria-expanded={open} data-testid={`sugg-reason-${s.id}`}
         title={s.reject_note || t("analysis.review.reasonTitle")}
         aria-label={t("analysis.review.reasonFor", { name: label })}>
         <Tag className="w-3.5 h-3.5" aria-hidden="true" />{current ?? t("analysis.review.reason")}

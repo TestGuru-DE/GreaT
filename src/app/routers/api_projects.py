@@ -25,7 +25,7 @@ from ..api_types import DbId
 from .. import generation_restore, generation_snapshot, models, schemas
 from ..logging_config import get_logger
 from ..models.auth import User
-from combinatorics.boundary_value import generate_bva_values, BVAError
+from combinatorics.boundary_value import BVAError, TypedRange, calculate_bva, generate_bva_values
 
 router = APIRouter(tags=["API"], dependencies=[Depends(require_api_capable), Depends(project_access)])
 log = get_logger(__name__)
@@ -1032,6 +1032,8 @@ def restore_generation(pid: DbId, payload: schemas.GenerationRestoreRequest, db:
     except (generation_restore.RestoreError, ValueError, TypeError):
         db.rollback()
         raise HTTPException(status_code=400, detail="Die Generierung kann nicht wiederhergestellt werden.") from None
+    from .api_coverage import store_generation_coverage
+    store_generation_coverage(db, gen)
     db.commit()
     return {"id": gen.id, "name": gen.name}
 
@@ -1117,6 +1119,45 @@ def generate_multi_range_bva_for_category(
 # REQ-6007: Extended BVA for date, time, datetime, string length
 # ---------------------------------------------------------------------------
 
+def _bva_error(exc: BVAError) -> HTTPException:
+    """BVA-Fehler mit Code und Platzhaltern; die Oberflaeche uebersetzt errors.codes.<code>."""
+    return HTTPException(status_code=400, detail={"code": exc.code, "detail": str(exc), "params": exc.params})
+
+
+def _calculate_bva(cid: int, payload: schemas.BVAExtendedRequest, db: Session) -> list:
+    """Gemeinsame Berechnung fuer Vorschau und Uebernahme (combinatorics.boundary_value)."""
+    if not db.get(models.Category, cid):
+        raise HTTPException(status_code=404, detail="Kategorie nicht gefunden")
+    try:
+        return calculate_bva(
+            payload.type,
+            [TypedRange(r.min_val, r.max_val, r.allowed) for r in payload.ranges],
+            payload.points,
+            payload.options,
+        )
+    except BVAError as e:
+        raise _bva_error(e) from e
+
+
+@router.post("/categories/{cid}/bva/preview", response_model=schemas.BVAPreviewResponse,
+             dependencies=[Depends(require_writer)])
+def preview_bva_for_category(
+    cid: DbId,
+    payload: schemas.BVAExtendedRequest,
+    db: Session = Depends(get_db),
+):
+    """Vorschau der Grenzwertanalyse fuer den Dialog: Werte, Fehlerwerte, Lage und Pruefung.
+
+    Dieselbe Berechnung wie beim Uebernehmen; es wird nichts gespeichert.
+    """
+    values = _calculate_bva(cid, payload, db)
+    return schemas.BVAPreviewResponse(
+        values=[schemas.BVAPreviewResult(value=v.value, is_error=v.is_error, vtype=v.vtype, label=v.label,
+                                         kind=v.kind, source_range=v.source_range) for v in values],
+        category_id=cid,
+    )
+
+
 @router.post("/categories/{cid}/bva/extended", response_model=schemas.BVAExtendedResponse, dependencies=[Depends(require_writer)])
 def generate_extended_bva_for_category(
     cid: DbId,
@@ -1126,68 +1167,13 @@ def generate_extended_bva_for_category(
     """REQ-6007: Erweiterte BVA mit Datentypen (Datum, Uhrzeit, Stringlaenge).
 
     Unterstuetzt type: 'number', 'date', 'time', 'datetime', 'strlen'.
-    Typspezifische Optionen ueber 'options'-Feld.
+    Typspezifische Optionen ueber 'options'-Feld; unbekannte Optionen werden abgelehnt.
     """
-    cat = db.get(models.Category, cid)
-    if not cat:
-        raise HTTPException(status_code=404, detail="Kategorie nicht gefunden")
-
-    bva_type = payload.type
-    points = payload.points
-    options = payload.options or {}
-    results_list = []
-
-    # Restbefund C-14: Unbekannte oder zum Typ unpassende Optionen nicht still ignorieren
-    allowed_options = {
-        "number": set(),
-        "date": {"format", "extras"},
-        "time": {"format", "step", "extras"},
-        "datetime": {"step", "extras", "timezone"},
-        "strlen": {"charset", "extras"},
-    }[bva_type]
-    unknown = sorted(set(options) - allowed_options)
-    if unknown:
-        raise HTTPException(status_code=400, detail={
-            "code": "bva_unknown_option",
-            "detail": f"Unbekannte Option(en) fuer Typ {bva_type}: {', '.join(unknown)}"})
-
-    try:
-        if bva_type == "number":
-            # Bestehende Logik fuer Zahlen
-            from ..services import apply_multi_range_bva_to_parameter
-            results = apply_multi_range_bva_to_parameter(
-                [{"min_val": r.min_val, "max_val": r.max_val, "allowed": r.allowed}
-                 for r in payload.ranges],
-                points,
-            )
-            for item in results:
-                results_list.append(schemas.BVAExtendedResult(
-                    value=item["name"],
-                    is_error=item["is_error"],
-                    vtype="number",
-                    label="",
-                ))
-
-        else:
-            # BUG C-05: alle Bereiche gemeinsam berechnen (gueltig/ungueltig, Ueberschneidung,
-            # Min > Max) statt jeden Bereich isoliert
-            from combinatorics.boundary_value import TypedRange, generate_multi_range_bva_typed
-            bva_vals = generate_multi_range_bva_typed(
-                bva_type,
-                [TypedRange(r.min_val, r.max_val, r.allowed) for r in payload.ranges],
-                points,
-                options,
-            )
-            for bv in bva_vals:
-                results_list.append(schemas.BVAExtendedResult(
-                    value=bv.value,
-                    is_error=bv.is_error,
-                    vtype=bv.vtype,
-                    label=bv.label,
-                ))
-
-    except BVAError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
+    # BUG C-05: alle Bereiche gemeinsam berechnen (gueltig/ungueltig, Ueberschneidung, Min > Max)
+    results_list = [
+        schemas.BVAExtendedResult(value=v.value, is_error=v.is_error, vtype=v.vtype, label=v.label)
+        for v in _calculate_bva(cid, payload, db)
+    ]
 
     # Werte in DB speichern
     for item in results_list:

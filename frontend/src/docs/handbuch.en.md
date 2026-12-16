@@ -521,7 +521,9 @@ For complex scenarios with several allowed/forbidden ranges:
 
 **Open ranges:** If minimum or maximum is left empty, the range is open downwards or upwards. The existing boundary gets the same values as in a closed range, including the value outside. Example: only maximum 100, 2 points gives 100 (valid) and 101 (error value). Whether a value is valid depends only on the range it lies in.
 
-**Decimal places:** The step size follows the boundary with the most decimal places (at most 10), e.g. 0.0000001 for 0 to 0.0000001. Values are always written out in full, never in exponential notation such as 1E-7.
+**Decimal places:** The step size follows the boundary with the most decimal places (at most 10), e.g. 0.0000001 for 0 to 0.0000001. Trailing zeros count as well: 1.50 to 2.50 gives the step size 0.01 (1.49 and 2.51), 0.1 to 0.9 gives 0.0 and 1.0. Values are always written out in full, never in exponential notation such as 1E-7.
+
+**Preview and checks:** While you type, the dialog shows a preview of the values for all data types with position (e.g. min-1, max), range and status, and for numbers also the number line. The server calculates the preview with the same calculation as when applying, so it shows exactly the values that will be created. Invalid input (e.g. minimum greater than maximum, overlapping ranges, a range without any boundary, text instead of a number) is reported with the number of the range; **Apply** is then disabled.
 
 **Result:**
 - Valid values are created as normal values
@@ -1157,7 +1159,7 @@ When generating, you choose a seed set. G.R.E.A.T. takes over all seeds and only
 
 ### 6.11 Coverage display
 
-The generation overview shows the **2-wise coverage** in percent for each generation. Combinations that are impossible because of rules or constraints do not count as "possible". The value appears once the coverage of the generation has been calculated (coverage matrix opened). G.R.E.A.T. keeps the result until the server restarts or the model changes; viewing it does not change any data, not even in archived projects.
+The generation overview shows the **2-wise coverage** in percent for each generation. Combinations that are impossible because of rules or constraints do not count as "possible". G.R.E.A.T. calculates the coverage once when the generation is created and stores it with the generation. If the model or a test case of the generation changes afterwards, it is recalculated the next time the coverage matrix is opened; the same applies to generations from older versions. Viewing it does not change any data, not even in archived projects.
 
 **Opening the coverage matrix:** click **"Coverage"** in the row of a generation, either in the project on the **"Generated Test Cases"** tab or under **"Generations"** in the sidebar (which lists the generations of all projects). The coverage matrix expands below it:
 
@@ -1489,7 +1491,7 @@ In Settings you find the **Data Backup** option. It creates a JSON export of all
 - Decision table constraints
 - Project information and attachments (2.5)
 
-**Data classes and data nodes** apply to all projects. The backup contains them exactly once, even if there is no project. On restore they are merged with the existing ones: a data node with the same name at the same position is reused and receives any missing values and child nodes. A data class whose name already exists stays unchanged. Older backups that still contain this data per project can still be read; there, too, each node is created only once.
+**Data classes and data nodes** apply to all projects. The backup contains them exactly once, even if there is no project. On restore they are merged with the existing ones: a data node with the same name at the same position is reused and receives any missing values and child nodes. Likewise, a data class with the same name is reused and receives any missing values; existing values and the value type stay, system data classes stay unchanged. Older backups that still contain this data per project can still be read; there, too, each node and each data class is created only once.
 
 **What is NOT backed up:**
 - **Users and passwords:** For security reasons, no user data or passwords are backed up. After restoring, you must log in with existing accounts.
@@ -2052,6 +2054,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/projects/{pid}/values/delete` | Delete several values (`value_ids`, `force` as for a single delete) | Writer |
 | `POST` | `/categories/{cid}/bva` | BVA for a category (boundary value analysis); swapped bounds are exchanged and reported in `swapped` and `warnings` | Writer |
 | `POST` | `/categories/{cid}/bva/ranges` | BVA with several ranges | Writer |
+| `POST` | `/categories/{cid}/bva/preview` | BVA preview without saving (`type`, `ranges`, `points`, `options` as for `/bva/extended`); response `values` with `value`, `is_error`, `label`, `kind`, `source_range`; errors with `detail.code` and `detail.params` | Writer |
 
 #### Rules (`/projects/{pid}/rules/*`)
 

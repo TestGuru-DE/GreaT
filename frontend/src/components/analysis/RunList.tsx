@@ -1,5 +1,5 @@
 // Liste der KI-Laeufe einer Analyse. Laeuft noch etwas, wird die Liste regelmaessig neu geladen.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Trash2 } from "lucide-react";
@@ -7,6 +7,7 @@ import { analysisApi, type AiRunSummary } from "../../api/client";
 import { useFormattedDate } from "../../hooks/useFormattedDate";
 import { analysisErrorText, runErrorText } from "./analysisErrors";
 import { useLatestRequest, usePolling } from "../../hooks/useLatestRequest";
+import { useErrorText } from "../../hooks/useErrorText";
 
 export const POLL_MS = 2000;
 
@@ -32,11 +33,11 @@ export default function RunList({ analysisId, canWrite }: Props) {
   const { t } = useTranslation();
   const { formatDate } = useFormattedDate({ style: "datetime" });
   const [runs, setRuns] = useState<AiRunSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useErrorText(analysisErrorText);
 
   const latest = useLatestRequest();
-  const load = () => latest(analysisApi.runs(analysisId), setRuns, (e) => setError(analysisErrorText(e, t)));
-  useEffect(() => { void load(); }, [analysisId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const load = useCallback(() => latest(analysisApi.runs(analysisId), setRuns, setError), [latest, analysisId, setError]);
+  useEffect(() => { void load(); }, [load]);
 
   const running = runs?.some((r) => r.status === "running") ?? false;
   usePolling(running, POLL_MS, load);
@@ -48,7 +49,7 @@ export default function RunList({ analysisId, canWrite }: Props) {
       await analysisApi.deleteRun(analysisId, r.id);
       await load();
     } catch (e) {
-      setError(analysisErrorText(e, t));
+      setError(e);
     }
   };
 

@@ -5,3 +5,4 @@ tests/golden/export/*.expected -text
 # Startskripte: Windows-Batch braucht CRLF (Sprungmarken), Shell-Skripte LF (Shebang)
 *.bat text eol=crlf
 *.sh text eol=lf
+tests/fixtures/compat/** -text

@@ -284,6 +284,8 @@ def regenerate(db: Session, base: models.Generation, user_id: Optional[int], dea
     db.flush()
     db.refresh(new_gen)
     apply_to_generation(db, new_gen)
+    from .routers.api_coverage import store_generation_coverage
+    store_generation_coverage(db, new_gen)
     return {"generation_id": new_gen.id, "counts": counts, "warnings": warnings}
 
 

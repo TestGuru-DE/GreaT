@@ -363,20 +363,37 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
 # ---------------------------------------------------------------------------
 
 def _restore_dataclasses(db: Session, dataclasses: list) -> None:
-    """Benutzerdefinierte Datenklassen anlegen; vorhandene Namen bleiben unveraendert."""
+    """Datenklassen zusammenfuehren statt doppelt anlegen (wie die Datenknoten).
+
+    Eine benutzerdefinierte Datenklasse mit gleichem Namen wird wiederverwendet; fehlende
+    Werte werden hinten angefuegt, eine leere Beschreibung wird ergaenzt. Wertetyp und
+    vorhandene Werte bleiben unveraendert. System-Datenklassen werden nicht veraendert.
+    """
     for dc_data in dataclasses:
-        if db.query(models.DataClass).filter(models.DataClass.name == dc_data.name).first():
+        dc = db.query(models.DataClass).filter(models.DataClass.name == dc_data.name).first()
+        if dc is None:
+            dc = models.DataClass(
+                name=dc_data.name,
+                value_type=dc_data.value_type,
+                description=dc_data.description,
+                is_system=False,
+            )
+            db.add(dc)
+            db.flush()
+        elif dc.is_system:
             continue
-        dc = models.DataClass(
-            name=dc_data.name,
-            value_type=dc_data.value_type,
-            description=dc_data.description,
-            is_system=False,
-        )
-        db.add(dc)
-        db.flush()
+        elif not dc.description and dc_data.description:
+            dc.description = dc_data.description
+        rows = db.query(models.DataClassValue.value, models.DataClassValue.sort_order) \
+            .filter(models.DataClassValue.dataclass_id == dc.id).all()
+        existing = {value for value, _ in rows}
+        next_order = max((order or 0 for _, order in rows), default=-1) + 1
         for v in dc_data.values:
-            db.add(models.DataClassValue(dataclass_id=dc.id, value=v))
+            if v not in existing:
+                db.add(models.DataClassValue(dataclass_id=dc.id, value=v, sort_order=next_order))
+                existing.add(v)
+                next_order += 1
+        db.flush()
 
 
 def _merge_data_nodes(db: Session, nodes: list, parent_id: int | None) -> None:
@@ -420,9 +437,11 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
     - Werte mit allen Feldern (order_index, is_default)
     - Regeln: Kategorie-Namen zurueck zu IDs mappen
     - Generierungen + TestCases: Kategorie-Namen zurueck zu IDs mappen
-    - Datenklassen (vorhandene Namen bleiben unveraendert), Decision Constraints
+    - Datenklassen werden mit vorhandenen zusammengefuehrt (gleicher Name), fehlende Werte
+      ergaenzt; System-Datenklassen bleiben unveraendert
     - Datenknoten werden mit vorhandenen zusammengefuehrt (gleicher Name unter gleichem
       Elternknoten), fehlende Werte ergaenzt; nichts wird doppelt angelegt
+    - Decision Constraints
     - EIN db.commit() am Ende (atomar)
 
     keep_archived=False legt archivierte Projekte als aktive an (Import eines Projektarchivs);
