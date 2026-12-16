@@ -1,0 +1,25 @@
+{
+  "version": "1.12.1",
+  "files": [
+    "backup.zip",
+    "model.yaml",
+    "model.json"
+  ],
+  "projects": 5,
+  "generations_created": 5,
+  "model_skipped": [
+    [
+      "Lieferbedingungen – Regeln (Beispiel)",
+      500
+    ]
+  ],
+  "model_project": "Portoberechnung (Beispiel)",
+  "archive_status": 404,
+  "counts": {
+    "projects": 5,
+    "categories": 36,
+    "generations": 5,
+    "testcases": 56,
+    "constraints": 5
+  }
+}
