@@ -107,6 +107,7 @@ MESSAGES: dict[str, Tuple[str, str]] = {
     "password_required": ("Passwort erforderlich", "Password required"),
     "project_has_generations": ("Project has generations. Use force=true to delete",
                                 "Project has generations. Use force=true to delete"),
+    "invalid_id": ("Ungueltige ID", "Invalid ID"),
     "project_not_found": ("Projekt nicht gefunden", "Project not found"),
     "attachment_not_found": ("Anhang nicht gefunden", "Attachment not found"),
     "default_password_local_only": ("Mit dem Erst-Passwort ist die Anmeldung nur an diesem Rechner moeglich. Bitte dort anmelden und das Passwort aendern.",

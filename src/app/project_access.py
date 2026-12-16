@@ -8,8 +8,8 @@ Regeln:
 
 Die Abhaengigkeit `project_access` haengt an allen projektbezogenen Routern. Sie ermittelt das Projekt
 aus den Pfadparametern (pid, cid, gid, ...) bzw. bei einigen Endpunkten aus dem JSON-Body
-(`project_id`) und prueft die Freigabe. Ohne Freigabe: 404 (Existenz wird nicht verraten);
-mit Lese-Freigabe bei aendernden Anfragen: 403.
+(`project_id`) und prueft die Freigabe. Nicht eindeutig lesbare IDs: 422.
+Ohne Freigabe: 404 (Existenz wird nicht verraten); mit Lese-Freigabe bei aendernden Anfragen: 403.
 """
 from __future__ import annotations
 
@@ -104,13 +104,20 @@ def share_with_all_users(db: Session, project_ids: Iterable[int]) -> None:
                 grant(db, pid, u.id, default_role_for(u))
 
 
-def _int(value) -> Optional[int]:
-    """Ganzzahl im Bereich gueltiger Datenbank-IDs, sonst None (der Endpunkt meldet dann 422/404)."""
-    try:
-        v = int(value)
-    except (TypeError, ValueError):
-        return None
-    return v if 1 <= v <= 2**63 - 1 else None
+_ID_RE = re.compile(r"[0-9]{1,19}")
+
+
+def _parse_id(value) -> int:
+    """Datenbank-ID aus Pfad oder Body: nur Ziffernfolgen und ganze Zahlen.
+
+    Alles andere wird mit 422 abgewiesen statt uebersprungen: Pydantic liest auch Schreibweisen
+    wie "6.0" als 6, die Freigabepruefung wuerde sonst fuer diese Anfragen entfallen.
+    """
+    if isinstance(value, str) and _ID_RE.fullmatch(value):
+        value = int(value)
+    if type(value) is not int or not 1 <= value <= 2**63 - 1:
+        raise HTTPException(status_code=422, detail="Ungueltige ID")
+    return value
 
 
 def _project_of(db: Session, name: str, value: int, path: str) -> Optional[int]:
@@ -162,9 +169,7 @@ async def project_access(request: Request, db: Session = Depends(get_db),
     for name in _PARAMS:
         if name not in request.path_params:
             continue
-        value = _int(request.path_params[name])
-        if value is None:
-            continue
+        value = _parse_id(request.path_params[name])
         pid = _project_of(db, name, value, path)
         if pid is None:
             if name in ("pid", "project_id"):
@@ -174,10 +179,10 @@ async def project_access(request: Request, db: Session = Depends(get_db),
     if request.method == "POST" and path.endswith(_BODY_PROJECT_PATHS):
         try:
             body = json.loads(await request.body() or b"{}")
-            pid = _int(body.get("project_id")) if isinstance(body, dict) else None
         except ValueError:
-            pid = None
-        if pid is not None and db.get(models.Project, pid) is not None:
+            body = None
+        pid = _parse_id(body.get("project_id") if isinstance(body, dict) else None)
+        if db.get(models.Project, pid) is not None:
             projects.add(pid)
     if not projects:
         return  # nicht projektbezogen oder Objekt existiert nicht (404 kommt vom Endpunkt)
