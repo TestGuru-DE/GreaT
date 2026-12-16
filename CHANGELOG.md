@@ -2,6 +2,13 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [Unreleased]
+
+### 📏 Grenzwertanalyse
+- Vorschau und Prüfung im Grenzwertanalyse-Dialog kommen vom Server (neuer Endpunkt `POST /api/categories/{cid}/bva/preview`). Es gibt nur noch eine Berechnung; die Vorschau zeigt genau die Werte, die beim Anwenden entstehen, z. B. 1,49 und 2,51 bei 1,50 bis 2,50.
+- Die Vorschau gibt es jetzt für alle Datentypen; Zahlen zeigen die Position (min-1, min, …) statt des Werts doppelt.
+- Ein Bereich ganz ohne Grenzen, Uhrzeiten mit Vorzeichen (z. B. -00:01) und Zeitzonen außerhalb von -14:00 bis +14:00 werden abgelehnt. Fehlermeldungen nennen den betroffenen Bereich und erscheinen in der eingestellten Sprache.
+
 ## [2.4.1] – 2026-12-16 – Sicherheit, Barrierefreiheit und Korrekturen
 
 Wartungsrelease mit gehärteter Anmeldung, vollständiger Tastaturbedienung und zahlreichen Korrekturen aus Tests und Code-Review.
