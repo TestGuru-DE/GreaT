@@ -48,13 +48,36 @@ def _to_crlf(data: bytes) -> bytes:
     return data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
 
 
-def _resume_offsets(old_lf: bytes) -> set[int]:
-    """Byte-Positionen, an denen das alte Skript nach dem Update weiterliest (LF- und CRLF-Installation)."""
-    offsets = set()
-    for variant in (old_lf.replace(b"\r\n", b"\n"), _to_crlf(old_lf)):
+def _variants(old_lf: bytes, tag: str | None = None) -> list[bytes]:
+    """Moegliche Fassungen einer installierten alten Start.bat.
+
+    Git-Checkouts haben CRLF (.gitattributes). Update-Pakete vor 2.4.1 enthielten Start.bat mit LF;
+    ab 2.4.1 normalisiert tools/make_release.py auf CRLF.
+    """
+    crlf = _to_crlf(old_lf)
+    if tag is not None and _tag_key(tag) >= (2, 4, 1):
+        return [crlf]
+    return [old_lf.replace(b"\r\n", b"\n"), crlf]
+
+
+def _tag_key(tag: str) -> tuple:
+    try:
+        return tuple(int(x) for x in tag.lstrip("v").split("."))
+    except ValueError:
+        return (0,)
+
+
+def _resume_points(old_lf: bytes, tag: str | None = None) -> list[tuple[int, bytes]]:
+    """(Byte-Position, alte Fassung), an der das alte Skript nach dem Update weiterliest."""
+    points = []
+    for variant in _variants(old_lf, tag):
         i = variant.index(APPLY_LINE)
-        offsets.add(variant.index(b"\n", i) + 1)
-    return offsets
+        points.append((variant.index(b"\n", i) + 1, variant))
+    return points
+
+
+def _resume_offsets(old_lf: bytes, tag: str | None = None) -> set[int]:
+    return {offset for offset, _ in _resume_points(old_lf, tag)}
 
 
 def _new_start_bat() -> bytes:
@@ -67,9 +90,12 @@ def test_new_start_bat_has_landing_for_every_old_release():
         pytest.skip("keine Release-Tags verfuegbar (z. B. flacher Checkout)")
     new = _new_start_bat()
     for tag, old in olds.items():
-        for offset in _resume_offsets(old):
+        for offset, variant in _resume_points(old, tag):
+            if new[:offset] == variant[:offset]:
+                continue  # bis hierher byte-gleich: das alte Skript liest genau wie gewohnt weiter
             assert new[offset:offset + len(LANDING)] == LANDING, (
-                f"Update von {tag}: an Byte {offset} steht keine Landestelle, sondern {new[offset:offset + 40]!r}")
+                f"Update von {tag}: an Byte {offset} steht keine Landestelle, sondern {new[offset:offset + 40]!r}. "
+                "Start.bat vor dieser Stelle nicht aendern oder dort eine Landestelle einfuegen.")
 
 
 def test_landing_area_is_skipped_on_normal_start():
@@ -161,7 +187,7 @@ def _representative_tags() -> list[str]:
     """Je Gruppe alter Start.bat mit gleicher Weiterlese-Position eine Version (die neueste)."""
     by_offset: dict[tuple, str] = {}
     for tag, data in sorted(_old_start_bats().items()):
-        by_offset[tuple(sorted(_resume_offsets(data)))] = tag
+        by_offset[tuple(sorted(_resume_offsets(data, tag)))] = tag
     return sorted(by_offset.values()) or ["(keine)"]
 
 
