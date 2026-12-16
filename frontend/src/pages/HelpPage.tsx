@@ -7,6 +7,11 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import handbookContent from '../docs/handbuch.md?raw';
 import handbookContentEn from '../docs/handbuch.en.md?raw';
+import { handbookChapters, headingSlug } from '../lib/headingSlug';
+
+// Kapitelnavigation aus den Ueberschriften des Handbuchs (Anker wie auf GitHub)
+const CHAPTERS = { de: handbookChapters(handbookContent), en: handbookChapters(handbookContentEn) };
+const headingId = (children: React.ReactNode) => headingSlug(extractText(children));
 
 // Screenshots: alle Bilder unter docs/screenshots automatisch einbinden (Vite liefert URLs).
 // Schluessel wie im Markdown: "./screenshots/<datei>.png"
@@ -15,29 +20,6 @@ const SCREENSHOT_MAP: Record<string, string> = Object.fromEntries(
     import.meta.glob('../docs/screenshots/*.png', { eager: true, import: 'default' }) as Record<string, string>,
   ).map(([path, url]) => [path.replace('../docs/', './'), url]),
 );
-
-// Kapitel-Liste fuer Sidebar-Navigation
-// IDs MUESSEN mit extractId(Heading-Text) uebereinstimmen!
-// REQ-6005: i18n keys for chapter labels
-const CHAPTER_KEYS = [
-  { id: 'info', key: 'help.chapters.info' },
-  { id: '1-erste-schritte', key: 'help.chapters.firstSteps' },
-  { id: '2-projekte-verwalten', key: 'help.chapters.manageProjects' },
-  { id: '3-kategorien-werte', key: 'help.chapters.categoriesValues' },
-  { id: '4-entscheidungstabelle', key: 'help.chapters.decisionTable' },
-  { id: '5-regeln-klassisch', key: 'help.chapters.rulesClassic' },
-  { id: '6-testfall-generierung', key: 'help.chapters.testcaseGeneration' },
-  { id: '7-risikoabdeckung', key: 'help.chapters.riskCoverage' },
-  { id: '8-export', key: 'help.chapters.export' },
-  { id: '9-datenklassen', key: 'help.chapters.dataclasses' },
-  { id: '10-einstellungen', key: 'help.chapters.settings' },
-  { id: '11-ki-anforderungs-analyse', key: 'help.chapters.aiAnalysis' },
-  { id: '12-benutzer-rollen', key: 'help.chapters.usersRoles' },
-  { id: '13-tastaturnavigation-shortcuts', key: 'help.chapters.keyboardNav' },
-  { id: '14-glossar', key: 'help.chapters.glossary' },
-  { id: '15-haeufige-fragen-faq', key: 'help.chapters.faq' },
-  { id: '16-api-einbindung-fuer-entwickler', key: 'help.chapters.apiIntegration' },
-];
 
 // INFO-Section als Markdown (A-14: deutsch und englisch)
 const INFO_CONTENT_DE = `
@@ -112,37 +94,6 @@ function extractText(children: React.ReactNode): string {
   return String(children ?? '');
 }
 
-// Helper: Erzeugt eine ID aus dem Heading-Text
-// Muss mit den IDs in CHAPTER_KEYS uebereinstimmen!
-function extractId(children: React.ReactNode): string {
-  const text = extractText(children);
-  return text
-    .toLowerCase()
-    // Behalte nur a-z, 0-9, Umlaute (\u00c0-\u017f), Leerzeichen, Bindestriche
-    .replace(/[^a-z0-9\u00c0-\u017f\s-]/gi, '')
-    // Mehrere Leerzeichen -> ein Bindestrich
-    .replace(/[\s]+/g, '-')
-    // Fuerende Bindestriche entfernen
-    .replace(/-+$/, '')
-    // Deutsche Sonderzeichen uebersetzen (nach Leerzeichen->Bindestrich)
-    .replace(/[^a-z0-9-]/g, (c: string) => {
-      const map: Record<string, string> = {
-        '\u00e4': 'a', // ä
-        '\u00f6': 'o', // ö
-        '\u00fc': 'u', // ü
-        '\u00df': 'ss', // ß
-        '\u00c4': 'a', // Ä
-        '\u00d6': 'o', // Ö
-        '\u00dc': 'u', // Ü
-      };
-      return map[c] || '';
-    })
-    // Doppelte Bindestriche ausgleichen (z.B. wenn Umlaut zwischen Wörtern war)
-    .replace(/-{2,}/g, '-')
-    // Restliche Sonderzeichen entfernen (sollte nicht mehr vorkommen)
-    .replace(/[^a-z0-9-]/g, '');
-}
-
 export default function HelpPage() {
   const { t, i18n } = useTranslation();
   const [activeChapter, setActiveChapter] = useState('info');
@@ -182,7 +133,7 @@ export default function HelpPage() {
       const anchor = target.tagName === 'A' ? target : target.closest('a');
       if (anchor && anchor.getAttribute('href')?.startsWith('#')) {
         e.preventDefault();
-        const id = anchor.getAttribute('href')!.slice(1);
+        const id = decodeURIComponent(anchor.getAttribute('href')!.slice(1));
         const element = document.getElementById(id);
         if (element && mainRef.current) {
           const container = mainRef.current;
@@ -198,6 +149,7 @@ export default function HelpPage() {
   }, []);
 
   // Setze initial auf Info oder Handbuch je nach aktuellem Kapitel
+  const chapters = i18n.language === 'en' ? CHAPTERS.en : CHAPTERS.de;
   const content = activeChapter === 'info'
     ? (i18n.language === 'en' ? INFO_CONTENT_EN : INFO_CONTENT_DE)
     : (i18n.language === 'en' ? handbookContentEn : handbookContent);
@@ -208,9 +160,10 @@ export default function HelpPage() {
       <aside className="w-64 flex-shrink-0 border-r border-theme-border p-4 overflow-y-auto max-h-screen sticky top-0">
         <h2 className="text-xs font-semibold text-theme-text-secondary px-2 mb-2">{t('help.toc')}</h2>
         <nav className="space-y-1">
-          {CHAPTER_KEYS.map((chapter) => (
+          {[{ id: 'info', title: t('help.chapters.info') }, ...chapters].map((chapter) => (
             <button
               key={chapter.id}
+              data-chapter={chapter.id}
               onClick={() => setActiveChapter(chapter.id)}
               className={`block w-full text-left text-sm py-1.5 px-2 rounded-lg transition-colors ${
                 activeChapter === chapter.id
@@ -218,7 +171,7 @@ export default function HelpPage() {
                   : 'text-theme-text-secondary hover:text-theme-text hover:bg-theme-surface-hover'
               }`}
             >
-              {t(chapter.key)}
+              {chapter.title}
             </button>
           ))}
         </nav>
@@ -228,16 +181,16 @@ export default function HelpPage() {
       <main ref={mainRef} className="flex-1 px-10 py-10 overflow-y-auto max-h-screen">
         <div className="max-w-3xl mx-auto">
           <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
-            h1: ({ children }) => <h1 id={extractId(children)} className="page-title mb-6">{children}</h1>,
-            h2: ({ children }) => <h2 id={extractId(children)} className="text-2xl font-bold text-theme-text mt-10 mb-3">{children}</h2>,
-            h3: ({ children }) => <h3 id={extractId(children)} className="text-lg font-medium text-theme-text mt-6 mb-2">{children}</h3>,
+            h1: ({ children }) => <h1 id={headingId(children)} className="page-title mb-6">{children}</h1>,
+            h2: ({ children }) => <h2 id={headingId(children)} className="text-2xl font-bold text-theme-text mt-10 mb-3">{children}</h2>,
+            h3: ({ children }) => <h3 id={headingId(children)} className="text-lg font-medium text-theme-text mt-6 mb-2">{children}</h3>,
             p: ({ children }) => <p className="text-sm text-theme-text-secondary mb-4 leading-relaxed">{children}</p>,
             ul: ({ children }) => <ul className="list-disc list-inside text-sm text-theme-text-secondary mb-4 space-y-1">{children}</ul>,
             ol: ({ children }) => <ol className="list-decimal list-inside text-sm text-theme-text-secondary mb-4 space-y-1">{children}</ol>,
             li: ({ children }) => <li className="ml-4">{children}</li>,
             table: ({ children }) => <div className="overflow-x-auto my-4"><table className="w-full text-xs border-collapse border border-theme-border">{children}</table></div>,
             thead: ({ children }) => <thead className="bg-theme-surface">{children}</thead>,
-            th: ({ children }) => <th className="border border-theme-border px-3 py-2 text-left font-semibold text-theme-text">{children}</th>,
+            th: ({ children }) => <th scope="col" className="border border-theme-border px-3 py-2 text-left font-semibold text-theme-text">{children}</th>,
             td: ({ children }) => <td className="border border-theme-border px-3 py-2 text-theme-text-secondary">{children}</td>,
             code: ({ children }) => <code className="bg-theme-surface-hover text-theme-text px-1 py-0.5 rounded text-xs font-mono">{children}</code>,
             pre: ({ children }) => <pre className="bg-theme-surface-hover text-theme-text p-4 rounded my-4 overflow-x-auto text-xs font-mono">{children}</pre>,

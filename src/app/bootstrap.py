@@ -70,7 +70,7 @@ def backfill_default_password_flags(db: Session) -> None:
     entsprechend (True bei Standardpasswort, sonst False). Idempotent.
     Das Ergebnis wird weder ausgegeben noch geloggt (AK-12).
     """
-    admins = db.query(User).filter(User.is_first_admin == True, User.is_active == True).all()  # noqa: E712
+    admins = db.query(User).filter(User.is_first_admin.is_(True), User.is_active.is_(True)).all()
     changed = False
     for admin in admins:
         is_default = admin.check_password(DEFAULT_ADMIN_PASSWORD) or admin.check_password(

@@ -16,6 +16,7 @@ vi.mock("../../api/client", async (importOriginal) => {
       validate: vi.fn(),
       getGraph: vi.fn(),
     },
+    constraintsApi: { ...actual.constraintsApi, list: vi.fn().mockResolvedValue([]) },
   };
 });
 

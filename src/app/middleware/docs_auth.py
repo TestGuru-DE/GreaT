@@ -19,7 +19,7 @@ from starlette.responses import RedirectResponse, JSONResponse, Response
 from starlette.status import HTTP_403_FORBIDDEN, HTTP_302_FOUND
 
 from ..database import SessionLocal
-from ..auth_deps import _extract_bearer_token, _validate_token_and_load_user
+from ..auth_deps import _extract_bearer_token, _validate_token_and_load_user, password_change_required
 from ..models.auth import User
 
 
@@ -87,7 +87,9 @@ class DocsAuthMiddleware(BaseHTTPMiddleware):
         db = SessionLocal()
         try:
             user = _get_user_from_token(token, db)
-            allowed = bool(user and user.role in ALLOWED_ROLES) or _has_valid_api_token(request, db)
+            # Solange der Pflicht-Passwortwechsel aussteht, bleibt auch die Doku gesperrt
+            allowed = (bool(user and user.role in ALLOWED_ROLES and not password_change_required(user))
+                       or _has_valid_api_token(request, db))
         finally:
             db.close()
 

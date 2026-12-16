@@ -7,7 +7,7 @@
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-export interface ExportOptions {
+interface ExportOptions {
   withMatrix: boolean;
   /** Hoehe des Baums ohne Matrix (fuer den Export ohne Matrix) */
   treeHeight: number;
@@ -77,6 +77,9 @@ export function downloadBlob(blob: Blob, filename: string): void {
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
+  // Im Dokument einhängen: manche Browser lösen den Download sonst nicht aus
+  document.body.appendChild(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }

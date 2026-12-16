@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app import models
 from app.logging_config import get_logger
 
-from .models import GreatModel, ModelConstraint
+from .models import GreatModel
 from .serializers import parse_input
 
 log = get_logger(__name__)

@@ -7,7 +7,7 @@ function normalizeDecimalInput(value: string): string {
   return value.replace(/,/g, ".").trim();
 }
 
-export type BVAPointType = "boundary" | "inside" | "outside";
+type BVAPointType = "boundary" | "inside" | "outside";
 
 export interface BVAPoint {
   value: string;
@@ -71,7 +71,7 @@ export function calculateBVAPoints(config: BVAConfig): BVAPoint[] {
 
   // Spezialfall: min == max
   if (minDec.equals(maxDec)) {
-    return [{ value: minDec.toString(), type: "boundary", label: "min/max" }];
+    return [{ value: minDec.toFixed(), type: "boundary", label: "min/max" }];
   }
 
   // Epsilon aus Bereich ableiten, falls nicht angegeben
@@ -84,32 +84,32 @@ export function calculateBVAPoints(config: BVAConfig): BVAPoint[] {
   if (pointsPerBoundary === 2) {
     // [min-1, min, max, max+1]
     points.push(
-      { value: minDec.minus(epsilonDec).toString(), type: "outside",  label: `min−1 (${tr("bvaValidation.outside", "außerhalb")})` },
-      { value: minDec.toString(),                    type: "boundary", label: "min (Grenze)" },
-      { value: maxDec.toString(),                    type: "boundary", label: "max (Grenze)" },
-      { value: maxDec.plus(epsilonDec).toString(),  type: "outside",  label: `max+1 (${tr("bvaValidation.outside", "außerhalb")})` }
+      { value: minDec.minus(epsilonDec).toFixed(), type: "outside",  label: `min−1 (${tr("bvaValidation.outside", "außerhalb")})` },
+      { value: minDec.toFixed(),                    type: "boundary", label: "min (Grenze)" },
+      { value: maxDec.toFixed(),                    type: "boundary", label: "max (Grenze)" },
+      { value: maxDec.plus(epsilonDec).toFixed(),  type: "outside",  label: `max+1 (${tr("bvaValidation.outside", "außerhalb")})` }
     );
   } else if (pointsPerBoundary === 3) {
     // [min-1, min, min+1, max-1, max, max+1]
     points.push(
-      { value: minDec.minus(epsilonDec).toString(), type: "outside",  label: `min−1 (${tr("bvaValidation.outside", "außerhalb")})` },
-      { value: minDec.toString(),                    type: "boundary", label: "min (Grenze)" },
-      { value: minDec.plus(epsilonDec).toString(),  type: "inside",   label: "min+1 (innerhalb)" },
-      { value: maxDec.minus(epsilonDec).toString(), type: "inside",   label: "max−1 (innerhalb)" },
-      { value: maxDec.toString(),                    type: "boundary", label: "max (Grenze)" },
-      { value: maxDec.plus(epsilonDec).toString(),  type: "outside",  label: `max+1 (${tr("bvaValidation.outside", "außerhalb")})` }
+      { value: minDec.minus(epsilonDec).toFixed(), type: "outside",  label: `min−1 (${tr("bvaValidation.outside", "außerhalb")})` },
+      { value: minDec.toFixed(),                    type: "boundary", label: "min (Grenze)" },
+      { value: minDec.plus(epsilonDec).toFixed(),  type: "inside",   label: "min+1 (innerhalb)" },
+      { value: maxDec.minus(epsilonDec).toFixed(), type: "inside",   label: "max−1 (innerhalb)" },
+      { value: maxDec.toFixed(),                    type: "boundary", label: "max (Grenze)" },
+      { value: maxDec.plus(epsilonDec).toFixed(),  type: "outside",  label: `max+1 (${tr("bvaValidation.outside", "außerhalb")})` }
     );
   } else if (pointsPerBoundary === 4) {
     // [min-2, min-1, min, min+1, max-1, max, max+1, max+2]
     points.push(
-      { value: minDec.minus(epsilonDec.times(2)).toString(), type: "outside",  label: `min−2 (${tr("bvaValidation.outside", "außerhalb")})` },
-      { value: minDec.minus(epsilonDec).toString(),          type: "outside",  label: `min−1 (${tr("bvaValidation.outside", "außerhalb")})` },
-      { value: minDec.toString(),                            type: "boundary", label: "min (Grenze)" },
-      { value: minDec.plus(epsilonDec).toString(),           type: "inside",   label: "min+1 (innerhalb)" },
-      { value: maxDec.minus(epsilonDec).toString(),          type: "inside",   label: "max−1 (innerhalb)" },
-      { value: maxDec.toString(),                            type: "boundary", label: "max (Grenze)" },
-      { value: maxDec.plus(epsilonDec).toString(),           type: "outside",  label: `max+1 (${tr("bvaValidation.outside", "außerhalb")})` },
-      { value: maxDec.plus(epsilonDec.times(2)).toString(),  type: "outside",  label: `max+2 (${tr("bvaValidation.outside", "außerhalb")})` }
+      { value: minDec.minus(epsilonDec.times(2)).toFixed(), type: "outside",  label: `min−2 (${tr("bvaValidation.outside", "außerhalb")})` },
+      { value: minDec.minus(epsilonDec).toFixed(),          type: "outside",  label: `min−1 (${tr("bvaValidation.outside", "außerhalb")})` },
+      { value: minDec.toFixed(),                            type: "boundary", label: "min (Grenze)" },
+      { value: minDec.plus(epsilonDec).toFixed(),           type: "inside",   label: "min+1 (innerhalb)" },
+      { value: maxDec.minus(epsilonDec).toFixed(),          type: "inside",   label: "max−1 (innerhalb)" },
+      { value: maxDec.toFixed(),                            type: "boundary", label: "max (Grenze)" },
+      { value: maxDec.plus(epsilonDec).toFixed(),           type: "outside",  label: `max+1 (${tr("bvaValidation.outside", "außerhalb")})` },
+      { value: maxDec.plus(epsilonDec.times(2)).toFixed(),  type: "outside",  label: `max+2 (${tr("bvaValidation.outside", "außerhalb")})` }
     );
   }
 
@@ -147,7 +147,21 @@ function boundValue(bound: Decimal | null, isMin: boolean): string {
   if (!bound) {
     return isMin ? "-∞" : "∞";
   }
-  return bound.toString();
+  return bound.toFixed();
+}
+
+// Offsets je Methode wie im Backend (boundary_value._OFFSETS): [Offset, liegt an der Untergrenze?]
+const RANGE_OFFSETS: Record<2 | 3 | 4, Array<[number, boolean]>> = {
+  2: [[-1, true], [0, true], [0, false], [1, false]],
+  3: [[-1, true], [0, true], [1, true], [-1, false], [0, false], [1, false]],
+  4: [[-2, true], [-1, true], [0, true], [1, true], [-1, false], [0, false], [1, false], [2, false]],
+};
+
+/** Lage eines Werts relativ zum Bereich: Grenze, innerhalb oder außerhalb. */
+function pointTypeFor(value: Decimal, min: Decimal | null, max: Decimal | null): BVAPointType {
+  if ((min && value.equals(min)) || (max && value.equals(max))) return "boundary";
+  if ((min && value.lessThan(min)) || (max && value.greaterThan(max))) return "outside";
+  return "inside";
 }
 
 function generateRangeCandidates(
@@ -157,73 +171,17 @@ function generateRangeCandidates(
 ): Array<{ value: Decimal; type: BVAPointType }> {
   if (!min && !max) return [];
 
-  if (!min && max) {
-   const epsilon = deriveEpsilon(max, max);
-   if (pointsPerBoundary === 2) return [
-     { value: max.minus(epsilon), type: "inside" },
-     { value: max, type: "boundary" },
-   ];
-   if (pointsPerBoundary === 3) return [
-     { value: max.minus(epsilon.times(2)), type: "outside" },
-     { value: max.minus(epsilon), type: "inside" },
-     { value: max, type: "boundary" },
-   ];
-   return [
-     { value: max.minus(epsilon.times(3)), type: "outside" },
-     { value: max.minus(epsilon.times(2)), type: "outside" },
-     { value: max.minus(epsilon), type: "inside" },
-     { value: max, type: "boundary" },
-   ];
+  // Halboffene Bereiche erhalten dieselben Punkte wie die entsprechende Grenze eines
+  // geschlossenen Bereichs, also auch den ungültigen Außenwert (max+1 bzw. min-1).
+  const epsilon = deriveEpsilon(min ?? max!, max ?? min!);
+  const result: Array<{ value: Decimal; type: BVAPointType }> = [];
+  for (const [offset, atMin] of RANGE_OFFSETS[pointsPerBoundary]) {
+    const bound = atMin ? min : max;
+    if (!bound) continue;
+    const value = bound.plus(epsilon.times(offset));
+    result.push({ value, type: pointTypeFor(value, min, max) });
   }
-
-  if (min && !max) {
-   const epsilon = deriveEpsilon(min, min);
-   if (pointsPerBoundary === 2) return [
-     { value: min, type: "boundary" },
-     { value: min.plus(epsilon), type: "inside" },
-   ];
-   if (pointsPerBoundary === 3) return [
-     { value: min, type: "boundary" },
-     { value: min.plus(epsilon), type: "inside" },
-     { value: min.plus(epsilon.times(2)), type: "outside" },
-   ];
-   return [
-     { value: min, type: "boundary" },
-     { value: min.plus(epsilon), type: "inside" },
-     { value: min.plus(epsilon.times(2)), type: "outside" },
-     { value: min.plus(epsilon.times(3)), type: "outside" },
-   ];
-  }
-
-  const epsilon = deriveEpsilon(min!, max!);
-  if (pointsPerBoundary === 2) {
-   return [
-     { value: min!.minus(epsilon), type: "outside" },
-     { value: min!, type: "boundary" },
-     { value: max!, type: "boundary" },
-     { value: max!.plus(epsilon), type: "outside" },
-   ];
-  }
-  if (pointsPerBoundary === 3) {
-   return [
-     { value: min!.minus(epsilon), type: "outside" },
-     { value: min!, type: "boundary" },
-     { value: min!.plus(epsilon), type: "inside" },
-     { value: max!.minus(epsilon), type: "inside" },
-     { value: max!, type: "boundary" },
-     { value: max!.plus(epsilon), type: "outside" },
-   ];
-  }
-  return [
-   { value: min!.minus(epsilon.times(2)), type: "outside" },
-   { value: min!.minus(epsilon), type: "outside" },
-   { value: min!, type: "boundary" },
-   { value: min!.plus(epsilon), type: "inside" },
-   { value: max!.minus(epsilon), type: "inside" },
-   { value: max!, type: "boundary" },
-   { value: max!.plus(epsilon), type: "outside" },
-   { value: max!.plus(epsilon.times(2)), type: "outside" },
-  ];
+  return result;
 }
 
 function rangeOverlaps(
@@ -302,7 +260,7 @@ export function validateBVAConfig(config: BVAConfig): string[] {
   const errors: string[] = [];
 
   if (!config.min) errors.push(tr("bvaValidation.minRequired", "Minimum erforderlich"));
-  if (!config.max) errors.push("Maximum erforderlich");
+  if (!config.max) errors.push(tr("bvaValidation.maxRequired", "Maximum erforderlich"));
 
   try {
     new Decimal(normalizeDecimalInput(config.min));
@@ -359,7 +317,7 @@ export function calculateMultiRangeBVAPoints(
   ordered.forEach((range) => {
     const rangePoints = generateRangeCandidates(range.min, range.max, pointsPerBoundary);
     rangePoints.forEach((point) => {
-      const value = point.value.toString();
+      const value = point.value.toFixed();
       if (allCandidates.has(value)) return;
       const sourceRange = `${boundValue(range.min, true)}-${boundValue(range.max, false)} (${
         range.allowed ? "erlaubt" : "nicht erlaubt"

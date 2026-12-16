@@ -129,7 +129,7 @@ def regenerate(db: Session, base: models.Generation, user_id: Optional[int], dea
     try:
         strength = strength_for(params["strategy"], int(params["t_strength"]), len(catmap))
     except ValueError as e:
-        raise _http(422, "invalid_strategy", str(e))
+        raise _http(422, "invalid_strategy", str(e)) from e
 
     warnings: List[str] = []
     engine = None

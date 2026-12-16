@@ -6,7 +6,6 @@ DELETE /api/v1/api-tokens/{id} - Token widerrufen
 GET  /api/v1/admin/api-tokens - Admin: alle Tokens
 DELETE /api/v1/admin/api-tokens/{id} - Admin: beliebigen Token widerrufen
 """
-from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from typing import Optional
 
@@ -24,6 +23,9 @@ from ..api_token_service import (
 )
 
 router = APIRouter(prefix="/api/v1/api-tokens", tags=["api-tokens"])
+
+# Scopes, die Daten aendern; nur fuer Besitzer mit Schreibrolle
+WRITE_SCOPES = {"projects:write", "models:write", "generate"}
 admin_router = APIRouter(prefix="/api/v1/admin/api-tokens", tags=["api-tokens-admin"])
 
 
@@ -122,6 +124,11 @@ def create_token(
             raise HTTPException(status_code=400, detail="Tokens fuer andere Nutzer sind nur fuer technische Nutzer (Rolle api_user) erlaubt.")
         if not owner.is_active:
             raise HTTPException(status_code=400, detail="Der Nutzer ist deaktiviert.")
+
+    # Scopes passend zur Rolle: Leser erhalten nur lesende Scopes. Tokens technischer Nutzer
+    # legt ein Admin bewusst an; dort bleibt die Schnittmenge aus Rolle und Scopes wirksam.
+    if owner.role == "viewer" and any(s in WRITE_SCOPES for s in payload.scopes):
+        raise HTTPException(status_code=403, detail="Fuer diese Rolle sind nur lesende Scopes erlaubt")
 
     raw_token, token_record = create_api_token(
         db, owner, payload.name, payload.scopes, payload.expires_in_days

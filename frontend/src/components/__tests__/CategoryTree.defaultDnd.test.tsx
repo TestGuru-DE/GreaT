@@ -139,8 +139,8 @@ describe("Werte per Drag & Drop sortieren", () => {
 
   it("Kategorien lassen sich weiterhin ziehen", async () => {
     renderExpanded();
-    const zone = screen.getByText("Zone").closest("li[role=option]") as HTMLElement;
-    const gewicht = screen.getByText("Gewicht").closest("li[role=option]") as HTMLElement;
+    const zone = screen.getByText("Zone").closest("li[data-category-id]") as HTMLElement;
+    const gewicht = screen.getByText("Gewicht").closest("li[data-category-id]") as HTMLElement;
     fireEvent.dragStart(zone);
     fireEvent.dragOver(gewicht);
     fireEvent.drop(gewicht);

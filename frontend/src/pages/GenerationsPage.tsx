@@ -16,6 +16,7 @@ import { ClipboardList } from "lucide-react";
 import { useTourStore } from "../store/tourStore";
 import { deleteGenerationUndoable, renameGenerationUndoable } from "../store/generationHistory";
 import { useToastStore } from "../components/Toast";
+import { useTimeout } from "../hooks/useTimeout";
 
 interface GenWithProject extends GenerationSummary {
   projectId: number;
@@ -30,6 +31,7 @@ export default function GenerationsPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const hideMsgLater = useTimeout();
   const [error, setError] = useState<string | null>(null);
   const [coverageId, setCoverageId] = useState<number | null>(null);
   const [diffId, setDiffId] = useState<number | null>(null);
@@ -76,7 +78,7 @@ export default function GenerationsPage() {
       } else {
         await generateApi.deleteGeneration(gid);
         setMsg(t("generations.deleteSuccess"));
-        setTimeout(() => setMsg(null), 3000);
+        hideMsgLater(() => setMsg(null), 3000);
       }
       setItems((prev) => prev.filter((g) => g.id !== gid));
     } catch (e) {
@@ -92,6 +94,7 @@ export default function GenerationsPage() {
     setMsg(null);
     try {
       const res = await generateApi.regenerateStable(g.id);
+      useTourStore.getState().complete("stable_regenerate");
       setMsg([t("stableDelta.done", { ...res.counts }), ...res.warnings].join(" "));
       await load();
       setDeltaId(res.generation_id);
@@ -179,13 +182,13 @@ export default function GenerationsPage() {
           <table className="w-full text-sm text-theme-text" data-tour="generations-list">
             <thead>
               <tr className="border-b-2 border-theme-border text-left">
-                <th className="px-3 py-2 text-theme-text font-medium">{t('generations.columns.name')}</th>
-                <th className="px-3 py-2 text-theme-text font-medium">{t('generations.columns.project')}</th>
-                <th className="px-3 py-2 text-theme-text font-medium">{t('generations.columns.strategy')}</th>
-                <th className="px-3 py-2 text-theme-text font-medium w-24">{t('generations.columns.testcases')}</th>
-                <th className="px-3 py-2 text-theme-text font-medium w-20">{t('generations.columns.coverage2wise')}</th>
-                <th className="px-3 py-2 text-theme-text font-medium w-28">{t('generations.columns.date')}</th>
-                <th className="px-3 py-2 text-theme-text font-medium w-52">{t('generations.columns.actions')}</th>
+                <th scope="col" className="px-3 py-2 text-theme-text font-medium">{t('generations.columns.name')}</th>
+                <th scope="col" className="px-3 py-2 text-theme-text font-medium">{t('generations.columns.project')}</th>
+                <th scope="col" className="px-3 py-2 text-theme-text font-medium">{t('generations.columns.strategy')}</th>
+                <th scope="col" className="px-3 py-2 text-theme-text font-medium w-24">{t('generations.columns.testcases')}</th>
+                <th scope="col" className="px-3 py-2 text-theme-text font-medium w-20">{t('generations.columns.coverage2wise')}</th>
+                <th scope="col" className="px-3 py-2 text-theme-text font-medium w-28">{t('generations.columns.date')}</th>
+                <th scope="col" className="px-3 py-2 text-theme-text font-medium w-52">{t('generations.columns.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -202,7 +205,7 @@ export default function GenerationsPage() {
                           if (e.key === "Enter") saveEdit(g.id);
                           if (e.key === "Escape") setEditingId(null);
                         }}
-                        className="w-full px-2 py-0.5 text-sm text-theme-text border border-theme-border rounded focus:outline-none"
+                        className="w-full px-2 py-0.5 text-sm text-theme-text border border-theme-border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
                       />
                     ) : (
                       <span

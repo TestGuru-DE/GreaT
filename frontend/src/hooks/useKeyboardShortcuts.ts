@@ -12,15 +12,18 @@ export function isEditableTarget(target: EventTarget | null): boolean {
 
 /**
  * Registriert Keyboard-Shortcuts.
- * Key-Format: "ctrl+n", "f2", "delete", "escape"
+ * Key-Format: "ctrl+n", "alt+n", "f2", "delete", "escape"
  */
 export function useKeyboardShortcuts(shortcuts: ShortcutMap) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      // Schon von einem Element behandelt (z. B. Entf auf einem Wert im Kategorienbaum)
+      if (e.defaultPrevented) return;
       // Beim Tippen in Eingabefeldern greifen nur Kuerzel mit Strg (sonst loest z. B. "d" oder Entf aus)
       if (!e.ctrlKey && isEditableTarget(e.target)) return;
       const key = [
         e.ctrlKey ? "ctrl" : "",
+        e.altKey ? "alt" : "",
         e.shiftKey ? "shift" : "",
         e.key.toLowerCase(),
       ]

@@ -10,7 +10,7 @@ ADR-020: JSON-AST-Format
 """
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+from typing import List, Tuple
 
 
 # Operatoren, die atomare Vergleiche sind (leaf nodes)
@@ -182,9 +182,29 @@ def _validate_unary(expr: dict, depth: int) -> List[str]:
     return validate_expression(arg, depth + 1)
 
 
+def _children(node: dict) -> List[dict]:
+    """Direkte Teilausdruecke eines Knotens (nur Objekte; andere Eintraege zaehlen nicht)."""
+    op = node.get("op")
+    if op in BOOLEAN_OPS:
+        args = node.get("args", [])
+        return [a for a in args if isinstance(a, dict)] if isinstance(args, list) else []
+    if op == "not":
+        arg = node.get("arg")
+        return [arg] if isinstance(arg, dict) else []
+    return []
+
+
+def _top_level_parts(ast: dict) -> List[dict]:
+    """condition und consequence eines Top-Level-Constraints (nur Objekte)."""
+    return [part for part in (ast.get("condition"), ast.get("consequence")) if isinstance(part, dict)]
+
+
 def count_leaf_nodes(ast: dict) -> int:
     """
     Zaehlt die atomaren Vergleiche (leaf nodes) im AST.
+
+    Iterativ statt rekursiv, damit beliebig tief verschachtelte Eingaben
+    keinen RecursionError ausloesen.
 
     Args:
         ast: Top-Level Constraint-Struktur oder einzelner Ausdruck
@@ -194,33 +214,34 @@ def count_leaf_nodes(ast: dict) -> int:
     """
     if not isinstance(ast, dict):
         return 0
+    stack = _top_level_parts(ast) if "kind" in ast else [ast]
+    count = 0
+    while stack:
+        node = stack.pop()
+        if node.get("op") in COMPARISON_OPS:
+            count += 1
+        else:
+            stack.extend(_children(node))
+    return count
 
-    op = ast.get("op")
 
-    # Wenn es ein Top-Level Constraint ist (kind/condition/consequence)
-    if "kind" in ast:
-        count = 0
-        if isinstance(ast.get("condition"), dict):
-            count += count_leaf_nodes(ast["condition"])
-        if isinstance(ast.get("consequence"), dict):
-            count += count_leaf_nodes(ast["consequence"])
-        return count
+def expression_depth(expr) -> int:
+    """Verschachtelungstiefe wie in validate_expression gezaehlt (Blatt = 0, je and/or/not +1).
 
-    # Leaf node (atomarer Vergleich)
-    if op in COMPARISON_OPS:
-        return 1
-
-    # Boolean operator
-    if op in BOOLEAN_OPS:
-        args = ast.get("args", [])
-        return sum(count_leaf_nodes(arg) for arg in args if isinstance(arg, dict))
-
-    # Unary operator
-    if op == "not":
-        arg = ast.get("arg")
-        return count_leaf_nodes(arg) if isinstance(arg, dict) else 0
-
-    return 0
+    Restbefund 9c: Grundlage fuer das Feld "depth" der Validierung; gueltig ist depth <= MAX_DEPTH.
+    Iterativ statt rekursiv (kein RecursionError bei sehr tiefen Eingaben).
+    """
+    if not isinstance(expr, dict):
+        return 0
+    deepest = 0
+    stack = [(expr, 0)]
+    while stack:
+        node, depth = stack.pop()
+        if node.get("op") in BOOLEAN_OPS or node.get("op") == "not":
+            depth += 1
+            stack.extend((child, depth) for child in _children(node))
+        deepest = max(deepest, depth)
+    return deepest
 
 
 def get_depth(ast: dict) -> int:
@@ -231,52 +252,11 @@ def get_depth(ast: dict) -> int:
         ast: Top-Level Constraint-Struktur oder einzelner Ausdruck
 
     Returns:
-        Maximale Tiefe (0 fuer leaf node)
+        Maximale Tiefe (0 fuer leaf node); ein Top-Level-Constraint zaehlt eine Ebene mehr
     """
     if not isinstance(ast, dict):
         return 0
-
-    op = ast.get("op")
-
-    # Top-Level Constraint
     if "kind" in ast:
-        depths = []
-        if isinstance(ast.get("condition"), dict):
-            depths.append(get_depth(ast["condition"]) + 1)
-        if isinstance(ast.get("consequence"), dict):
-            depths.append(get_depth(ast["consequence"]) + 1)
-        return max(depths) if depths else 0
-
-    # Leaf node
-    if op in COMPARISON_OPS:
-        return 0
-
-    # Boolean operator
-    if op in BOOLEAN_OPS:
-        args = ast.get("args", [])
-        if not args:
-            return 0
-        return max(get_depth(arg) for arg in args if isinstance(arg, dict)) + 1
-
-    # Unary operator
-    if op == "not":
-        arg = ast.get("arg")
-        return (get_depth(arg) + 1) if isinstance(arg, dict) else 0
-
-    return 0
-
-
-def expression_depth(expr) -> int:
-    """Verschachtelungstiefe wie in validate_expression gezaehlt (Blatt = 0, je and/or/not +1).
-
-    Restbefund 9c: Grundlage fuer das Feld "depth" der Validierung; gueltig ist depth <= MAX_DEPTH.
-    """
-    if not isinstance(expr, dict):
-        return 0
-    op = expr.get("op")
-    if op in BOOLEAN_OPS:
-        args = [a for a in expr.get("args", []) if isinstance(a, dict)]
-        return 1 + max((expression_depth(a) for a in args), default=0)
-    if op == "not":
-        return 1 + expression_depth(expr.get("arg"))
-    return 0
+        parts = _top_level_parts(ast)
+        return max((expression_depth(part) + 1 for part in parts), default=0)
+    return expression_depth(ast)

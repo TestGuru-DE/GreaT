@@ -102,13 +102,19 @@ def _check_config(payload: ProviderIn, has_key: bool) -> None:
     try:
         prov.validate_config(cfg)
     except prov.AiError as exc:
-        raise HTTPException(status_code=422, detail={"code": "ai_config_invalid", "detail": exc.detail})
+        raise HTTPException(status_code=422, detail={"code": "ai_config_invalid", "detail": exc.detail}) from exc
 
 
 def _apply(db: Session, p: AiProvider, payload: ProviderIn) -> None:
     clash = db.query(AiProvider).filter(AiProvider.name == payload.name, AiProvider.id != (p.id or 0)).first()
     if clash:
         raise HTTPException(status_code=409, detail="Ein KI-Anbieter mit diesem Namen existiert bereits")
+    url_changed = p.id is not None and (payload.base_url != p.base_url or payload.kind != p.kind)
+    if url_changed and p.api_key_enc and not payload.api_key and not payload.clear_key:
+        # Gespeicherten Key nicht ungefragt an ein neues Ziel schicken
+        raise HTTPException(status_code=422, detail={
+            "code": "ai_key_required",
+            "detail": "Nach einer Aenderung von URL oder Anbieter bitte den API-Key erneut eingeben"})
     if payload.clear_key:
         p.api_key_enc, p.key_hint = None, None
     elif payload.api_key:
@@ -254,7 +260,7 @@ def _specs(db: Session, steps: List[StepIn], chain: str = "values") -> List[ai_p
         ai_prompts.validate_chain(specs, chain)
     except ai_prompts.ChainInvalid as exc:
         raise HTTPException(status_code=422, detail={"code": "ai_chain_invalid", "reason": exc.reason,
-                                                     "detail": exc.detail, "step": exc.step})
+                                                     "detail": exc.detail, "step": exc.step}) from exc
     for i, s in enumerate(specs):
         if s.provider_id is not None and db.get(AiProvider, s.provider_id) is None:
             raise HTTPException(status_code=422, detail={"code": "ai_chain_invalid", "reason": "unknown_provider",

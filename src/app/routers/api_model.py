@@ -47,7 +47,7 @@ def export_project_model(
     try:
         model = model_io.export_model(db, project_id)
     except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=str(e)) from e
 
     if format == "yaml":
         content = model_io.to_yaml(model)
@@ -104,7 +104,7 @@ async def import_model_new_project(
     except UnicodeDecodeError:
         # Restbefund 9b: falsche Zeichenkodierung ist ein Eingabefehler, kein Serverfehler
         raise HTTPException(status_code=400, detail={
-            "code": "model_not_utf8", "detail": "Die Modelldatei muss UTF-8-kodiert sein"})
+            "code": "model_not_utf8", "detail": "Die Modelldatei muss UTF-8-kodiert sein"}) from None
 
     # Format ermitteln (aus Content-Type Header oder Query-Param)
     req_content_type = request.headers.get("content-type", content_type)
@@ -121,10 +121,10 @@ async def import_model_new_project(
         grant(db, project.id, current_user.id, "editor")
         db.commit()
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
-        log.exception("import_model_failed")
-        raise HTTPException(status_code=400, detail=f"Import fehlgeschlagen: {e}")
+        log.exception("import_model_failed")  # Details nur im Log, nicht in der Antwort
+        raise HTTPException(status_code=400, detail="Import fehlgeschlagen") from e
 
     return {
         "status": "ok",
@@ -161,8 +161,8 @@ def preview_model_changes(
     try:
         diff = model_io.diff_model(db, project_id, data)
     except Exception as e:
-        log.exception("diff_model_failed")
-        raise HTTPException(status_code=500, detail=f"Diff-Berechnung fehlgeschlagen: {e}")
+        log.exception("diff_model_failed")  # Details nur im Log, nicht in der Antwort
+        raise HTTPException(status_code=500, detail="Diff-Berechnung fehlgeschlagen") from e
 
     return diff
 
@@ -198,14 +198,14 @@ def update_project_model(
         db.rollback()
         raise HTTPException(status_code=409, detail={
             "code": "project_name_exists",
-            "detail": f"Ein Projekt mit dem Namen '{e}' existiert bereits."})
+            "detail": f"Ein Projekt mit dem Namen '{e}' existiert bereits."}) from e
     except ValueError as e:
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         db.rollback()
-        log.exception("update_model_failed")
-        raise HTTPException(status_code=500, detail=f"Aktualisierung fehlgeschlagen: {e}")
+        log.exception("update_model_failed")  # Details nur im Log, nicht in der Antwort
+        raise HTTPException(status_code=500, detail="Aktualisierung fehlgeschlagen") from e
 
     return {
         "status": "ok",

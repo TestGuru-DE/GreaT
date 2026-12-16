@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { CircleCheck, Download, RefreshCw, RotateCw, TriangleAlert } from "lucide-react";
 import { updatesApi, type UpdateMode, type UpdateOverview } from "../api/client";
 import { useAuthStore } from "../store/authStore";
+import ModalFrame from "./ui/ModalFrame";
 
 const MODES: UpdateMode[] = ["off", "check", "auto"];
 type BusyKind = "check" | "prepare" | "restart";
@@ -217,9 +218,8 @@ export default function UpdatesCard() {
       )}
 
       {askBackup && latest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" role="dialog"
-          aria-modal="true" aria-labelledby="update-backup-title">
-          <div className="card bg-theme-surface p-6 max-w-md w-full mx-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <ModalFrame aria-labelledby="update-backup-title" onClose={() => setAskBackup(false)} className="card bg-theme-surface p-6 max-w-md w-full mx-4">
             <h3 id="update-backup-title" className="text-lg font-bold text-theme-text mb-2">
               {t("updates.backupDialog.title", { version: latest.version })}
             </h3>
@@ -231,11 +231,11 @@ export default function UpdatesCard() {
               <button type="button" className="btn-secondary" onClick={() => void prepare(false)}>
                 {t("updates.backupDialog.withoutBackup")}
               </button>
-              <button type="button" className="btn-primary" autoFocus onClick={() => void prepare(true)}>
+              <button type="button" className="btn-primary" data-autofocus onClick={() => void prepare(true)}>
                 {t("updates.backupDialog.withBackup")}
               </button>
             </div>
-          </div>
+          </ModalFrame>
         </div>
       )}
       {busy === "prepare" && <p className="text-sm text-theme-text-secondary">{t("updates.preparing")}</p>}

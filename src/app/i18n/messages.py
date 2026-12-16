@@ -4,7 +4,6 @@ Fuer HTTP-Fehler ohne stabilen `code` sendet das Frontend `Accept-Language`,
 und der Server liefert den `detail`-Text in dieser Sprache.
 Fehlercodes bleiben sprachneutral.
 """
-from typing import Optional
 
 
 # Mapping: error_code -> { "de": ..., "en": ... }

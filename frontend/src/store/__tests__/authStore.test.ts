@@ -16,7 +16,6 @@ vi.mock("../../api/authApi", () => ({
   login: vi.fn(),
   logout: vi.fn(),
   me: vi.fn(),
-  refreshToken: vi.fn(),
   getFirstStartHint: vi.fn(),
   changePassword: vi.fn(),
 }));

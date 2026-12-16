@@ -2,7 +2,9 @@
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner** (Georg's radically simple automated test case designer)
 
-*Version 2.4.0 | As of December 2026*
+*Version 2.4.1 | As of December 2026*
+
+> **Note on screenshots:** The screenshots show the German user interface, and some of them were taken with an earlier version (for example, the sidebar without project groups, archive, analysis and reviews). Labels and layout in your installation may differ; the text of this manual describes the current version.
 
 ---
 
@@ -24,7 +26,7 @@
    - 2.6 Archiving projects
    - 2.7 Project groups
    - 2.8 Undo and redo
-3. [Categories & Values](#3-categories-values)
+3. [Categories & Values](#3-categories--values)
    - 3.1 Creating categories
    - 3.2 Renaming & deleting categories
    - 3.3 Category types (Normal, Cause, Effect, Result)
@@ -117,12 +119,12 @@
    - 12.5 Bad word list
    - 12.6 Checklist of typical weaknesses
    - 12.7 Story splitting
-13. [Users & Roles](#13-users-roles)
+13. [Users & Roles](#13-users--roles)
    - 13.1 Roles: Admin, Editor, Viewer
    - 13.2 Project sharing
    - 13.3 Managing users
    - 13.4 Who changed it last?
-14. [Keyboard Navigation & Shortcuts](#14-keyboard-navigation-shortcuts)
+14. [Keyboard Navigation & Shortcuts](#14-keyboard-navigation--shortcuts)
 15. [Glossary](#15-glossary)
 16. [Frequently Asked Questions (FAQ)](#16-frequently-asked-questions-faq)
 17. [API Integration](#17-api-integration-for-developers)
@@ -153,7 +155,7 @@ The very first time the system starts, the login page shows the **default passwo
 - After your first login you **must** change the password (see 1.3)
 - The default password only works **on this computer** (localhost). Sign-ins with it from other computers are rejected, and the login page shows no hint there.
 
-**Network:** by default, G.R.E.A.T. is only reachable on this computer (`127.0.0.1`). For access from the network, set `GREAT_HOST=0.0.0.0` as an environment variable or as a line in the `.env` file and restart. Change the admin password first.
+**Network:** by default, G.R.E.A.T. is only reachable on this computer (`127.0.0.1`). For access from the network, set `GREAT_HOST=0.0.0.0` as an environment variable or as a line in the `.env` file and restart. Change the admin password first. G.R.E.A.T. can then be opened via the computer name and its own IP addresses; add further names (e.g. a DNS alias or a reverse proxy) to `GREAT_ALLOWED_HOSTS`. Behind a reverse proxy, also set `GREAT_TRUST_PROXY_HEADERS=true` and `GREAT_TRUSTED_PROXIES` (addresses of the proxies).
 
 > **Note:** Copy the default password into a password manager right away. Once you leave the login page, you can no longer see it.
 
@@ -177,7 +179,7 @@ After your first login you are automatically redirected to the password change p
 
 ### 1.4 Project overview
 
-After logging in, you see the **sidebar** on the left (Overview, Projects, Generations, Data Classes, Settings, Help). Under **Projects** you find all projects you have access to. The search field at the top of the sidebar (Ctrl+K) filters the project list by name.
+After logging in, you see the **sidebar** on the left (Overview, Projects, Generations, Data Classes, Settings, Help). Under **Projects** you find all projects you have access to. The search field at the top of the sidebar (Ctrl+K) filters the project list by name. The button next to the logo collapses or expands the sidebar. In a narrow window or at high zoom (e.g. 200 %) it collapses automatically; when the window becomes wider again, your saved choice applies again.
 
 ![Project overview](./screenshots/03-projektuebersicht.png)
 
@@ -200,7 +202,7 @@ On first start and after resetting the database, G.R.E.A.T. creates five example
 | **Retourenabwicklung – Entscheidungstabelle (Beispiel)** (returns handling – decision table) | Three causes and three effects; **"Generate rules"** in the Decision Table tab produces 2³ = 8 rules (chapter 4) |
 | **Versandoptionen – Entscheidungstabelle mit Constraints (Beispiel)** (shipping options – decision table with constraints) | All constraint types E, O, I, R and M; of 2⁷ = 128 combinations, 21 valid rules remain, effects are filled in (chapter 4.5) |
 
-You can edit or delete the examples. Deleted examples only come back after you reset the database. The examples are also available as model files in the `examples/` folder (chapter 2.4).
+The examples are shared with all users. Editors can edit their content; only an admin may rename, archive, change the sharing of or permanently delete them. If an editor deletes an example, it only disappears from their own project list. Examples deleted by an admin only come back after you reset the database. In the sharing list of an example, non-admins only see themselves. The examples are also available as model files in the `examples/` folder (chapter 2.4).
 
 For the **AI requirements analysis** (chapter 11), G.R.E.A.T. also creates three **example analyses**. They contain only the requirements, in typical forms in which requirements come; you start the AI analysis yourself (an admin must approve an AI provider first). The examples are in German:
 
@@ -222,11 +224,11 @@ On your first sign-in (and after **"Reset database"**), G.R.E.A.T. welcomes you 
 - **Later:** closes the dialog for this session; it appears again at the next sign-in.
 - **Don't show again:** hides the dialog permanently. The learning path remains available in the sidebar.
 
-The **learning path** (sidebar, with a score such as "3/36") guides you through test case design in six chapters: build the test model, generate test cases, use the results, advanced topics (including project groups), **AI requirements analysis** (collect requirements, review AI suggestions, transfer to a project; chapter 11) and **reviews and story splitting** (quick check without AI, create and fill a review, check an AI review, download the report, split a user story, export or adopt the parts; chapter 12). For the AI lessons an admin must first set up and approve an AI provider.
+The **learning path** (sidebar, with a score such as "3/38") guides you through test case design in six chapters: build the test model, generate test cases, use the results, advanced topics (including project groups and stable regeneration, 6.16), **AI requirements analysis** (collect requirements, review AI suggestions, transfer to a project; chapter 11) and **reviews and story splitting** (quick check without AI, create and fill a review, check an AI review, download the report, split a user story, export or adopt the parts; chapter 12). For the AI lessons an admin must first set up and approve an AI provider.
 
 ![Learning path](./screenshots/01-06-lernpfad.png)
 
-- You only earn **learning points** when you actually perform the task, e.g. create a rule or generate test cases. A message shows the points reached ("+2 learning points ... 7 of 36").
+- You only earn **learning points** when you actually perform the task, e.g. create a rule or generate test cases. A message shows the points reached ("+2 learning points ... 7 of 38").
 - **"Show me where"** switches to the right view and highlights the place. You can practise in the example project "Portoberechnung".
 - Viewers only see tasks that are possible without write access.
 - Progress is stored per user. In **Settings** under "Beginner tour" you open the learning path or restart the tour (this resets your progress).
@@ -328,7 +330,7 @@ Changes to the test model can be undone. Every project has **one shared history*
 | Decision table | changing cells, generating the table, collapsing (4.3); cells changed in quick succession form one step |
 | Generations | rename, delete including test cases and result values |
 
-- After a deletion a notice with **Undo** appears at the bottom right; clicking it undoes exactly that deletion, as long as nothing else has been changed since.
+- After a deletion a notice with **Undo** appears at the bottom right; clicking it undoes exactly that deletion, as long as nothing else has been changed since. Notices with "Undo" stay until you close them with **✕**; other notices disappear after a few seconds unless the mouse pointer or keyboard focus is on them.
 - In an input field Ctrl+Z and Ctrl+Y only affect the typed text, not the model.
 - The history lasts for the session in the open project (up to 100 steps). It starts empty after reloading the page or when you switch to another project.
 - When a deleted value or category is restored, logical constraints and oracle rules that became invalid point to it again and are valid again. Oracle rules removed together with their result category come back at their old position.
@@ -471,6 +473,7 @@ You can sort categories and values by **drag & drop**:
 
 - **Categories:** Drag a category up or down in the tree
 - **Values:** Drag a value to a new position in the value list. Values can only be moved within their category.
+- **With the keyboard:** Move to the category or value with **Tab** or the **arrow keys** and press **Alt+Up/Down arrow**. Alternatively choose "Move up" or "Move down" in the menu of the category or value.
 
 Both actions can be undone with **Ctrl+Z**. While typing in a field, Ctrl+Z and Ctrl+Y only affect the typed text, not the model.
 
@@ -515,6 +518,10 @@ For complex scenarios with several allowed/forbidden ranges:
 1. Switch to **"Multiple ranges"** in the BVA dialog
 2. Define minimum, maximum and allowed/forbidden status for each range
 3. BVA generates values at all boundaries of all ranges
+
+**Open ranges:** If minimum or maximum is left empty, the range is open downwards or upwards. The existing boundary gets the same values as in a closed range, including the value outside. Example: only maximum 100, 2 points gives 100 (valid) and 101 (error value). Whether a value is valid depends only on the range it lies in.
+
+**Decimal places:** The step size follows the boundary with the most decimal places (at most 10), e.g. 0.0000001 for 0 to 0.0000001. Values are always written out in full, never in exponential notation such as 1E-7.
 
 **Result:**
 - Valid values are created as normal values
@@ -1142,7 +1149,7 @@ The option **"At most one error value per test case"** (checkbox, on by default)
 
 ### 6.10 Mandatory test cases (seeds) and gap filling
 
-**Seeds** are test cases that must be included in every generation, e.g. from bug reports or acceptance tests. In the **Seeds** tab you create seed sets, edit them or import them from a CSV file (column headers = category names). An empty field means "any": generation fills it with a suitable value; in the test case table such fields are shown in *italics*.
+**Seeds** are test cases that must be included in every generation, e.g. from bug reports or acceptance tests. In the **Seeds** tab you create seed sets, edit them or import them from a CSV file (column headers = category names). An empty field means "any": generation fills it with the rule-compliant value that adds the most value pairs not yet covered (on a tie, the first value of the category); in the test case table such fields are shown in *italics*.
 
 When generating, you choose a seed set. G.R.E.A.T. takes over all seeds and only adds the combinations of the chosen strength that are still missing. The test case limit never cuts seeds, only the added test cases (with a notice).
 
@@ -1150,7 +1157,7 @@ When generating, you choose a seed set. G.R.E.A.T. takes over all seeds and only
 
 ### 6.11 Coverage display
 
-The generation overview shows the **2-wise coverage** in percent for each generation. Combinations that are impossible because of rules or constraints do not count as "possible".
+The generation overview shows the **2-wise coverage** in percent for each generation. Combinations that are impossible because of rules or constraints do not count as "possible". The value appears once the coverage of the generation has been calculated (coverage matrix opened). G.R.E.A.T. keeps the result until the server restarts or the model changes; viewing it does not change any data, not even in archived projects.
 
 **Opening the coverage matrix:** click **"Coverage"** in the row of a generation, either in the project on the **"Generated Test Cases"** tab or under **"Generations"** in the sidebar (which lists the generations of all projects). The coverage matrix expands below it:
 
@@ -1327,6 +1334,8 @@ Exports test cases as a CSV file (semicolon-separated, UTF-8 with BOM for Excel 
 | `bom` | auto | BOM on/off |
 | `status` | `false` | Adds a rule status column |
 
+If a value contains characters that do not exist in cp1252 or ISO-8859-1 (e.g. ✓ or Chinese characters), the export is rejected with 422 (`export_encoding_unsupported`) and names the character. Choose UTF-8 in that case.
+
 > **Security:** Values that start with `=`, `+`, `-` or `@` are protected with an apostrophe in CSV exports so that Excel/LibreOffice does not execute them as formulas (formula injection protection).
 
 ### 8.2 JSON export
@@ -1416,6 +1425,8 @@ G.R.E.A.T. provides predefined data classes (equivalence classes) for common tes
 
 Apply the values to a category with **"Apply data class"** (9.3).
 
+Only admins change or delete system data classes and the nodes of an imported system catalogue (e.g. BugMagnet); editors use them read-only. You import your own data classes and data nodes as a JSON file of up to 5 MB.
+
 ### 9.2 Your own data classes
 
 Create your own data classes in the **Data Classes** view (`/dataclasses`). A data class is a named set of values that you can reuse in several projects.
@@ -1455,7 +1466,7 @@ By default, at most **1000 test cases** are created per generation. This prevent
 **Configuration:**
 - Visible and changeable as the **"Maximum Number of Test Cases"** card in Settings
 - Backend: environment variable `GREAT_MAX_TESTCASES`
-- An explicit `limit` parameter in the generation request overrides this value
+- An explicit `limit` parameter in the generation request can only lower this value; a larger `limit` is capped at the maximum (with a warning)
 
 ### 10.3 Data backup
 
@@ -1465,7 +1476,9 @@ In Settings you find the **Data Backup** option. It creates a JSON export of all
 
 **Backup options:**
 - **Unencrypted:** Download without a password (fast, for local backups)
-- **Encrypted:** Enter a password for AES-128 encryption (recommended for external storage)
+- **Encrypted:** Enter a password for AES-128 encryption (recommended for external storage); the password must have at least 8 characters
+
+**Confirmation with your login password:** Restoring and resetting replace all data. G.R.E.A.T. only carries them out after you enter your own login password (field below the file selection or in the "Reset database" dialog). Via API: form field `current_password` for `POST /backup/restore`, JSON `{"current_password": "..."}` for `POST /backup/reset`; without or with a wrong password the server responds with 403.
 
 **What is backed up:**
 - All projects, categories, values (incl. risk weights, default markings, error values)
@@ -1475,6 +1488,8 @@ In Settings you find the **Data Backup** option. It creates a JSON export of all
 - Hierarchical data nodes
 - Decision table constraints
 - Project information and attachments (2.5)
+
+**Data classes and data nodes** apply to all projects. The backup contains them exactly once, even if there is no project. On restore they are merged with the existing ones: a data node with the same name at the same position is reused and receives any missing values and child nodes. A data class whose name already exists stays unchanged. Older backups that still contain this data per project can still be read; there, too, each node is created only once.
 
 **What is NOT backed up:**
 - **Users and passwords:** For security reasons, no user data or passwords are backed up. After restoring, you must log in with existing accounts.
@@ -1499,9 +1514,9 @@ Under **Settings → Updates** (admins only) you decide whether and how G.R.E.A.
 **Installing an update**
 
 1. Choose **"Install version …"**.
-2. G.R.E.A.T. asks whether to create a **backup** first (recommended). It is stored in the `backups/` folder of the program directory: a data backup (as in 10.3) and, with SQLite, a copy of the database file.
+2. G.R.E.A.T. asks whether to create a **backup** first (recommended). It is stored in the `backups/` folder of the program directory: a data backup (as in 10.3) and, with SQLite, a copy of the database file. Both are **unencrypted**; on Linux/macOS only the owner can read them, on Windows the permissions of the program folder apply. Keep the `backups/` folder protected accordingly and delete old backups you no longer need.
 3. The update is downloaded and its **signature** verified. Only packages signed with the project's key are installed.
-4. **"Restart now"**: G.R.E.A.T. stops, `Start.bat` or `start.sh` installs the update, updates the packages and restarts. The page then reloads by itself.
+4. **"Restart now"**: G.R.E.A.T. stops, `Start.bat` or `Start.sh` installs the update, updates the packages and restarts. The page then reloads by itself.
 
 **Your data is kept:** databases (`*.db`), session keys (`jwt_secrets.json`), the key for stored API keys (`great_secret.key`), `.env` and the folders `backups/` and `updates/` are never overwritten. The previous program files are kept in `updates/previous/`; if installing fails, the old version is restored automatically.
 
@@ -1537,7 +1552,7 @@ Viewers see analyses, runs and suggestions but cannot change anything. Users do 
 
 Under **Settings → AI integration** an **admin** connects one or more AI models. Other roles do not see this area.
 
-**Providers:** OpenAI, Azure OpenAI, Anthropic (Claude), Google Gemini, Mistral and **Local / OpenAI-compatible** (e.g. Ollama, LM Studio, vLLM in your own network). For each provider enter a display name, the model (for Azure the deployment name), a URL if needed and the API key. For Azure and local servers the URL is required; for local servers the key is optional.
+**Providers:** OpenAI, Azure OpenAI, Anthropic (Claude), Google Gemini, Mistral and **Local / OpenAI-compatible** (e.g. Ollama, LM Studio, vLLM in your own network). For each provider enter a display name, the model (for Azure the deployment name), a URL if needed and the API key. For Azure and local servers the URL is required; for local servers the key is optional. **Target URL:** Reach local models on the same computer via `localhost` (e.g. `http://localhost:11434/v1`). G.R.E.A.T. rejects addresses in the internal network (e.g. `192.168.x.x`, `10.x.x.x`, link-local) as well as `localhost` for cloud providers until an admin allows them with the environment variable `GREAT_AI_ALLOW_PRIVATE_URLS=1` (e.g. for Ollama on a server in the LAN). If you change the URL or the provider, enter the API key again; the stored key is not sent to a new target without asking.
 
 **Temperature:** Controls how much the AI answers vary. The default is **0.2**: low, so that repeated runs turn out as similar as possible. Allowed are 0 to 2, for Anthropic 0 to 1. An **empty field** sends no temperature, so the provider's default applies. This is needed when a model does not accept a temperature (some reasoning models report an error otherwise; "Test connection" shows this). The temperature applies to all calls of this provider and is part of the chain fingerprint (see "Repeatability" in 11.5).
 
@@ -1582,7 +1597,7 @@ Unknown placeholders are reported when saving. Other curly braces, such as a JSO
 
 ### 11.4 Collecting requirements
 
-Under **Requirements analysis** in the sidebar you collect the requirements from which the AI will later derive test suggestions. Admins and editors create and edit analyses, viewers can read them. An analysis can only be deleted by its creator or an admin.
+Under **Requirements analysis** in the sidebar you collect the requirements from which the AI will later derive test suggestions. Admins and editors create and edit analyses, viewers can read them. Only the creator or an admin may change the title, description and language of an analysis or delete it.
 
 **New analysis:** Set the title and the language of the analysis (German or English). The language later determines the language of the AI's answers.
 
@@ -1722,7 +1737,7 @@ For each requirement G.R.E.A.T. shows:
 - the text with **marked bad words** (hint on hover), without AI;
 - the **type**: **requirement** or **user story**. G.R.E.A.T. detects user stories by the pattern "As a … I want …" ("Als … möchte ich …"); the note "detected" shows this. If the detection is wrong, switch the type; it then counts as "set manually". When editing, "detect automatically" restores the detection. The AI review (12.3) rates all requirements against ISO 29148, user stories additionally against INVEST.
 
-The pencil changes ID, title, text and type; the bin removes a requirement. The tree icon on a user story creates a split in story splitting (12.7). A review may be deleted by its creator or an admin. Like analyses, reviews are not part of the backup.
+The pencil changes ID, title, text and type; the bin removes a requirement. The tree icon on a user story creates a split in story splitting (12.7). Only the creator or an admin may change the title, description and language of a review or delete it. Like analyses, reviews are not part of the backup.
 
 ### 12.3 AI review
 
@@ -1801,7 +1816,7 @@ The split remembers its source and links back to it. Optionally give one or more
 - **Parts** as a tree with at most two levels (stories and small stories): ID, pattern, text with acceptance criteria, reason for the pattern, INVEST per part (S 4 = Small 4 of 5) and dependencies ("Depends on: S1").
 - the **agent dialogue**.
 
-**Review and edit** (admin, editor): accept, reject (optionally with reason) or reopen parts, one by one or with "Accept all". Editing changes title, text and pattern. The arrows change the order, the indent icons make a story a small story of the previous one or the other way round; a story with small stories stays on top. Add your own stories and small stories with "+"; they count as accepted. If you change the original story or the patterns, start a new run afterwards; earlier runs remain selectable.
+**Review and edit** (admin, editor): accept, reject (optionally with reason) or reopen parts, one by one or with "Accept all". Editing changes title, text and pattern. The arrows change the order, the indent icons make a story a small story of the previous one or the other way round; a story with small stories stays on top. Add your own stories and small stories with "+"; they count as accepted. If you change the original story or the patterns, start a new run afterwards; earlier runs remain selectable. Only the creator of a split or an admin may change its original story, title and patterns or delete it.
 
 **Use the result:** below the tree is the "Use the result" card.
 - **Export** (all users): Markdown, CSV (Jira) or JSON, either accepted parts only or all parts. The CSV file (comma, UTF-8) fits the Jira import: the original story becomes an epic (`Issue Id` E), stories and small stories become stories with a `Parent Id`; the pattern is in `Labels`. Map the columns during the Jira import.
@@ -1826,8 +1841,8 @@ The split remembers its source and links back to it. Optionally give one or more
 Everyone only sees the projects shared with them. **Administrators see all projects.**
 
 - Whoever creates a project or imports it as a model file automatically gets the access **"Edit"**.
-- **"Sharing"** in the header of the project view shows who has access. Administrators and editors with "Edit" access can add people, change their role or remove access there.
-- **"Edit"** allows changes if the person is an editor; **"Read"** only viewing and exporting. A viewer cannot change anything even with "Edit".
+- **"Sharing"** in the header of the project view shows who has access. Administrators and editors with "Edit" access can add people, change their role or remove access there. Only the creator of the project (the oldest "Edit" access) and administrators may remove another person's "Edit" access or downgrade it to "Read"; everyone may remove their own access.
+- **"Edit"** allows changes if the person is an editor; **"Read"** only viewing and exporting. A viewer cannot change anything even with "Edit". Viewers see the notice "Read-only access" on the project page; fields and buttons for changes (e.g. New category, Rename, Import model, Regenerate) are hidden or disabled, and the "API Docs" menu item is not shown. If a change fails because of a missing share, the notice states the reason.
 - The **example projects** are shared with all users, including users created later.
 - Technical users (API tokens) also need access to the projects their pipeline uses.
 
@@ -1847,14 +1862,27 @@ If a category, a value or a test case was changed (e.g. renamed, risk or error v
 
 | Key combination | Action |
 |------------------|--------|
-| **F1** | Open/close help |
+| **F1** | Open help |
 | **Ctrl+K** | Search in the sidebar (filter projects by name) |
-| **F2** | Rename the selected element |
+| **Alt+N** | Category tree: jump to the field for a new category |
+| **F2** / **Double-click** | Rename the selected category or value |
+| **Del** | Delete the selected category or value (with confirmation) |
+| **D** | Category tree: set or remove the default value (chapter 3.6) |
+| **Ctrl+Z** | Undo (chapter 2.8) |
+| **Ctrl+Y** | Redo (also **Ctrl+Shift+Z**) |
+| **Arrow keys** | Category tree: move between categories; export menu: switch between formats |
 | **Enter** | Confirm / expand category |
 | **Escape** | Close / cancel |
 | **Right-click** | Open the context menu |
+| **Menu key** or **Shift+F10** | Open the context menu of the focused category or value; in the menu the **arrow keys** select an entry, **Enter** runs it, **Escape** closes |
+| **⋯ (Actions)** | Button next to every category; opens the same menu as a right-click |
+| **Alt+arrow keys** (category tree, up/down) | Move the focused category or value (alternative to drag & drop) |
+| **Drag** | Sort categories and values (chapter 3.8) |
 | **Tab** | Move between elements |
-| **Arrow keys** | Switch between formats in the export menu |
+| **Enter** or **Space** (coverage matrix) | Open the focused cell or tile, like a click |
+| **Up/Down arrow** (height handle of the rule graphic) | Make the view smaller or larger |
+
+Single keys such as **D** and **Del** have no effect while an input field has the focus; there **Ctrl+Z** and **Ctrl+Y** apply to the text in the field.
 
 ---
 
@@ -1942,7 +1970,7 @@ G.R.E.A.T. offers a **RESTful API** with OpenAPI documentation that lets you int
 | **Content-Type** | `application/json` |
 | **Message language** | Header `Accept-Language: de` or `en` |
 
-The paths in 16.3 are relative to the base URL, e.g. `/projects` = `http://localhost:8000/api/v1/projects`.
+The paths in 17.3 are relative to the base URL, e.g. `/projects` = `http://localhost:8000/api/v1/projects`.
 
 ### 17.2 Authentication
 
@@ -1956,7 +1984,7 @@ The paths in 16.3 are relative to the base URL, e.g. `/projects` = `http://local
 | `export` | Export test cases |
 | `models:read` / `models:write` | Export / import model files |
 
-The intersection of the token owner's role and the scopes always applies. If a scope is missing, the API responds with 403 `insufficient_scope`. Tokens cannot be used for user management, password changes, token management, or backup/restore. Technical users (role `api_user`) cannot log in to the user interface; an admin creates their tokens.
+The intersection of the token owner's role and the scopes always applies. If a scope is missing, the API responds with 403 `insufficient_scope`. Tokens cannot be used for user management, password changes, token management, backup/restore, AI connection, requirements analysis, reviews or story splitting. Viewers cannot create tokens with write scopes (`projects:write`, `models:write`, `generate`). Technical users (role `api_user`) cannot log in to the user interface; an admin creates their tokens.
 
 ```bash
 export GREAT_URL=http://localhost:8000
@@ -1996,7 +2024,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/projects/{pid}/categories` | Categories of a project | All |
 | `POST` | `/projects/{pid}/categories` | Create a category | Writer |
 | `DELETE` | `/categories/{cid}` | Delete a category | Writer |
-| `PATCH` | `/categories/{cid}/rename` | Rename a category | Writer |
+| `PATCH` | `/categories/{cid}/rename` | Rename a category; with `version` (from the category) a state changed in the meantime is reported as 409 `version_conflict` | Writer |
 | `PATCH` | `/categories/{cid}/properties` | Change category properties | Writer |
 | `PATCH` | `/projects/{pid}/categories/reorder` | Sort categories | Writer |
 | `DELETE` | `/projects/{pid}` | Delete a project | Writer |
@@ -2022,7 +2050,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/categories/{cid}/values/bulk` | Create a value list (`values`); response `created`, `skipped` (already present) | Writer |
 | `PATCH` | `/projects/{pid}/values/properties` | Risk/error value for several values (`items` with `id`, `risk_weight`, `allowed`) | Writer |
 | `POST` | `/projects/{pid}/values/delete` | Delete several values (`value_ids`, `force` as for a single delete) | Writer |
-| `POST` | `/categories/{cid}/bva` | BVA for a category (boundary value analysis) | Writer |
+| `POST` | `/categories/{cid}/bva` | BVA for a category (boundary value analysis); swapped bounds are exchanged and reported in `swapped` and `warnings` | Writer |
 | `POST` | `/categories/{cid}/bva/ranges` | BVA with several ranges | Writer |
 
 #### Rules (`/projects/{pid}/rules/*`)
@@ -2053,8 +2081,8 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 |---------|----------|-------------|-------|
 | `GET` | `/oracle-rules` | Oracle rules in priority order | All |
 | `POST` | `/oracle-rules` | Create a rule (`name`, `condition` like `expression` or `null` = always, `result_category_id`, `result_value`) | Writer |
-| `PUT` | `/oracle-rules/{rule_id}` | Change a rule | Writer |
-| `DELETE` | `/oracle-rules/{rule_id}` | Delete a rule | Writer |
+| `PUT` | `/oracle-rules/{oracle_rule_id}` | Change a rule | Writer |
+| `DELETE` | `/oracle-rules/{oracle_rule_id}` | Delete a rule | Writer |
 | `PUT` | `/oracle-rules/order` | Set the order (`ids`: all rule IDs) | Writer |
 | `POST` | `/oracle-rules/from-rule/{rule_id}` | Convert a dependency rule with a result | Writer |
 | `POST` | `/generations/{generation_id}/apply-oracle` | Recalculate the results of a generation (manual entries are kept) | Writer |
@@ -2064,7 +2092,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 
 | Method | Endpoint | Description | Role |
 |---------|----------|-------------|-------|
-| `POST` | `/projects/{pid}/generate` | Generate test cases | Writer |
+| `POST` | `/projects/{pid}/generate` | Generate test cases; categories without values are reported by the error `category_without_values` with their names, a t strength above the number of categories by a warning | Writer |
 | `POST` | `/projects/{pid}/generate?export=csv&persist=false` | Return test cases directly in an export format (csv, json, xlsx or a test management format); `persist=false` does not save a generation. With a token, the `export` scope is also required | Writer |
 | `GET` | `/projects/{pid}/generations` | All generations of a project | All |
 | `GET` | `/generations/{gid}/testcases` | Test cases of a generation | All |
@@ -2165,7 +2193,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/ai/chain/defaults?chain=values\|rules` | Default prompts per role | Admin |
 | `POST` | `/ai/chain/trial` | Trial run of the chain with a sample text | Admin |
 | `GET` / `POST` | `/ai/analyses` | List / create requirements analyses | All / Editor |
-| `GET` / `PUT` / `DELETE` | `/ai/analyses/{analysis_id}` | Read, update, delete analysis with requirement tree | All / Editor / Creator or admin |
+| `GET` / `PUT` / `DELETE` | `/ai/analyses/{analysis_id}` | Read, update, delete analysis with requirement tree | All / Creator or admin / Creator or admin |
 | `POST` | `/ai/analyses/{analysis_id}/import/text` | Add pasted text | Editor |
 | `POST` | `/ai/analyses/{analysis_id}/import/file` | Import file (txt, md, feature, docx, pdf, csv, xlsx) | Editor |
 | `PUT` / `DELETE` | `/ai/analyses/{analysis_id}/requirements/{req_id}` | Update requirement / delete with sub-items | Editor |
@@ -2192,7 +2220,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `GET` | `/reviews/sessions` | All reviews with the number of requirements | All |
 | `POST` | `/reviews/sessions` | Create a review (`title`, `language`, optional `description`) | Writer |
 | `GET` | `/reviews/sessions/{review_id}` | Review with requirements, type and bad word occurrences (`hits`) | All |
-| `PUT` | `/reviews/sessions/{review_id}` | Change title, description, language | Writer |
+| `PUT` | `/reviews/sessions/{review_id}` | Change title, description, language (creator or admin) | Writer |
 | `DELETE` | `/reviews/sessions/{review_id}` | Delete a review (creator or admin) | Writer |
 | `POST` | `/reviews/sessions/{review_id}/import/text` | Import text (`title`, `text`, `mode`: `whole`, `paragraphs`, `auto`) | Writer |
 | `POST` | `/reviews/sessions/{review_id}/import/file` | Import a file (multipart `file`, `mode`) | Writer |
@@ -2207,7 +2235,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 | `POST` | `/reviews/sessions/{review_id}/runs/{run_id}/list-suggestions/{index}` | Adopt an AI list suggestion (`action`: `adopt`, optional `term`, `hint`; origin `ai`), dismiss (`dismiss`) or reopen (`reopen`) it | Writer |
 | `GET` | `/reviews/sessions/{review_id}/report?format=md\|csv` | Report: rating and accepted findings per requirement | All |
 | `GET`, `POST` | `/reviews/splits` | List story splits; create from text or from a requirement (`review_item_id` of a review, `requirement_id` of the analysis), optionally with given patterns (`patterns`) | All / Writer |
-| `GET`, `PUT`, `DELETE` | `/reviews/splits/{split_id}` | Split with its runs; change title, text, language, patterns; delete | All / Writer |
+| `GET`, `PUT`, `DELETE` | `/reviews/splits/{split_id}` | Split with its runs; change title, text, language, patterns; delete | All / Creator or admin |
 | `POST` | `/reviews/splits/{split_id}/runs` | Start splitting with the "Split" chain (`provider_id`, `privacy_ack`) | Writer |
 | `GET`, `DELETE` | `/reviews/splits/{split_id}/runs/{run_id}` | Result: INVEST before, recommendation, parts with pattern, reason, INVEST and dependencies; delete run | All / Writer |
 | `POST` | `/reviews/splits/{split_id}/runs/{run_id}/nodes` | Add an own part (`title`, `text`, `pattern`, optional `parent_id`); counts as accepted | Writer |
@@ -2221,7 +2249,7 @@ curl -b cookies.txt "$GREAT_URL/auth/me"
 
 | Method | Endpoint | Description | Role |
 |---------|----------|-------------|-------|
-| `GET` | `/health` | Health check | — |
+| `GET` | `/health` | Health check: without login only the status; version, database and uptime only for signed-in admins | — |
 | `GET` | `/strategies` | Available generation strategies | — |
 | `GET` | `/docs` | OpenAPI documentation (Swagger) | Admin/Editor or valid API token |
 | `GET` | `/redoc` | ReDoc documentation | Admin/Editor or valid API token |

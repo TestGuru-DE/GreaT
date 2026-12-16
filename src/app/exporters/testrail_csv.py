@@ -10,7 +10,7 @@ from __future__ import annotations
 import csv
 import io
 
-from .base import BaseExporter, expected_result, protect_formula, sorted_testcases, testcase_tags, testcase_title
+from .base import BaseExporter, expected_result, protect_formula, sorted_testcases, testcase_title
 
 
 class TestRailCsvExporter(BaseExporter):

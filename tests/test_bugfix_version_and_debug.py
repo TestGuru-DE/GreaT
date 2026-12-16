@@ -16,7 +16,7 @@ from app.main import app
 class TestVersionCentralization:
     """BUG B-30: Version muss an einer zentralen Stelle definiert sein."""
 
-    def test_health_version_matches_app_version(self):
+    def test_health_version_matches_app_version(self, admin_client):
         """app.version und /health version muessen mit __version__ uebereinstimmen."""
         from app.version import __version__
 
@@ -24,8 +24,7 @@ class TestVersionCentralization:
             f"app.version={app.version} != __version__={__version__}"
         )
 
-        client = TestClient(app, raise_server_exceptions=False)
-        r = client.get("/health")
+        r = admin_client.get("/health")  # Version nur fuer angemeldete Admins
         assert r.status_code == 200
         data = r.json()
         assert data["version"] == __version__, (

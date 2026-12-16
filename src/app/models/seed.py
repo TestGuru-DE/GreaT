@@ -7,7 +7,7 @@ SeedCase: Einzelner Pflicht-Testfall als JSON-Assignment.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, func
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text
 from sqlalchemy.orm import relationship
 
 from ..database import Base

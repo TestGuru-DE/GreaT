@@ -6,12 +6,12 @@ export type LessonId =
   | "open_project" | "create_project" | "create_category" | "create_values" | "set_default"
   | "create_rule" | "generate" | "rename_testcases" | "view_coverage"
   | "export" | "classification_tree" | "project_info"
-  | "decision_table" | "risk_weight" | "project_group"
+  | "decision_table" | "risk_weight" | "project_group" | "stable_regenerate"
   | "ai_requirements" | "ai_review" | "ai_transfer"
   | "quick_check" | "review_import" | "review_ai" | "review_report" | "story_split" | "split_use";
 
 /** Wo die Lektion stattfindet: Projektliste, Generierungsuebersicht, Anforderungs-Analyse, Reviews oder in einem Projekt. */
-export type LessonPlace = "projects" | "generations" | "analysis" | "reviews" | "project";
+type LessonPlace = "projects" | "generations" | "analysis" | "reviews" | "project";
 
 export interface Lesson {
   id: LessonId;
@@ -40,6 +40,7 @@ export const LESSONS: Lesson[] = [
   { id: "decision_table", chapter: "advanced", points: 2, write: true, place: "project", target: '[data-tour="tab-decision"]' },
   { id: "risk_weight", chapter: "advanced", points: 2, write: true, place: "project", target: '[data-tour="category-tree"]' },
   { id: "project_group", chapter: "advanced", points: 1, write: true, place: "projects", target: '[data-tour="group-create"]' },
+  { id: "stable_regenerate", chapter: "advanced", points: 2, write: true, place: "project", target: '[data-tour="tab-generate"]' },
   { id: "ai_requirements", chapter: "ai", points: 2, write: true, place: "analysis", target: '[data-tour="analysis-create"]' },
   { id: "ai_review", chapter: "ai", points: 2, write: true, place: "analysis", target: '[data-tour="analysis-create"]' },
   { id: "ai_transfer", chapter: "ai", points: 2, write: true, place: "analysis", target: '[data-tour="analysis-create"]' },

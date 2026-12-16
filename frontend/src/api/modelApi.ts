@@ -1,22 +1,13 @@
 // REQ-6013: API-Client fuer Modell-Export/Import
 import api from "./client";
+import { downloadBlob } from "../lib/classificationTreeExport";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-/** Response from GET /api/v1/projects/{id}/model */
-export interface ModelExportResponse {
-  /** Raw content (YAML or JSON string) */
-  content: string;
-  /** Suggested filename */
-  filename: string;
-  /** Format: 'yaml' or 'json' */
-  format: "yaml" | "json";
-}
-
 /** Response from POST /api/v1/projects/import-model */
-export interface ModelImportResponse {
+interface ModelImportResponse {
   status: "ok";
   projectId: number;
   projectName: string;
@@ -42,7 +33,7 @@ export interface ModelDiffResult {
 }
 
 /** Response from PUT /api/v1/projects/{id}/model */
-export interface ModelUpdateResponse {
+interface ModelUpdateResponse {
   status: "ok";
   projectId: number;
   projectName: string;
@@ -71,15 +62,7 @@ export async function exportModel(
   });
 
   // Datei-Download ausloesen
-  const blob = new Blob([response.data], { type: mediaType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  downloadBlob(new Blob([response.data], { type: mediaType }), filename);
 }
 
 // ---------------------------------------------------------------------------

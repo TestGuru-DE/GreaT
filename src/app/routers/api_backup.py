@@ -13,6 +13,7 @@ import json
 import zipfile
 import base64
 from datetime import datetime, timezone
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, Form, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
@@ -76,12 +77,44 @@ def _decrypt(data: bytes, password: str, salt: bytes = None) -> bytes:
     try:
         return Fernet(_make_key(password, salt)).decrypt(data)
     except InvalidToken:
-        raise HTTPException(status_code=400, detail="Falsches Passwort oder beschadigte Datei")
+        raise HTTPException(status_code=400, detail="Falsches Passwort oder beschadigte Datei") from None
 
 
 # ---------------------------------------------------------------------------
 # Export (Backup v2.0)
 # ---------------------------------------------------------------------------
+
+def _export_dataclasses(db: Session) -> list[dict]:
+    """Benutzerdefinierte Datenklassen (is_system=False) serialisieren."""
+    return [
+        {
+            "name": dc.name,
+            "value_type": dc.value_type,
+            "description": dc.description,
+            "values": [dv.value for dv in dc.dc_values],
+        }
+        for dc in db.query(models.DataClass).filter(models.DataClass.is_system.is_(False))
+        .order_by(models.DataClass.id).all()
+    ]
+
+
+def _export_data_nodes(db: Session, parent_id: int | None = None) -> list[dict]:
+    """Benutzerdefinierte Datenknoten (is_system=False) rekursiv serialisieren."""
+    nodes = db.query(models.DataNode).filter(
+        models.DataNode.parent_id.is_(None) if parent_id is None else models.DataNode.parent_id == parent_id,
+        models.DataNode.is_system.is_(False),
+    ).order_by(models.DataNode.sort_order, models.DataNode.id).all()
+    return [
+        {
+            "name": node.name,
+            "sort_order": node.sort_order,
+            "source": node.source,
+            "values": [nv.value for nv in node.values],
+            "children": _export_data_nodes(db, node.id),
+        }
+        for node in nodes
+    ]
+
 
 def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
                  project_ids: list[int] | None = None, include_global: bool = True) -> dict:
@@ -96,8 +129,8 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
     - Werte: value, risk_weight, vtype, allowed, order_index, is_default
     - Regeln: type, if_category_name (NAMEN!), if_value, then_category_name, then_value, then_values_json
     - Generierungen + TestCases (category_name als NAME)
-    - Datenklassen (is_system=False)
-    - Datenknoten (is_system=False, rekursiv)
+    - Datenklassen (is_system=False) und Datenknoten (is_system=False, rekursiv)
+      einmal auf oberster Ebene; die Listen in den Projekten bleiben leer
     - Decision Constraints (project_name als NAME)
     - version: "2.0", exported_at: UTC ISO
 
@@ -116,7 +149,10 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
     result = {
         "version": "2.0",
         "exported_at": datetime.now(timezone.utc).isoformat(),
-        "projects": []
+        "projects": [],
+        # Projektuebergreifende Daten genau einmal (aeltere Sicherungen: je Projekt)
+        "dataclasses": _export_dataclasses(db) if include_global else [],
+        "data_nodes": _export_data_nodes(db) if include_global else [],
     }
 
     for p in projects:
@@ -230,39 +266,6 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
                 gen_data["testcases"].append(tc_data)
             proj_data["generations"].append(gen_data)
 
-        # Datenklassen (nur benutzerdefinierte, is_system=False; projektuebergreifend)
-        user_dataclasses = db.query(models.DataClass).filter(
-            models.DataClass.is_system == False
-        ).all() if include_global else []
-        for dc in user_dataclasses:
-            dc_data: dict = {
-                "name": dc.name,
-                "value_type": dc.value_type,
-                "description": dc.description,
-                "values": [dv.value for dv in dc.dc_values],
-            }
-            proj_data["dataclasses"].append(dc_data)
-
-        # Datenknoten (nur benutzerdefinierte, is_system=False, rekursiv)
-        def _export_data_nodes(parent_id: int | None) -> list[dict]:
-            nodes = db.query(models.DataNode).filter(
-                models.DataNode.parent_id == parent_id,
-                models.DataNode.is_system == False,
-            ).order_by(models.DataNode.sort_order).all()
-            result_nodes = []
-            for node in nodes:
-                node_data: dict = {
-                    "name": node.name,
-                    "sort_order": node.sort_order,
-                    "source": node.source,
-                    "values": [nv.value for nv in node.values],
-                    "children": _export_data_nodes(node.id),
-                }
-                result_nodes.append(node_data)
-            return result_nodes
-
-        proj_data["data_nodes"] = _export_data_nodes(None) if include_global else []
-
         # Decision Constraints
         from app.models.decision_table_constraint import DecisionTableConstraint
         constraints_dt = db.query(DecisionTableConstraint).filter(
@@ -359,6 +362,55 @@ def _export_data(db: Session, blobs: dict[str, bytes] | None = None,
 # Restore (atomar, robust)
 # ---------------------------------------------------------------------------
 
+def _restore_dataclasses(db: Session, dataclasses: list) -> None:
+    """Benutzerdefinierte Datenklassen anlegen; vorhandene Namen bleiben unveraendert."""
+    for dc_data in dataclasses:
+        if db.query(models.DataClass).filter(models.DataClass.name == dc_data.name).first():
+            continue
+        dc = models.DataClass(
+            name=dc_data.name,
+            value_type=dc_data.value_type,
+            description=dc_data.description,
+            is_system=False,
+        )
+        db.add(dc)
+        db.flush()
+        for v in dc_data.values:
+            db.add(models.DataClassValue(dataclass_id=dc.id, value=v))
+
+
+def _merge_data_nodes(db: Session, nodes: list, parent_id: int | None) -> None:
+    """Datenknoten zusammenfuehren statt doppelt anlegen.
+
+    Ein benutzerdefinierter Knoten mit gleichem Namen unter gleichem Elternknoten wird
+    wiederverwendet; fehlende Werte und Kinder werden ergaenzt.
+    """
+    for node_data in nodes:
+        node = db.query(models.DataNode).filter(
+            models.DataNode.parent_id.is_(None) if parent_id is None else models.DataNode.parent_id == parent_id,
+            models.DataNode.name == node_data.name,
+            models.DataNode.is_system.is_(False),
+        ).order_by(models.DataNode.id).first()
+        if node is None:
+            node = models.DataNode(
+                name=node_data.name,
+                parent_id=parent_id,
+                is_system=False,
+                source=node_data.source,
+                sort_order=node_data.sort_order,
+            )
+            db.add(node)
+            db.flush()
+        existing = {nv.value for nv in db.query(models.DataNodeValue.value)
+                    .filter(models.DataNodeValue.node_id == node.id)}
+        for v in node_data.values:
+            if v not in existing:
+                db.add(models.DataNodeValue(node_id=node.id, value=v, sort_order=0))
+                existing.add(v)
+        db.flush()
+        _merge_data_nodes(db, node_data.children, node.id)
+
+
 def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, bytes] | None = None,
                   keep_archived: bool = True, created: list | None = None) -> int:
     """Restore Backup-Daten atomar in die Datenbank.
@@ -368,7 +420,9 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
     - Werte mit allen Feldern (order_index, is_default)
     - Regeln: Kategorie-Namen zurueck zu IDs mappen
     - Generierungen + TestCases: Kategorie-Namen zurueck zu IDs mappen
-    - Datenklassen, Datenknoten (rekursiv), Decision Constraints
+    - Datenklassen (vorhandene Namen bleiben unveraendert), Decision Constraints
+    - Datenknoten werden mit vorhandenen zusammengefuehrt (gleicher Name unter gleichem
+      Elternknoten), fehlende Werte ergaenzt; nichts wird doppelt angelegt
     - EIN db.commit() am Ende (atomar)
 
     keep_archived=False legt archivierte Projekte als aktive an (Import eines Projektarchivs);
@@ -377,6 +431,8 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
     Gibt Anzahl wiederhergestellter Projekte zurueck.
     """
     restored = 0
+    _restore_dataclasses(db, backup.dataclasses)
+    _merge_data_nodes(db, backup.data_nodes, None)
 
     for proj_data in backup.projects:
         name = proj_data.name
@@ -536,52 +592,9 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
                             tcval.source = src["source"]
                             pending_sources.append((tcval, src.get("rule")))
 
-        # Datenklassen (benutzerdefinierte)
-        for dc_data in proj_data.dataclasses:
-            existing_dc = db.query(models.DataClass).filter(
-                models.DataClass.name == dc_data.name
-            ).first()
-            if not existing_dc:
-                dc = models.DataClass(
-                    name=dc_data.name,
-                    value_type=dc_data.value_type,
-                    description=dc_data.description,
-                    is_system=False,
-                )
-                db.add(dc)
-                db.flush()
-                for v in dc_data.values:
-                    dcval = models.DataClassValue(
-                        dataclass_id=dc.id,
-                        value=v,
-                    )
-                    db.add(dcval)
-
-        # Datenknoten (rekursiv)
-        def _restore_data_node_recursive(node_data, parent_id: int | None) -> None:
-            node = models.DataNode(
-                name=node_data.name,
-                parent_id=parent_id,
-                is_system=False,
-                source=node_data.source,
-                sort_order=node_data.sort_order,
-            )
-            db.add(node)
-            db.flush()
-
-            for v in node_data.values:
-                nv = models.DataNodeValue(
-                    node_id=node.id,
-                    value=v,
-                    sort_order=0,
-                )
-                db.add(nv)
-
-            for child in node_data.children:
-                _restore_data_node_recursive(child, node.id)
-
-        for node_data in proj_data.data_nodes:
-            _restore_data_node_recursive(node_data, None)
+        # Aeltere Sicherungen: projektuebergreifende Daten je Projekt (zusammenfuehren)
+        _restore_dataclasses(db, proj_data.dataclasses)
+        _merge_data_nodes(db, proj_data.data_nodes, None)
 
         # Decision Constraints
         from app.models.decision_table_constraint import DecisionTableConstraint
@@ -770,7 +783,7 @@ def _read_attachment_blobs(zf: zipfile.ZipFile, fernet=None) -> dict[str, bytes]
             try:
                 blobs[name[:-4]] = fernet.decrypt(zf.read(name))
             except InvalidToken:
-                raise HTTPException(status_code=400, detail="Falsches Passwort oder beschadigte Datei")
+                raise HTTPException(status_code=400, detail="Falsches Passwort oder beschadigte Datei") from None
         else:
             blobs[name] = zf.read(name)
     return blobs
@@ -823,18 +836,22 @@ def load_backup_zip(content: bytes, password: str | None, max_bytes: int) -> tup
                     detail="Ungueltige Backup-Datei"
                 )
     except zipfile.BadZipFile:
-        raise HTTPException(status_code=400, detail="Keine gueltige ZIP-Datei")
+        raise HTTPException(status_code=400, detail="Keine gueltige ZIP-Datei") from None
 
     # JSON + Pydantic-Validierung
     try:
         data = json.loads(json_bytes)
     except json.JSONDecodeError as e:
-        raise HTTPException(status_code=400, detail=f"Ungueltiges JSON: {e}")
+        log.warning("backup_invalid_json", error=str(e))
+        raise HTTPException(status_code=400, detail="Ungueltiges JSON in der Sicherung") from e
 
     try:
         backup = schemas.BackupSchema.model_validate(data)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Ungueltiges Backup-Format: {e}")
+        # Validierungsdetails nur ins Log (sie enthalten Inhalte der Datei)
+        log.warning("backup_invalid_format", error_type=type(e).__name__,
+                    errors=getattr(e, "error_count", lambda: None)())
+        raise HTTPException(status_code=400, detail="Ungueltiges Backup-Format") from e
     return backup, blobs
 
 
@@ -902,10 +919,19 @@ def create_backup_encrypted(
 # POST /api/backup/restore – Robust, atomar, Passwort im Form
 # ---------------------------------------------------------------------------
 
+def _confirm_password(user: User, current_password: str | None) -> None:
+    """Aktionen, die alle Daten ersetzen, bestaetigt der Admin mit seinem Anmeldepasswort."""
+    if not current_password or not user.check_password(current_password):
+        log.warning("backup_password_confirmation_failed", user_id=user.id)
+        raise HTTPException(status_code=403,
+                            detail="Bitte bestaetigen Sie die Aktion mit Ihrem aktuellen Passwort")
+
+
 @router.post("/restore")
-async def restore_backup(
+def restore_backup(
     file: UploadFile = File(...),
     password: str = Form(default=None),
+    current_password: str = Form(default=None),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
     request: Request = None,
@@ -914,13 +940,15 @@ async def restore_backup(
 
     B-11: Groessenpruefung, Zip-Bomb-Schutz, atomarer Commit.
     B-12: Passwort im Form-Body (nicht in URL).
+    Ersetzt alle Daten: nur mit Bestaetigung durch das Anmeldepasswort (current_password).
     """
     # B-12: Passwort in URL pruefen (auch bei multipart-Requests)
-    if request and request.query_params.get("password"):
+    if request and (request.query_params.get("password") or request.query_params.get("current_password")):
         raise HTTPException(
             status_code=400,
             detail="Das Passwort darf nicht in der URL uebergeben werden."
         )
+    _confirm_password(current_user, current_password)
 
     # Groessenpruefung (dynamisch aus Config lesen, damit monkeypatch in Tests funktioniert)
     from app.config import GREAT_MAX_BACKUP_MB as MAX_MB
@@ -931,7 +959,7 @@ async def restore_backup(
             detail=f"Datei zu gross. Maximum: {MAX_MB} MB."
         )
 
-    content = await file.read()
+    content = file.file.read(max_bytes + 1)
     if len(content) > max_bytes:
         raise HTTPException(
             status_code=413,
@@ -952,7 +980,7 @@ async def restore_backup(
         raise HTTPException(
             status_code=500,
             detail="Restore fehlgeschlagen. Datenbank wurde nicht geaendert."
-        )
+        ) from e
 
 
 # ---------------------------------------------------------------------------
@@ -961,17 +989,19 @@ async def restore_backup(
 
 @router.post("/reset")
 def reset_database(
+    body: Optional[schemas.ConfirmPasswordRequest] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
     """Setzt die komplette Datenbank auf den Standard-Startzustand zurueck.
 
-    BLOCKER B2: Nur Admin darf die DB zuruecksetzen.
+    BLOCKER B2: Nur Admin darf die DB zuruecksetzen; Bestaetigung mit dem Anmeldepasswort.
     """
+    _confirm_password(current_user, body.current_password if body else None)
     try:
         result = reset_database_state(db)
         log.info("database_reset", reset=result.get("reset"))
         return result
     except Exception as exc:
         log.exception("database_reset_failed", error=str(exc))
-        raise HTTPException(status_code=500, detail="Datenbank konnte nicht zurueckgesetzt werden")
+        raise HTTPException(status_code=500, detail="Datenbank konnte nicht zurueckgesetzt werden") from exc

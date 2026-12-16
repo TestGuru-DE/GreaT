@@ -252,6 +252,7 @@ class TestBackupBlockers:
         response = client.post(
             "/api/backup/reset",
             cookies={"access_token": token},
+            json={"current_password": "pass123"},  # Bestaetigung mit dem Anmeldepasswort
         )
         # Admin darf reset aufrufen (200 OK, da reset_database_state funktioniert)
         assert response.status_code == 200

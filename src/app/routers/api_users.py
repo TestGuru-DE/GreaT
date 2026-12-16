@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from ..database import Base, get_db
 from ..api_types import DbId
 from ..models.auth import User
-from ..auth_deps import get_current_user, require_admin, require_writer
+from ..auth_deps import require_admin
 from ..password_policy import PasswordError
 from ..auth_service import admin_set_password, increment_token_version
 from ..schemas import UserCreate, UserUpdate, UserPasswordChange, UserRead
@@ -194,5 +194,5 @@ def change_password(
     try:
         admin_set_password(db, target, payload.new_password)
     except PasswordError as exc:
-        raise HTTPException(status_code=400, detail=exc.code)
+        raise HTTPException(status_code=400, detail=exc.code) from exc
     return {"message": f"Passwort fuer '{target.username}' geaendert"}

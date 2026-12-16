@@ -1,0 +1,26 @@
+# Werkzeugkonfiguration (kein Paket-Build). pytest liest pytest.ini, coverage .coveragerc.
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+src = ["src", "tests", "tools"]
+extend-exclude = ["frontend", "build", "dist", "dist-release", "updates", "backups"]
+
+[tool.ruff.lint]
+# Fehlerquellen zuerst: Pyflakes, pycodestyle-Fehler, Bugbear, Import-Sortierung, Vereinfachungen,
+# Modernisierung auf Python 3.11 und Komplexitaet. Zeilenlaenge (E501) ist als Ziel gesetzt,
+# wird aber erst nach einer Bereinigung des Altbestands erzwungen.
+select = ["E", "F", "W", "B", "I", "UP", "SIM", "C90"]
+ignore = ["E501"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ruff.lint.per-file-ignores]
+# Tests: lange Testdaten und Fixtures, Assert-Muster
+"tests/**" = ["B011", "SIM"]
+# main.py importiert Router nach dem Aufbau der App (bewusst)
+"src/app/main.py" = ["E402"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "combinatorics", "core"]

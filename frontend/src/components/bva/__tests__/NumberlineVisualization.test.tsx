@@ -62,4 +62,20 @@ describe("NumberlineVisualization", () => {
     const circles = container.querySelectorAll("svg > g:not([transform]) > circle");
     expect(circles).toHaveLength(1);
   });
+
+  it("nutzt nur Theme-Farben (lesbar in allen Themes) und hat einen zugaenglichen Namen", () => {
+    const points: BVAPoint[] = [
+      { value: "9", type: "error", label: "min-1" },
+      { value: "10", type: "boundary", label: "min" },
+      { value: "15", type: "inside", label: "mid" },
+    ];
+    const { container } = render(<NumberlineVisualization points={points} />);
+    const colours = Array.from(container.querySelectorAll("[fill],[stroke]"))
+      .flatMap((el) => [el.getAttribute("fill"), el.getAttribute("stroke")])
+      .filter((c): c is string => !!c && c !== "none");
+    expect(colours.length).toBeGreaterThan(0);
+    for (const c of colours) expect(c).toMatch(/^var\(--color-/);
+    expect(container.querySelector("svg")).toHaveAttribute("role", "img");
+    expect(container.querySelector("svg")).toHaveAttribute("aria-label");
+  });
 });

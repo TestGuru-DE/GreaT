@@ -16,7 +16,7 @@ import {
   catRefs, valRefs, refFor, moveRef, clearRefs, rulesTouching, restoreRules, dependentsTouching, restoreDependents, type Ref,
 } from "./modelRefs";
 
-export type ValuePropsUpdate = { risk_weight?: number; vtype?: string; allowed?: boolean };
+type ValuePropsUpdate = { risk_weight?: number; vtype?: string; allowed?: boolean };
 
 interface CategoryStore {
   categories: Category[];
@@ -58,6 +58,8 @@ interface CategoryStore {
 }
 
 let currentProjectId: number | null = null;
+// Nur die zuletzt gestartete Kategorienabfrage darf den Zustand setzen
+let fetchSeq = 0;
 
 export const useCategoryStore = create<CategoryStore>((set, get) => {
   /** Kategorien und alle bereits geladenen Werte neu vom Server holen (ohne History-Reset). */
@@ -125,12 +127,13 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
       currentProjectId = projectId;
       // Neue Historie nur beim Projektwechsel (erneutes Laden behaelt sie)
       useProjectHistory.getState().setProject(projectId);
+      const seq = ++fetchSeq;
       set({ loading: true, error: null });
       try {
         const categories = await categoriesApi.list(projectId);
-        set({ categories, loading: false });
+        if (seq === fetchSeq) set({ categories, loading: false });
       } catch (e) {
-        set({ error: String(e), loading: false });
+        if (seq === fetchSeq) set({ error: String(e), loading: false });
       }
     },
 
@@ -199,15 +202,20 @@ export const useCategoryStore = create<CategoryStore>((set, get) => {
     },
 
     renameCategory: async (categoryId, name) => {
-      const old = get().categories.find((c) => c.id === categoryId)?.name;
-      const updated = await renameApi.category(categoryId, name);
-      set((s) => ({ categories: s.categories.map((c) => (c.id === categoryId ? { ...c, ...updated } : c)) }));
+      const current = get().categories.find((c) => c.id === categoryId);
+      const old = current?.name;
+      const updated = await renameApi.category(categoryId, name, current?.version);
+      const apply = (u: Category | undefined) => {
+        if (!u) return;
+        set((s) => ({ categories: s.categories.map((c) => (c.id === u.id ? { ...c, ...u } : c)) }));
+      };
+      apply(updated);
       if (old === undefined || old === name) return;
       const ref = refFor(catRefs, categoryId);
       push({
         label: "renameCategory",
-        undo: async () => { await renameApi.category(ref.id, old); },
-        redo: async () => { await renameApi.category(ref.id, name); },
+        undo: async () => { apply(await renameApi.category(ref.id, old)); },
+        redo: async () => { apply(await renameApi.category(ref.id, name)); },
       });
     },
 

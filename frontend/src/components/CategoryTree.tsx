@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCategoryStore } from "../store/categoryStore";
 import { useToastStore } from "./Toast";
+import { useShallow } from "zustand/react/shallow";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { useKeyboardNav } from "../hooks/useKeyboardNav";
 import ContextMenu, { type ContextMenuItem } from "./ContextMenu";
@@ -16,11 +17,17 @@ import { deleteWithConstraintCheck } from "../lib/constraintReference";
 import { useTourStore } from "../store/tourStore";
 import TraceBadge from "./trace/TraceBadge";
 import AuditTooltip from "./AuditTooltip";
+import { MoreHorizontal } from "lucide-react";
+import { errorText } from "../lib/errorText";
 
 // Risiko-Gewichtung 1..10 (Massenbearbeitung)
 const RISK_LEVELS = Array.from({ length: 10 }, (_, i) => i + 1);
 
-interface Props { projectId: number; }
+interface Props {
+  projectId: number;
+  /** Nur lesen (Rolle Leser): keine Bearbeitungsfunktionen anzeigen */
+  readOnly?: boolean;
+}
 
 interface CtxState {
   x: number; y: number;
@@ -28,17 +35,41 @@ interface CtxState {
   id: number; catId?: number;
 }
 
-export default function CategoryTree({ projectId }: Props) {
+export default function CategoryTree({ projectId, readOnly = false }: Props) {
   const { t } = useTranslation();
   const {
     categories, values, loading, error,
     fetchCategories, createCategory, deleteCategory: storeDeleteCategory,
-    fetchValues, createValue, deleteValue: storeDeleteValue,
+    fetchValues, fetchAllValues, createValue, deleteValue: storeDeleteValue,
     renameCategory, renameValue, reorderCategories, reorderValues, // BUG C-18
     pasteValues, updateValuesBulk, deleteValuesBulk, // Massenbearbeitung
     updateValueProperties, toggleDefault: storeToggleDefault, setCategoryWeight, setCategoryType,
     recordCreatedValues,
-  } = useCategoryStore();
+  } = useCategoryStore(useShallow((s) => ({
+    categories: s.categories,
+    values: s.values,
+    loading: s.loading,
+    error: s.error,
+    fetchCategories: s.fetchCategories,
+    createCategory: s.createCategory,
+    deleteCategory: s.deleteCategory,
+    fetchValues: s.fetchValues,
+    fetchAllValues: s.fetchAllValues,
+    createValue: s.createValue,
+    deleteValue: s.deleteValue,
+    renameCategory: s.renameCategory,
+    renameValue: s.renameValue,
+    reorderCategories: s.reorderCategories,
+    reorderValues: s.reorderValues,
+    pasteValues: s.pasteValues,
+    updateValuesBulk: s.updateValuesBulk,
+    deleteValuesBulk: s.deleteValuesBulk,
+    updateValueProperties: s.updateValueProperties,
+    toggleDefault: s.toggleDefault,
+    setCategoryWeight: s.setCategoryWeight,
+    setCategoryType: s.setCategoryType,
+    recordCreatedValues: s.recordCreatedValues,
+  })));
   // Hinweis nach dem Loeschen mit "Rueckgaengig" (nimmt genau diese Aenderung zurueck)
   const undoAction = () => {
     const past = useProjectHistory.getState().past;
@@ -53,7 +84,17 @@ export default function CategoryTree({ projectId }: Props) {
     bvaBefore.current = new Set(list.map((v) => v.id));
     setBvaDialogOpen({ id: cat.id, name: cat.name });
   };
-  const toast = useToastStore();
+  const toast = useToastStore(useShallow((s) => ({ add: s.add })));
+  // Wert-Eigenschaften speichern; ein Fehler wird gemeldet statt still verworfen
+  const saveValueProps = async (catId: number, valId: number, props: Parameters<typeof updateValueProperties>[2]) => {
+    try {
+      await updateValueProperties(catId, valId, props);
+      return true;
+    } catch (e) {
+      toast.add(errorText(e, t("categoryTree.toast.error")), "error");
+      return false;
+    }
+  };
 
   // REQ-6001 AK-10: Bei verweisenden Constraints vor dem Loeschen nachfragen.
   // Liefert true, wenn geloescht wurde, false bei Abbruch durch den Nutzer.
@@ -84,52 +125,136 @@ export default function CategoryTree({ projectId }: Props) {
   const [multiSel, setMultiSel] = useState<number[]>([]);
   const [bulkRisk, setBulkRisk] = useState("");
   const newCatRef = useRef<HTMLInputElement>(null);
+  // Inline-Umbenennen: Escape verwirft (kein Speichern beim Verlassen), danach Fokus zurueck
+  const cancelEdit = useRef(false);
+  const refocus = useRef<string | null>(null);
+  useEffect(() => {
+    if (editingCat !== null || editingVal !== null || !refocus.current) return;
+    document.querySelector<HTMLElement>(refocus.current)?.focus();
+    refocus.current = null;
+  }, [editingCat, editingVal]);
 
-  useEffect(() => { fetchCategories(projectId); }, [projectId, fetchCategories]);
+  // Kategorien laden, danach die Werte aller Kategorien (Wertanzahl ohne Aufklappen)
+  useEffect(() => {
+    void Promise.resolve(fetchCategories(projectId))
+      .then(() => (typeof fetchAllValues === "function" ? fetchAllValues() : undefined))
+      .catch(() => { /* Anzahl erscheint dann beim Aufklappen */ });
+  }, [projectId, fetchCategories, fetchAllValues]);
 
-  // REQ-3054: Pfeiltasten-Navigation für Kategorien
-  const { focusedIndex: focusedCatIndex, setFocusedIndex: setFocusedCatIndex } = useKeyboardNav(
-    categories.map((cat) => ({
+  // Kontextmenue am Element oeffnen (Menuetaste, Umschalt+F10, Aktionen-Knopf)
+  const openCtxAt = (anchor: HTMLElement, state: Omit<CtxState, "x" | "y">) => {
+    const r = anchor.getBoundingClientRect();
+    setCtx({ x: r.left, y: r.bottom, ...state });
+  };
+
+  // Tastatur-Alternative zu Drag & Drop: Kategorie bzw. Wert um eine Position verschieben
+  const moveCategory = async (catId: number, dir: -1 | 1) => {
+    const ids = categories.map((c) => c.id);
+    const from = ids.indexOf(catId);
+    const to = from + dir;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+    try {
+      await reorderCategories(projectId, ids);
+      toast.add(t("categoryTree.toast.orderSaved"));
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorSort")), "error"); }
+  };
+  const moveValue = async (catId: number, valId: number, dir: -1 | 1) => {
+    const ids = (values[catId] ?? []).map((v) => v.id);
+    const from = ids.indexOf(valId);
+    const to = from + dir;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+    try {
+      await reorderValues(catId, ids);
+      toast.add(t("categoryTree.toast.orderSaved"));
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorSort")), "error"); }
+  };
+
+  // REQ-3054: Pfeiltasten-Navigation für Kategorien (nur innerhalb der Liste, nicht global)
+  const { onKeyDown: onCategoryKeyDown, setFocusedIndex: setFocusedCatIndex } = useKeyboardNav(
+    categories.map((cat, idx) => ({
       id: cat.id,
-      onSelect: () => {
-        setSelectedCatId(cat.id);
-        setSelectedValId(null);
-        toggleExpand(cat.id);
-      },
-      onDelete: () => {
+      onMoveUp: !readOnly && idx > 0 ? () => { void moveCategory(cat.id, -1); } : undefined,
+      onMoveDown: !readOnly && idx < categories.length - 1 ? () => { void moveCategory(cat.id, 1); } : undefined,
+      onMenu: readOnly ? undefined : (anchor: HTMLElement) => openCtxAt(anchor, { type: "category", id: cat.id }),
+      onDelete: readOnly ? undefined : () => {
         if (confirm(t("categoryTree.contextMenu.deleteCategoryConfirm"))) {
           deleteCategory(cat.id)
             .then((done) => { if (!done) return; toast.add(t("categoryTree.toast.categoryDeleted"), "success", 6000, undoAction()); setSelectedCatId(null); })
-            .catch(() => toast.add(t("categoryTree.toast.errorDelete"), "error"));
+            .catch((e) => toast.add(errorText(e, t("categoryTree.toast.errorDelete")), "error"));
         }
       },
       onRename: () => startEditCat(cat.id, cat.name),
     })),
-    !editingCat && !editingVal // Navigation nur wenn nicht im Edit-Modus
+    !editingCat && !editingVal, // Navigation nur wenn nicht im Edit-Modus
+    "category",
   );
+
+  // Tastaturbedienung eines Werts (Knopf mit dem Wertnamen)
+  const onValueKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, catId: number, valId: number, name: string) => {
+    if (readOnly && (e.altKey || !["ArrowUp", "ArrowDown"].includes(e.key))) return;
+    if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      e.preventDefault();
+      void moveValue(catId, valId, e.key === "ArrowUp" ? -1 : 1);
+      return;
+    }
+    const siblings = Array.from(e.currentTarget.closest("ul")?.querySelectorAll<HTMLElement>("[data-nav-item=value]") ?? []);
+    const index = siblings.indexOf(e.currentTarget);
+    switch (e.key) {
+      case "ArrowDown":
+      case "ArrowUp":
+        e.preventDefault();
+        siblings[Math.max(0, Math.min(siblings.length - 1, index + (e.key === "ArrowDown" ? 1 : -1)))]?.focus();
+        break;
+      case "F2":
+        e.preventDefault();
+        startEditVal(catId, valId, name);
+        break;
+      case "Delete":
+        e.preventDefault();
+        if (confirm(t("categoryTree.contextMenu.deleteValueConfirm"))) {
+          deleteValue(catId, valId)
+            .then((done) => { if (done) toast.add(t("categoryTree.toast.valueDeleted"), "success", 6000, undoAction()); })
+            .catch((e) => toast.add(errorText(e, t("categoryTree.toast.errorDelete")), "error"));
+        }
+        break;
+      case "ContextMenu":
+      case "F10":
+        if (e.key === "F10" && !e.shiftKey) break;
+        e.preventDefault();
+        setSelectedValId({ catId, valId });
+        setSelectedCatId(null);
+        openCtxAt(e.currentTarget, { type: "value", id: valId, catId });
+        break;
+    }
+  };
 
   // Keyboard Shortcuts (REQ-1210/REQ-3012)
   useKeyboardShortcuts({
     "delete": () => {
+      if (readOnly) return;
       if (multiSel.length > 0) { void bulkDelete(); return; }
       // Bug-Fix: DEL löscht gewählten Wert ODER gewählte Kategorie
       if (selectedValId) {
         if (confirm(t("categoryTree.contextMenu.deleteValueConfirm"))) {
           deleteValue(selectedValId.catId, selectedValId.valId)
             .then((done) => { if (!done) return; toast.add(t("categoryTree.toast.valueDeleted"), "success", 6000, undoAction()); setSelectedValId(null); })
-            .catch(() => toast.add(t("categoryTree.toast.errorDelete"), "error"));
+            .catch((e) => toast.add(errorText(e, t("categoryTree.toast.errorDelete")), "error"));
         }
       } else if (selectedCatId) {
         if (confirm(t("categoryTree.contextMenu.deleteCategoryConfirm"))) {
           deleteCategory(selectedCatId)
             .then((done) => { if (!done) return; toast.add(t("categoryTree.toast.categoryDeleted"), "success", 6000, undoAction()); setSelectedCatId(null); })
-            .catch(() => toast.add(t("categoryTree.toast.errorDelete"), "error"));
+            .catch((e) => toast.add(errorText(e, t("categoryTree.toast.errorDelete")), "error"));
         }
       }
     },
+    // Alt+N: Fokus in das Feld "Neue Kategorie"
+    "alt+n": () => { newCatRef.current?.focus(); },
     // Default-Wert (Lineare Expansion) fuer den gewaehlten Wert umschalten
     "d": () => {
-      if (selectedValId) void toggleDefault(selectedValId.catId, selectedValId.valId);
+      if (selectedValId && !readOnly) void toggleDefault(selectedValId.catId, selectedValId.valId);
     },
   });
 
@@ -139,7 +264,7 @@ export default function CategoryTree({ projectId }: Props) {
       const nowDefault = await storeToggleDefault(catId, valId);
       if (nowDefault) useTourStore.getState().complete("set_default");
       toast.add(t(nowDefault ? "categoryTree.toast.defaultSet" : "categoryTree.toast.defaultRemoved"));
-    } catch { toast.add(t("categoryTree.toast.errorDefault"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorDefault")), "error"); }
   };
 
   const toggleExpand = async (catId: number) => {
@@ -159,14 +284,14 @@ export default function CategoryTree({ projectId }: Props) {
       toast.add(t("categoryTree.toast.categoryCreated"));
       setNewCatName("");
       setNewCatKind("normal");
-    } catch { toast.add(t("categoryTree.toast.errorCreate"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorCreate")), "error"); }
   };
 
   const changeCategoryType = async (catId: number, type: "standard" | "cause" | "effect") => {
     try {
       await setCategoryType(catId, type);
       toast.add(t("categoryTree.toast.categoryTypeChanged"));
-    } catch { toast.add(t("categoryTree.toast.errorTypeChange"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorTypeChange")), "error"); }
   };
 
   // Massenbearbeitung ------------------------------------------------------
@@ -201,7 +326,7 @@ export default function CategoryTree({ projectId }: Props) {
     try {
       await updateValuesBulk(multiSel.map((id) => ({ id, ...props })));
       toast.add(t("categoryTree.bulk.updated", { count: multiSel.length }));
-    } catch { toast.add(t("categoryTree.toast.error"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.error")), "error"); }
   };
 
   const applyBulkRisk = (raw: string) => {
@@ -220,7 +345,7 @@ export default function CategoryTree({ projectId }: Props) {
       toast.add(t("categoryTree.bulk.deleted", { count }), "success", 6000, undoAction());
       setMultiSel([]);
       setSelectedValId(null);
-    } catch { toast.add(t("categoryTree.toast.errorDelete"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorDelete")), "error"); }
   };
 
   // Werteliste aus der Zwischenablage: mehrere Zeilen (oder Tabellenzellen) werden einzeln angelegt
@@ -234,7 +359,7 @@ export default function CategoryTree({ projectId }: Props) {
       toast.add(res.skipped.length > 0
         ? t("categoryTree.bulk.pastedSkipped", { count: res.created.length, skipped: res.skipped.length })
         : t("categoryTree.bulk.pasted", { count: res.created.length }));
-    } catch { toast.add(t("categoryTree.toast.errorAdd"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorAdd")), "error"); }
   };
 
   const handleAddValue = async (catId: number) => {
@@ -244,11 +369,12 @@ export default function CategoryTree({ projectId }: Props) {
       await createValue(catId, val);
       toast.add(t("categoryTree.toast.valueAdded"));
       setNewValue((s) => ({ ...s, [catId]: "" }));
-    } catch { toast.add(t("categoryTree.toast.errorAdd"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorAdd")), "error"); }
   };
 
   // Inline-Edit Kategorie (REQ-1213)
   const startEditCat = (catId: number, name: string) => {
+    if (readOnly) return;
     setEditingCat(catId); setEditingCatName(name);
   };
   const confirmEditCat = async (catId: number) => {
@@ -256,12 +382,13 @@ export default function CategoryTree({ projectId }: Props) {
     try {
       await renameCategory(catId, editingCatName.trim());  // BUG C-18: mit serverseitigem Undo
       toast.add(t("categoryTree.toast.categoryRenamed"));
-    } catch { toast.add(t("categoryTree.toast.errorRename"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorRename")), "error"); }
     setEditingCat(null);
   };
 
   // Inline-Edit Wert (REQ-1213)
   const startEditVal = (catId: number, valId: number, val: string) => {
+    if (readOnly) return;
     setEditingVal({ catId, valId }); setEditingValName(val);
   };
   const confirmEditVal = async (catId: number, valId: number) => {
@@ -269,7 +396,7 @@ export default function CategoryTree({ projectId }: Props) {
     try {
       await renameValue(catId, valId, editingValName.trim());  // BUG C-18: mit serverseitigem Undo
       toast.add(t("categoryTree.toast.valueRenamed"));
-    } catch { toast.add(t("categoryTree.toast.errorRename"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorRename")), "error"); }
     setEditingVal(null);
   };
 
@@ -293,7 +420,7 @@ export default function CategoryTree({ projectId }: Props) {
     try {
       await reorderCategories(projectId, newOrder);  // BUG C-18: mit serverseitigem Undo
       toast.add(t("categoryTree.toast.orderSaved"));
-    } catch { toast.add(t("categoryTree.toast.errorSort"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorSort")), "error"); }
     setDragOverId(null);
   };
 
@@ -327,7 +454,7 @@ export default function CategoryTree({ projectId }: Props) {
     try {
       await reorderValues(catId, newOrder);  // mit Undo im Store
       toast.add(t("categoryTree.toast.orderSaved"));
-    } catch { toast.add(t("categoryTree.toast.errorSort"), "error"); }
+    } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorSort")), "error"); }
   };
   const handleValDragEnd = (e: React.DragEvent) => {
     e.stopPropagation();
@@ -337,10 +464,12 @@ export default function CategoryTree({ projectId }: Props) {
 
   // Kontextmenue (REQ-1211)
   const openCtxCat = (e: React.MouseEvent, catId: number) => {
+    if (readOnly) return;
     e.preventDefault();
     setCtx({ x: e.clientX, y: e.clientY, type: "category", id: catId });
   };
   const openCtxVal = (e: React.MouseEvent, catId: number, valId: number): void => {
+    if (readOnly) return;
     e.preventDefault();
     // Der Wert liegt im Kategorie-Element: ohne stopPropagation ueberschreibt dessen
     // Kontextmenue das Wert-Menue, und "Als Default markieren" ist nie zu sehen.
@@ -354,6 +483,7 @@ export default function CategoryTree({ projectId }: Props) {
     if (!ctx) return [];
     if (ctx.type === "category") {
       const cat = categories.find((c) => c.id === ctx.id);
+      const catIdx = categories.findIndex((c) => c.id === ctx.id);
       return [
         { label: t("categoryTree.contextMenu.rename"), action: () => startEditCat(ctx.id, cat?.name ?? "") },
         // REQ-5002: Typ nachtraeglich aendern
@@ -371,6 +501,9 @@ export default function CategoryTree({ projectId }: Props) {
             setMultiSel((sel) => [...new Set([...sel, ...loaded.map((v) => v.id)])]);
           });
         }},
+        // Tastatur-Alternative zu Drag & Drop
+        ...(catIdx > 0 ? [{ label: t("categoryTree.contextMenu.moveUp"), action: () => { void moveCategory(ctx.id, -1); } }] : []),
+        ...(catIdx >= 0 && catIdx < categories.length - 1 ? [{ label: t("categoryTree.contextMenu.moveDown"), action: () => { void moveCategory(ctx.id, 1); } }] : []),
         { label: "", separator: true, action: () => {} },
         { label: t("categoryTree.contextMenu.applyDataClass"), action: () => { const c = categories.find((c) => c.id === ctx.id); if (c) setDataNodeDialog({ id: c.id, name: c.name }); } },
         { label: t("categoryTree.contextMenu.bva"), action: () => { const c = categories.find((c) => c.id === ctx.id); if (c) void openBva(c); } },
@@ -379,13 +512,17 @@ export default function CategoryTree({ projectId }: Props) {
           if (confirm(t("categoryTree.contextMenu.deleteCategoryConfirm")))
             deleteCategory(ctx.id)
               .then((done) => { if (done) toast.add(t("categoryTree.toast.categoryDeleted"), "success", 6000, undoAction()); })
-              .catch(() => toast.add(t("categoryTree.toast.error"), "error"));
+              .catch((e) => toast.add(errorText(e, t("categoryTree.toast.error")), "error"));
         }},
       ];
     }
-    const currentVal = (values[ctx.catId!] ?? []).find((v) => v.id === ctx.id);
+    const valList = values[ctx.catId!] ?? [];
+    const currentVal = valList.find((v) => v.id === ctx.id);
     const isDefault = currentVal?.is_default === true;
+    const valIdx = valList.findIndex((v) => v.id === ctx.id);
     return [
+      ...(valIdx > 0 ? [{ label: t("categoryTree.contextMenu.moveUp"), action: () => { void moveValue(ctx.catId!, ctx.id, -1); } }] : []),
+      ...(valIdx >= 0 && valIdx < valList.length - 1 ? [{ label: t("categoryTree.contextMenu.moveDown"), action: () => { void moveValue(ctx.catId!, ctx.id, 1); } }] : []),
       { label: isDefault ? t("categoryTree.contextMenu.unsetDefault") : t("categoryTree.contextMenu.setDefault"),
         action: () => { void toggleDefault(ctx.catId!, ctx.id); } },
       { label: t("categoryTree.contextMenu.rename"), action: () => {
@@ -395,7 +532,7 @@ export default function CategoryTree({ projectId }: Props) {
         if (confirm(t("categoryTree.contextMenu.deleteValueConfirm")))
           deleteValue(ctx.catId!, ctx.id)
             .then((done) => { if (done) toast.add(t("categoryTree.toast.valueDeleted"), "success", 6000, undoAction()); })
-            .catch(() => toast.add(t("categoryTree.toast.error"), "error"));
+            .catch((e) => toast.add(errorText(e, t("categoryTree.toast.error")), "error"));
       }},
     ];
   };
@@ -406,7 +543,7 @@ export default function CategoryTree({ projectId }: Props) {
   return (
     <div>
       {/* Massenbearbeitung: Leiste fuer die ausgewaehlten Werte */}
-      {multiSel.length > 0 && (
+      {multiSel.length > 0 && !readOnly && (
         <div role="toolbar" aria-label={t("categoryTree.bulk.toolbar")} data-testid="bulk-toolbar"
           className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl border border-theme-accent bg-theme-accent-soft text-sm text-theme-text">
           <span className="font-medium" data-testid="bulk-count">{t("categoryTree.bulk.selected", { count: multiSel.length })}</span>
@@ -439,8 +576,8 @@ export default function CategoryTree({ projectId }: Props) {
       )}
 
       {/* Neue Kategorie */}
-      <form onSubmit={handleAddCategory} className="flex gap-2 mb-4">
-        <select aria-label={t('categoryTree.categoryType.normal')} value={newCatKind}
+      {!readOnly && <form onSubmit={handleAddCategory} className="flex gap-2 mb-4">
+        <select aria-label={t('categoryTree.newCategoryType')} value={newCatKind}
           onChange={(e) => setNewCatKind(e.target.value as typeof newCatKind)}
           className="shrink-0 max-w-[7.5rem] px-2 py-1.5 text-sm rounded-lg border border-theme-border focus:outline-none focus:ring-2 focus:ring-theme-accent">
           <option value="normal">{t('categoryTree.categoryType.normal')}</option>
@@ -451,33 +588,32 @@ export default function CategoryTree({ projectId }: Props) {
         <input ref={newCatRef} value={newCatName}
           onChange={(e) => setNewCatName(e.target.value)}
           placeholder={t('categoryTree.newCategoryPlaceholder')}
+          aria-label={t('categoryTree.newCategoryName')}
           className="flex-1 min-w-0 px-3 py-1.5 text-sm rounded-lg border border-theme-border focus:outline-none focus:ring-2 focus:ring-theme-accent"
         />
         <button type="submit" disabled={!newCatName.trim()}
-          aria-label={t('categoryTree.newCategoryPlaceholder')}
+          aria-label={t('categoryTree.addCategory')}
           className="shrink-0 px-3 py-1.5 bg-theme-accent text-white text-sm rounded-lg hover:bg-theme-accent-hover disabled:opacity-40 font-bold">
-          +
+          <span aria-hidden="true">+</span>
         </button>
-      </form>
+      </form>}
 
       {categories.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-theme-text-muted">
-          <span className="text-4xl mb-2">+</span>
+          <span className="text-4xl mb-2" aria-hidden="true">+</span>
           <p className="text-sm">{t('categoryTree.noCategories')}</p>
           <p className="text-xs mt-1">{t('categoryTree.noCategoriesHint')}</p>
         </div>
       ) : (
-        <ul 
-          className="space-y-1.5" 
-          role="listbox" 
+        <ul
+          className="space-y-1.5"
           aria-label={t('projectDetail.categoriesTitle')}
-          tabIndex={0}
+          onKeyDown={onCategoryKeyDown}
         >
           {categories.map((cat, idx) => (
             <li key={cat.id}
-              role="option"
-              aria-selected={selectedCatId === cat.id}
-              draggable
+              data-category-id={cat.id}
+              draggable={!readOnly}
               onDragStart={() => handleDragStart(cat.id)}
               onDragOver={(e) => handleDragOver(e, cat.id)}
               onDrop={() => handleDrop(cat.id)}
@@ -487,8 +623,7 @@ export default function CategoryTree({ projectId }: Props) {
               className={
                 "border rounded-xl overflow-hidden transition-all cursor-grab " +
                 (selectedCatId === cat.id ? "border-theme-accent shadow-sm" : "border-theme-border") +
-                (dragOverId === cat.id ? " opacity-60 scale-95" : "") +
-                (focusedCatIndex === idx ? " ring-2 ring-theme-accent ring-offset-1" : "")
+                (dragOverId === cat.id ? " opacity-60 scale-95" : "")
               }
             >
               {/* Kategorie-Header */}
@@ -498,23 +633,38 @@ export default function CategoryTree({ projectId }: Props) {
                 onClick={(e) => { e.stopPropagation(); toggleExpand(cat.id); }}
               >
                 <span className="flex items-center gap-2 font-medium text-sm text-theme-text min-w-0">
-                  <span className="text-theme-text-muted w-4 text-center select-none flex-shrink-0">
-                    {expanded[cat.id] ? "v" : ">"}
-                  </span>
                   {editingCat === cat.id ? (
-                    <input autoFocus value={editingCatName}
-                      onChange={(e) => setEditingCatName(e.target.value)}
-                      onBlur={() => confirmEditCat(cat.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") confirmEditCat(cat.id);
-                        if (e.key === "Escape") setEditingCat(null);
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                      className="flex-1 px-1 py-0.5 text-sm border border-theme-accent rounded focus:outline-none"
-                    />
+                    <>
+                      <span className="text-theme-text-muted w-4 text-center select-none flex-shrink-0" aria-hidden="true">
+                        {expanded[cat.id] ? "v" : ">"}
+                      </span>
+                      <input autoFocus value={editingCatName}
+                        aria-label={t('categoryTree.renameCategory')}
+                        onChange={(e) => setEditingCatName(e.target.value)}
+                        onBlur={() => { if (!cancelEdit.current) void confirmEditCat(cat.id); cancelEdit.current = false; }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") { e.preventDefault(); refocus.current = `[data-cat-button="${cat.id}"]`; void confirmEditCat(cat.id); }
+                          if (e.key === "Escape") { e.preventDefault(); cancelEdit.current = true; refocus.current = `[data-cat-button="${cat.id}"]`; setEditingCat(null); }
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex-1 px-1 py-0.5 text-sm border border-theme-accent rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
+                      />
+                    </>
                   ) : (
-                    <span onDoubleClick={(e) => { e.stopPropagation(); startEditCat(cat.id, cat.name); }}
-                      className="truncate">{cat.name}</span>
+                    // Kategorie als Knopf: Enter/Leertaste klappen auf, Pfeiltasten wechseln, F2 benennt um
+                    <button type="button"
+                      data-nav-item="category"
+                      data-cat-button={cat.id}
+                      aria-expanded={!!expanded[cat.id]}
+                      aria-current={selectedCatId === cat.id ? "true" : undefined}
+                      onFocus={() => setFocusedCatIndex(idx)}
+                      onDoubleClick={(e) => { e.stopPropagation(); startEditCat(cat.id, cat.name); }}
+                      className="flex items-center gap-2 min-w-0 text-left rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent">
+                      <span className="text-theme-text-muted w-4 text-center select-none flex-shrink-0" aria-hidden="true">
+                        {expanded[cat.id] ? "v" : ">"}
+                      </span>
+                      <span className="truncate">{cat.name}</span>
+                    </button>
                   )}
                   <TraceBadge projectId={projectId} type="category" id={cat.id} name={cat.name} />
                   <AuditTooltip lastModifiedBy={cat.last_modified_by_name} lastModifiedAt={cat.last_modified_at} />
@@ -535,15 +685,9 @@ export default function CategoryTree({ projectId }: Props) {
                       ×{cat.risk_weight}
                     </span>
                   )}
-                  {/* Werte-Zaehler Badge (Bugfix: '-' wenn noch nicht geladen) */}
+                  {/* Werte-Zaehler: Werte aller Kategorien werden beim Laden mitgeholt */}
                   <span
-                    onClick={() => {
-                      if (!values[cat.id]) {
-                        fetchValues(cat.id);
-                        setExpanded((s) => ({ ...s, [cat.id]: true }));
-                      }
-                    }}
-                    className="ml-1 flex-shrink-0 text-xs bg-theme-surface-hover text-theme-text-secondary rounded-full px-1.5 py-0.5 font-normal cursor-pointer hover:bg-theme-surface-hover transition-colors"
+                    className="ml-1 flex-shrink-0 text-xs bg-theme-surface-hover text-theme-text-secondary rounded-full px-1.5 py-0.5 font-normal"
                     title={values[cat.id] ? t('categoryTree.valuesCount', { count: (values[cat.id]).length }) : t('categoryTree.loadValues')}
                   >
                     {values[cat.id] ? (values[cat.id]).length : "…"}
@@ -551,14 +695,28 @@ export default function CategoryTree({ projectId }: Props) {
                 </span>
                 <span className="flex items-center gap-2 ml-2 flex-shrink-0">
                   {/* BUG-1 Fix: BVA-Button direkt sichtbar */}
-                  <button
+                  {!readOnly && <>
+                  <button type="button"
                     onClick={(e) => { e.stopPropagation(); void openBva(cat); }}
                     title={t('categoryTree.contextMenu.bva')}
+                    aria-label={t('categoryTree.bvaFor', { name: cat.name })}
                     className="text-theme-text-muted hover:text-theme-link text-xs px-1.5 py-0.5 rounded hover:bg-theme-accent-soft transition-colors"
                   >
-                    ≈
+                    <span aria-hidden="true">≈</span>
                   </button>
-                  <span className="text-theme-text-muted text-xs select-none cursor-grab" title={t('categoryTree.keyboardHelp.sort')}>
+                  {/* Tastatur-Alternative zum Rechtsklick: Aktionen-Menue der Kategorie */}
+                  <button type="button"
+                    aria-haspopup="menu"
+                    aria-expanded={ctx?.type === "category" && ctx.id === cat.id}
+                    aria-label={t('categoryTree.actionsFor', { name: cat.name })}
+                    title={t('categoryTree.actions')}
+                    onClick={(e) => { e.stopPropagation(); setSelectedCatId(cat.id); openCtxAt(e.currentTarget, { type: "category", id: cat.id }); }}
+                    className="text-theme-text-muted hover:text-theme-link px-1 py-0.5 rounded hover:bg-theme-accent-soft transition-colors"
+                  >
+                    <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                  </>}
+                  <span className="text-theme-text-muted text-xs select-none cursor-grab" aria-hidden="true" title={t('categoryTree.keyboardHelp.sort')}>
                     :::
                   </span>
                 </span>
@@ -571,14 +729,14 @@ export default function CategoryTree({ projectId }: Props) {
                   <label className="flex items-center gap-2 mb-2 text-xs text-theme-text-secondary"
                     title={t('categoryTree.categoryWeightHint')} onClick={(e) => e.stopPropagation()}>
                     {t('categoryTree.categoryWeight')}
-                    <input type="number" min={1} max={10} value={cat.risk_weight ?? 1}
+                    <input type="number" min={1} max={10} value={cat.risk_weight ?? 1} disabled={readOnly}
                       aria-label={`${t('categoryTree.categoryWeight')} ${cat.name}`}
                       onChange={async (e) => {
                         const weight = Math.max(1, Math.min(10, Number(e.target.value) || 1));
                         try {
                           await setCategoryWeight(cat.id, weight);
                           if (weight > 1) useTourStore.getState().complete("risk_weight");
-                        } catch { toast.add(t("categoryTree.toast.error"), "error"); }
+                        } catch (e) { toast.add(errorText(e, t("categoryTree.toast.error")), "error"); }
                       }}
                       className="w-12 px-1 py-0.5 text-xs border border-theme-border rounded text-center focus:outline-none focus:ring-1 focus:ring-theme-accent" />
                   </label>
@@ -589,7 +747,7 @@ export default function CategoryTree({ projectId }: Props) {
                       (values[cat.id] ?? []).map((v) => (
                         <li key={v.id}
                           data-value-id={v.id}
-                          draggable={editingVal?.valId !== v.id}
+                          draggable={!readOnly && editingVal?.valId !== v.id}
                           onDragStart={(e) => handleValDragStart(e, cat.id, v.id)}
                           onDragOver={(e) => handleValDragOver(e, cat.id, v.id)}
                           onDrop={(e) => { void handleValDrop(e, cat.id, v.id); }}
@@ -604,31 +762,37 @@ export default function CategoryTree({ projectId }: Props) {
                             (dragOverValId === v.id ? " ring-2 ring-theme-accent" : "")}>
                           {editingVal?.valId === v.id ? (
                             <input autoFocus value={editingValName}
+                              aria-label={t('categoryTree.renameValue')}
                               onChange={(e) => setEditingValName(e.target.value)}
-                              onBlur={() => confirmEditVal(cat.id, v.id)}
+                              onBlur={() => { if (!cancelEdit.current) void confirmEditVal(cat.id, v.id); cancelEdit.current = false; }}
                               onKeyDown={(e) => {
-                                if (e.key === "Enter") confirmEditVal(cat.id, v.id);
-                                if (e.key === "Escape") setEditingVal(null);
+                                if (e.key === "Enter") { e.preventDefault(); refocus.current = `[data-val-button="${v.id}"]`; void confirmEditVal(cat.id, v.id); }
+                                if (e.key === "Escape") { e.preventDefault(); cancelEdit.current = true; refocus.current = `[data-val-button="${v.id}"]`; setEditingVal(null); }
                               }}
-                              className="flex-1 px-1 py-0.5 text-sm border border-theme-accent rounded focus:outline-none"
+                              className="flex-1 px-1 py-0.5 text-sm border border-theme-accent rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
                             />
                           ) : (
                             <>
-                              <span
+                              {/* Wert als Knopf: Klick/Enter waehlt, F2 benennt um, Alt+Pfeil verschiebt, Menuetaste oeffnet das Menue */}
+                              <button type="button"
+                                data-nav-item="value"
+                                data-val-button={v.id}
+                                onKeyDown={(e) => onValueKeyDown(e, cat.id, v.id, v.value)}
                                 onDoubleClick={() => startEditVal(cat.id, v.id, v.value)}
-                                className={"text-theme-text flex-1 truncate " +
+                                className={"text-left text-theme-text flex-1 truncate rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent " +
                                   (v.risk_weight > 2 ? "text-theme-warning font-medium" : "")}>
-                                {v.is_default && <span className="mr-1 text-theme-warning font-bold" title={t('categoryTree.contextMenu.setDefault')}>★</span>}
+                                {v.is_default && <span className="mr-1 text-theme-warning font-bold" title={t('categoryTree.defaultValue')} aria-hidden="true">★</span>}
                                 {v.value}
+                                {v.is_default && <span className="sr-only"> ({t('categoryTree.defaultValue')})</span>}
                                 {v.risk_weight > 2 && (
                                   <span className="ml-1 text-xs bg-theme-warning-soft text-theme-warning rounded px-1">
                                     R{v.risk_weight}
                                   </span>
                                 )}
                                 {v.allowed === false && (
-                                  <span className="ml-1 text-xs bg-theme-danger-soft text-theme-danger rounded px-1 font-bold" title={t('categoryTree.keyboardHelp.delete')}>✕</span>
+                                  <span className="ml-1 text-xs bg-theme-danger-soft text-theme-danger rounded px-1 font-bold" title={t('categoryTree.errorValue')}><span aria-hidden="true">✕</span><span className="sr-only">{t('categoryTree.errorValue')}</span></span>
                                 )}
-                              </span>
+                              </button>
                               <TraceBadge projectId={projectId} type="value" id={v.id} name={v.value} />
                               <AuditTooltip lastModifiedBy={v.last_modified_by_name} lastModifiedAt={v.last_modified_at} />
                               <div className="flex items-center gap-1 transition-opacity">
@@ -636,22 +800,25 @@ export default function CategoryTree({ projectId }: Props) {
                                 <input
                                   type="number" min={1} max={10}
                                   value={v.risk_weight}
-                                  title={t('categoryTree.keyboardHelp.delete')}
+                                  disabled={readOnly}
+                                  aria-label={t('categoryTree.valueRiskFor', { name: v.value })}
+                                  title={t('categoryTree.valueRisk')}
                                   onClick={(e) => e.stopPropagation()}
-                                  onChange={async (e) => {
+                                  onChange={(e) => {
                                     const rw = Math.max(1, Math.min(10, Number(e.target.value)));
-                                    await updateValueProperties(cat.id, v.id, { risk_weight: rw });
-                                    if (rw > 1) useTourStore.getState().complete("risk_weight");
+                                    void saveValueProps(cat.id, v.id, { risk_weight: rw }).then((ok) => {
+                                      if (ok && rw > 1) useTourStore.getState().complete("risk_weight");
+                                    });
                                   }}
                                   className="w-10 px-1 py-0.5 text-xs border border-theme-border rounded text-center focus:outline-none focus:ring-1 focus:ring-theme-accent"
                                 />
                                 <select
                                   value={v.vtype ?? "string"}
-                                  title={t('categoryTree.categoryType.normal')}
+                                  disabled={readOnly}
+                                  aria-label={t('categoryTree.valueTypeFor', { name: v.value })}
+                                  title={t('categoryTree.valueType')}
                                   onClick={(e) => e.stopPropagation()}
-                                  onChange={async (e) => {
-                                    await updateValueProperties(cat.id, v.id, { vtype: e.target.value });
-                                  }}
+                                  onChange={(e) => { void saveValueProps(cat.id, v.id, { vtype: e.target.value }); }}
                                   className="text-xs border border-theme-border rounded px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-theme-accent"
                                 >
                                   {["string","number","date","time","boolean","email","text"].map((t2) => (
@@ -661,20 +828,22 @@ export default function CategoryTree({ projectId }: Props) {
                                 <input
                                   type="checkbox"
                                   checked={v.allowed === false}
-                                  title={t('categoryTree.keyboardHelp.delete')}
+                                  disabled={readOnly}
+                                  aria-label={t('categoryTree.errorValueFor', { name: v.value })}
+                                  title={t('categoryTree.errorValue')}
                                   onClick={(e) => e.stopPropagation()}
-                                  onChange={async (e) => {
-                                    await updateValueProperties(cat.id, v.id, { allowed: !e.target.checked });
-                                  }}
+                                  onChange={(e) => { void saveValueProps(cat.id, v.id, { allowed: !e.target.checked }); }}
                                   className="rounded border-theme-border text-theme-danger"
                                 />
                               </div>
-                              <button onClick={() => deleteValue(cat.id, v.id)
+                              {!readOnly && <button type="button" onClick={(e) => { e.stopPropagation(); void deleteValue(cat.id, v.id)
                                 .then((done) => { if (done) toast.add(t("categoryTree.toast.valueDeleted"), "success", 6000, undoAction()); })
-                                .catch(() => toast.add(t("categoryTree.toast.error"), "error"))}
-                                className="opacity-0 group-hover:opacity-100 text-theme-danger hover:text-theme-danger text-xs ml-2 transition-opacity">
-                                x
-                              </button>
+                                .catch((e) => toast.add(errorText(e, t("categoryTree.toast.error")), "error")); }}
+                                aria-label={t('categoryTree.deleteValueNamed', { name: v.value })}
+                                title={t('categoryTree.contextMenu.delete')}
+                                className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 text-theme-danger hover:text-theme-danger text-xs ml-2 px-1 rounded transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent">
+                                <span aria-hidden="true">✕</span>
+                              </button>}
                             </>
                           )}
                         </li>
@@ -682,7 +851,7 @@ export default function CategoryTree({ projectId }: Props) {
                     )}
                   </ul>
                   {/* Neuer Wert */}
-                  <div className="flex gap-1.5">
+                  {!readOnly && <div className="flex gap-1.5">
                     <input value={newValue[cat.id] ?? ""}
                       onChange={(e) => setNewValue((s) => ({ ...s, [cat.id]: e.target.value }))}
                       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddValue(cat.id); } }}
@@ -692,11 +861,12 @@ export default function CategoryTree({ projectId }: Props) {
                       aria-label={t('categoryTree.newValuePlaceholder')}
                       className="flex-1 px-2 py-1 text-xs rounded border border-theme-border focus:outline-none focus:ring-1 focus:ring-theme-accent"
                     />
-                    <button onClick={() => handleAddValue(cat.id)}
+                    <button type="button" onClick={() => handleAddValue(cat.id)}
+                      aria-label={t('categoryTree.addValueTo', { name: cat.name })}
                       className="px-2 py-1 bg-theme-surface-2 hover:bg-theme-surface-hover text-xs rounded border border-theme-border">
-                      +
+                      <span aria-hidden="true">+</span>
                     </button>
-                  </div>
+                  </div>}
                 </div>
               )}
             </li>
@@ -744,13 +914,15 @@ export default function CategoryTree({ projectId }: Props) {
 
       {/* Kontextmenue */}
       {ctx && (
-        <ContextMenu x={ctx.x} y={ctx.y} items={ctxItems()} onClose={() => setCtx(null)} />
+        <ContextMenu x={ctx.x} y={ctx.y} items={ctxItems()} onClose={() => setCtx(null)}
+          label={ctx.type === "category" ? t('categoryTree.categoryMenu') : t('categoryTree.valueMenu')} />
       )}
 
       {/* Tastatur-Hilfe */}
       <div className="mt-4 pt-3 border-t border-theme-border text-xs text-theme-text-muted space-y-0.5">
         <p>{t('categoryTree.keyboardHelp.newCategory')} &nbsp; {t('categoryTree.keyboardHelp.delete')} &nbsp; {t('categoryTree.keyboardHelp.rename')}</p>
         <p>{t('categoryTree.keyboardHelp.contextMenu')} &nbsp; {t('categoryTree.keyboardHelp.setDefault')} &nbsp; {t('categoryTree.keyboardHelp.sort')}</p>
+        <p>{t('categoryTree.keyboardHelp.navigate')} &nbsp; {t('categoryTree.keyboardHelp.move')}</p>
         <p>{t('categoryTree.keyboardHelp.undo')} &nbsp; {t('categoryTree.keyboardHelp.redo')}</p>
       </div>
     </div>

@@ -19,8 +19,8 @@ export function NumberlineVisualization({ points, useSymbolicSpacing = true }: N
 
   if (points.length === 0) {
     return (
-      <svg width={width} height={height} className="mx-auto">
-        <text x={width / 2} y={height / 2} textAnchor="middle" fill="#94a3b8" fontSize="13">
+      <svg width={width} height={height} className="mx-auto" role="img" aria-label={t('numberline.empty')}>
+        <text x={width / 2} y={height / 2} textAnchor="middle" fill="var(--color-text-muted)" fontSize="13">
           {t('numberline.empty')}
         </text>
       </svg>
@@ -48,14 +48,15 @@ export function NumberlineVisualization({ points, useSymbolicSpacing = true }: N
   };
 
   return (
-    <svg width={width} height={height} className="mx-auto">
+    <svg width={width} height={height} className="mx-auto" role="img"
+      aria-label={t('numberline.ariaLabel', { values: points.map((p) => p.value).join(', ') })}>
       {/* Zahlenstrahl */}
       <line
         x1={lineX1}
         y1={lineY}
         x2={lineX2}
         y2={lineY}
-        stroke="#94a3b8"
+        stroke="var(--color-text-muted)"
         strokeWidth="2"
       />
 
@@ -66,11 +67,11 @@ export function NumberlineVisualization({ points, useSymbolicSpacing = true }: N
         const x = getX(idx, pt.value);
         
         // REQ-4015: Fehlerwertwerte rot, Grenzwerte blau, Innere Werte gelb
-        let color = "#f59e0b";  // inside
+        let color = "var(--color-warning)";  // inside
         if (isError) {
-          color = "#ef4444";  // Fehler: rot
+          color = "var(--color-danger)";  // Fehler: rot
         } else if (isBoundary) {
-          color = "#0ea5e9";  // boundary: blau
+          color = "var(--color-link)";  // boundary: blau
         }
 
         return (
@@ -80,7 +81,7 @@ export function NumberlineVisualization({ points, useSymbolicSpacing = true }: N
               cy={lineY}
               r={isError ? 7 : (isBoundary ? 6 : 5)}
               fill={color}
-              stroke="white"
+              stroke="var(--color-surface)"
               strokeWidth="2"
             />
             {isError && (
@@ -89,7 +90,7 @@ export function NumberlineVisualization({ points, useSymbolicSpacing = true }: N
                 y={lineY + 1}
                 textAnchor="middle"
                 fontSize="10"
-                fill="white"
+                fill="var(--color-surface)"
                 fontWeight="bold"
               >
                 ✗
@@ -100,7 +101,7 @@ export function NumberlineVisualization({ points, useSymbolicSpacing = true }: N
               y={lineY + 30}
               textAnchor="middle"
               fontSize="11"
-              fill="#475569"
+              fill="var(--color-text-primary)"
               fontFamily="monospace"
             >
               {pt.value}
@@ -110,7 +111,7 @@ export function NumberlineVisualization({ points, useSymbolicSpacing = true }: N
               y={lineY + 45}
               textAnchor="middle"
               fontSize="10"
-              fill="#64748b"
+              fill="var(--color-text-secondary)"
             >
               {pt.label}
             </text>
@@ -120,7 +121,7 @@ export function NumberlineVisualization({ points, useSymbolicSpacing = true }: N
                 y={lineY + 58}
                 textAnchor="middle"
                 fontSize="9"
-                fill="#94a3b8"
+                fill="var(--color-text-muted)"
               >
                 {pt.sourceRange}
               </text>
@@ -131,14 +132,14 @@ export function NumberlineVisualization({ points, useSymbolicSpacing = true }: N
       
       {/* Legende */}
       <g transform={`translate(${lineX1}, ${height - 30})`}>
-        <circle cx={0} cy={0} r={4} fill="#0ea5e9" stroke="white" strokeWidth="1" />
-        <text x={12} y={4} fontSize="10" fill="#64748b">{t('numberline.boundary')}</text>
+        <circle cx={0} cy={0} r={4} fill="var(--color-link)" stroke="var(--color-surface)" strokeWidth="1" />
+        <text x={12} y={4} fontSize="10" fill="var(--color-text-secondary)">{t('numberline.boundary')}</text>
         
-        <circle cx={80} cy={0} r={4} fill="#f59e0b" stroke="white" strokeWidth="1" />
-        <text x={92} y={4} fontSize="10" fill="#64748b">{t('numberline.inside')}</text>
+        <circle cx={80} cy={0} r={4} fill="var(--color-warning)" stroke="var(--color-surface)" strokeWidth="1" />
+        <text x={92} y={4} fontSize="10" fill="var(--color-text-secondary)">{t('numberline.inside')}</text>
         
-        <circle cx={130} cy={0} r={5} fill="#ef4444" stroke="white" strokeWidth="1" />
-        <text x={142} y={4} fontSize="10" fill="#64748b">{t('numberline.error')}</text>
+        <circle cx={130} cy={0} r={5} fill="var(--color-danger)" stroke="var(--color-surface)" strokeWidth="1" />
+        <text x={142} y={4} fontSize="10" fill="var(--color-text-secondary)">{t('numberline.error')}</text>
       </g>
     </svg>
   );

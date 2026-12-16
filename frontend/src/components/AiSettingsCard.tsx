@@ -9,7 +9,7 @@ import {
 import { usersApi, type AppUser } from "../api/usersApi";
 import { useAuthStore } from "../store/authStore";
 
-export const AI_KINDS: AiKind[] = ["openai", "azure_openai", "anthropic", "gemini", "mistral", "openai_compatible"];
+const AI_KINDS: AiKind[] = ["openai", "azure_openai", "anthropic", "gemini", "mistral", "openai_compatible"];
 const CLOUD_KINDS: AiKind[] = ["openai", "azure_openai", "anthropic", "gemini", "mistral"];
 
 // Nur Vorschlaege; jedes Modell des Anbieters kann frei eingetragen werden
@@ -354,12 +354,12 @@ export default function AiSettingsCard() {
             <table className="w-full text-xs text-theme-text" data-testid="ai-log">
               <thead>
                 <tr className="text-left text-theme-text-secondary">
-                  <th className="py-1 pr-2">{t("ai.log.when")}</th>
-                  <th className="py-1 pr-2">{t("ai.log.user")}</th>
-                  <th className="py-1 pr-2">{t("ai.log.provider")}</th>
-                  <th className="py-1 pr-2">{t("ai.log.purpose")}</th>
-                  <th className="py-1 pr-2 text-right">{t("ai.log.tokens")}</th>
-                  <th className="py-1">{t("ai.log.result")}</th>
+                  <th scope="col" className="py-1 pr-2">{t("ai.log.when")}</th>
+                  <th scope="col" className="py-1 pr-2">{t("ai.log.user")}</th>
+                  <th scope="col" className="py-1 pr-2">{t("ai.log.provider")}</th>
+                  <th scope="col" className="py-1 pr-2">{t("ai.log.purpose")}</th>
+                  <th scope="col" className="py-1 pr-2 text-right">{t("ai.log.tokens")}</th>
+                  <th scope="col" className="py-1">{t("ai.log.result")}</th>
                 </tr>
               </thead>
               <tbody>

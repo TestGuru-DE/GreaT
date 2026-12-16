@@ -132,6 +132,9 @@ def _project_of(db: Session, name: str, value: int, path: str) -> Optional[int]:
     if name in ("rid", "rule_id"):
         obj = db.get(models.Rule, value)
         return obj.project_id if obj else None
+    if name == "oracle_rule_id":
+        obj = db.get(models.OracleRule, value)
+        return obj.project_id if obj else None
     if name == "ssid":
         obj = db.get(SeedSet, value)
         return obj.project_id if obj else None
@@ -145,7 +148,8 @@ def _project_of(db: Session, name: str, value: int, path: str) -> Optional[int]:
     return None
 
 
-_PARAMS = ("pid", "project_id", "cid", "vid", "gid", "gen_id", "tcid", "rid", "rule_id", "ssid", "aid", "constraint_id")
+_PARAMS = ("pid", "project_id", "cid", "vid", "gid", "gen_id", "tcid", "rid", "rule_id", "oracle_rule_id", "ssid", "aid",
+           "constraint_id")
 
 
 async def project_access(request: Request, db: Session = Depends(get_db),
@@ -211,9 +215,45 @@ def migrate_existing_projects(db: Session) -> None:
     db.commit()
 
 
+def is_example(db: Session, project_id: int) -> bool:
+    project = db.get(models.Project, project_id)
+    return bool(project is not None and project.is_example)
+
+
+def ensure_example_admin(db: Session, project_id: int, user: User) -> None:
+    """Beispielprojekte sind fuer alle freigegeben: Namen, Archiv und Freigaben verwaltet nur ein Admin."""
+    if not is_admin(user) and is_example(db, project_id):
+        raise HTTPException(status_code=403, detail="Beispielprojekte verwaltet nur ein Admin")
+
+
+def hide_example_for(db: Session, project_id: int, user: User) -> bool:
+    """Loeschen eines Beispielprojekts durch Nicht-Admins entfernt nur die eigene Freigabe.
+
+    Das Beispiel bleibt fuer alle anderen erhalten. True, wenn so verfahren wurde.
+    """
+    if is_admin(user) or not is_example(db, project_id):
+        return False
+    m = membership(db, project_id, user)
+    if m is not None:
+        db.delete(m)
+    db.flush()
+    return True
+
+
+def owner_membership(db: Session, project_id: int) -> Optional[ProjectMembership]:
+    """Ersteller eines Projekts: die aelteste Freigabe mit Rolle "editor".
+
+    Wer ein Projekt anlegt, erhaelt die erste Freigabe; verlaesst er das Projekt, rueckt der
+    naechste Bearbeiter nach.
+    """
+    return db.query(ProjectMembership).filter(
+        ProjectMembership.project_id == project_id, ProjectMembership.role == "editor"
+    ).order_by(ProjectMembership.id).first()
+
+
 def share_examples_with(db: Session, user: User) -> None:
     """Beispielprojekte einem (neuen) Nutzer freigeben."""
     if is_admin(user):
         return
-    for p in db.query(models.Project).filter(models.Project.is_example == True).all():  # noqa: E712
+    for p in db.query(models.Project).filter(models.Project.is_example.is_(True)).all():
         grant(db, p.id, user.id, default_role_for(user))

@@ -39,7 +39,7 @@ def test_backup_password_in_url_returns_400(admin_client):
 
 def test_backup_with_password_via_post(admin_client):
     """Verschluesseltes Backup via POST /api/backup."""
-    r = admin_client.post("/api/backup", json={"password": "test123"})
+    r = admin_client.post("/api/backup", json={"password": "test12345"})
     assert r.status_code == 200
     zf = zipfile.ZipFile(io.BytesIO(r.content))
     assert "backup.json.enc" in zf.namelist()
@@ -65,7 +65,7 @@ def test_restore_empty_backup(admin_client):
     """
     backup_r = admin_client.get("/api/backup")
     files = {"file": ("backup.zip", io.BytesIO(backup_r.content), "application/zip")}
-    r = admin_client.post("/api/backup/restore", files=files)
+    r = admin_client.post("/api/backup/restore", files=files, data={"current_password": "testpass123"})
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
     assert r.json()["projects_restored"] >= 0
@@ -78,7 +78,7 @@ def test_restore_wrong_password_fails(admin_client):
     """
     backup_r = admin_client.post("/api/backup", json={"password": "correctpass"})
     files = {"file": ("backup.zip", io.BytesIO(backup_r.content), "application/zip")}
-    form_data = {"password": "wrongpass"}
+    form_data = {"password": "wrongpass", "current_password": "testpass123"}
     r = admin_client.post("/api/backup/restore", files=files, data=form_data)
     assert r.status_code == 400
     assert "Passwort" in r.json()["detail"] or "password" in r.json()["detail"].lower()
@@ -89,9 +89,9 @@ def test_restore_missing_password_fails(admin_client):
 
     BLOCKER B3: Nur Admin darf Backup wiederherstellen.
     """
-    backup_r = admin_client.post("/api/backup", json={"password": "test123"})
+    backup_r = admin_client.post("/api/backup", json={"password": "test12345"})
     files = {"file": ("backup.zip", io.BytesIO(backup_r.content), "application/zip")}
-    r = admin_client.post("/api/backup/restore", files=files)
+    r = admin_client.post("/api/backup/restore", files=files, data={"current_password": "testpass123"})
     assert r.status_code == 400
     assert "Passwort" in r.json()["detail"] or "password" in r.json()["detail"].lower()
 
@@ -102,7 +102,7 @@ def test_restore_invalid_zip_fails(admin_client):
     BLOCKER B3: Nur Admin darf Backup wiederherstellen.
     """
     files = {"file": ("bad.zip", io.BytesIO(b"not a zip"), "application/zip")}
-    r = admin_client.post("/api/backup/restore", files=files)
+    r = admin_client.post("/api/backup/restore", files=files, data={"current_password": "testpass123"})
     assert r.status_code == 400
 
 
@@ -122,7 +122,7 @@ def test_restore_with_correct_password(admin_client):
     password = "mysecurepass"
     backup_r = admin_client.post("/api/backup", json={"password": password})
     files = {"file": ("backup.zip", io.BytesIO(backup_r.content), "application/zip")}
-    form_data = {"password": password}
+    form_data = {"password": password, "current_password": "testpass123"}
     r = admin_client.post("/api/backup/restore", files=files, data=form_data)
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
@@ -130,7 +130,7 @@ def test_restore_with_correct_password(admin_client):
 
 def test_backup_filename_encrypted(admin_client):
     """Verschluesseltes Backup hat 'encrypted' im Dateinamen."""
-    r = admin_client.post("/api/backup", json={"password": "test"})
+    r = admin_client.post("/api/backup", json={"password": "test12345"})
     disposition = r.headers.get("content-disposition", "")
     assert "encrypted" in disposition.lower()
 
@@ -141,4 +141,4 @@ def test_backup_only_for_admins(auth_client):
     viewer = _make_token_client("sicherung_leser", "viewer")
     for client in (auth_client, viewer):
         assert client.get("/api/backup").status_code == 403
-        assert client.post("/api/backup", json={"password": "test123"}).status_code == 403
+        assert client.post("/api/backup", json={"password": "test12345"}).status_code == 403

@@ -2,6 +2,67 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [2.4.1] – 2026-12-16 – Sicherheit, Barrierefreiheit und Korrekturen
+
+Wartungsrelease mit gehärteter Anmeldung, vollständiger Tastaturbedienung und zahlreichen Korrekturen aus Tests und Code-Review.
+
+**Wichtig beim Update**
+- Nach dem Update ist eine neue Anmeldung nötig.
+- Wer G.R.E.A.T. unter einem zusätzlichen Namen aufruft (DNS-Alias, Reverse-Proxy), trägt diesen in `GREAT_ALLOWED_HOSTS` ein.
+- Manueller Start: `python -m uvicorn app.main:app --app-dir src` (Start.bat, Start.sh und start-dev.bat sind angepasst; der bisherige Befehl funktioniert weiter).
+- Das automatische Update aus älteren Versionen (ab 1.12) startet danach zuverlässig mit dem neuen Startskript.
+- Wiederherstellen und Zurücksetzen der Datenbank verlangen das eigene Anmeldepasswort.
+
+### 🔒 Anmeldung und Sitzungen
+- Anmeldung, Sitzungen und Herkunftsprüfung überarbeitet: Angaben eines Reverse-Proxys zählen nur noch von dort eingetragenen Adressen (`GREAT_TRUSTED_PROXIES`), die Instanz antwortet nur unter bekannten Host-Namen (`GREAT_ALLOWED_HOSTS`; Rechnername und eigene Adressen sind automatisch erlaubt).
+- Grenzen für Fehlversuche je Konto und je Adresse (einstellbar über `GREAT_LOGIN_*`); wer die richtigen Anmeldedaten hat, wird durch das Adress-Limit nicht ausgesperrt.
+- Abmelden gilt auch nach einem Neustart; Refresh-Tokens werden nur noch als Hash gespeichert. Cookies erhalten bei HTTPS automatisch das Secure-Flag, dazu kommt Strict-Transport-Security.
+- `/health` meldet ohne Anmeldung nur den Zustand; Version und Details sehen angemeldete Admins.
+- Startbefehl vereinheitlicht: `python -m uvicorn app.main:app --app-dir src` (Start.bat und start-dev.bat angepasst).
+- Hinweis zum Update: Nach dem Update ist eine neue Anmeldung nötig. Wer G.R.E.A.T. unter einem zusätzlichen Namen aufruft, trägt diesen in `GREAT_ALLOWED_HOSTS` ein.
+
+### 🛡️ Rechte und Importe
+- Reviews, KI-Analysen und Story-Splits ändern nur Ersteller oder Admins; System-Datenknoten verwalten nur Admins.
+- Projektfreigaben: Editor-Rechte anderer entziehen nur der Ersteller des Projekts oder Admins; Beispielprojekte verwalten (umbenennen, archivieren, Freigaben) nur Admins.
+- API-Tokens: für Reviews und Story-Splits gesperrt, Schreib-Scopes nur passend zur Rolle.
+- Wiederherstellen und Zurücksetzen der Datenbank verlangen das eigene Anmeldepasswort; Passwörter für verschlüsselte Sicherungen haben mindestens 8 Zeichen.
+- Importe (Datenklassen, Datenknoten, Seeds) sind auf 5 MB begrenzt; Word-Import prüft Dateien strenger; Export und Import eigener Datenknoten funktionieren wieder.
+- KI-Anbieter: Ziel-URLs im internen Netz nur nach Freigabe (`GREAT_AI_ALLOW_PRIVATE_URLS=1`; lokale Modelle auf localhost bleiben erlaubt). Bei geänderter URL ist der API-Key neu einzugeben.
+- Fehlermeldungen enthalten keine internen Details mehr; Einspielen von Updates prüft Version und Ablageort.
+
+### 🧮 Generierung und Pflege
+- Kategorien ohne Werte werden vor dem Generieren gemeldet; `limit` kann die Obergrenze nur verkleinern; Warnung bei t-Stärke über der Kategorienzahl.
+- Gleichzeitig angelegte Werte erzeugen keine Dubletten mehr; Umbenennen einer Kategorie erkennt zwischenzeitliche Änderungen (409).
+- BVA meldet vertauschte Grenzen als Warnung.
+
+### ♿ Bedienung und Barrierefreiheit
+- Kategorienbaum, Kontextmenü, Abdeckungs-Matrix und Review-Befunde vollständig per Tastatur bedienbar; neue Kürzel Alt+N, Menütaste/Umschalt+F10, Alt+Pfeiltasten.
+- Dialoge mit Fokusfalle, Escape und Fokus-Rückgabe; Hinweise mit Aktion schließen nicht mehr von selbst.
+- Beschriftete Felder und Knöpfe, Tabellen mit Kopfzellen, sichtbarer Fokus, Seitentitel je Ansicht, Landmarks und Favicon.
+- Leser erhalten eine Nur-Lesen-Ansicht; Fehlermeldungen nennen die Ursache.
+- Seitenleiste klappt in schmalen Fenstern und bei starkem Zoom automatisch ein.
+- Schnelleres Laden durch Aufteilung der Seiten (Start-Bundle deutlich kleiner); Laden ohne Wettläufe.
+
+### 🔧 Korrekturen aus dem Code-Review
+- Grenzwertanalyse: korrekte Werte bei vielen Nachkommastellen (keine E-Notation) und bei Bereichen mit nur einer Grenze, in Backend und Vorschau.
+- Constraints: Umwandeln einer Ausschlussregel verbietet nur die Kombination statt des ganzen Werts; Wechsel der Constraint-Art wird geprüft.
+- Generierung: Abhängigkeitsregeln bis zum Fixpunkt, leere Kategorien ohne Absturz, unvollständige Seeds nach echter Paarabdeckung aufgefüllt.
+- Sicherung: Datenklassen und Datenknoten werden einmal gesichert und beim Wiederherstellen zusammengeführt (ältere Sicherungen bleiben lesbar).
+- Abdeckungsabfrage schreibt nicht mehr in die Datenbank; Zeitangaben einheitlich in UTC; verständliche Fehlermeldungen statt Serverfehler bei Export-Kodierung, Steuerzeichen und beschädigten KI-Vorschlägen.
+- Gleichzeitige Änderungen werden zuverlässig als Konflikt erkannt.
+- Oberfläche: Autosave der Entscheidungstabelle beim Projektwechsel korrekt, NICHT im Constraint-Editor wieder aufhebbar, natürliche Sortierung in Tabellen, Fehler beim Laden und Speichern werden angezeigt, keine veralteten Antworten nach schnellem Wechsel.
+- Aufgeräumt: ungenutzter Code, doppelte Hilfsfunktionen, schnellere Exporte.
+
+### 📚 Dokumentation und Betrieb
+- Neue Betriebsanleitung `docs/BETRIEB.md` (Reverse-Proxy, HTTPS, Variablen, Sicherung, Updates).
+- README, Installation, Schnellstart, Testleitfaden und Architektur überarbeitet; Handbuch mit Kapitelnavigation aus den Überschriften und korrigierten Verweisen.
+- Startskripte lesen Port und Adresse aus `.env`; Mindestversionen Python 3.11 und Node.js 22.12.
+- Server-Log wird auch bei Umleitung in eine Datei als UTF-8 geschrieben.
+- JSON-Schema des Modellformats wird aus dem Datenmodell erzeugt; ungenutztes Alembic-Setup entfernt; PostgreSQL als experimentell gekennzeichnet.
+
+### 🎓 Lernpfad
+- Neue Aufgabe „Stabil neu generieren“ im Kapitel „Für Fortgeschrittene“ (2 Lernpunkte, insgesamt 38).
+
 ## [2.4.0] – 2026-12-14 – Pflegbar im Projekt: Modellstand, stabile Neugenerierung, Rückgängig im ganzen Projekt
 
 Testfälle wachsen mit dem Modell: Jede Generierung merkt sich, aus welchem Testmodell sie entstand, und zeigt an, wenn sich das Modell seitdem geändert hat. **„Stabil neu generieren“** bringt die Testfälle auf den neuen Stand, ohne ihre IDs zu verlieren. Ins Testmanagement geht nur das Delta: neue, geänderte und entfallene Testfälle.
@@ -786,33 +847,30 @@ Mit 2.0 kann G.R.E.A.T. Anforderungen (User Storys, Akzeptanzkriterien, Tabellen
 - Nur SQLite (kein PostgreSQL)
 
 ### Roadmap
-Siehe [RELEASE_NOTES.md](RELEASE_NOTES.md) für geplante Features (Phase 3 Sprint 4+ und Phase 4).
+Geplante Features wurden damals in internen Release-Notes geführt; aktuelle Release-Notes stehen unter [Releases](https://github.com/TestGuru-DE/GreaT/releases).
 
 ---
 
-# Changelog � G.R.E.A.T.
-
-Alle wichtigen �nderungen werden in dieser Datei dokumentiert.
-Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
+## Ältere Einträge (Phase 0 bis Phase 1)
 
 ---
 
-## [Phase 1 Sprint 3] � 2026-06-23
+## [Phase 1 Sprint 3] – 2026-06-23
 
 ### Added
 - E2E-Tests mit Playwright/Chromium (tests/e2e/)
-- Start.sh � Startskript f�r Linux / Raspberry Pi (REQ-0010)
-- INSTALLATION.md � Schritt-f�r-Schritt Installation (Windows + RPi)
-- TESTING_GUIDE.md � TDD-Workflow, Coverage, Teststruktur
-- requirements-rpi.txt � Abh�ngigkeiten ohne PySide6 f�r RPi
-- pytest-playwright zu requirements.txt erg�nzt
+- Start.sh – Startskript für Linux / Raspberry Pi (REQ-0010)
+- INSTALLATION.md – Schritt-für-Schritt Installation (Windows + RPi)
+- TESTING_GUIDE.md – TDD-Workflow, Coverage, Teststruktur
+- requirements-rpi.txt – Abhängigkeiten ohne PySide6 für RPi
+- pytest-playwright zu requirements.txt ergänzt
 
 ### Fixed
 - boundary_value.py: Ganzzahlige Floats (18.0) als Integer formatiert
 
 ---
 
-## [Phase 1 Sprint 2] � 2026-06-23
+## [Phase 1 Sprint 2] – 2026-06-23
 
 ### Added
 - Grenzwertanalyse / BVA (REQ-0306): src/combinatorics/boundary_value.py
@@ -825,11 +883,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 ### Fixed
 - test_ui_crud.py: Projektname durch UUID eindeutig
 - test_backend_mvp.py: CSV-Assertion korrigiert
-- test_export_status.py: sep=-Zeile �bersprungen
+- test_export_status.py: sep=-Zeile übersprungen
 
 ---
 
-## [Phase 1 Sprint 1] � 2026-06-10 / 2026-06-23
+## [Phase 1 Sprint 1] – 2026-06-10 / 2026-06-23
 
 ### Added
 - Router-Refactoring DEBT-001: main.py von ~1400 auf 80 Zeilen
@@ -841,7 +899,7 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
 ---
 
-## [Phase 0] � 2026-06-10
+## [Phase 0] – 2026-06-10
 
 ### Added
 - Bestandsanalyse der Codebasis
@@ -853,11 +911,11 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
 ---
 
-## [5.8.1] � 2025-10-07 (Legacy/MVP)
+## [5.8.1] – 2025-10-07 (Legacy/MVP)
 
 ### Added
-- Vollst�ndiges Datenmodell SQLite + SQLAlchemy
-- HTMX-Weboberfl�che (Projektverwaltung, Kategorien, Werte, Regeln)
+- Vollständiges Datenmodell SQLite + SQLAlchemy
+- HTMX-Weboberfläche (Projektverwaltung, Kategorien, Werte, Regeln)
 - Pairwise/Orthogonal Generator
 - CSV Export/Import
 - FastAPI mit Swagger-Dokumentation

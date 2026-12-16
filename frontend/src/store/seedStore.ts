@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { seedApi } from "../api/client";
 import { useProjectHistory } from "./projectHistoryStore";
+import { tr } from "../lib/i18nText";
 import { seedRefs, refFor, moveRef, type Ref } from "./modelRefs";
 import type {
   SeedSet,
@@ -43,6 +44,7 @@ interface SeedStore {
 
 // Projekt der zuletzt geladenen Liste (zum Neuladen nach Rückgängig/Wiederholen)
 let lastProjectId: number | null = null;
+let loadSetSeq = 0;
 
 /** Inhalt eines Seed-Satzes, um ihn nach dem Löschen oder Ändern wiederherzustellen */
 const contentOf = (s: SeedSet): SeedSetCreate => ({ name: s.name, seeds: s.seed_cases.map((c) => c.assignment) });
@@ -91,7 +93,7 @@ export const useSeedStore = create<SeedStore>((set, get) => ({
       if (res.warnings.length > 0) {
         set({ msg: { text: res.warnings.join("; "), type: "warn" } });
       } else {
-        set({ msg: { text: "Seed-Satz erstellt", type: "ok" } });
+        set({ msg: { text: tr("seedStore.created", "Seed-Satz erstellt"), type: "ok" } });
       }
       // Liste aktualisieren
       await get().fetchSeedSets(projectId);
@@ -104,12 +106,14 @@ export const useSeedStore = create<SeedStore>((set, get) => ({
   },
 
   loadSeedSet: async (projectId, seedSetId) => {
+    // Nur die zuletzt gestartete Anfrage darf den geöffneten Satz setzen
+    const seq = ++loadSetSeq;
     set({ loading: true, error: null });
     try {
       const seedSet = await seedApi.get(projectId, seedSetId);
-      set({ currentSet: seedSet, loading: false });
+      if (seq === loadSetSeq) set({ currentSet: seedSet, loading: false });
     } catch (e) {
-      set({ error: String(e), loading: false });
+      if (seq === loadSetSeq) set({ error: String(e), loading: false });
     }
   },
 
@@ -127,7 +131,7 @@ export const useSeedStore = create<SeedStore>((set, get) => ({
       if (res.warnings.length > 0) {
         set({ msg: { text: res.warnings.join("; "), type: "warn" } });
       } else {
-        set({ msg: { text: "Seed-Satz aktualisiert", type: "ok" } });
+        set({ msg: { text: tr("seedStore.updated", "Seed-Satz aktualisiert"), type: "ok" } });
       }
       // Detail und Liste aktualisieren
       await get().loadSeedSet(projectId, seedSetId);
@@ -156,7 +160,7 @@ export const useSeedStore = create<SeedStore>((set, get) => ({
         seedSets: get().seedSets.filter((s) => s.id !== seedSetId),
         currentSet: get().currentSet?.id === seedSetId ? null : get().currentSet,
         loading: false,
-        msg: { text: "Seed-Satz geloescht", type: "ok" },
+        msg: { text: tr("seedStore.deleted", "Seed-Satz gelöscht"), type: "ok" },
       });
     } catch (e) {
       set({ error: String(e), loading: false });
@@ -171,7 +175,7 @@ export const useSeedStore = create<SeedStore>((set, get) => ({
       if (res.warnings.length > 0) {
         set({ msg: { text: res.warnings.join("; "), type: "warn" } });
       } else {
-        set({ msg: { text: `${res.seed_count} Seeds importiert`, type: "ok" } });
+        set({ msg: { text: tr("seedStore.imported", "{{count}} Seeds importiert", { count: res.seed_count }), type: "ok" } });
       }
       await get().fetchSeedSets(projectId);
       set({ loading: false });
@@ -190,7 +194,7 @@ export const useSeedStore = create<SeedStore>((set, get) => ({
       if (res.warnings.length > 0) {
         set({ msg: { text: res.warnings.join("; "), type: "warn" } });
       } else {
-        set({ msg: { text: `Lueckenschluss: ${res.supplemented_count} ergaenzt`, type: "ok" } });
+        set({ msg: { text: tr("seedStore.gapFilled", "Lückenschluss: {{count}} ergänzt", { count: res.supplemented_count }), type: "ok" } });
       }
       set({ loading: false });
       return res;

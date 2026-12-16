@@ -29,7 +29,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import datetime, timezone
-from typing import Dict, List, Literal, Optional
+from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field, field_validator
@@ -48,7 +48,8 @@ from ..models.ai import AiAnalysis, AiProvider, AiRequirement, AiRun, AiSuggesti
 from ..name_validation import find_project_by_name
 from ..project_access import can_read, can_write, grant
 from ..models.auth import User
-from ..name_validation import reject_control_chars
+from ..name_validation import CONTROL_CHARS_MESSAGE, reject_control_chars
+from ._helpers import err as _err, iso as _iso, set_review_status as _set_status
 
 router = APIRouter(prefix="/api/ai/analyses", tags=["ai-analysis"])
 
@@ -131,10 +132,6 @@ class MoveIn(BaseModel):
 # Hilfen
 # ---------------------------------------------------------------------------
 
-def _err(status: int, code: str, detail: str = "") -> HTTPException:
-    return HTTPException(status_code=status, detail={"code": code, "detail": detail})
-
-
 def _get_analysis(db: Session, analysis_id: int) -> AiAnalysis:
     a = db.get(AiAnalysis, analysis_id)
     if not a:
@@ -147,10 +144,6 @@ def _get_req(db: Session, analysis_id: int, req_id: int) -> AiRequirement:
     if not r or r.analysis_id != analysis_id:
         raise _err(404, "requirement_not_found")
     return r
-
-
-def _iso(dt) -> Optional[str]:
-    return dt.isoformat() if isinstance(dt, datetime) else dt
 
 
 def _req_count(db: Session, analysis_id: int) -> int:
@@ -286,8 +279,11 @@ def get_analysis(analysis_id: int, db: Session = Depends(get_db), _: User = Depe
 
 @router.put("/{analysis_id}")
 def update_analysis(analysis_id: int, payload: AnalysisIn, db: Session = Depends(get_db),
-                    _: User = Depends(require_writer)) -> dict:
+                    user: User = Depends(require_writer)) -> dict:
     a = _get_analysis(db, analysis_id)
+    # Titel, Beschreibung und Sprache aendern nur Ersteller oder Admin (wie beim Loeschen)
+    if user.role != "admin" and a.created_by != user.id:
+        raise _err(403, "analysis_change_forbidden")
     a.title, a.description, a.language = payload.title, payload.description, payload.language
     _touch(a)
     db.commit()
@@ -323,7 +319,7 @@ def import_text(analysis_id: int, payload: TextImportIn, db: Session = Depends(g
         items = importer.parse_text(payload.text, payload.title.strip(), payload.mode)
         importer.check_limits(items)
     except importer.ImportFailed as exc:
-        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code)
+        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code) from exc
     added = _store(db, a, items, payload.title.strip() or "Text", "text")
     return {"added": added, "analysis": _analysis_out(db, a, with_requirements=True)}
 
@@ -341,7 +337,7 @@ async def import_file(analysis_id: int, file: UploadFile = File(...),
         items = importer.parse_file(name, data, mode)
         kind = importer.kind_of(name)
     except importer.ImportFailed as exc:
-        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code)
+        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code) from exc
     added = _store(db, a, items, name, kind)
     return {"added": added, "analysis": _analysis_out(db, a, with_requirements=True)}
 
@@ -439,7 +435,10 @@ def split_requirement(analysis_id: int, req_id: int, payload: SplitIn, db: Sessi
         raise _err(422, "import_failed", f"too_many_items:{MAX_REQUIREMENTS}")
     for i, p in enumerate(payload.parts):
         title = p.title.strip() or importer._title(p.text, f"{r.title} ({i + 1})")
-        reject_control_chars(title)
+        try:
+            reject_control_chars(title)
+        except ValueError:
+            raise HTTPException(status_code=422, detail=CONTROL_CHARS_MESSAGE) from None
         db.add(AiRequirement(analysis_id=analysis_id, parent_id=r.id, position=i, title=title[:300], text=p.text.strip(),
                              source_name=r.source_name, source_kind=r.source_kind, source_ref=r.source_ref))
     r.text = ""
@@ -781,17 +780,6 @@ def update_suggestion(analysis_id: int, suggestion_id: int, payload: SuggestionI
     return _run_full(db, run, user)
 
 
-def _set_status(x: AiSuggestion, status: str, reviewer: str) -> None:
-    """Status mit Pruefnachweis setzen; "open" loescht Nachweis und Ablehnungsgrund."""
-    if x.status == status:
-        return
-    x.status = status
-    if status == "open":
-        x.reviewed_by_name = x.reviewed_at = None
-    else:
-        x.reviewed_by_name, x.reviewed_at = reviewer, datetime.now(timezone.utc).replace(tzinfo=None)
-    if status != "rejected":
-        x.reject_reason = x.reject_note = None
 
 
 def _is_quoted(x: AiSuggestion) -> bool:

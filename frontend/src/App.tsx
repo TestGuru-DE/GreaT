@@ -6,23 +6,6 @@ import { useEffect, useState, lazy, Suspense } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { I18nextProvider } from "react-i18next";
 import i18n from "./i18n";
-import HomePage from "./pages/HomePage";
-import ProjectsPage from "./pages/ProjectsPage";
-import ProjectDetailPage from "./pages/ProjectDetailPage";
-import DataClassesPage from "./pages/DataClassesPage";
-import GenerationsPage from "./pages/GenerationsPage";
-import AnalysisListPage from "./pages/AnalysisListPage";
-import AnalysisDetailPage from "./pages/AnalysisDetailPage";
-import AnalysisRunPage from "./pages/AnalysisRunPage";
-import ReviewsPage from "./pages/ReviewsPage";
-import ReviewDetailPage from "./pages/ReviewDetailPage";
-import ReviewRunPage from "./pages/ReviewRunPage";
-import SplitDetailPage from "./pages/SplitDetailPage";
-import SettingsPage from "./pages/SettingsPage";
-import LoginPage from "./pages/LoginPage";
-import ChangePasswordPage from "./pages/ChangePasswordPage";
-// Lazy-Load: HelpPage inkl. react-markdown + Handbuch nur bei Bedarf laden
-const HelpPage = lazy(() => import("./pages/HelpPage"));
 import ProtectedRoute from "./components/ProtectedRoute";
 import TopNav from "./components/TopNav";
 import { ToastContainer } from "./components/Toast";
@@ -31,6 +14,26 @@ import { setupSystemThemeSync } from "./lib/theme";
 import TourPanel, { TourWelcome } from "./components/TourPanel";
 import { useAuthStore } from "./store/authStore";
 import { useTourStore } from "./store/tourStore";
+import { pageTitleKey } from "./lib/pageTitle";
+
+// Code-Splitting: jede Seite wird erst beim ersten Aufruf geladen (kleineres Start-Bundle);
+// HelpPage bringt zusaetzlich react-markdown und das Handbuch mit
+const HomePage = lazy(() => import("./pages/HomePage"));
+const ProjectsPage = lazy(() => import("./pages/ProjectsPage"));
+const ProjectDetailPage = lazy(() => import("./pages/ProjectDetailPage"));
+const DataClassesPage = lazy(() => import("./pages/DataClassesPage"));
+const GenerationsPage = lazy(() => import("./pages/GenerationsPage"));
+const AnalysisListPage = lazy(() => import("./pages/AnalysisListPage"));
+const AnalysisDetailPage = lazy(() => import("./pages/AnalysisDetailPage"));
+const AnalysisRunPage = lazy(() => import("./pages/AnalysisRunPage"));
+const ReviewsPage = lazy(() => import("./pages/ReviewsPage"));
+const ReviewDetailPage = lazy(() => import("./pages/ReviewDetailPage"));
+const ReviewRunPage = lazy(() => import("./pages/ReviewRunPage"));
+const SplitDetailPage = lazy(() => import("./pages/SplitDetailPage"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const ChangePasswordPage = lazy(() => import("./pages/ChangePasswordPage"));
+const HelpPage = lazy(() => import("./pages/HelpPage"));
 
 export default function App() {
   const [, setThemeUpdate] = useState(0);
@@ -41,6 +44,17 @@ export default function App() {
   useEffect(() => {
     if (userId) useTourStore.getState().load();
   }, [userId]);
+
+  // Seitentitel je Route, auch nach Sprachwechsel
+  const [lang, setLang] = useState(i18n.language);
+  useEffect(() => {
+    const onLang = (lng: string) => setLang(lng);
+    i18n.on("languageChanged", onLang);
+    return () => i18n.off("languageChanged", onLang);
+  }, []);
+  useEffect(() => {
+    document.title = `${i18n.t(pageTitleKey(location.pathname))} – ${i18n.t("pageTitle.app")}`;
+  }, [location.pathname, lang]);
 
   useEffect(() => {
     // REQ-3062: Listen for OS theme changes
@@ -58,6 +72,11 @@ export default function App() {
         {!isPublicPage && <TopNav />}
         <ErrorBoundary>
           <div className="flex-1 min-w-0">
+            <Suspense fallback={
+              <div role="status" className="flex items-center justify-center h-[calc(100vh-80px)]">
+                <span className="text-theme-text-secondary text-sm">{i18n.t('common.loading')}</span>
+              </div>
+            }>
             <Routes>
               {/* REQ-4001 / REQ-4028: Login ist oeffentlich, alles andere nur mit Anmeldung */}
               <Route path="/login" element={<LoginPage />} />
@@ -79,20 +98,10 @@ export default function App() {
                 <Route path="/reviews/:id/runs/:runId" element={<ReviewRunPage />} />
                 <Route path="/reviews/splits/:id" element={<SplitDetailPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
-                <Route
-                  path="/help"
-                  element={
-                    <Suspense fallback={
-                      <div className="flex items-center justify-center h-[calc(100vh-80px)]">
-                        <span className="text-theme-text-secondary text-sm">{i18n.t('app.helpLoading')}</span>
-                      </div>
-                    }>
-                      <HelpPage />
-                    </Suspense>
-                  }
-                />
+                <Route path="/help" element={<HelpPage />} />
               </Route>
             </Routes>
+            </Suspense>
           </div>
         </ErrorBoundary>
         {!isPublicPage && userId && <TourWelcome />}

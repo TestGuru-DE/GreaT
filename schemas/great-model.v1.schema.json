@@ -1,6 +1,38 @@
 {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://great-testdesign.de/schemas/great-model.v1.schema.json",
   "$defs": {
+    "AttachmentRef": {
+      "additionalProperties": false,
+      "description": "Eintrag eines Dateianhangs (ohne Inhalt) fuer Modelldatei und Anzeige.",
+      "properties": {
+        "filename": {
+          "maxLength": 255,
+          "minLength": 1,
+          "title": "Filename",
+          "type": "string"
+        },
+        "contentType": {
+          "default": "application/octet-stream",
+          "maxLength": 150,
+          "title": "Contenttype",
+          "type": "string"
+        },
+        "size": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "filename"
+      ],
+      "title": "AttachmentRef",
+      "type": "object"
+    },
     "ModelCategory": {
+      "additionalProperties": false,
       "description": "Eine Kategorie mit ihren Werten.",
       "properties": {
         "name": {
@@ -25,6 +57,13 @@
           "title": "Categorytype",
           "type": "string"
         },
+        "riskWeight": {
+          "default": 1,
+          "maximum": 10,
+          "minimum": 1,
+          "title": "Riskweight",
+          "type": "integer"
+        },
         "values": {
           "items": {
             "$ref": "#/$defs/ModelValue"
@@ -39,7 +78,42 @@
       "title": "ModelCategory",
       "type": "object"
     },
+    "ModelConstraint": {
+      "additionalProperties": false,
+      "description": "REQ-6001: Logischer Constraint fuer Modell-Export/Import.\n\nexpression verwendet category_name und value_name statt IDs,\nanalog zu ModelRule.",
+      "properties": {
+        "name": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "description": "'forbid' oder 'implies'",
+          "title": "Kind",
+          "type": "string"
+        },
+        "expression": {
+          "additionalProperties": true,
+          "description": "JSON-AST mit category_name/value_name",
+          "title": "Expression",
+          "type": "object"
+        },
+        "is_valid": {
+          "default": true,
+          "title": "Is Valid",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "ModelConstraint",
+      "type": "object"
+    },
     "ModelDecisionConstraint": {
+      "additionalProperties": false,
       "description": "Constraint fuer Entscheidungstabelle.",
       "properties": {
         "constraintType": {
@@ -47,9 +121,35 @@
           "type": "string"
         },
         "targets": {
-          "additionalProperties": true,
-          "title": "Targets",
-          "type": "object"
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              },
+              "type": "object"
+            }
+          ],
+          "title": "Targets"
         },
         "description": {
           "anyOf": [
@@ -70,7 +170,104 @@
       "title": "ModelDecisionConstraint",
       "type": "object"
     },
+    "ModelDecisionTable": {
+      "additionalProperties": false,
+      "properties": {
+        "effectMode": {
+          "default": "binary",
+          "title": "Effectmode",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/ModelDecisionTableRule"
+          },
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "title": "ModelDecisionTable",
+      "type": "object"
+    },
+    "ModelDecisionTableRule": {
+      "additionalProperties": false,
+      "description": "Eine Regel: Ursachen Y/N/- (oder Wert), Wirkungen X/Text/- oder null.",
+      "properties": {
+        "causes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Causes",
+          "type": "object"
+        },
+        "effects": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Effects",
+          "type": "object"
+        }
+      },
+      "title": "ModelDecisionTableRule",
+      "type": "object"
+    },
+    "ModelOracleRule": {
+      "additionalProperties": false,
+      "description": "Orakel-Regel; condition wie Constraint-Ausdruecke, None = gilt immer (Sonst-Regel).\n\nDie Reihenfolge der Liste ist die Prioritaet (erste passende Regel gewinnt).",
+      "properties": {
+        "name": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "condition": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Condition"
+        },
+        "resultCategory": {
+          "minLength": 1,
+          "title": "Resultcategory",
+          "type": "string"
+        },
+        "resultValue": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Resultvalue",
+          "type": "string"
+        },
+        "is_valid": {
+          "default": true,
+          "title": "Is Valid",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "resultCategory",
+        "resultValue"
+      ],
+      "title": "ModelOracleRule",
+      "type": "object"
+    },
     "ModelRule": {
+      "additionalProperties": false,
       "description": "Abhaengigkeitsregel (Referenzen ueber Namen, nicht IDs).",
       "properties": {
         "type": {
@@ -129,7 +326,42 @@
       "title": "ModelRule",
       "type": "object"
     },
+    "ModelSeedSet": {
+      "additionalProperties": false,
+      "description": "Seed-Satz mit Pflicht-Testfaellen; je Fall {Kategorie: Wert oder null}.",
+      "properties": {
+        "name": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "cases": {
+          "items": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object"
+          },
+          "title": "Cases",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ModelSeedSet",
+      "type": "object"
+    },
     "ModelValue": {
+      "additionalProperties": false,
       "description": "Ein Wert innerhalb einer Kategorie.",
       "properties": {
         "value": {
@@ -172,12 +404,205 @@
       ],
       "title": "ModelValue",
       "type": "object"
+    },
+    "ProjectInfo": {
+      "additionalProperties": false,
+      "description": "Alle Projektinformationen; leere Felder sind erlaubt.",
+      "properties": {
+        "description": {
+          "default": "",
+          "maxLength": 100000,
+          "title": "Description",
+          "type": "string"
+        },
+        "testObject": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Testobject",
+          "type": "string"
+        },
+        "testObjectVersion": {
+          "default": "",
+          "maxLength": 100,
+          "title": "Testobjectversion",
+          "type": "string"
+        },
+        "objectives": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Objectives",
+          "type": "string"
+        },
+        "scopeIn": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Scopein",
+          "type": "string"
+        },
+        "scopeOut": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Scopeout",
+          "type": "string"
+        },
+        "assumptions": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Assumptions",
+          "type": "string"
+        },
+        "requirements": {
+          "items": {
+            "$ref": "#/$defs/RequirementRef"
+          },
+          "maxItems": 500,
+          "title": "Requirements",
+          "type": "array"
+        },
+        "envHardware": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Envhardware",
+          "type": "string"
+        },
+        "envSoftware": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Envsoftware",
+          "type": "string"
+        },
+        "envNetwork": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Envnetwork",
+          "type": "string"
+        },
+        "envTestData": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Envtestdata",
+          "type": "string"
+        },
+        "stakeholders": {
+          "items": {
+            "$ref": "#/$defs/Stakeholder"
+          },
+          "maxItems": 200,
+          "title": "Stakeholders",
+          "type": "array"
+        },
+        "entryCriteria": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Entrycriteria",
+          "type": "string"
+        },
+        "exitCriteria": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Exitcriteria",
+          "type": "string"
+        },
+        "risks": {
+          "items": {
+            "$ref": "#/$defs/ProjectRisk"
+          },
+          "maxItems": 200,
+          "title": "Risks",
+          "type": "array"
+        }
+      },
+      "title": "ProjectInfo",
+      "type": "object"
+    },
+    "ProjectRisk": {
+      "additionalProperties": false,
+      "description": "Projektrisiko mit Stufe und Massnahme.",
+      "properties": {
+        "risk": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Risk",
+          "type": "string"
+        },
+        "level": {
+          "default": "",
+          "enum": [
+            "",
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "mitigation": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Mitigation",
+          "type": "string"
+        }
+      },
+      "title": "ProjectRisk",
+      "type": "object"
+    },
+    "RequirementRef": {
+      "additionalProperties": false,
+      "description": "Anforderung der Testbasis, z. B. ein Jira-Ticket.",
+      "properties": {
+        "id": {
+          "default": "",
+          "maxLength": 100,
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Title",
+          "type": "string"
+        },
+        "link": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Link",
+          "type": "string"
+        }
+      },
+      "title": "RequirementRef",
+      "type": "object"
+    },
+    "Stakeholder": {
+      "additionalProperties": false,
+      "description": "Beteiligte Person mit Rolle und Kontakt.",
+      "properties": {
+        "name": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Name",
+          "type": "string"
+        },
+        "role": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Role",
+          "type": "string"
+        },
+        "contact": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Contact",
+          "type": "string"
+        }
+      },
+      "title": "Stakeholder",
+      "type": "object"
     }
   },
+  "additionalProperties": false,
   "description": "Vollstaendiges Testmodell eines G.R.E.A.T.-Projekts.\n\nNicht enthalten: Generierungen, Benutzer, IDs, Zeitstempel.\nReferenzen innerhalb der Datei erfolgen ueber Namen.",
   "properties": {
     "schemaVersion": {
-      "default": 1,
       "title": "Schemaversion",
       "type": "integer"
     },
@@ -207,13 +632,62 @@
       },
       "title": "Decisionconstraints",
       "type": "array"
+    },
+    "constraints": {
+      "items": {
+        "$ref": "#/$defs/ModelConstraint"
+      },
+      "title": "Constraints",
+      "type": "array"
+    },
+    "oracleRules": {
+      "items": {
+        "$ref": "#/$defs/ModelOracleRule"
+      },
+      "title": "Oraclerules",
+      "type": "array"
+    },
+    "seedSets": {
+      "items": {
+        "$ref": "#/$defs/ModelSeedSet"
+      },
+      "title": "Seedsets",
+      "type": "array"
+    },
+    "decisionTable": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ModelDecisionTable"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "projectInfo": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProjectInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "attachments": {
+      "items": {
+        "$ref": "#/$defs/AttachmentRef"
+      },
+      "title": "Attachments",
+      "type": "array"
     }
   },
   "required": [
+    "schemaVersion",
     "projectName"
   ],
   "title": "GreatModel",
-  "type": "object",
-  "$id": "https://great-testdesign.de/schemas/great-model.v1.schema.json",
-  "$schema": "http://json-schema.org/draft-07/schema#"
+  "type": "object"
 }

@@ -36,7 +36,7 @@ from ..services import (
     apply_business_rules,  # B-20/B-21
 )
 from combinatorics.risk_based import sort_by_risk_descending
-from core.rules.rule_engine import RuleEngine, ForbiddenRule, DependencyRule, CombineRule, ConstraintRule
+from core.rules.rule_engine import RuleEngine, CombineRule, ConstraintRule
 
 # REQ-6005 Slice 3: Uebersetzte Spaltenkoepfe fuer Exporte
 _EXPORT_HEADERS = {
@@ -184,7 +184,7 @@ def check_testcase(pid: DbId, payload: TestcaseCheckRequest, db: Session = Depen
     val_map = {(v.category_id, v.value): v.id for v in db.query(models.Value).filter(
         models.Value.category_id.in_(cat_map.values()))}
     for c in (db.query(models.Constraint)
-              .filter(models.Constraint.project_id == pid, models.Constraint.is_valid == True)  # noqa: E712
+              .filter(models.Constraint.project_id == pid, models.Constraint.is_valid.is_(True))
               .order_by(models.Constraint.name)):
         rule = ConstraintRule(expression=tree.expand_expression(json.loads(c.expression_json)),
                               category_map=cat_map, value_map=val_map)
@@ -315,8 +315,15 @@ def generate(
         raise HTTPException(status_code=409, detail=f"Doppelte Kategorienamen: {', '.join(duplicates)}. Bitte umbenennen.")
 
     catmap = load_categories_values(db, pid)
-    if not catmap or any(len(v) == 0 for v in catmap.values()):
+    if not catmap:
         raise HTTPException(status_code=400, detail="Projekt muss Kategorien und Werte enthalten.")
+    empty = [name for name, vals in catmap.items() if len(vals) == 0]
+    if empty:
+        # Betroffene Kategorien nennen, damit sie sich auch in grossen Modellen finden lassen
+        raise HTTPException(status_code=400, detail={
+            "code": "category_without_values", "categories": empty,
+            "detail": f"Diese Kategorien haben keine Werte: {', '.join(empty)}. "
+                      "Bitte Werte ergaenzen oder die Kategorien loeschen."})
 
     # Groessenpruefung vor Generierung
     cat_count = len(catmap)
@@ -386,6 +393,10 @@ def generate(
             coverage_before = 0.0
             coverage_after = 0.0
             warnings: list[str] = list(skipped_constraints)
+            if payload.strategy == "t_wise" and t_strength > cat_count:
+                # Mehr als alle Kategorien laesst sich nicht kombinieren: es entstehen alle Kombinationen
+                warnings.append(f"Die t-Staerke {t_strength} ist groesser als die Anzahl der Kategorien ({cat_count}); "
+                                f"erzeugt wurden alle Kombinationen (entspricht t = {cat_count}).")
             from ..services import hierarchy_default_warnings
             warnings.extend(hierarchy_default_warnings(db, pid))  # REQ-6016
             rule_count = len(db.query(models.Rule).filter(models.Rule.project_id == pid).all())
@@ -401,7 +412,7 @@ def generate(
                         payload.strategy, t_strength, rule_engine, deadline,
                     )
                 except ValueError as e:  # BUG K-11: unbekannte Strategie
-                    raise HTTPException(status_code=422, detail={"code": "invalid_strategy", "detail": str(e)})
+                    raise HTTPException(status_code=422, detail={"code": "invalid_strategy", "detail": str(e)}) from e
                 warnings.extend(seed_warnings)
                 seeds_count = report.seeds_count
                 supplemented_count = report.supplemented_count
@@ -447,7 +458,7 @@ def generate(
                     # Auch logische Constraints werden ohne apply_rules nicht angewendet
                     constraint_count = db.query(models.Constraint).filter(
                         models.Constraint.project_id == pid,
-                        models.Constraint.is_valid == True,  # noqa: E712
+                        models.Constraint.is_valid.is_(True),
                     ).count()
                     parts = []
                     if rule_count > 0:
@@ -479,10 +490,15 @@ def generate(
                 from ..services import keep_base_first
                 cases = keep_base_first(cases, linear_base)
     except BudgetExceeded:
-        raise _timeout_error(timeout)
+        raise _timeout_error(timeout) from None
 
-    # REQ-4018: Maximale Anzahl Testfaelle respektieren.
-    effective_limit = payload.limit if payload.limit is not None else get_max_testcases()
+    # REQ-4018: Maximale Anzahl Testfaelle respektieren; ein Limit im Request darf die
+    # konfigurierte Obergrenze (GREAT_MAX_TESTCASES) nur unterschreiten.
+    max_testcases = get_max_testcases()
+    effective_limit = min(payload.limit, max_testcases) if payload.limit is not None else max_testcases
+    if payload.limit is not None and payload.limit > max_testcases:
+        warnings.append(f"Das Limit {payload.limit} ueberschreitet die Obergrenze GREAT_MAX_TESTCASES; "
+                        f"es gilt {max_testcases}.")
     truncated = len(cases) > effective_limit
     seed_cases = [c for c in cases if c.get("origin") == "seed"]
     if seed_cases:
@@ -614,7 +630,7 @@ def regenerate_stable(gid: DbId, db: Session = Depends(get_db), current_user=Dep
             result = regenerate(db, base, getattr(current_user, "id", None), deadline)
     except BudgetExceeded:
         db.rollback()
-        raise _timeout_error(timeout)
+        raise _timeout_error(timeout) from None
     db.commit()
     return result
 
@@ -1109,7 +1125,15 @@ def export_generation_csv(
             if data_bytes.startswith(b"\xfe\xff"):
                 data_bytes = data_bytes[2:]
     else:
-        data_bytes = csv_text.encode(enc, errors="strict")
+        try:
+            data_bytes = csv_text.encode(enc, errors="strict")
+        except UnicodeEncodeError as exc:
+            # Zeichen ausserhalb des gewaehlten Zeichensatzes (z. B. cp1252): Eingabefehler, kein 500
+            raise HTTPException(status_code=422, detail={
+                "code": "export_encoding_unsupported",
+                "detail": f"Das Zeichen '{exc.object[exc.start:exc.end]}' ist in {encoding} nicht darstellbar. "
+                          "Bitte UTF-8 waehlen.",
+            }) from None
         if bom_default and enc == "utf-8":
             data_bytes = b"\xef\xbb\xbf" + data_bytes
 
@@ -1124,6 +1148,17 @@ def export_generation_csv(
 # ---------------------------------------------------------------------------
 # JSON Export – REQ-1001
 # ---------------------------------------------------------------------------
+
+def _values_by_testcase(db: Session, gen_id: int) -> dict:
+    """Testfallwerte einer Generierung je Testfall (nach ID sortiert), in einer Abfrage."""
+    out: dict = {}
+    for v in (db.query(models.TestCaseValue)
+              .join(models.TestCase, models.TestCase.id == models.TestCaseValue.testcase_id)
+              .filter(models.TestCase.generation_id == gen_id)
+              .order_by(models.TestCaseValue.id)):
+        out.setdefault(v.testcase_id, []).append(v)
+    return out
+
 
 @router.get("/generations/{gen_id}/export/json")
 def export_generation_json(
@@ -1158,14 +1193,10 @@ def export_generation_json(
     # REQ-3063: Fehlerwert-Spalte im Export
     error_values = load_error_values(db, gen.project_id)
 
+    values_by_tc = _values_by_testcase(db, gen_id)  # eine Abfrage statt einer je Testfall
     testcases_out: List[dict] = []
     for tc in testcases_db:
-        vals = (
-            db.query(models.TestCaseValue)
-            .filter(models.TestCaseValue.testcase_id == tc.id)
-            .order_by(models.TestCaseValue.id)
-            .all()
-        )
+        vals = values_by_tc.get(tc.id, [])
         assignments = {}
         for v in vals:
             cat_name = name_by_id.get(v.category_id)
@@ -1216,7 +1247,7 @@ def export_generation_xlsx(
         import openpyxl
         from openpyxl.styles import Font
     except ImportError:
-        raise HTTPException(status_code=500, detail="openpyxl nicht installiert.")
+        raise HTTPException(status_code=500, detail="openpyxl nicht installiert.") from None
 
     gen = db.get(models.Generation, gen_id)
     if not gen:
@@ -1271,13 +1302,9 @@ def export_generation_xlsx(
         cell.font = Font(bold=True)
 
     # Datenzeilen – B-05: Textwerte escapen, IDs als Zahl belassen
+    values_by_tc = _values_by_testcase(db, gen_id)  # eine Abfrage statt einer je Testfall
     for row_idx, tc in enumerate(testcases_db, start=2):
-        vals = (
-            db.query(models.TestCaseValue)
-            .filter(models.TestCaseValue.testcase_id == tc.id)
-            .order_by(models.TestCaseValue.id)
-            .all()
-        )
+        vals = values_by_tc.get(tc.id, [])
         assignments = {}
         for v in vals:
             cat_name = name_by_id.get(v.category_id)
@@ -1396,14 +1423,10 @@ def export_generation_format(
     # generation_view aufbauen
     from ..version import __version__
 
+    values_by_tc = _values_by_testcase(db, gen_id)  # eine Abfrage statt einer je Testfall
     testcases_out: list[dict] = []
     for tc in testcases_db:
-        vals = (
-            db.query(models.TestCaseValue)
-            .filter(models.TestCaseValue.testcase_id == tc.id)
-            .order_by(models.TestCaseValue.id)
-            .all()
-        )
+        vals = values_by_tc.get(tc.id, [])
         assignments = {}
         for v in vals:
             cat_name = name_by_id.get(v.category_id)

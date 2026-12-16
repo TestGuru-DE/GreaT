@@ -28,6 +28,12 @@ vi.mock("../../store/conflictStore", () => ({
 }));
 
 // Mock child components
+// Keine echten Netzwerkaufrufe: Projektinfo und KI-Herkunft gemockt
+vi.mock("../../api/client", async (orig) => ({
+  ...(await orig<typeof import("../../api/client")>()),
+  projectInfoApi: { get: vi.fn().mockResolvedValue({ info: {}, attachments: [], max_attachment_bytes: 0 }) },
+  aiTraceApi: { list: vi.fn().mockResolvedValue([]), forProject: vi.fn().mockResolvedValue([]) },
+}));
 vi.mock("../../components/CategoryTree", () => ({
   default: () => <div data-testid="category-tree-mock" />,
 }));

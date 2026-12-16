@@ -7,6 +7,8 @@ import { rulesApi, categoriesApi, valuesApi } from "../api/client";
 import type { Rule } from "../api/client";
 import type { Category, Value } from "../types";
 import { ClipboardList } from "lucide-react";
+import { errorText } from "../lib/errorText";
+import { tr } from "../lib/i18nText";
 
 // refreshKey: aendert sich, wenn Regeln angelegt oder geloescht wurden (Neuladen)
 interface Props { projectId: number; refreshKey?: string; }
@@ -68,13 +70,29 @@ export default function RuleVisualization({ projectId, refreshKey }: Props) {
   const [hoveredRule, setHoveredRule] = useState<RuleWithInfo | null>(null);
   const [viewHeight, setViewHeight] = useState(500); // Anpassbare Höhe (Default größer)
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   
   const svgRef = useRef<SVGSVGElement>(null);
   const resizeHandleRef = useRef<HTMLDivElement>(null);
   const isResizing = useRef(false);
+  // Griff wird erst nach dem Laden gerendert: mousedown daher als React-Prop, nicht per Effekt
+  const startResize = (e: React.MouseEvent) => {
+    isResizing.current = true;
+    document.body.style.cursor = 'row-resize';
+    document.body.style.userSelect = 'none';
+    e.preventDefault();
+  };
+  // Tastatur: Pfeil hoch/runter aendert die Hoehe in 20-px-Schritten
+  const resizeByKey = (e: React.KeyboardEvent) => {
+    const step = e.key === 'ArrowDown' ? 20 : e.key === 'ArrowUp' ? -20 : 0;
+    if (!step) return;
+    e.preventDefault();
+    setViewHeight((h) => Math.max(250, Math.min(800, h + step)));
+  };
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [ruleList, catList] = await Promise.all([
         rulesApi.list(projectId),
@@ -98,6 +116,8 @@ export default function RuleVisualization({ projectId, refreshKey }: Props) {
         valMap[c.id] = vals;
       }));
       setCatValues(valMap);
+    } catch (e) {
+      setLoadError(errorText(e, tr("ruleVisualization.loadError", "Regeldarstellung konnte nicht geladen werden")));
     } finally {
       setLoading(false);
     }
@@ -122,23 +142,10 @@ export default function RuleVisualization({ projectId, refreshKey }: Props) {
       document.body.style.userSelect = '';
     };
     
-    const handleMouseDown = (e: MouseEvent) => {
-      isResizing.current = true;
-      document.body.style.cursor = 'row-resize';
-      document.body.style.userSelect = 'none';
-      e.preventDefault();
-    };
-    
-    const handle = resizeHandleRef.current;
-    if (handle) {
-      handle.addEventListener('mousedown', handleMouseDown);
-    }
-    
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
     
     return () => {
-      if (handle) handle.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
@@ -149,6 +156,12 @@ export default function RuleVisualization({ projectId, refreshKey }: Props) {
       <div className="flex items-center justify-center py-8 text-sm text-theme-text-secondary animate-pulse">
         {t('ruleVisualization.loading')}
       </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <p role="alert" className="py-4 text-sm text-center text-theme-danger">{loadError}</p>
     );
   }
 
@@ -483,8 +496,17 @@ export default function RuleVisualization({ projectId, refreshKey }: Props) {
       {/* Resize-Handle */}
       <div
         ref={resizeHandleRef}
-        className="h-1.5 w-full cursor-row-resize hover:bg-theme-accent/20 transition-colors"
+        className="h-1.5 w-full cursor-row-resize hover:bg-theme-accent/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent transition-colors"
         title={t('ruleVisualization.resize')}
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label={t('ruleVisualization.resizeLabel')}
+        aria-valuemin={250}
+        aria-valuemax={800}
+        aria-valuenow={viewHeight}
+        tabIndex={0}
+        onMouseDown={startResize}
+        onKeyDown={resizeByKey}
       />
     </div>
   );

@@ -7,7 +7,7 @@ import {
 import { analysisApi, type AiAnalysis, type AiRequirement } from "../../api/client";
 import { analysisErrorText } from "./analysisErrors";
 
-export const SPLIT_MARK = "---";
+const SPLIT_MARK = "---";
 
 /** Text an Zeilen mit "---" in Teile trennen (leere Teile entfallen). */
 export function splitByMarks(text: string): string[] {

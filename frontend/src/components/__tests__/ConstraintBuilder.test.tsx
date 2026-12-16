@@ -417,6 +417,29 @@ describe("ConstraintBuilder - REQ-6001", () => {
       });
     });
 
+    it("speichert nicht, wenn die Pruefung selbst fehlschlaegt", async () => {
+      vi.mocked(logicalConstraintsApi.validate).mockRejectedValue(new Error("Netzwerkfehler"));
+      render(<ConstraintBuilder projectId={1} />);
+      await waitFor(() => expect(screen.getByText("Bedingung")).toBeInTheDocument());
+      fireEvent.change(screen.getByPlaceholderText("Constraint-Name..."), { target: { value: "Test" } });
+      fireEvent.click(screen.getAllByText("+ Bedingung hinzufuegen")[0]);
+      fireEvent.click(screen.getByText("Constraint speichern"));
+      await waitFor(() => expect(logicalConstraintsApi.validate).toHaveBeenCalled());
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(logicalConstraintsApi.create).not.toHaveBeenCalled();
+    });
+
+    it("speichert nicht bei ungueltigem Ergebnis ohne Fehlerliste", async () => {
+      vi.mocked(logicalConstraintsApi.validate).mockResolvedValue({ is_valid: false, errors: [] });
+      render(<ConstraintBuilder projectId={1} />);
+      await waitFor(() => expect(screen.getByText("Bedingung")).toBeInTheDocument());
+      fireEvent.change(screen.getByPlaceholderText("Constraint-Name..."), { target: { value: "Test" } });
+      fireEvent.click(screen.getAllByText("+ Bedingung hinzufuegen")[0]);
+      fireEvent.click(screen.getByText("Constraint speichern"));
+      await waitFor(() => expect(screen.getByText(/^Validierungsfehler/)).toBeInTheDocument());
+      expect(logicalConstraintsApi.create).not.toHaveBeenCalled();
+    });
+
     it("zeigt Erfolgsmeldung nach erfolgreichem Speichern", async () => {
       render(<ConstraintBuilder projectId={1} />);
       await waitFor(() => {

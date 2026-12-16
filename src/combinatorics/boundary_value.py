@@ -11,7 +11,7 @@ REQ-6007: Erweiterung fuer Datum, Uhrzeit, Datum+Uhrzeit und Stringlaengen.
 """
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Union, Optional
 
 
@@ -44,14 +44,21 @@ def _parse_number(raw: Union[str, int, float]) -> Decimal:
     return value
 
 
+def _decimal_places(value: Decimal) -> int:
+    """Anzahl Nachkommastellen ohne Umweg über str() (dort ab 7 Stellen E-Notation)."""
+    exponent = value.as_tuple().exponent
+    return max(0, -exponent) if isinstance(exponent, int) else 0
+
+
 def _epsilon(lo: Decimal, hi: Decimal) -> Decimal:
     """Kleinste sinnvolle Einheit basierend auf der Präzision der Eingaben."""
-    lo_str = str(lo)
-    hi_str = str(hi)
-    dec_lo = len(lo_str.split(".")[1]) if "." in lo_str else 0
-    dec_hi = len(hi_str.split(".")[1]) if "." in hi_str else 0
-    decimals = max(dec_lo, dec_hi)
-    return Decimal("0.1") ** decimals if decimals > 0 else Decimal("1")
+    decimals = max(_decimal_places(lo), _decimal_places(hi))
+    return Decimal(1).scaleb(-decimals) if decimals > 0 else Decimal("1")
+
+
+def _format_decimal(value: Decimal) -> str:
+    """Dezimalzahl immer in Festkommaschreibweise ausgeben (nie E-Notation)."""
+    return format(value, "f")
 
 
 def generate_bva_values(
@@ -98,7 +105,7 @@ def generate_bva_values(
             if eps == Decimal("1") and v == v.to_integral_value():
                 result.append(str(int(v)))
             else:
-                result.append(str(v))
+                result.append(_format_decimal(v))
     return result
 
 
@@ -165,25 +172,15 @@ def _generate_range_candidates(lo: Optional[Decimal], hi: Optional[Decimal], poi
     if lo is None and hi is None:
         return []
 
+    # Halboffene Bereiche: dieselben Punkte wie an der entsprechenden Grenze eines
+    # geschlossenen Bereichs, also auch der ungültige Außenpunkt (max+1 bzw. min-1).
     if lo is None:
         eps = _epsilon(hi, hi)
-        if points == 2:
-            return [hi - eps, hi]
-        if points == 3:
-            return [hi - (eps * 2), hi - eps, hi]
-        if points == 4:
-            return [hi - (eps * 3), hi - (eps * 2), hi - eps, hi]
-        raise BVAError(f"points muss 2, 3 oder 4 sein, nicht {points!r}")
+        return [hi + offset * eps for offset, _label, at_min in _offsets(points) if not at_min]
 
     if hi is None:
         eps = _epsilon(lo, lo)
-        if points == 2:
-            return [lo, lo + eps]
-        if points == 3:
-            return [lo, lo + eps, lo + (eps * 2)]
-        if points == 4:
-            return [lo, lo + eps, lo + (eps * 2), lo + (eps * 3)]
-        raise BVAError(f"points muss 2, 3 oder 4 sein, nicht {points!r}")
+        return [lo + offset * eps for offset, _label, at_min in _offsets(points) if at_min]
 
     eps = _epsilon(lo, hi)
     if points == 2:
@@ -239,7 +236,7 @@ def generate_multi_range_bva(
         source_range = f"{min_label}-{max_label} ({'erlaubt' if ranges[index].allowed else 'nicht erlaubt'})"
 
         for candidate in raw_values:
-            value_str = str(candidate)
+            value_str = _format_decimal(candidate)
             if candidate in all_candidates:
                 continue
             all_candidates[candidate] = BVAMultiRangeResult(
@@ -737,7 +734,8 @@ _MAX_STRLEN = 10 ** 9
 
 def _parse_length(raw) -> int:
     text = str(raw).strip()
-    if not text.isdigit():
+    # Nur ASCII-Ziffern: "²".isdigit() ist True, int("²") wirft aber ValueError
+    if not (text.isascii() and text.isdigit()):
         raise BVAError(f"Stringlänge muss eine ganze Zahl >= 0 sein, nicht {raw!r}")
     value = int(text)
     if value > _MAX_STRLEN:
@@ -757,7 +755,7 @@ def generate_multi_range_bva_strlen(
     Zusatzwerte: empty, whitespace_only, leading_whitespace, trailing_whitespace.
     Lange Werte (> 500 Zeichen) werden symbolisch gespeichert.
     """
-    from .symbolic_values import should_be_symbolic, generate_symbolic_string, make_value, CHARSETS
+    from .symbolic_values import should_be_symbolic, make_value, CHARSETS
 
     extras = _normalize_extras(extras)
     if charset not in CHARSETS:
@@ -810,7 +808,11 @@ def generate_bva_strlen(
     extras: Optional[dict] = None,
 ) -> list[BVAValue]:
     """REQ-6007: BVA fuer einen Stringlaengen-Bereich."""
-    if int(min_len) < 0:
+    try:
+        min_number = int(min_len)
+    except (TypeError, ValueError) as exc:
+        raise BVAError(f"Stringlänge muss eine ganze Zahl >= 0 sein, nicht {min_len!r}") from exc
+    if min_number < 0:
         raise BVAError(f"min_len muss >= 0 sein, nicht {min_len}")
     return generate_multi_range_bva_strlen([TypedRange(str(min_len), str(max_len))], points, charset, extras)
 

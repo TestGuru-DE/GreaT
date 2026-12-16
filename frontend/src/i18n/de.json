@@ -5,7 +5,7 @@
     "dataclasses": "Datenklassen",
     "generations": "Generierungen",
     "settings": "Einstellungen",
-    "changePassword": "Passwort aendern",
+    "changePassword": "Passwort ändern",
     "help": "Hilfe (F1)",
     "apiDocs": "API-Docs",
     "logout": "Abmelden",
@@ -25,7 +25,7 @@
     "username": "Benutzername",
     "password": "Passwort",
     "defaultUser": "Standardbenutzer: {{username}}",
-    "defaultPassword": "Standardpasswort: {{password}} (bitte nach der ersten Anmeldung aendern)",
+    "defaultPassword": "Standardpasswort: {{password}} (bitte nach der ersten Anmeldung ändern)",
     "submitLoading": "Anmelden...",
     "submit": "Anmelden",
     "errorInvalid": "Ungültige Anmeldedaten"
@@ -41,31 +41,21 @@
     "loading": "Wird geladen...",
     "error": "Fehler",
     "cancel": "Abbrechen",
-    "save": "Speichern",
-    "delete": "Loeschen",
-    "confirm": "Bestaetigen",
+    "delete": "Löschen",
     "close": "Schließen",
-    "back": "Zurueck",
-    "next": "Weiter",
-    "create": "Erstellen",
-    "rename": "Umbenennen",
     "edit": "Bearbeiten",
-    "search": "Suchen",
-    "yes": "Ja",
-    "no": "Nein",
-    "ok": "OK",
-    "undo": "Rueckgaengig",
-    "redo": "Wiederholen",
-    "linked": "verknüpft"
+    "linked": "verknüpft",
+    "save": "Speichern"
   },
   "errors": {
-    "invalidCredentials": "Ungültige Anmeldedaten",
-    "accountDeactivated": "Konto ist deaktiviert",
-    "sessionExpired": "Sitzung abgelaufen, bitte neu anmelden",
-    "internalError": "Interner Serverfehler",
-    "passwordChangeRequired": "Passwortwechsel erforderlich",
-    "tooManyAttempts": "Zu viele Versuche. Bitte versuche es spaeter erneut.",
-    "unknown": "Unbekannter Fehler"
+    "unknown": "Unbekannter Fehler",
+    "serverUnreachable": "Server nicht erreichbar",
+    "status": "Fehler ({{status}})",
+    "readOnly": "Keine Berechtigung: Für dieses Projekt haben Sie nur Lesezugriff.",
+    "codes": {
+      "export_encoding_unsupported": "Die Testfälle enthalten Zeichen, die in der gewählten Zeichenkodierung nicht darstellbar sind. Bitte UTF-8 wählen.",
+      "list_suggestion_invalid": "Der KI-Vorschlag ist unvollständig und kann nicht übernommen werden. Bitte den Vorschlag neu erzeugen."
+    }
   },
   "home": {
     "title": "G.R.E.A.T.",
@@ -79,18 +69,18 @@
       },
       "dataclasses": {
         "label": "Datenklassen",
-        "description": "Aequivalenzklassen und Vorlagen"
+        "description": "Äquivalenzklassen und Vorlagen"
       },
       "generations": {
         "label": "Generierungen",
-        "description": "Testfaelle generieren und exportieren"
+        "description": "Testfälle generieren und exportieren"
       },
       "settings": {
         "label": "Einstellungen",
         "description": "Theme, Limits und Datensicherung"
       },
       "changePassword": {
-        "label": "Passwort aendern",
+        "label": "Passwort ändern",
         "description": "Sicherheits-einstellungen"
       },
       "apiDocs": {
@@ -172,7 +162,10 @@
     "archivedAt": "Archiviert am",
     "restore": "Wiederherstellen",
     "archiveFileDownload": "Archivdatei",
-    "deleteFinal": "Endgültig löschen"
+    "deleteFinal": "Endgültig löschen",
+    "selectProject": "Projekt {{name}} auswählen",
+    "tableCaption": "Projekte",
+    "archiveCaption": "Archivierte Projekte"
   },
   "projectDetail": {
     "invalidId": "Ungültige Projekt-ID",
@@ -191,7 +184,8 @@
     "projectNameLabel": "Projektname",
     "tabSeeds": "Seeds",
     "tabClassification": "Klassifikationsbaum",
-    "tabOracle": "Orakel-Regeln"
+    "tabOracle": "Orakel-Regeln",
+    "readOnly": "Nur Lesezugriff: Sie können dieses Projekt ansehen und exportieren, aber nicht ändern."
   },
   "projectInfo": {
     "viewSwitch": "Ansicht",
@@ -297,9 +291,6 @@
     },
     "actions": {
       "edit": "Umbenennen",
-      "json": "JSON",
-      "excel": "Excel",
-      "csv": "CSV",
       "delete": "Löschen",
       "coverage": "Abdeckung",
       "gapFill": "Lücken schließen"
@@ -365,44 +356,48 @@
     "title": "Einstellungen",
     "appearance": {
       "title": "Erscheinungsbild",
-      "description": "Waehle ein Theme fuer die Oberflaeche. Die Einstellung wird automatisch gespeichert."
+      "description": "Wähle ein Theme für die Oberfläche. Die Einstellung wird automatisch gespeichert."
     },
     "backup": {
       "title": "Datensicherung",
       "create": {
         "title": "Sicherung erstellen",
-        "passwordPlaceholder": "Passwort (optional, fuer Verschluesselung)",
+        "passwordPlaceholder": "Passwort (optional, für Verschlüsselung)",
         "downloadBtn": "Sicherung herunterladen",
-        "downloadBtnLoading": "Lädt..."
+        "downloadBtnLoading": "Lädt...",
+        "passwordTooShort": "Das Passwort muss mindestens {{count}} Zeichen haben.",
+        "error": "Die Sicherung konnte nicht erstellt werden."
       },
       "restore": {
         "title": "Sicherung wiederherstellen",
-        "passwordPlaceholder": "Passwort (falls verschluesselt)",
+        "passwordPlaceholder": "Passwort (falls verschlüsselt)",
         "restoreBtn": "Wiederherstellen",
         "restoreBtnLoading": "Verarbeitet...",
         "success": "OK {{count}} Projekte wiederhergestellt",
-        "error": "Fehler: {{message}}"
+        "error": "Fehler: {{message}}",
+        "currentPassword": "Ihr Anmeldepasswort (zur Bestätigung)"
       }
     },
     "database": {
       "title": "Datenbank",
-      "description": "Alle Projekte, Kategorien, Werte und Generierungen werden vollstaendig auf den Startzustand zurueckgesetzt.",
-      "resetBtn": "Datenbank zuruecksetzen",
+      "description": "Alle Projekte, Kategorien, Werte und Generierungen werden vollständig auf den Startzustand zurückgesetzt.",
+      "resetBtn": "Datenbank zurücksetzen",
       "dialog": {
-        "title": "Datenbank wirklich zuruecksetzen?",
-        "confirm": "Bist du sicher? Du loescht damit alles.",
-        "warning": "Das Zuruecksetzen entfernt alle Projekte, Kategorien, Werte, Regeln und Generierungen von der Datenbank.",
+        "title": "Datenbank wirklich zurücksetzen?",
+        "confirm": "Bist du sicher? Du löscht damit alles.",
+        "warning": "Das Zurücksetzen entfernt alle Projekte, Kategorien, Werte, Regeln und Generierungen von der Datenbank.",
         "yesDoIt": "Ja mach",
         "backupFirst": "Vorher Backup",
-        "cancel": "Ups nein"
+        "cancel": "Ups nein",
+        "currentPassword": "Ihr Anmeldepasswort (zur Bestätigung)"
       },
-      "resetSuccessAdmin": "OK Datenbank wurde zurueckgesetzt.\n\nEin Standard-Admin wurde erstellt:\nBenutzername: {{username}}\n\nBitte aendere das Passwort nach dem Login!",
-      "resetSuccess": "OK Datenbank wurde zurueckgesetzt. Deine Session bleibt aktiv.",
+      "resetSuccessAdmin": "OK Datenbank wurde zurückgesetzt.\n\nEin Standard-Admin wurde erstellt:\nBenutzername: {{username}}\n\nBitte ändere das Passwort nach dem Login!",
+      "resetSuccess": "OK Datenbank wurde zurückgesetzt. Deine Session bleibt aktiv.",
       "resetError": "Fehler: {{message}}"
     },
     "dataclasses": {
       "title": "Datenklassen",
-      "description": "Beispielklassen importieren von Bug Magnet Git.<br /><span class=\"text-xs text-theme-text-muted\">Fuer die Inhalte ist der Urheber verantwortlich.</span>",
+      "description": "Beispielklassen importieren von Bug Magnet Git.<br /><muted>Für die Inhalte ist der Urheber verantwortlich.</muted>",
       "source": "github.com/gojko/bugmagnet/blob/master/template/config.json",
       "importing": "Importiere...",
       "refresh": "Aktualisieren",
@@ -412,7 +407,6 @@
     },
     "apiTokens": {
       "title": "API-Tokens",
-      "description": "API-Tokens erlauben CI/CD-Systemen den Zugriff auf G.R.E.A.T. ohne Benutzeranmeldung.",
       "createButton": "Neues Token erstellen",
       "createTitle": "Neues API-Token erstellen",
       "name": "Name",
@@ -466,43 +460,26 @@
   "help": {
     "toc": "Inhaltsverzeichnis",
     "chapters": {
-      "info": "Info & Lizenz",
-      "firstSteps": "1. Erste Schritte",
-      "manageProjects": "2. Projekte verwalten",
-      "categoriesValues": "3. Kategorien & Werte",
-      "decisionTable": "4. Entscheidungstabelle",
-      "rulesClassic": "5. Regeln (klassisch)",
-      "testcaseGeneration": "6. Testfall-Generierung",
-      "riskCoverage": "7. Risikoabdeckung",
-      "export": "8. Export",
-      "dataclasses": "9. Datenklassen",
-      "settings": "10. Einstellungen",
-      "aiAnalysis": "11. KI-Anforderungs-Analyse",
-      "usersRoles": "12. Benutzer & Rollen",
-      "keyboardNav": "13. Tastaturnavigation",
-      "glossary": "14. Glossar",
-      "faq": "15. FAQ",
-      "apiIntegration": "16. API-Einbindung"
+      "info": "Info & Lizenz"
     }
   },
   "staleDataWarning": {
     "title": "Diese Ansicht ist veraltet",
-    "messageModifiedBy": "Diese Daten wurden zwischenzeitlich von {{user}} geaendert.",
-    "messageGeneral": "Diese Daten wurden zwischenzeitlich von einer anderen Person geaendert.",
-    "lastModified": "Letzte Aenderung: {{date}}",
+    "messageModifiedBy": "Diese Daten wurden zwischenzeitlich von {{user}} geändert.",
+    "messageGeneral": "Diese Daten wurden zwischenzeitlich von einer anderen Person geändert.",
+    "lastModified": "Letzte Änderung: {{date}}",
     "reload": "Neu laden",
-    "overwrite": "Trotzdem ueberschreiben",
+    "overwrite": "Trotzdem überschreiben",
     "confirmOverwrite": {
-      "title": "Ueberschreiben bestaetigen",
-      "message": "Du bist dabei, die Aenderungen einer anderen Person zu ueberschreiben. Diese Aktion kann nicht rueckgaengig gemacht werden.",
+      "title": "Überschreiben bestätigen",
+      "message": "Du bist dabei, die Änderungen einer anderen Person zu überschreiben. Diese Aktion kann nicht rückgängig gemacht werden.",
       "cancel": "Abbrechen",
-      "confirm": "Trotzdem ueberschreiben"
+      "confirm": "Trotzdem überschreiben"
     }
   },
   "errorBoundary": {
     "title": "Ein Fehler ist aufgetreten",
     "message": "Die Anwendung konnte nicht korrekt geladen werden.",
-    "unknownError": "Unbekannter Fehler",
     "reload": "Seite neu laden",
     "unknown": "Unbekannter Fehler"
   },
@@ -549,11 +526,11 @@
     "title": "Benutzerverwaltung",
     "createUser": "Neuen Nutzer anlegen",
     "createSuccess": "Nutzer erfolgreich erstellt",
-    "roleChanged": "Rolle erfolgreich geaendert",
+    "roleChanged": "Rolle erfolgreich geändert",
     "activated": "Nutzer ist jetzt aktiv",
     "deactivated": "Nutzer ist jetzt inaktiv",
-    "deleted": "Nutzer \"{{username}}\" erfolgreich geloescht",
-    "passwordChanged": "Passwort erfolgreich geaendert",
+    "deleted": "Nutzer \"{{username}}\" erfolgreich gelöscht",
+    "passwordChanged": "Passwort erfolgreich geändert",
     "columns": {
       "username": "Benutzername",
       "role": "Rolle",
@@ -570,8 +547,8 @@
       "inactive": "inaktiv"
     },
     "actions": {
-      "changePassword": "Passwort aendern",
-      "delete": "Loeschen",
+      "changePassword": "Passwort ändern",
+      "delete": "Löschen",
       "deactivate": "deaktivieren",
       "activate": "aktivieren"
     },
@@ -587,17 +564,17 @@
       "cancel": "Abbrechen"
     },
     "deleteDialog": {
-      "title": "Nutzer loeschen",
-      "confirm": "Moechtest du den Nutzer <strong>{{username}}</strong> wirklich loeschen?",
-      "warning": "Diese Aktion kann nicht rueckgaengig gemacht werden.",
-      "confirmBtn": "Ja - loeschen",
+      "title": "Nutzer löschen",
+      "confirm": "Möchtest du den Nutzer <strong>{{username}}</strong> wirklich löschen?",
+      "warning": "Diese Aktion kann nicht rückgängig gemacht werden.",
+      "confirmBtn": "Ja - löschen",
       "cancel": "Abbrechen"
     },
     "passwordDialog": {
-      "title": "Passwort aendern fuer {{username}}",
+      "title": "Passwort ändern für {{username}}",
       "newPassword": "Neues Passwort",
       "newPasswordPlaceholder": "Neues Passwort",
-      "change": "Aendern",
+      "change": "Ändern",
       "cancel": "Abbrechen"
     }
   },
@@ -610,16 +587,18 @@
     "noCategoriesHint": "Gib oben einen Namen ein und klicke +",
     "noValues": "Noch keine Werte",
     "valuesCount": "{{count}} Werte",
-    "loadValues": "Werte laden (klick)",
+    "loadValues": "Werte werden geladen …",
     "keyboardHelp": {
       "newCategory": "Alt+N: Neue Kategorie",
-      "delete": "DEL: Löschen",
+      "delete": "Entf: Löschen",
       "rename": "F2/Doppelklick: Umbenennen",
-      "contextMenu": "Rechtsklick: Kontextmenü",
+      "contextMenu": "Rechtsklick/Menütaste/Umschalt+F10: Kontextmenü",
       "sort": "Ziehen: Kategorien und Werte sortieren",
       "undo": "Strg+Z: Rückgängig",
       "redo": "Strg+Y: Wiederholen",
-      "setDefault": "D: Default-Wert setzen/entfernen"
+      "setDefault": "D: Default-Wert setzen/entfernen",
+      "navigate": "Pfeiltasten: Kategorie oder Wert wechseln, Enter: auf-/zuklappen",
+      "move": "Alt+Pfeiltasten: verschieben"
     },
     "contextMenu": {
       "rename": "Umbenennen (F2)",
@@ -633,7 +612,9 @@
       "deleteCategoryConfirm": "Kategorie löschen?",
       "deleteValueConfirm": "Wert löschen?",
       "setDefault": "★ Als Default markieren (D)",
-      "unsetDefault": "✕ Default entfernen (D)"
+      "unsetDefault": "✕ Default entfernen (D)",
+      "moveUp": "Nach oben verschieben (Alt+↑)",
+      "moveDown": "Nach unten verschieben (Alt+↓)"
     },
     "categoryType": {
       "normal": "Normal",
@@ -645,19 +626,19 @@
       "categoryCreated": "Kategorie angelegt",
       "categoryDeleted": "Kategorie gelöscht",
       "categoryRenamed": "Kategorie umbenannt",
-      "categoryTypeChanged": "Kategorie-Typ geaendert",
-      "valueAdded": "Wert hinzugefuegt",
+      "categoryTypeChanged": "Kategorie-Typ geändert",
+      "valueAdded": "Wert hinzugefügt",
       "valueDeleted": "Wert gelöscht",
       "valueRenamed": "Wert umbenannt",
       "orderSaved": "Reihenfolge gespeichert",
       "errorCreate": "Fehler beim Anlegen",
       "errorDelete": "Fehler beim Löschen",
       "errorRename": "Fehler beim Umbenennen",
-      "errorTypeChange": "Fehler beim Aendern des Typs",
-      "errorAdd": "Fehler beim Hinzufuegen",
+      "errorTypeChange": "Fehler beim Ändern des Typs",
+      "errorAdd": "Fehler beim Hinzufügen",
       "errorSort": "Fehler beim Sortieren",
       "error": "Fehler",
-      "valuesApplied": "{{count}} Werte uebernommen",
+      "valuesApplied": "{{count}} Werte übernommen",
       "boundaryValuesAdded": "{{count}} Grenzwerte hinzugefügt",
       "defaultSet": "Default-Wert gesetzt",
       "defaultRemoved": "Default-Wert entfernt",
@@ -681,7 +662,26 @@
       "pasted": "{{count}} Werte eingefügt",
       "pastedSkipped": "{{count}} Werte eingefügt, {{skipped}} schon vorhanden",
       "pasteHint": "Enter legt einen Wert an. Eine Liste aus der Zwischenablage (eine Zeile je Wert) legt alle Werte auf einmal an."
-    }
+    },
+    "newCategoryType": "Typ der neuen Kategorie",
+    "newCategoryName": "Name der neuen Kategorie",
+    "addCategory": "Kategorie anlegen",
+    "renameCategory": "Kategorie umbenennen",
+    "renameValue": "Wert umbenennen",
+    "bvaFor": "Grenzwertanalyse für {{name}}",
+    "actions": "Aktionen",
+    "actionsFor": "Aktionen für Kategorie {{name}}",
+    "categoryMenu": "Aktionen der Kategorie",
+    "valueMenu": "Aktionen des Werts",
+    "addValueTo": "Wert zu {{name}} hinzufügen",
+    "deleteValueNamed": "Wert {{name}} löschen",
+    "defaultValue": "Default-Wert",
+    "errorValue": "Fehlerwert",
+    "errorValueFor": "Wert {{name}} als Fehlerwert markieren",
+    "valueRisk": "Risikogewicht (1–10)",
+    "valueRiskFor": "Risikogewicht für Wert {{name}}",
+    "valueType": "Datentyp",
+    "valueTypeFor": "Datentyp für Wert {{name}}"
   },
   "rulesPanel": {
     "loading": "Lade Regeln...",
@@ -720,46 +720,47 @@
     "deadValues": "Diese Werte können durch die Regeln in keinem Testfall mehr vorkommen: {{values}}.",
     "unsatisfiable": "Mit dieser Regel erfüllt keine Wertekombination mehr alle Regeln.",
     "checkIncomplete": "Die Prüfung auf tote Werte war unvollständig (Modell zu groß).",
-    "deleted": "Regel gelöscht."
+    "deleted": "Regel gelöscht.",
+    "loadError": "Regeln konnten nicht geladen werden"
   },
   "decisionTableHelp": {
     "title": "Entscheidungstabelle – Hilfe",
-    "close": "Schliessen",
-    "back": "← Zurueck",
+    "close": "Schließen",
+    "back": "← Zurück",
     "next": "Weiter →",
     "done": "Verstanden ✓",
     "step1": {
       "title": "Schritt 1: Kategorien erstellen",
       "content": "Erstelle mindestens <strong>eine Ursache</strong> und <strong>eine Wirkung</strong>.",
       "cause": "Ursache (Condition): Eine Bedingung, die eintreten kann (z.B. \"Benutzer ist angemeldet\")",
-      "effect": "Wirkung (Effect): Eine Aktion oder Ergebnis (z.B. \"Zugriff gewaehrt\")",
+      "effect": "Wirkung (Effect): Eine Aktion oder Ergebnis (z.B. \"Zugriff gewährt\")",
       "warning": "Der Button \"Entscheidungstabelle\" ist erst aktiv, wenn BEIDE Typen existieren!"
     },
     "step2": {
       "title": "Schritt 2: Werte zuweisen (optional)",
-      "content": "Standardmaessig verwendet die Tabelle <strong>Y/N</strong> (Ja/Nein) fuer Ursachen.",
-      "customValues": "Du kannst auch eigene Werte fuer Ursachen erstellen (Extended Entry), z.B.:",
-      "textMode": "Fuer Wirkungen kannst du den <strong>Text-Modus</strong> aktivieren, um freitextliche Werte einzugeben."
+      "content": "Standardmäßig verwendet die Tabelle <strong>Y/N</strong> (Ja/Nein) für Ursachen.",
+      "customValues": "Du kannst auch eigene Werte für Ursachen erstellen (Extended Entry), z.B.:",
+      "textMode": "Für Wirkungen kannst du den <strong>Text-Modus</strong> aktivieren, um freitextliche Werte einzugeben."
     },
     "step3": {
       "title": "Schritt 3: Tabelle generieren",
       "content": "Klicke auf den Button <strong>\"Entscheidungstabelle\"</strong>:",
       "firstClick": "Erster Klick: Aktiviert den Modus",
       "secondClick": "Zweiter Klick (\"Generieren\"): Erstellt die Tabelle",
-      "info": "Die Tabelle zeigt alle moeglichen Kombinationen deiner Ursachen (2^N Regeln).",
+      "info": "Die Tabelle zeigt alle möglichen Kombinationen deiner Ursachen (2^N Regeln).",
       "tip": "Bei 3 Ursachen = 2³ = 8 Regeln. Bei 5 Ursachen = 2⁵ = 32 Regeln."
     },
     "step4": {
-      "title": "Schritt 4: Wirkungen ausfuellen",
-      "content": "Fuer jede Regel trage ein, welche Wirkungen eintreten:",
+      "title": "Schritt 4: Wirkungen ausfüllen",
+      "content": "Für jede Regel trage ein, welche Wirkungen eintreten:",
       "x": "<strong>X</strong> = Diese Wirkung tritt ein",
       "dash": "<strong>—</strong> = Diese Wirkung tritt nicht ein (Don't Care)",
       "dot": "<strong>·</strong> = Noch nicht festgelegt",
       "textMode": "Im <strong>Text-Modus</strong> kannst du statt X/— auch freitextliche Werte eingeben."
     },
     "step5": {
-      "title": "Schritt 5: Constraints hinzufuegen",
-      "content": "Constraints beschreiben logische Zusammenhaenge zwischen Ursachen oder Wirkungen:",
+      "title": "Schritt 5: Constraints hinzufügen",
+      "content": "Constraints beschreiben logische Zusammenhänge zwischen Ursachen oder Wirkungen:",
       "exclusive": "<strong>E (Exclusive):</strong> Maximal eine Ursache kann wahr sein",
       "oneOnlyOne": "<strong>O (One-and-Only-One):</strong> Genau eine Ursache muss wahr sein",
       "inclusive": "<strong>I (Inclusive):</strong> Mindestens eine Ursache muss wahr sein",
@@ -767,23 +768,18 @@
       "mask": "<strong>M (Mask):</strong> Wenn Wirkung A aktiv, dann Wirkung B blockiert"
     },
     "step6": {
-      "title": "Schritt 6: Pruefen und optimieren",
-      "content": "Nutze die Buttons <strong>\"Zusammenfassen\"</strong> und <strong>\"Pruefen\"</strong>:",
+      "title": "Schritt 6: Prüfen und optimieren",
+      "content": "Nutze die Buttons <strong>\"Zusammenfassen\"</strong> und <strong>\"Prüfen\"</strong>:",
       "collapse": "<strong>Zusammenfassen:</strong> Fasst redundante Regeln automatisch zusammen (Collapsing)",
-      "check": "<strong>Pruefen:</strong> Zeigt an, ob die Tabelle vollstaendig ist, ob Widersprueche oder Luecken existieren",
+      "check": "<strong>Prüfen:</strong> Zeigt an, ob die Tabelle vollständig ist, ob Widersprüche oder Lücken existieren",
       "legend": "Grün = vollständig | Gelb = Überschneidungen | Rot = Lücken"
     }
   },
   "dataNodeTree": {
-    "loading": "Lade...",
-    "noNodes": "Noch keine Knoten",
     "addChild": "Unterpunkt",
     "addValue": "Wert",
-    "delete": "Loeschen",
+    "delete": "Löschen",
     "deleteConfirm": "Knoten und alle Unterpunkte löschen?",
-    "errorCreate": "Fehler beim Anlegen: {{error}}",
-    "errorDelete": "Fehler beim Löschen: {{error}}",
-    "errorAddValue": "Fehler beim Hinzufügen: {{error}}",
     "category": "Kategorie",
     "group": "Gruppe",
     "class": "Klasse",
@@ -792,14 +788,16 @@
     "valuePlaceholder": "Neuer Wert...",
     "expand": "Aufklappen",
     "collapse": "Zuklappen",
-    "value": "Wert"
+    "value": "Wert",
+    "deleteNamed": "{{name}} löschen",
+    "confirmAdd": "Hinzufügen",
+    "cancelAdd": "Abbrechen"
   },
   "dataNodeApplyDialog": {
     "title": "Datenklasse anwenden auf: {{categoryName}}",
     "search": "Suche...",
     "apply": "Übernehmen",
     "cancel": "Abbrechen",
-    "success": "{{count}} Werte übernommen",
     "loading": "Lade Datenklassen...",
     "empty": "Keine Datenklassen vorhanden."
   },
@@ -879,8 +877,9 @@
   "toast": {
     "success": "Erfolg",
     "error": "Fehler",
-    "warning": "Warnung",
-    "info": "Hinweis"
+    "info": "Hinweis",
+    "region": "Benachrichtigungen",
+    "close": "Hinweis schließen"
   },
   "modelExport": {
     "button": "Modell exportieren",
@@ -900,24 +899,24 @@
     "modeNew": "Neues Projekt erstellen",
     "modeUpdate": "Bestehendes Projekt aktualisieren",
     "projectSelect": "Projekt auswählen",
-    "previewTitle": "Aenderungsvorschau",
-    "previewLoading": "Aenderungsvorschau wird geladen...",
-    "noChanges": "Keine Aenderungen erkannt.",
-    "added": "hinzugefuegt",
-    "modified": "geaendert",
+    "previewTitle": "Änderungsvorschau",
+    "previewLoading": "Änderungsvorschau wird geladen...",
+    "noChanges": "Keine Änderungen erkannt.",
+    "added": "hinzugefügt",
+    "modified": "geändert",
     "removed": "entfernt",
     "categories": "Kategorien",
     "values": "Werte",
     "rules": "Regeln",
-    "warning": "Bei Aktualisierung werden bestehende Daten teilweise ersetzt. Generierungen bleiben unveraendert.",
+    "warning": "Bei Aktualisierung werden bestehende Daten teilweise ersetzt. Generierungen bleiben unverändert.",
     "confirm": "Modell importieren",
     "confirmLoading": "Importiert...",
     "cancel": "Abbrechen",
-    "errorFileTooLarge": "Datei zu gross. Maximum: 5 MB.",
+    "errorFileTooLarge": "Datei zu groß. Maximum: 5 MB.",
     "errorInvalidFormat": "Ungültiges Dateiformat. Nur .yaml oder .json.",
     "errorImport": "Import fehlgeschlagen: {{error}}",
     "errorValidation": "Validierungsfehler:",
-    "errorPreview": "Aenderungsvorschau fehlgeschlagen: {{error}}",
+    "errorPreview": "Änderungsvorschau fehlgeschlagen: {{error}}",
     "successNew": "Projekt \"{{name}}\" erstellt.",
     "successUpdate": "Projekt \"{{name}}\" aktualisiert."
   },
@@ -930,8 +929,8 @@
     "namePlaceholder": "Constraint-Name...",
     "condition": "Bedingung",
     "consequence": "Folge",
-    "addCondition": "Bedingung hinzufuegen",
-    "addGroup": "Gruppe hinzufuegen",
+    "addCondition": "Bedingung hinzufügen",
+    "addGroup": "Gruppe hinzufügen",
     "andGroup": "UND-Gruppe",
     "orGroup": "ODER-Gruppe",
     "not": "NICHT",
@@ -949,36 +948,27 @@
     "saved": "Constraint gespeichert.",
     "saveError": "Fehler beim Speichern.",
     "validationError": "Validierungsfehler: {{errors}}",
-    "invalidConstraint": "Ungueltig: {{reason}}",
+    "invalidConstraint": "Ungültig: {{reason}}",
     "invalidReasonDeletedReference": "verweist auf eine gelöschte Kategorie oder einen gelöschten Wert. Bitte bearbeiten.",
-    "deleteConfirm": "Constraint \"{{name}}\" wirklich loeschen?",
-    "deleteTitle": "Constraint loeschen",
+    "deleteConfirm": "Constraint \"{{name}}\" wirklich löschen?",
+    "deleteTitle": "Constraint löschen",
     "edit": "Bearbeiten",
     "noConstraints": "Noch keine logischen Constraints.",
     "needOneCategory": "Mindestens eine Kategorie erforderlich.",
     "loadError": "Fehler beim Laden der Daten: {{error}}",
-    "ifThen": "WENN",
-    "thenNot": "DANN NICHT",
-    "then": "DANN",
-    "forbidNot": "NICHT",
     "emptyCondition": "(leere Bedingung)",
-    "valuesCheckbox": "Werte (Mehrfachauswahl)",
-    "addGroupAnd": "UND-Gruppe",
-    "addGroupOr": "ODER-Gruppe",
     "saveInvalid": "Speicherfehler: Ungültiges Constraint. Bitte Bedingung und Folge prüfen.",
     "projectNotFound": "Projekt nicht gefunden.",
     "unauthorized": "Nicht autorisiert. Bitte erneut anmelden.",
     "saveHttp": "Speicherfehler (HTTP {{status}}). Bitte erneut versuchen.",
     "errorPrefix": "Fehler: {{message}}",
-    "deleted": "Constraint gelöscht."
+    "deleted": "Constraint gelöscht.",
+    "invalidNoDetails": "Das Constraint ist ungültig."
   },
   "export": {
     "columns": {
       "id": "#",
       "risk": "Risiko",
-      "testCaseId": "TC-ID",
-      "generationId": "Generierungs-ID",
-      "strategy": "Strategie",
       "errorValue": "Fehlerwert",
       "yes": "JA",
       "no": "NEIN",
@@ -1011,9 +1001,6 @@
     "fit": "Einpassen",
     "addCategory": "Klassifikation",
     "newCategory": "Neue Klassifikation",
-    "deleteConfirm": "Kategorie löschen?",
-    "subCategory": "Unter-Kategorie",
-    "hierarchy": "Hierarchie",
     "title": "Klassifikationsbaum",
     "canvasLabel": "Klassifikationsbaum und Testfallmatrix",
     "addClass": "Klasse",
@@ -1106,9 +1093,6 @@
     "importing": "Importiere …",
     "cancel": "Abbrechen"
   },
-  "app": {
-    "helpLoading": "Hilfe wird geladen …"
-  },
   "bvaInput": {
     "ranges": "Bereiche",
     "addRange": "Bereich hinzufügen",
@@ -1127,7 +1111,8 @@
     "empty": "Keine Punkte zum Anzeigen",
     "error": "Fehler",
     "boundary": "Grenzwert",
-    "inside": "Innen"
+    "inside": "Innen",
+    "ariaLabel": "Zahlenstrahl der Testwerte: {{values}}"
   },
   "previewTable": {
     "empty": "Keine Vorschau verfügbar",
@@ -1141,8 +1126,7 @@
   "causeEffect": {
     "empty": "Keine Ursache/Wirkung für den Graphen",
     "cause": "Ursache",
-    "effect": "Wirkung",
-    "loading": "Graph lädt …"
+    "effect": "Wirkung"
   },
   "constraintDialog": {
     "title": "Constraint hinzufügen",
@@ -1251,7 +1235,10 @@
     "regenerateText": "In der Tabelle sind bereits Wirkungen eingetragen. Sollen sie für passende Regeln übernommen werden?",
     "regenerateKeep": "Wirkungen übernehmen",
     "regenerateDiscard": "Alle Wirkungen verwerfen",
-    "regenerateCancel": "Abbrechen"
+    "regenerateCancel": "Abbrechen",
+    "caption": "Entscheidungstabelle: Ursachen und Wirkungen je Regel",
+    "collapseError": "Regeln konnten nicht zusammengefasst werden",
+    "validateError": "Tabelle konnte nicht geprüft werden"
   },
   "ruleVisualization": {
     "exclude": "Verboten",
@@ -1264,7 +1251,9 @@
     "then": "→ dann",
     "onlyWith": "⊂ nur mit",
     "resize": "Höhe anpassen (ziehen)",
-    "refresh": "Aktualisieren"
+    "refresh": "Aktualisieren",
+    "resizeLabel": "Höhe der Ansicht anpassen",
+    "loadError": "Regeldarstellung konnte nicht geladen werden"
   },
   "testCasePanel": {
     "strategy": "Strategie",
@@ -1345,7 +1334,9 @@
     "fromRule": "Aus Orakel-Regel „{{name}}“",
     "manualResult": "Von Hand eingetragen (wird beim Neuberechnen nicht überschrieben)",
     "check": "Ergebnisse prüfen",
-    "checkTitle": "Testfälle ohne Ergebnis, widersprüchliche Orakel-Regeln, abweichende Handeinträge und veraltete Werte finden"
+    "checkTitle": "Testfälle ohne Ergebnis, widersprüchliche Orakel-Regeln, abweichende Handeinträge und veraltete Werte finden",
+    "tableCaption": "Generierte Testfälle",
+    "renameError": "Generierung konnte nicht umbenannt werden"
   },
   "bvaValidation": {
     "outside": "außerhalb",
@@ -1363,7 +1354,8 @@
     "rangePrefix": "Bereich {{n}}",
     "minAndMaxRequired": "{{prefix}}: Minimum und Maximum erforderlich",
     "minGreaterMax": "{{prefix}}: Minimum ist größer als Maximum",
-    "rangesOverlap": "Bereich {{a}} und Bereich {{b}} überschneiden sich"
+    "rangesOverlap": "Bereich {{a}} und Bereich {{b}} überschneiden sich",
+    "maxRequired": "Maximum erforderlich"
   },
   "settingsValidation": {
     "maxTestcases": "Bitte eine ganze Zahl zwischen {{min}} und {{max}} eingeben."
@@ -1405,7 +1397,6 @@
     "removeFor": "Freigabe für {{name}} entfernen",
     "removeConfirm": "Freigabe für „{{name}}“ entfernen? Die Person sieht das Projekt danach nicht mehr.",
     "roleFor": "Rolle für {{name}}",
-    "userIdPlaceholder": "Benutzer-ID",
     "userFallback": "Benutzer #{{id}}",
     "add": "Freigeben",
     "person": "Person",
@@ -1586,6 +1577,10 @@
       "project_group": {
         "title": "Projektgruppe anlegen",
         "hint": "Lege in der Projektliste mit „Neue Projektgruppe“ eine Gruppe an, z. B. für alle Projekte einer User Story."
+      },
+      "stable_regenerate": {
+        "title": "Stabil neu generieren",
+        "hint": "Ändere das Testmodell (z. B. einen Wert umbenennen) und klicke an der Generierung auf „Stabil neu generieren“. Die Testfälle behalten ihre Namen; das Delta zeigt, was neu, geändert oder entfallen ist."
       },
       "ai_requirements": {
         "title": "Anforderungen sammeln",
@@ -1942,7 +1937,8 @@
       "no_accepted_boundaries": "Es gibt keine angenommenen Grenzwerte.",
       "group_not_allowed": "Unterklassen gehören immer zur Gruppe ihres Werts.",
       "no_accepted_decision_table": "Im Regel-Lauf ist noch keine Bedingung (Ursache) der Entscheidungstabelle angenommen.",
-      "reason_requires_rejected": "Einen Grund gibt es nur für abgelehnte Vorschläge."
+      "reason_requires_rejected": "Einen Grund gibt es nur für abgelehnte Vorschläge.",
+      "analysis_change_forbidden": "Nur der Ersteller oder ein Admin darf Titel, Beschreibung und Sprache der Analyse ändern."
     },
     "tree": {
       "title": "Anforderungen ({{count}})",
@@ -2008,10 +2004,8 @@
       "suggestionCount_other": "{{count}} Vorschläge",
       "back": "Zur Analyse",
       "tokens": "{{tokens}} Tokens",
-      "progress": "Die KI arbeitet: Schritt {{done}} von {{total}} abgeschlossen. Die Seite aktualisiert sich selbst.",
       "failedStep": "Abgebrochen in Schritt {{step}}: {{text}}",
       "failed": "Abgebrochen: {{text}}",
-      "questions": "Offene Fragen",
       "questionsHint": "Diese Punkte hat die KI im Text nicht eindeutig gefunden. Klären Sie sie mit dem Fachbereich.",
       "text": "Analysierter Text",
       "suggestions": "Vorschläge",
@@ -2022,7 +2016,6 @@
       "noSource": "ohne Beleg",
       "sourceMissing": "Textstelle nicht wörtlich gefunden: „{{quote}}“",
       "name": "Name",
-      "kind": "Art",
       "kinds": {
         "valid": "gültig",
         "invalid": "ungültig",
@@ -2037,8 +2030,6 @@
       "reopenName": "„{{name}}“ wieder auf offen setzen",
       "edit": "Bearbeiten",
       "editName": "„{{name}}“ bearbeiten",
-      "dialog_one": "Agenten-Dialog ({{count}} Schritt)",
-      "dialog_other": "Agenten-Dialog ({{count}} Schritte)",
       "refinements": "Unterklassen von „{{name}}“",
       "progressStep": "Die KI arbeitet: Schritt {{current}} von {{total}}",
       "progressHint": "Die Seite aktualisiert sich selbst. Sie können sie verlassen; der Lauf geht weiter.",
@@ -2168,7 +2159,6 @@
       "rules": "Constraints aus dem Regel-Lauf",
       "noRules": "Ohne Regel-Lauf",
       "withConstraints": "Constraints",
-      "withTable": "Entscheidungstabelle",
       "preview": "Vorschau",
       "nothing": "Es gibt nichts Neues zu übernehmen.",
       "submit": "Übernehmen",
@@ -2476,7 +2466,10 @@
       "run_not_done": "Teil-Stories lassen sich nur in einem abgeschlossenen Lauf bearbeiten.",
       "split_nothing_accepted": "Es ist noch keine Teil-Story angenommen.",
       "split_target_full": "Das Ziel ist voll (höchstens {{value}} Einträge).",
-      "analysis_not_found": "Die Analyse gibt es nicht (mehr)."
+      "analysis_not_found": "Die Analyse gibt es nicht (mehr).",
+      "review_change_forbidden": "Nur wer das Review angelegt hat oder ein Admin darf Titel, Beschreibung und Sprache ändern.",
+      "split_change_forbidden": "Nur wer die Zerlegung angelegt hat oder ein Admin darf die Story ändern.",
+      "split_delete_forbidden": "Nur wer die Zerlegung angelegt hat oder ein Admin darf sie löschen."
     },
     "ai": {
       "startAll": "KI-Review starten",
@@ -2896,5 +2889,26 @@
     "collapseDecisionTable": "Entscheidungstabelle zusammengefasst",
     "renameGeneration": "Generierung umbenannt",
     "deleteGeneration": "Generierung gelöscht"
+  },
+  "pageTitle": {
+    "app": "G.R.E.A.T.",
+    "login": "Anmelden",
+    "changePassword": "Passwort ändern",
+    "home": "Übersicht",
+    "projects": "Projekte",
+    "project": "Projekt",
+    "dataclasses": "Datenklassen",
+    "generations": "Generierungen",
+    "analysis": "Anforderungs-Analyse",
+    "reviews": "Reviews",
+    "settings": "Einstellungen",
+    "help": "Hilfe"
+  },
+  "seedStore": {
+    "created": "Seed-Satz erstellt",
+    "updated": "Seed-Satz aktualisiert",
+    "deleted": "Seed-Satz gelöscht",
+    "imported": "{{count}} Seeds importiert",
+    "gapFilled": "Lückenschluss: {{count}} ergänzt"
   }
 }

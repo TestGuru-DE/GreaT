@@ -6,8 +6,6 @@ Keine HTTP-Konzepte außer HTTPException (FastAPI-Ausnahme).
 from __future__ import annotations
 
 import json
-import re
-from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
 from fastapi import HTTPException
@@ -19,8 +17,8 @@ from .seed_example import seed_example_analyses, seed_example_project
 from .system_dataclasses import seed_system_dataclasses
 from combinatorics import all_combinations, each_choice, ipo, linear_expansion, t_wise, mcdc
 from combinatorics.risk_based import generate as risk_based_generate
-from combinatorics.boundary_value import generate_multi_range_bva, BVARange, BVAMultiRangeResult
-from core.rules.rule_engine import RuleEngine, ForbiddenRule, DependencyRule, CombineRule, ConstraintRule
+from combinatorics.boundary_value import generate_multi_range_bva, BVARange
+from core.rules.rule_engine import RuleEngine, ConstraintRule
 
 
 def reset_database_state(db: Session) -> dict:
@@ -88,7 +86,7 @@ def load_categories_values(db: Session, project_id: int) -> Dict[str, List[str]]
     """
     cats = (
         db.query(models.Category)
-        .filter(models.Category.project_id == project_id, models.Category.is_result == False)  # REQ-4016
+        .filter(models.Category.project_id == project_id, models.Category.is_result.is_(False))  # REQ-4016
         .order_by(models.Category.order_index, models.Category.id)
         .all()
     )
@@ -113,7 +111,7 @@ def load_default_values(db: Session, project_id: int) -> Dict[str, str]:
     rows = (
         db.query(models.Category.name, models.Value.value)
         .join(models.Value, models.Value.category_id == models.Category.id)
-        .filter(models.Category.project_id == project_id, models.Value.is_default == True)  # noqa: E712
+        .filter(models.Category.project_id == project_id, models.Value.is_default.is_(True))
         .all()
     )
     defaults = {name: value for name, value in rows}
@@ -133,8 +131,8 @@ def hierarchy_default_warnings(db: Session, project_id: int) -> List[str]:
     rows = (
         db.query(models.Category.name, models.Value.id, models.Value.value)
         .join(models.Value, models.Value.category_id == models.Category.id)
-        .filter(models.Category.project_id == project_id, models.Category.is_result == False,  # noqa: E712
-                models.Value.is_default == True)  # noqa: E712
+        .filter(models.Category.project_id == project_id, models.Category.is_result.is_(False),
+                models.Value.is_default.is_(True))
         .order_by(models.Category.order_index, models.Category.id)
         .all()
     )
@@ -302,31 +300,6 @@ def load_risk_model(db: Session, project_id: int, categories: Dict[str, List[str
     return weighted, category_weights
 
 
-def load_all_categories_values(db: Session, project_id: int) -> Dict[str, List[str]]:
-    """Gibt {Kategoriename: [Werte]} für ALLE Kategorien zurück (auch is_result=True).
-    
-    Für Testfall-Anzeige und Export.
-    """
-    cats = (
-        db.query(models.Category)
-        .filter(models.Category.project_id == project_id)
-        .order_by(models.Category.order_index, models.Category.id)
-        .all()
-    )
-    if not cats:
-        return {}
-    result: Dict[str, List[str]] = {}
-    for c in cats:
-        values = (
-            db.query(models.Value)
-            .filter(models.Value.category_id == c.id)
-            .order_by(models.Value.order_index, models.Value.id)
-            .all()
-        )
-        result[c.name] = [v.value for v in values]
-    return result
-
-
 def load_result_categories(db: Session, project_id: int) -> List[dict]:
     """Lädt alle Ergebnis-Kategorien (is_result=True) mit ihren Werten für die Testfall-Tabelle.
     
@@ -334,7 +307,7 @@ def load_result_categories(db: Session, project_id: int) -> List[dict]:
     """
     cats = (
         db.query(models.Category)
-        .filter(models.Category.project_id == project_id, models.Category.is_result == True)
+        .filter(models.Category.project_id == project_id, models.Category.is_result.is_(True))
         .order_by(models.Category.order_index, models.Category.id)
         .all()
     )
@@ -365,7 +338,7 @@ def load_error_values_by_category(db: Session, project_id: int) -> Dict[str, Lis
     tree = ValueTree(db, project_id)
     if tree.has_hierarchy:
         result_cats = {c.name for c in db.query(models.Category).filter(
-            models.Category.project_id == project_id, models.Category.is_result == True)}  # noqa: E712
+            models.Category.project_id == project_id, models.Category.is_result.is_(True))}
         out_h: Dict[str, List[str]] = {}
         for vid, value in tree.values.items():
             cat = tree.cat_of[vid]
@@ -376,8 +349,8 @@ def load_error_values_by_category(db: Session, project_id: int) -> Dict[str, Lis
     rows = (
         db.query(models.Category.name, models.Value.value)
         .join(models.Value, models.Value.category_id == models.Category.id)
-        .filter(models.Category.project_id == project_id, models.Category.is_result == False,  # noqa: E712
-                models.Value.allowed == False)  # noqa: E712
+        .filter(models.Category.project_id == project_id, models.Category.is_result.is_(False),
+                models.Value.allowed.is_(False))
         .order_by(models.Category.order_index, models.Category.id, models.Value.order_index, models.Value.id)
         .all()
     )
@@ -407,7 +380,7 @@ def load_error_values(db: Session, project_id: int) -> set:
     for c in cats:
         vals = db.query(models.Value).filter(
             models.Value.category_id == c.id,
-            models.Value.allowed == False
+            models.Value.allowed.is_(False)
         ).all()
         error_vals.update(v.value for v in vals)
     return error_vals
@@ -434,7 +407,7 @@ def load_categories_values_weighted(db: Session, project_id: int) -> dict:
     """
     cats = (
         db.query(models.Category)
-        .filter(models.Category.project_id == project_id, models.Category.is_result == False)
+        .filter(models.Category.project_id == project_id, models.Category.is_result.is_(False))
         .order_by(models.Category.order_index, models.Category.id)
         .all()
     )
@@ -446,7 +419,7 @@ def load_categories_values_weighted(db: Session, project_id: int) -> dict:
     for c in cats:
         values = (
             db.query(models.Value)
-            .filter(models.Value.category_id == c.id, models.Value.allowed == True)
+            .filter(models.Value.category_id == c.id, models.Value.allowed.is_(True))
             .order_by(models.Value.order_index, models.Value.id)
             .all()
         )
@@ -697,7 +670,7 @@ def apply_business_rules(
     # REQ-6001: Constraints laden und als ConstraintRule hinzufuegen
     constraints = db.query(models.Constraint).filter(
         models.Constraint.project_id == pid,
-        models.Constraint.is_valid == True,  # noqa: E712
+        models.Constraint.is_valid.is_(True),
     ).all()
 
     # Mapping: category_name -> category_id
@@ -822,10 +795,8 @@ def force_delete_value(db: Session, vid: int) -> int:
     # REQ-6001 AK-10: Constraints, die diesen Wert referenzieren, als ungueltig markieren
     if pid:
         _invalidate_constraints_for_value(db, pid, vid)
-    db.query(models.TestCaseValue).filter(
-        models.TestCaseValue.category_id == cid,
-        models.TestCaseValue.value == v.value,
-    ).delete(synchronize_session=False)
+    # Historische Testfallwerte bleiben erhalten (wie bei force_delete_category und der API):
+    # Sie speichern den Wert als Text und dokumentieren bereits erzeugte Testfaelle.
     db.delete(v)
     return cid
 
@@ -835,7 +806,7 @@ def _invalidate_constraints_for_category(db: Session, project_id: int, category_
     import json as json_mod
     for c in db.query(models.Constraint).filter(
         models.Constraint.project_id == project_id,
-        models.Constraint.is_valid == True,
+        models.Constraint.is_valid.is_(True),
     ).all():
         expr = json_mod.loads(c.expression_json) if c.expression_json else {}
         if _expression_refs_category(expr, category_id):
@@ -847,7 +818,7 @@ def _invalidate_constraints_for_value(db: Session, project_id: int, value_id: in
     import json as json_mod
     for c in db.query(models.Constraint).filter(
         models.Constraint.project_id == project_id,
-        models.Constraint.is_valid == True,
+        models.Constraint.is_valid.is_(True),
     ).all():
         expr = json_mod.loads(c.expression_json) if c.expression_json else {}
         if _expression_refs_value(expr, value_id):
@@ -893,7 +864,6 @@ def _expression_refs_value(expr: dict, value_id: int) -> bool:
 # ---------------------------------------------------------------------------
 
 def assignment_from_testcase(db: Session, tc_id: int) -> Dict[str, str]:
-    from sqlalchemy import outerjoin
     rows = (
         db.query(models.TestCaseValue, models.Category.name)
         .outerjoin(models.Category, models.Category.id == models.TestCaseValue.category_id)
@@ -960,61 +930,6 @@ def apply_multi_range_bva_to_parameter(
 # ---------------------------------------------------------------------------
 # Wert-Normalisierung
 # ---------------------------------------------------------------------------
-
-def normalize_value_by_vtype(vtype: str, raw: str) -> Tuple[Optional[str], Optional[str]]:
-    """Normalisiert raw je nach vtype → (normalized, error_message)."""
-    if raw is None:
-        return None, "Kein Wert übergeben."
-    s = str(raw).strip()
-
-    if vtype == "string":
-        return s, None
-
-    if vtype == "integer":
-        if re.fullmatch(r"[+-]?\d+", s):
-            try:
-                return str(int(s)), None
-            except Exception:
-                return None, "Wert ist kein gültiger Integer."
-        return None, "Wert ist kein Integer (z. B. 42, -7)."
-
-    if vtype == "number":
-        s2 = s.replace(",", ".")
-        try:
-            f = float(s2)
-            return format(f, "g"), None
-        except Exception:
-            return None, "Wert ist keine Zahl (z. B. 3.14 oder 3,14)."
-
-    if vtype == "boolean":
-        mapping = {
-            "true": "true", "false": "false",
-            "wahr": "true", "falsch": "false",
-            "ja": "true", "nein": "false",
-            "y": "true", "n": "false",
-            "1": "true", "0": "false",
-        }
-        key = s.lower()
-        if key in mapping:
-            return mapping[key], None
-        return None, "Wert ist kein Boolean (true/false, ja/nein, 1/0)."
-
-    if vtype == "date":
-        for fmt in ("%Y-%m-%d", "%d.%m.%Y", "%d/%m/%Y"):
-            try:
-                dt = datetime.strptime(s, fmt)
-                return dt.strftime("%Y-%m-%d"), None
-            except ValueError:
-                pass
-        return None, "Datum nicht erkennbar (YYYY-MM-DD, DD.MM.YYYY, DD/MM/YYYY)."
-
-    return s, None
-
-
-def bool_from_form(value: str) -> bool:
-    """Checkbox-Wert aus HTML-Form ('on', 'true', '1', ...) in bool wandeln."""
-    return str(value).strip().lower() in ("1", "true", "on", "yes", "y")
-
 
 # ---------------------------------------------------------------------------
 # REQ-3051: Risikoabdeckungs-Zusammenfassung

@@ -48,6 +48,17 @@ def _git(*args: str) -> bytes:
     return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True).stdout
 
 
+def normalize_for_package(name: str, data: bytes) -> bytes:
+    """Zeilenenden wie in einem Git-Checkout (.gitattributes): Batch-Dateien mit CRLF.
+
+    ``git show`` liefert den Repository-Inhalt mit LF. cmd.exe braucht CRLF, und die Landestellen
+    in Start.bat fuer Updates aus aelteren Versionen haengen an exakten Byte-Positionen.
+    """
+    if name.lower().endswith((".bat", ".cmd")):
+        return data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+    return data
+
+
 def build_package(version: str, files: dict[str, bytes]) -> bytes:
     """ZIP mit allen Dateien und der Dateiliste (deterministische Reihenfolge)."""
     names = sorted(set(files) | {MANIFEST})
@@ -78,7 +89,7 @@ def build(version: str, key_path: Path, out_dir: Path) -> None:
     if not key_path.exists():
         sys.exit(f"Abbruch: privater Schluessel fehlt ({key_path}). Zuerst 'keygen' ausfuehren.")
     names = [n for n in _git("ls-tree", "-r", "--name-only", tag).decode("utf-8").splitlines() if n]
-    files = {name: _git("show", f"{tag}:{name}") for name in names}
+    files = {name: normalize_for_package(name, _git("show", f"{tag}:{name}")) for name in names}
     if f'"{version}"' not in files.get("src/app/version.py", b"").decode("utf-8"):
         sys.exit(f"Abbruch: src/app/version.py im Tag {tag} nennt nicht die Version {version}.")
     package = build_package(version, files)

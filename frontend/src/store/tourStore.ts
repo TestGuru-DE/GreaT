@@ -28,6 +28,12 @@ interface TourStore {
   setLastProject: (id: number) => void;
 }
 
+// "Später" im Willkommensdialog gilt fuer die laufende Browser-Sitzung (auch nach Neuladen)
+const laterKey = () => `great_tour_later_${useAuthStore.getState().user?.user_id ?? ""}`;
+function laterInSession(): boolean {
+  try { return sessionStorage.getItem(laterKey()) === "1"; } catch { return false; }
+}
+
 function apply(state: TourState) {
   return { loaded: true, seen: state.seen, dismissed: state.dismissed, completed: state.completed };
 }
@@ -43,7 +49,7 @@ export const useTourStore = create<TourStore>((set, get) => ({
 
   load: async () => {
     try {
-      set(apply(await tourApi.get()));
+      set({ ...apply(await tourApi.get()), welcomeClosed: laterInSession() });
     } catch {
       set({ loaded: false });
     }
@@ -76,11 +82,15 @@ export const useTourStore = create<TourStore>((set, get) => ({
 
   reset: async () => {
     set(apply(await tourApi.reset()));
+    try { sessionStorage.removeItem(laterKey()); } catch { /* ohne sessionStorage */ }
     set({ welcomeClosed: false });
   },
 
   openPanel: () => set({ panelOpen: true }),
   closePanel: () => set({ panelOpen: false }),
-  closeWelcome: () => set({ welcomeClosed: true }),
+  closeWelcome: () => {
+    try { sessionStorage.setItem(laterKey(), "1"); } catch { /* ohne sessionStorage */ }
+    set({ welcomeClosed: true });
+  },
   setLastProject: (id) => set({ lastProjectId: id }),
 }));

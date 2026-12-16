@@ -5,7 +5,6 @@ REQ-4020: Rollen-Modell (Admin/Editor/Viewer)
 REQ-6012: API-Tokens fuer CI und Testwerkzeuge
 """
 from datetime import datetime, timezone
-from typing import Optional
 from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Text
 from sqlalchemy.orm import relationship
 from ..database import Base
@@ -76,6 +75,14 @@ class User(Base):
             return False
 
 
+class RevokedAccessToken(Base):
+    """Nach dem Abmelden gesperrte Access-Tokens (jti) bis zu ihrem Ablauf; gilt ueber Neustarts hinweg."""
+    __tablename__ = "revoked_access_tokens"
+
+    jti = Column(String(64), primary_key=True)
+    expires_at = Column(DateTime, nullable=False, index=True)
+
+
 class RefreshToken(Base):
     """Serverseitiger Refresh-Token-Speicher fuer Logout/Revocation.
 
@@ -86,7 +93,7 @@ class RefreshToken(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    token = Column(String(500), nullable=False, index=True)  # B2: Kein UNIQUE – Rotation erzeugt mehrere Eintraege
+    token = Column(String(500), nullable=False, index=True)  # SHA-256 des Tokens (nie der Token selbst)
     expires_at = Column(DateTime, nullable=False)
     is_revoked = Column(Boolean, default=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
@@ -99,7 +106,7 @@ class ApiToken(Base):
 
     Format: great_pat_<zufaellig> (mindestens 256 Bit Zufall).
     Gespeichert wird nur der Hash (argon2id) und ein Salt (32 Byte).
-    Die ersten 8 Zeichen des Tokens werden als Praefix gespeichert.
+    Die ersten 16 Zeichen des Tokens werden als Praefix gespeichert.
 
     Tokens werden ungueltig bei:
     - Ablauf (expires_at)

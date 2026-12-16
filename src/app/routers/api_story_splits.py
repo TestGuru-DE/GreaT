@@ -34,12 +34,13 @@ import json
 from datetime import datetime, timezone
 from typing import List, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..ai import chain as ai_chain
+from ..api_token_guard import reject_api_tokens
 from ..auth_deps import get_current_user, require_writer
 from ..database import get_db
 from ..export_utils import content_disposition
@@ -50,19 +51,13 @@ from ..name_validation import reject_control_chars
 from ..review import split_export, split_run, splitting
 from .api_ai_analysis import MAX_REQUIREMENTS, _req_count, _usable_provider
 from .api_reviews import MAX_ITEMS
+from ._helpers import err as _err, iso as _iso, set_review_status as _set_status
 
-router = APIRouter(prefix="/api/reviews", tags=["reviews"])
+# Nur in der Oberflaeche: vertrauliche Anforderungstexte sind fuer API-Tokens gesperrt
+router = APIRouter(prefix="/api/reviews", tags=["reviews"], dependencies=[Depends(reject_api_tokens)])
 
 MAX_TEXT = 20_000
 TITLE_MAX = 300
-
-
-def _err(status: int, code: str, detail: str = "") -> HTTPException:
-    return HTTPException(status_code=status, detail={"code": code, "detail": detail})
-
-
-def _iso(dt) -> Optional[str]:
-    return dt.isoformat() if dt else None
 
 
 def _patterns(values: List[str]) -> List[str]:
@@ -315,8 +310,11 @@ def get_split(split_id: int, db: Session = Depends(get_db), _: User = Depends(ge
 
 @router.put("/splits/{split_id}")
 def update_split(split_id: int, payload: SplitUpdateIn, db: Session = Depends(get_db),
-                 _: User = Depends(require_writer)) -> dict:
+                 user: User = Depends(require_writer)) -> dict:
     s = _get_split(db, split_id)
+    # Story, Titel und Muster aendern nur Ersteller oder Admin
+    if user.role != "admin" and s.created_by != user.id:
+        raise _err(403, "split_change_forbidden")
     _ensure_idle(db, split_id)
     if payload.text is not None:
         if not payload.text.strip():
@@ -334,8 +332,10 @@ def update_split(split_id: int, payload: SplitUpdateIn, db: Session = Depends(ge
 
 
 @router.delete("/splits/{split_id}", status_code=204)
-def delete_split(split_id: int, db: Session = Depends(get_db), _: User = Depends(require_writer)) -> None:
+def delete_split(split_id: int, db: Session = Depends(get_db), user: User = Depends(require_writer)) -> None:
     s = _get_split(db, split_id)
+    if user.role != "admin" and s.created_by != user.id:
+        raise _err(403, "split_delete_forbidden")
     _ensure_idle(db, split_id)
     _delete_runs(db, [r.id for r in _runs(db, split_id)])
     db.delete(s)
@@ -435,17 +435,6 @@ def _level1_parent(db: Session, run: StorySplitRun, parent_id: Optional[int]) ->
     return parent
 
 
-def _set_status(n: StorySplitNode, status: str, reviewer: str) -> None:
-    """Status mit Pruefnachweis setzen; "open" loescht Nachweis und Ablehnungsgrund."""
-    if n.status == status:
-        return
-    n.status = status
-    if status == "open":
-        n.reviewed_by_name = n.reviewed_at = None
-    else:
-        n.reviewed_by_name, n.reviewed_at = reviewer, datetime.now(timezone.utc).replace(tzinfo=None)
-    if status != "rejected":
-        n.reject_reason = n.reject_note = None
 
 
 @router.post("/splits/{split_id}/runs/{run_id}/nodes", status_code=201)

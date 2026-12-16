@@ -14,8 +14,7 @@ from typing import Dict, List, Optional, Tuple
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from . import models, schemas
-from combinatorics.coverage import calculate_coverage
+from . import models
 from combinatorics.seed_generation import (
     seed_generation,
     validate_seeds,
@@ -23,7 +22,6 @@ from combinatorics.seed_generation import (
 )
 from combinatorics.gap_fill import gap_fill
 from combinatorics.seed_report import create_seed_report, create_gap_fill_report, SeedReport
-from combinatorics.utils import compute_cartesian_size
 from core.rules.rule_engine import RuleEngine
 
 logger = logging.getLogger("great.services.seed")
@@ -545,41 +543,3 @@ def gap_fill_generation(
     )
 
     return new_tcs, report, gap_warnings
-
-
-# ---------------------------------------------------------------------------
-# Serialization helpers
-# ---------------------------------------------------------------------------
-
-def seed_set_to_read(seed_set: models.SeedSet) -> schemas.SeedSetRead:
-    """SeedSet-Objekt zu Read-Schema serialisieren."""
-    import json as json_mod
-
-    seed_cases = []
-    for sc in seed_set.seed_cases:
-        seed_cases.append(schemas.SeedCaseRead(
-            id=sc.id,
-            seed_set_id=sc.seed_set_id,
-            assignment=json_mod.loads(sc.assignment_json),
-            order_index=sc.order_index,
-        ))
-
-    return schemas.SeedSetRead(
-        id=seed_set.id,
-        project_id=seed_set.project_id,
-        name=seed_set.name,
-        created_at=seed_set.created_at.isoformat() if seed_set.created_at else "",
-        updated_at=seed_set.updated_at.isoformat() if seed_set.updated_at else "",
-        seed_cases=seed_cases,
-        seed_count=len(seed_cases),
-    )
-
-
-def seed_set_to_list_read(seed_set: models.SeedSet) -> schemas.SeedSetListRead:
-    """SeedSet-Objekt zu Kurzinfo-Read-Schema serialisieren."""
-    return schemas.SeedSetListRead(
-        id=seed_set.id,
-        name=seed_set.name,
-        seed_count=len(seed_set.seed_cases),
-        created_at=seed_set.created_at.isoformat() if seed_set.created_at else "",
-    )

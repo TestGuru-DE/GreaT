@@ -256,7 +256,7 @@ def test_backup_roundtrip_keeps_rules_and_sources(admin_client, project):
     [proj] = [p for p in data["projects"] if p["name"] == "Orakel"]
     assert proj["oracle_rules"][0]["condition"]["category_id"] == "Gewicht"
 
-    r = admin_client.post("/api/backup/restore", files={"file": ("backup.zip", backup.content, "application/zip")})
+    r = admin_client.post("/api/backup/restore", files={"file": ("backup.zip", backup.content, "application/zip")}, data={"current_password": "testpass123"})
     assert r.status_code == 200, r.text
     db = SessionLocal()
     try:

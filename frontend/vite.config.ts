@@ -41,6 +41,17 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        // Start-Bundle aufteilen (gleicher Inhalt, besser cachebar): Bibliotheken und
+        // Uebersetzungen in eigene Dateien; Seiten laedt App.tsx ohnehin erst bei Bedarf
+        manualChunks(id: string) {
+          if (id.includes("/src/i18n/") && id.endsWith(".json")) return "i18n";
+          if (/node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler|i18next|react-i18next|axios|zustand)[\\/]/.test(id)) return "vendor";
+          return undefined;
+        },
+      },
+    },
   },
   test: {
     environment: "jsdom",

@@ -4,6 +4,7 @@ REQ-EPIC18-PRE: RISK-S-007 (Brute-Force-Schutz)
 Max attempts pro IP pro time_window Sekunden.
 In-Memory Implementation (fuer MVP; in Production: Redis-basiert).
 """
+import threading
 import time
 from collections import defaultdict
 from typing import Dict, List, Tuple
@@ -21,6 +22,7 @@ class RateLimiter:
         self.max_attempts = max_attempts
         self.time_window = time_window
         self._requests: Dict[str, List[float]] = defaultdict(list)
+        self._lock = threading.Lock()
     
     def is_rate_limited(self, key: str, is_failure: bool = True) -> Tuple[bool, int]:
         """Prueft ob key (z.B. IP-Adresse) rate-limited ist.
@@ -36,6 +38,10 @@ class RateLimiter:
             - is_limited: True wenn Rate-Limit erreicht
             - retry_after_seconds: Sekunden bis naechster Versuch moeglich (0 wenn nicht limited)
         """
+        with self._lock:
+            return self._check(key, is_failure)
+
+    def _check(self, key: str, is_failure: bool) -> Tuple[bool, int]:
         now = time.time()
         self._purge_if_large(now)
 
@@ -72,6 +78,10 @@ class RateLimiter:
 
     def peek(self, key: str) -> Tuple[bool, int]:
         """Prueft das Limit, ohne einen Versuch zu zaehlen oder zurueckzusetzen."""
+        with self._lock:
+            return self._peek(key)
+
+    def _peek(self, key: str) -> Tuple[bool, int]:
         now = time.time()
         recent = [t for t in self._requests.get(key, []) if now - t < self.time_window]
         if recent:
@@ -86,8 +96,15 @@ class RateLimiter:
 # Globale Instanz fuer Login-Endpoint (fuer MVP)
 # In Production: Redis-basiert mit shared state zwischen Worker-Instances
 login_rate_limiter = RateLimiter(max_attempts=5, time_window=60)
+from .config import (  # noqa: E402
+    GREAT_LOGIN_ACCOUNT_MAX_FAILURES, GREAT_LOGIN_ACCOUNT_WINDOW_SECONDS,
+    GREAT_LOGIN_IP_MAX_FAILURES, GREAT_LOGIN_IP_WINDOW_SECONDS,
+)
 # Password-Spraying: Fehlversuche je IP ueber alle Benutzernamen
-login_ip_rate_limiter = RateLimiter(max_attempts=30, time_window=600)
+login_ip_rate_limiter = RateLimiter(max_attempts=GREAT_LOGIN_IP_MAX_FAILURES, time_window=GREAT_LOGIN_IP_WINDOW_SECONDS)
+# Passwortraten gegen ein Konto ueber wechselnde Adressen: Fehlversuche je Konto
+login_account_rate_limiter = RateLimiter(max_attempts=GREAT_LOGIN_ACCOUNT_MAX_FAILURES,
+                                         time_window=GREAT_LOGIN_ACCOUNT_WINDOW_SECONDS)
 
 # REQ-4027 AK-11: Statusendpunkt GET /auth/first-start-hint, 10 Anfragen/Minute/IP
 first_start_hint_rate_limiter = RateLimiter(max_attempts=10, time_window=60)

@@ -26,14 +26,14 @@ describe("Umleitung bei password_change_required", () => {
   it("leitet von anderen Seiten auf /account/password um", async () => {
     location = { href: "http://localhost/projects", pathname: "/projects" };
     vi.stubGlobal("location", location);
-    await expect(api.get("/updates")).rejects.toThrow("password_change_required_redirect");
+    await expect(api.get("/updates")).rejects.toMatchObject({ status: 403, code: "password_change_required" });
     expect(location.href).toBe("/account/password");
   });
 
   it("laedt die Passwortseite nicht erneut", async () => {
     location = { href: "http://localhost/account/password", pathname: "/account/password" };
     vi.stubGlobal("location", location);
-    await expect(api.get("/updates")).rejects.toThrow("password_change_required_redirect");
+    await expect(api.get("/updates")).rejects.toMatchObject({ status: 403, code: "password_change_required" });
     expect(location.href).toBe("http://localhost/account/password");
   });
 });

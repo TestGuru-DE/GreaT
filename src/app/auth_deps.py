@@ -62,6 +62,8 @@ def _validate_token_and_load_user(
 
     try:
         payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
+        if payload.get("type") != "access":
+            return None, "invalid_token"
         user_id = int(payload.get("sub"))
     except jwt.ExpiredSignatureError:
         return None, "token_expired"
@@ -82,7 +84,7 @@ def _validate_token_and_load_user(
 
     # Nach dem Logout ist das Access-Token gesperrt
     from .auth_utils import is_access_token_revoked
-    if is_access_token_revoked(payload):
+    if is_access_token_revoked(payload, db):
         return None, "session_expired"
 
     return user, None
@@ -144,7 +146,8 @@ def _authenticate_with_api_token(
     if not raw_token:
         return None
 
-    client_ip = request.client.host if request.client else "unknown"
+    from .auth_utils import client_ip as _client_ip
+    client_ip = _client_ip(request) or "unknown"
     is_limited, retry_after = token_failure_rate_limiter.peek(client_ip)
     if is_limited:
         raise _rate_limit_error(retry_after)

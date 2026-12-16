@@ -155,7 +155,7 @@ def test_seed_does_not_duplicate_existing_examples(db, seeded):
 
 
 def test_reset_brings_example_analyses_back(db, admin_client):
-    r = admin_client.post("/api/backup/reset")
+    r = admin_client.post("/api/backup/reset", json={"current_password": "testpass123"})
     assert r.status_code == 200, r.text
     titles = {a["title"] for a in admin_client.get("/api/ai/analyses").json()}
     assert set(ALL) <= titles

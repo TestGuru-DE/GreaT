@@ -12,12 +12,12 @@ import jwt
 from ..database import get_db
 from ..models.auth import User, RefreshToken
 from ..auth_utils import create_access_token, create_refresh_token, decode_access_token, decode_refresh_token
-from ..auth_deps import get_current_user, get_current_user_unrestricted, password_change_required, require_admin, require_writer, require_api_capable
+from ..auth_deps import get_current_user_unrestricted, password_change_required
 from ..config import JWT_ACCESS_TOKEN_EXPIRE_MINUTES, JWT_REFRESH_TOKEN_EXPIRE_DAYS, GREAT_COOKIE_SECURE
-from ..rate_limiter import login_rate_limiter, login_ip_rate_limiter, first_start_hint_rate_limiter, password_change_rate_limiter
-from ..auth_utils import is_local_client, verify_dummy_password
-from ..bootstrap import DEFAULT_ADMIN_PASSWORD
-from ..config import GREAT_TRUST_PROXY_HEADERS
+from ..rate_limiter import (login_rate_limiter, login_ip_rate_limiter, login_account_rate_limiter,
+                            first_start_hint_rate_limiter, password_change_rate_limiter)
+from ..auth_utils import (client_ip as get_client_ip, hash_refresh_token, request_is_https, request_is_local,
+                          verify_dummy_password)
 from ..schemas import PasswordChangeRequest, UserPreferencesRequest
 from ..password_policy import PasswordError
 from ..auth_service import change_own_password, is_first_start_hint_active
@@ -25,39 +25,47 @@ from ..auth_service import change_own_password, is_first_start_hint_active
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-# B-26: Hilfsfunktionen fuer Cookie-Secure-Flag
-def _set_auth_cookie(response: Response, name: str, value: str, max_age: int) -> None:
+# B-26: Cookies mit Secure-Flag bei HTTPS (oder wenn GREAT_COOKIE_SECURE es erzwingt)
+def _secure(request: Request) -> bool:
+    return GREAT_COOKIE_SECURE or request_is_https(request)
+
+
+def _set_auth_cookie(request: Request, response: Response, name: str, value: str, max_age: int) -> None:
     response.set_cookie(
         key=name,
         value=value,
         httponly=True,
-        secure=GREAT_COOKIE_SECURE,
+        secure=_secure(request),
         samesite="strict",
         max_age=max_age,
     )
 
 
-def _delete_auth_cookie(response: Response, name: str) -> None:
+def _delete_auth_cookie(request: Request, response: Response, name: str) -> None:
     response.delete_cookie(
         key=name,
-        secure=GREAT_COOKIE_SECURE,
+        secure=_secure(request),
         samesite="strict",
     )
 
 
-def _issue_session(db: Session, response: Response, user: User) -> None:
-    """Neues Access- und Refresh-Token (aktuelle token_version) als Cookies setzen."""
+def _issue_session(db: Session, request: Request, response: Response, user: User) -> None:
+    """Neues Access- und Refresh-Token (aktuelle token_version) als Cookies setzen.
+
+    Gespeichert wird nur der Hash des Refresh-Tokens; abgelaufene Eintraege werden dabei entfernt.
+    """
     access_token = create_access_token(user.id, user.username, user.role, user.token_version)
     refresh_token = create_refresh_token(user.id)
+    now = datetime.now(timezone.utc)
+    db.query(RefreshToken).filter(RefreshToken.expires_at < now.replace(tzinfo=None)).delete()
     db.add(RefreshToken(
         user_id=user.id,
-        token=refresh_token,
-        expires_at=datetime.now(timezone.utc) + timedelta(days=JWT_REFRESH_TOKEN_EXPIRE_DAYS),
+        token=hash_refresh_token(refresh_token),
+        expires_at=now + timedelta(days=JWT_REFRESH_TOKEN_EXPIRE_DAYS),
     ))
     db.commit()
-    # B-26: httpOnly-Cookies ueber Helper
-    _set_auth_cookie(response, "access_token", access_token, JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60)
-    _set_auth_cookie(response, "refresh_token", refresh_token, JWT_REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60)
+    _set_auth_cookie(request, response, "access_token", access_token, JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60)
+    _set_auth_cookie(request, response, "refresh_token", refresh_token, JWT_REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60)
 
 
 @router.post("/login")
@@ -72,35 +80,43 @@ def login(
     REQ-4001: POST /auth/login akzeptiert Benutzername/Passwort und liefert JWT Access-Token + Refresh-Token.
     B-08: Rate-Limit pro IP|Username, Reset nach erfolgreichem Login.
     """
-    # B-08: Rate limiting pro IP|Username
-    client_ip = (
-        request.headers.get("x-forwarded-for", request.client.host).split(",")[0].strip()
-        if GREAT_TRUST_PROXY_HEADERS
-        else request.client.host
-    )
-    key = f"{client_ip}|{form_data.username.lower()}"
-    ip_limited, ip_retry = login_ip_rate_limiter.peek(client_ip)
-    is_limited, retry_after = (True, ip_retry) if ip_limited else login_rate_limiter.is_rate_limited(key, is_failure=True)
-    if is_limited:
-        raise HTTPException(
-            status_code=429,
-            detail="Zu viele Login-Versuche. Bitte versuche es spaeter erneut.",
-            headers={"Retry-After": str(retry_after)},
-        )
+    # Grenzen: je Adresse und Konto, je Konto ueber alle Adressen, je Adresse ueber alle Konten.
+    # Das Adress-Limit stoppt nur Fehlversuche: wer die richtigen Anmeldedaten hat, wird nicht ausgesperrt.
+    ip = get_client_ip(request)
+    name = form_data.username.lower()
+    key = f"{ip}|{name}"
+    for limiter, limiter_key in ((login_account_rate_limiter, name), (login_rate_limiter, key)):
+        limited, retry_after = limiter.peek(limiter_key)
+        if limited:
+            raise HTTPException(
+                status_code=429,
+                detail="Zu viele Login-Versuche. Bitte versuche es spaeter erneut.",
+                headers={"Retry-After": str(retry_after)},
+            )
+    ip_limited, ip_retry = login_ip_rate_limiter.peek(ip)
 
     # B-22: Case-insensitive user lookup
     user = db.query(User).filter(
-        func.lower(User.username) == form_data.username.lower()
+        func.lower(User.username) == name
     ).first()
     if user is None:
         verify_dummy_password(form_data.password)  # gleiche Laufzeit wie bei bekanntem Namen
-    if not user or not user.check_password(form_data.password):
-        login_ip_rate_limiter.is_rate_limited(client_ip, is_failure=True)
+    valid = bool(user) and user.check_password(form_data.password)
+    # Ein noch nicht geaendertes Erst-Passwort gilt nur am eigenen Rechner; aus dem Netz
+    # wird es wie ein falsches Passwort behandelt (keine abweichende Antwort).
+    if valid and user.default_password_active and not request_is_local(request):
+        valid = False
+    if not valid:
+        login_rate_limiter.is_rate_limited(key, is_failure=True)
+        login_account_rate_limiter.is_rate_limited(name, is_failure=True)
+        login_ip_rate_limiter.is_rate_limited(ip, is_failure=True)
+        if ip_limited:
+            raise HTTPException(
+                status_code=429,
+                detail="Zu viele Login-Versuche. Bitte versuche es spaeter erneut.",
+                headers={"Retry-After": str(ip_retry)},
+            )
         raise HTTPException(status_code=401, detail="Ungültige Anmeldedaten")
-
-    # Das bekannte Erst-Passwort gilt nur am eigenen Rechner (sonst Uebernahme im Netz moeglich)
-    if form_data.password == DEFAULT_ADMIN_PASSWORD and not is_local_client(client_ip):
-        raise HTTPException(status_code=403, detail="Mit dem Erst-Passwort ist die Anmeldung nur an diesem Rechner moeglich. Bitte dort anmelden und das Passwort aendern.")
 
     # Deaktivierte Konten zuerst abweisen: sonst verriete die Antwort die Rolle api_user
     if not user.is_active:
@@ -115,9 +131,10 @@ def login(
 
     # B-08: Reset rate-limiter nach erfolgreichem Login
     login_rate_limiter.is_rate_limited(key, is_failure=False)
+    login_account_rate_limiter.is_rate_limited(name, is_failure=False)
 
     # B-06: Token mit token_version erzeugen
-    _issue_session(db, response, user)
+    _issue_session(db, request, response, user)
 
     return {
         "user_id": user.id,
@@ -141,7 +158,7 @@ def logout(
     """
     refresh_token_str = request.cookies.get("refresh_token")
     if refresh_token_str:
-        rt = db.query(RefreshToken).filter(RefreshToken.token == refresh_token_str).first()
+        rt = db.query(RefreshToken).filter(RefreshToken.token == hash_refresh_token(refresh_token_str)).first()
         if rt:
             rt.is_revoked = True
             db.commit()
@@ -150,11 +167,11 @@ def logout(
     access = request.cookies.get("access_token")
     if access:
         from ..auth_utils import revoke_access_token
-        revoke_access_token(access)
+        revoke_access_token(access, db)
 
     # B-26: Delete cookies via helper
-    _delete_auth_cookie(response, "access_token")
-    _delete_auth_cookie(response, "refresh_token")
+    _delete_auth_cookie(request, response, "access_token")
+    _delete_auth_cookie(request, response, "refresh_token")
 
     return {"message": "Logout erfolgreich"}
 
@@ -174,21 +191,26 @@ def refresh_token_endpoint(
     if not refresh_token_str:
         raise HTTPException(status_code=401, detail="Kein Refresh-Token")
 
-    # Check if token is revoked
-    rt = db.query(RefreshToken).filter(
-        RefreshToken.token == refresh_token_str,
-        RefreshToken.is_revoked == False,
-    ).first()
+    rt = db.query(RefreshToken).filter(RefreshToken.token == hash_refresh_token(refresh_token_str)).first()
     if not rt:
+        raise HTTPException(status_code=401, detail="Ungültiger Refresh-Token")
+    if rt.is_revoked:
+        # Ein bereits rotierter Token wird erneut verwendet: vermutlich kopiert. Alle Sitzungen
+        # des Kontos beenden (Refresh-Tokens sperren, Access-Tokens ueber token_version).
+        db.query(RefreshToken).filter(RefreshToken.user_id == rt.user_id).update({RefreshToken.is_revoked: True})
+        owner = db.query(User).filter(User.id == rt.user_id).first()
+        if owner:
+            owner.token_version = (owner.token_version or 0) + 1
+        db.commit()
         raise HTTPException(status_code=401, detail="Ungültiger Refresh-Token")
 
     # Decode and validate
     try:
         payload = decode_refresh_token(refresh_token_str)
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(status_code=401, detail="Refresh-Token abgelaufen")
-    except jwt.InvalidTokenError:
-        raise HTTPException(status_code=401, detail="Ungültiger Refresh-Token")
+    except jwt.ExpiredSignatureError as exc:
+        raise HTTPException(status_code=401, detail="Refresh-Token abgelaufen") from exc
+    except jwt.InvalidTokenError as exc:
+        raise HTTPException(status_code=401, detail="Ungültiger Refresh-Token") from exc
 
     if payload.get("type") != "refresh":
         raise HTTPException(status_code=401, detail="Ungültiger Token-Typ")
@@ -221,7 +243,7 @@ def refresh_token_endpoint(
     db.commit()
 
     # B2: NEUE Tokens (Rotation)
-    _issue_session(db, response, user)
+    _issue_session(db, request, response, user)
 
     return {"message": "Token erneuert"}
 
@@ -242,8 +264,7 @@ def first_start_hint(
     Keine Namen, IDs, Rollen oder Anzahlen. Rate-Limit 10/Minute/IP (AK-11).
     """
     response.headers["Cache-Control"] = "no-store"
-    client_ip = request.client.host
-    is_limited, retry_after = first_start_hint_rate_limiter.is_rate_limited(client_ip)
+    is_limited, retry_after = first_start_hint_rate_limiter.is_rate_limited(get_client_ip(request))
     if is_limited:
         raise HTTPException(
             status_code=429,
@@ -251,7 +272,7 @@ def first_start_hint(
             headers={"Retry-After": str(retry_after), "Cache-Control": "no-store"},
         )
     # Der Hinweis aufs Erst-Passwort erscheint nur am eigenen Rechner (dort ist es auch nur gueltig)
-    return {"show_hint": is_local_client(client_ip) and is_first_start_hint_active(db)}
+    return {"show_hint": request_is_local(request) and is_first_start_hint_active(db)}
 
 
 # ---------------------------------------------------------------------------
@@ -261,6 +282,7 @@ def first_start_hint(
 @router.post("/change-password")
 def change_password(
     payload: PasswordChangeRequest,
+    request: Request,
     response: Response,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user_unrestricted),
@@ -284,10 +306,10 @@ def change_password(
     try:
         change_own_password(db, current_user, payload.current_password, payload.new_password)
     except PasswordError as exc:
-        raise HTTPException(status_code=400, detail=exc.code)
+        raise HTTPException(status_code=400, detail=exc.code) from exc
     # BUG B-06: Der Wechsel beendet alle Sitzungen (token_version). Die eigene
     # Sitzung erhaelt sofort neue Tokens, damit der Nutzer angemeldet bleibt.
-    _issue_session(db, response, current_user)
+    _issue_session(db, request, response, current_user)
     return {"message": "Passwort geaendert"}
 
 

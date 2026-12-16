@@ -8,7 +8,7 @@ import type { GenerationDelta } from "../api/client";
 import type { DeltaChange, DeltaStatus, TestCaseOut } from "../types";
 import { downloadBlob } from "../lib/classificationTreeExport";
 
-export function formatDeltaChange(t: TFunction, c: DeltaChange): string {
+function formatDeltaChange(t: TFunction, c: DeltaChange): string {
   return t("stableDelta.change", {
     category: c.category, old: c.old ?? "–", new: c.new ?? "–", reason: t(`stableDelta.reasons.${c.reason}`),
   });

@@ -108,6 +108,7 @@ export default function GenerationsPanel({ projectId }: Props) {
     setMsg(null);
     try {
       const res = await generateApi.regenerateStable(g.id);
+      useTourStore.getState().complete("stable_regenerate");
       setMsg([t("stableDelta.done", { ...res.counts }), ...res.warnings].join(" "));
       await load();
       setDeltaId(res.generation_id);
@@ -188,7 +189,7 @@ export default function GenerationsPanel({ projectId }: Props) {
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") saveEdit(g.id); if (e.key === "Escape") setEditingId(null); }}
-                className="w-full px-2 py-0.5 text-sm border border-theme-accent rounded focus:outline-none"
+                className="w-full px-2 py-0.5 text-sm border border-theme-accent rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
               />
             ) : (
               <span

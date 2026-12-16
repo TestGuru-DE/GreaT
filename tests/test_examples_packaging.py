@@ -33,7 +33,7 @@ def test_reset_restores_all_examples(admin_client):
         from app.model_io import from_yaml
         names.append(from_yaml(path.read_text(encoding="utf-8")).project_name)
     admin_client.post("/api/projects", json={"name": "Wird geloescht"})
-    r = admin_client.post("/api/backup/reset")
+    r = admin_client.post("/api/backup/reset", json={"current_password": "testpass123"})
     assert r.status_code == 200, r.text
     projects = sorted(p["name"] for p in admin_client.get("/api/projects").json())
     assert projects == sorted(names)

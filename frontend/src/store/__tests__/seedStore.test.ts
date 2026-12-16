@@ -249,7 +249,7 @@ describe("REQ-6009: seedStore", () => {
       expect(seedApi.delete).toHaveBeenCalledWith(1, 1);
       expect(result.current.seedSets).toHaveLength(1);
       expect(result.current.seedSets[0].id).toBe(2);
-      expect(result.current.msg).toEqual({ text: "Seed-Satz geloescht", type: "ok" });
+      expect(result.current.msg).toEqual({ text: "Seed-Satz gelöscht", type: "ok" });
     });
 
     it("setzt currentSet auf null wenn geloeschter Satz aktiv war", async () => {
@@ -340,7 +340,7 @@ describe("REQ-6009: seedStore", () => {
 
       expect(seedApi.gapFill).toHaveBeenCalledWith(9, undefined, undefined);
       expect(result.current.loading).toBe(false);
-      expect(result.current.msg).toEqual({ text: "Lueckenschluss: 3 ergaenzt", type: "ok" });
+      expect(result.current.msg).toEqual({ text: "Lückenschluss: 3 ergänzt", type: "ok" });
       expect(res).not.toBeNull();
       expect(res?.supplemented_count).toBe(3);
     });

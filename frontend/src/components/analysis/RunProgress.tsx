@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import type { AiRun } from "../../api/client";
 
 /** Zeitpunkt vom Server (UTC, ggf. ohne Zeitzone) in Millisekunden. */
-export function serverTime(value: string | null | undefined): number | null {
+function serverTime(value: string | null | undefined): number | null {
   if (!value) return null;
   const v = /[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value}Z`;
   const ms = Date.parse(v);

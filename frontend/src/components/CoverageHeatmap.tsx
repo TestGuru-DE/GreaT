@@ -57,7 +57,7 @@ export default function CoverageHeatmap({
     setError(null);
     setShowGapHint(false);
     try {
-      const data = await coverageApi.getHeatmap(generationId, selectedCatA, selectedCatB, {});
+      const data = await coverageApi.getHeatmap(generationId, selectedCatA, selectedCatB);
       setHeatmap(data);
     } catch (e: unknown) {
       setError((e instanceof Error && e.message) || t('coverageView.loadError'));
@@ -181,6 +181,10 @@ export default function CoverageHeatmap({
                   data-count={cell.count}
                   style={{ backgroundColor: bgColor }}
                   onClick={() => handleCellClick(row, col, cell)}
+                  onKeyDown={(e) => {
+                    // Tastatur: Enter/Leertaste wirken wie ein Klick
+                    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleCellClick(row, col, cell); }
+                  }}
                   title={t("coverage.cellTitle", { row, col, count: cell.count, status: cell.status })}
                   role="gridcell"
                   tabIndex={0}

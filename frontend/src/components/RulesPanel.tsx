@@ -10,6 +10,9 @@ import RuleVisualization from "./RuleVisualization";
 import { useTourStore } from "../store/tourStore";
 import { useProjectHistory } from "../store/projectHistoryStore";
 import { useToastStore } from "./Toast";
+import { errorText } from "../lib/errorText";
+import { useTimeout } from "../hooks/useTimeout";
+import { tr } from "../lib/i18nText";
 import { ruleRefs, refFor, moveRef, snapshotRule, ruleInput } from "../store/modelRefs";
 
 interface Props { projectId: number; }
@@ -29,6 +32,8 @@ export default function RulesPanel({ projectId }: Props) {
   const [catValues, setCatValues] = useState<Record<number, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<{ text: string; type: "ok" | "warn" | "error" } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const later = useTimeout();
   // Bearbeiten: id der Regel im Formular (null = neue Regel anlegen)
   const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -54,6 +59,7 @@ export default function RulesPanel({ projectId }: Props) {
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [ruleList, catList] = await Promise.all([
         rulesApi.list(projectId),
@@ -75,6 +81,8 @@ export default function RulesPanel({ projectId }: Props) {
           then_cat: f.then_cat || (catList[1]?.id ?? catList[0].id),
         }));
       }
+    } catch (e) {
+      setLoadError(errorText(e, tr("rulesPanel.loadError", "Regeln konnten nicht geladen werden")));
     } finally {
       setLoading(false);
     }
@@ -121,7 +129,7 @@ export default function RulesPanel({ projectId }: Props) {
       setMsg({ text: parts.join(" "), type: "warn" });
     } else {
       setMsg({ text: t('rulesPanel.saved'), type: "ok" });
-      setTimeout(() => setMsg(null), 4000);
+      later(() => setMsg(null), 4000);
     }
   };
 
@@ -229,6 +237,11 @@ export default function RulesPanel({ projectId }: Props) {
   };
 
   if (loading) return <p className="text-theme-text-muted text-sm animate-pulse">{t('rulesPanel.loading')}</p>;
+  if (loadError) return (
+    <p role="alert" className="px-3 py-2 rounded-lg text-sm bg-theme-danger-soft border border-theme-danger-border text-theme-danger">
+      {loadError}
+    </p>
+  );
   if (categories.length < 2) return (
     <div className="text-center py-8 text-theme-text-muted">
       <p className="text-sm">{t('rulesPanel.needTwoCategories')}</p>
@@ -272,8 +285,8 @@ export default function RulesPanel({ projectId }: Props) {
 
           {/* Typ */}
           <div>
-            <label className="text-xs font-medium text-theme-text-secondary mb-1 block">{t('rulesPanel.typeLabel')}</label>
-            <select
+            <label htmlFor="rp-field-1" className="text-xs font-medium text-theme-text-secondary mb-1 block">{t('rulesPanel.typeLabel')}</label>
+            <select id="rp-field-1"
               value={form.type}
               onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
               className="w-full px-3 py-1.5 text-sm border border-theme-border rounded-lg focus:outline-none focus:ring-1 focus:ring-theme-accent bg-theme-surface text-theme-text"
@@ -291,8 +304,8 @@ export default function RulesPanel({ projectId }: Props) {
           {/* Wenn-Block */}
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-xs font-medium text-theme-text-secondary mb-1 block">{t('rulesPanel.ifCategoryLabel')}</label>
-              <select
+              <label htmlFor="rp-field-2" className="text-xs font-medium text-theme-text-secondary mb-1 block">{t('rulesPanel.ifCategoryLabel')}</label>
+              <select id="rp-field-2"
                 value={form.if_cat}
                 onChange={(e) => setForm((f) => ({ ...f, if_cat: Number(e.target.value) }))}
                 className="w-full px-3 py-1.5 text-sm border border-theme-border rounded-lg focus:outline-none focus:ring-1 focus:ring-theme-accent bg-theme-surface text-theme-text"
@@ -301,8 +314,8 @@ export default function RulesPanel({ projectId }: Props) {
               </select>
             </div>
             <div>
-              <label className="text-xs font-medium text-theme-text-secondary mb-1 block">{t('rulesPanel.valueLabel')}</label>
-              <select
+              <label htmlFor="rp-field-3" className="text-xs font-medium text-theme-text-secondary mb-1 block">{t('rulesPanel.valueLabel')}</label>
+              <select id="rp-field-3"
                 value={form.if_val}
                 onChange={(e) => setForm((f) => ({ ...f, if_val: e.target.value }))}
                 className="w-full px-3 py-1.5 text-sm border border-theme-border rounded-lg focus:outline-none focus:ring-1 focus:ring-theme-accent bg-theme-surface text-theme-text"

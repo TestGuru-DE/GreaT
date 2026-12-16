@@ -279,10 +279,21 @@ describe("CoverageHeatmap - REQ-6008", () => {
         expect(coverageApi.getHeatmap).toHaveBeenLastCalledWith(
           1,
           "A",
-          "C",
-          expect.anything()
+          "C"
         );
       });
     }
+  });
+
+  it("Zelle reagiert auf Enter und Leertaste wie auf Klick", async () => {
+    vi.mocked(coverageApi.getHeatmap).mockResolvedValue(MOCK_HEATMAP_2X2 as never);
+    const onFilterChange = vi.fn();
+    render(<CoverageHeatmap generationId={1} catA="Browser" catB="OS" onFilterChange={onFilterChange} />);
+    const cell = (await screen.findByText("2")).closest("[data-cell-status]") as HTMLElement;
+    fireEvent.keyDown(cell, { key: "Enter" });
+    expect(onFilterChange).toHaveBeenCalledWith({ Browser: "Chrome", OS: "Windows" });
+    onFilterChange.mockClear();
+    fireEvent.keyDown(cell, { key: " " });
+    expect(onFilterChange).toHaveBeenCalledTimes(1);
   });
 });

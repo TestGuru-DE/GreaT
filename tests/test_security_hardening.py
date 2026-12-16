@@ -70,7 +70,7 @@ def owned():
         db.close()
     ids = {"pid": pid, "project_id": pid, "cid": cid, "vid": vid, "gid": gid, "gen_id": gid, "generation_id": gid,
            "tcid": tcid,
-           "rid": rid, "rule_id": rid, "ssid": ssid, "aid": aid, "user_id": _user_id("besitzerin")}
+           "rid": rid, "rule_id": rid, "oracle_rule_id": rid, "ssid": ssid, "aid": aid, "user_id": _user_id("besitzerin")}
     return {"owner": owner, "ids": ids, "constraint": cons, "dt_constraint": dtcons}
 
 
@@ -269,8 +269,8 @@ def test_default_password_only_from_this_computer():
         db.close()
     remote = _remote_client()
     r = remote.post("/auth/login", data={"username": "erststart", "password": "changeme123!"})
-    assert r.status_code == 403
-    assert "nur an diesem Rechner" in r.json()["detail"]
+    # aus dem Netz wie ein falsches Passwort (keine Auskunft, ob das Erst-Passwort noch gilt)
+    assert r.status_code == 401
     assert remote.get("/auth/first-start-hint").json() == {"show_hint": False}
     local = TestClient(app, client=("127.0.0.1", 40000))
     assert local.post("/auth/login", data={"username": "erststart", "password": "changeme123!"}).status_code == 200
@@ -350,7 +350,7 @@ def test_restore_rejects_too_large_unpacked_backup(admin_client, monkeypatch):
         zf.writestr("backup.json", json.dumps({"version": "2.0", "exported_at": "x", "projects": []}))
         for i in range(25):
             zf.writestr(f"attachments/{i}", b"\0" * (1024 * 1000))
-    r = admin_client.post("/api/backup/restore", files={"file": ("b.zip", buf.getvalue(), "application/zip")})
+    r = admin_client.post("/api/backup/restore", files={"file": ("b.zip", buf.getvalue(), "application/zip")}, data={"current_password": "testpass123"})
     assert r.status_code == 413
 
 

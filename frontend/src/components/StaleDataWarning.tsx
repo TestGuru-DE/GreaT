@@ -6,6 +6,7 @@
 // REQ-6005: i18n
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import ModalFrame from "./ui/ModalFrame";
 
 interface StaleDataWarningProps {
   /** Wer hat die Aenderung vorgenommen (optional, aus 409-Response) */
@@ -41,6 +42,7 @@ export default function StaleDataWarning({
         <div className="p-4">
           <div className="flex items-start gap-3">
             <svg
+              aria-hidden="true"
               className="h-6 w-6 flex-shrink-0 text-theme-warning"
               fill="none"
               viewBox="0 0 24 24"
@@ -73,7 +75,7 @@ export default function StaleDataWarning({
               className="text-theme-text-muted hover:text-theme-text"
               aria-label={t('common.close')}
             >
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -98,15 +100,18 @@ export default function StaleDataWarning({
       {/* Bestaetigungsdialog fuer "Trotzdem ueberschreiben" */}
       {showConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
-            <h3 className="text-lg font-semibold text-theme-text">
+          <ModalFrame role="alertdialog" aria-labelledby="stale-confirm-title" aria-describedby="stale-confirm-text"
+            onClose={() => setShowConfirm(false)}
+            className="bg-theme-surface rounded-2xl shadow-xl max-w-md w-full mx-4 p-6 border border-theme-border">
+            <h3 id="stale-confirm-title" className="text-lg font-semibold text-theme-text">
               {t('staleDataWarning.confirmOverwrite.title')}
             </h3>
-            <p className="mt-2 text-sm text-theme-text-secondary">
+            <p id="stale-confirm-text" className="mt-2 text-sm text-theme-text-secondary">
               {t('staleDataWarning.confirmOverwrite.message')}
             </p>
             <div className="mt-4 flex gap-2 justify-end">
               <button
+                data-autofocus
                 onClick={() => setShowConfirm(false)}
                 className="px-4 py-2 text-sm font-medium text-theme-text-muted bg-theme-surface-hover hover:opacity-90 rounded-md border border-theme-border"
               >
@@ -122,7 +127,7 @@ export default function StaleDataWarning({
                 {t('staleDataWarning.confirmOverwrite.confirm')}
               </button>
             </div>
-          </div>
+          </ModalFrame>
         </div>
       )}
     </div>

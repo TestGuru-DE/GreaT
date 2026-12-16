@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from ..auth_deps import get_current_user, require_writer, require_api_capable
+from ..auth_deps import require_writer, require_api_capable
 from ..project_access import project_access
 from ..database import get_db
 from ..api_types import DbId

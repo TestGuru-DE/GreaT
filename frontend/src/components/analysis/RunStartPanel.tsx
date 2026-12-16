@@ -7,7 +7,7 @@ import { Sparkles } from "lucide-react";
 import { aiApi, analysisApi, type AiAvailableProvider, type AiRequirement, type AiRunSummary } from "../../api/client";
 import { analysisErrorText } from "./analysisErrors";
 
-export type RunTarget =
+type RunTarget =
   | { kind: "values"; requirements: AiRequirement[] }
   | { kind: "rules"; sourceRun: Pick<AiRunSummary, "id" | "requirement_title"> };
 

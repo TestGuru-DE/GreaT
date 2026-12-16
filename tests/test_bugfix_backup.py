@@ -25,7 +25,7 @@ def test_get_backup_password_in_url_returns_400(admin_client):
 
 def test_post_backup_with_password_returns_encrypted(admin_client):
     """B-12: POST /api/backup mit Passwort liefert verschluesseltes Backup."""
-    r = admin_client.post("/api/backup", json={"password": "test123"})
+    r = admin_client.post("/api/backup", json={"password": "test12345"})
     assert r.status_code == 200
     assert r.headers["content-type"] == "application/zip"
 
@@ -45,7 +45,7 @@ def test_restore_password_in_url_returns_400(admin_client):
     zip_buffer.seek(0)
 
     files = {"file": ("backup.zip", zip_buffer, "application/zip")}
-    r = admin_client.post("/api/backup/restore?password=test123", files=files)
+    r = admin_client.post("/api/backup/restore?password=test123", files=files, data={"current_password": "testpass123"})
     assert r.status_code == 400
     assert "Passwort" in r.json()["detail"] or "URL" in r.json()["detail"]
 
@@ -55,12 +55,12 @@ def test_restore_password_in_form_succeeds(admin_client, db_session):
     from app.database import SessionLocal
 
     # Erst verschluesseltes Backup erstellen
-    backup_r = admin_client.post("/api/backup", json={"password": "formtest"})
+    backup_r = admin_client.post("/api/backup", json={"password": "formtest1"})
     assert backup_r.status_code == 200
 
     # Jetzt mit Form-Password restoren
     files = {"file": ("backup.zip", io.BytesIO(backup_r.content), "application/zip")}
-    form_data = {"password": "formtest"}
+    form_data = {"password": "formtest1", "current_password": "testpass123"}
     r = admin_client.post("/api/backup/restore", files=files, data=form_data)
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
@@ -68,8 +68,8 @@ def test_restore_password_in_form_succeeds(admin_client, db_session):
 
 def test_encrypted_backups_use_different_salts(admin_client):
     """B-12: Zwei verschluesselte Backups haben verschiedene Salts."""
-    r1 = admin_client.post("/api/backup", json={"password": "test123"})
-    r2 = admin_client.post("/api/backup", json={"password": "test123"})
+    r1 = admin_client.post("/api/backup", json={"password": "test12345"})
+    r2 = admin_client.post("/api/backup", json={"password": "test12345"})
 
     zf1 = zipfile.ZipFile(io.BytesIO(r1.content))
     zf2 = zipfile.ZipFile(io.BytesIO(r2.content))
@@ -102,7 +102,7 @@ def test_restore_invalid_json_returns_400(admin_client):
     zip_buffer.seek(0)
 
     files = {"file": ("backup.zip", zip_buffer, "application/zip")}
-    r = admin_client.post("/api/backup/restore", files=files)
+    r = admin_client.post("/api/backup/restore", files=files, data={"current_password": "testpass123"})
     assert r.status_code == 400
     assert "JSON" in r.json()["detail"] or "Ungueltig" in r.json()["detail"]
 
@@ -115,7 +115,7 @@ def test_restore_json_list_returns_400(admin_client):
     zip_buffer.seek(0)
 
     files = {"file": ("backup.zip", zip_buffer, "application/zip")}
-    r = admin_client.post("/api/backup/restore", files=files)
+    r = admin_client.post("/api/backup/restore", files=files, data={"current_password": "testpass123"})
     assert r.status_code == 400
 
 
@@ -132,7 +132,7 @@ def test_restore_too_large_file_returns_413(admin_client, monkeypatch):
 
     # file.size > 0 > 0*1024*1024 -> 413
     files = {"file": ("backup.zip", zip_buffer, "application/zip")}
-    r = admin_client.post("/api/backup/restore", files=files)
+    r = admin_client.post("/api/backup/restore", files=files, data={"current_password": "testpass123"})
     assert r.status_code == 413
 
 
@@ -155,7 +155,7 @@ def test_restore_is_atomic(admin_client, db_session):
 
     # Jetzt sollte Restore mit gueltigem Backup funktionieren
     files = {"file": ("backup.zip", io.BytesIO(backup_r.content), "application/zip")}
-    r = admin_client.post("/api/backup/restore", files=files)
+    r = admin_client.post("/api/backup/restore", files=files, data={"current_password": "testpass123"})
     assert r.status_code == 200
     assert r.json()["projects_restored"] >= 2
 
@@ -292,7 +292,7 @@ def test_backup_roundtrip_full_data(admin_client, db_session):
 
     # Restore
     files = {"file": ("backup.zip", io.BytesIO(backup_r.content), "application/zip")}
-    r = admin_client.post("/api/backup/restore", files=files)
+    r = admin_client.post("/api/backup/restore", files=files, data={"current_password": "testpass123"})
     assert r.status_code == 200
 
     # Nach Restore: Projekt sollte wieder da sein (ggf. mit Suffix)

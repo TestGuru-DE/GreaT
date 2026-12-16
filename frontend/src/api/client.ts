@@ -3,6 +3,7 @@
 // B-43: Token-Refresh + ApiError-Interceptor
 // REQ-6005: Accept-Language Header basierend auf i18n-Sprache
 import axios from "axios";
+import type { AxiosError, InternalAxiosRequestConfig } from "axios";
 import type {
   Project, ProjectCreate,
   Category, CategoryCreate,
@@ -22,7 +23,7 @@ export type {
   HeatmapCellData, HeatmapOverview, HeatmapPair, HeatmapResponse, LogicalConstraint, UncoveredTuple,
 };
 import { ApiError } from './ApiError';
-import { useAuthStore } from '../store/authStore';
+import { downloadBlob } from "../lib/classificationTreeExport";
 
 const api = axios.create({
   baseURL: "/api",
@@ -75,26 +76,48 @@ function isAuthRoute(url?: string): boolean {
   return ['/login', '/refresh', '/logout'].some((p) => path.endsWith(p));
 }
 
-type RetryableConfig = { url?: string; _retry?: boolean };
+type RetryableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+type ApiAxiosError = AxiosError<{ detail?: unknown }> & { config?: RetryableConfig };
 
-function shouldRefresh(error: { response?: { status?: number }; config?: RetryableConfig }): boolean {
+function shouldRefresh(error: ApiAxiosError): error is ApiAxiosError & { config: RetryableConfig } {
   const config = error.config;
   return error.response?.status === 401 && !!config && !config._retry && !isAuthRoute(config.url);
 }
 
-function toApiError(error: { response?: { status?: number; data?: { detail?: unknown } }; message?: string }): ApiError {
-  return new ApiError(error.response?.status ?? 0, error.response?.data?.detail ?? error.message);
+/** Server-Code aus der Fehlerantwort: ein Wort wie "password_too_common" oder detail.code. */
+function codeOf(detail: unknown): string | undefined {
+  if (typeof detail === "string") return /^[a-z][a-z0-9_]*$/.test(detail) ? detail : undefined;
+  if (detail && typeof detail === "object" && typeof (detail as { code?: unknown }).code === "string") {
+    return (detail as { code: string }).code;
+  }
+  return undefined;
+}
+
+function toApiError(error: ApiAxiosError): ApiError {
+  const detail = error.response?.data?.detail ?? error.message;
+  return new ApiError(error.response?.status ?? 0, detail, codeOf(error.response?.data?.detail));
+}
+
+// Gescheiterter Refresh: Sitzung einmal beenden, auch wenn viele Anfragen gleichzeitig 401 bekommen.
+// Bewusst ohne Auth-Store (vermeidet den Import-Kreis client → authStore → authApi → client);
+// die Seite wird ohnehin neu geladen.
+let endedRefresh: Promise<boolean> | null = null;
+
+function endSession(failedRefresh: Promise<boolean>) {
+  if (endedRefresh === failedRefresh) return;
+  endedRefresh = failedRefresh;
+  authClient.post("/logout").catch(() => {});
+  window.location.href = '/login?reason=session_expired';
 }
 
 api.interceptors.response.use(
   (res) => res,
-  async (error) => {
+  async (error: ApiAxiosError) => {
     if (shouldRefresh(error)) {
       error.config._retry = true;
-      if (await refreshSession()) return api(error.config);
-      // Refresh gescheitert: Sitzung ist beendet
-      useAuthStore.getState().logout().catch(() => {});
-      window.location.href = '/login?reason=session_expired';
+      const refresh = refreshSession();
+      if (await refresh) return api(error.config);
+      endSession(refresh);
     }
 
     // B-42: 403 password_change_required -> Redirect (REQ-4028)
@@ -105,7 +128,6 @@ api.interceptors.response.use(
       if (window.location.pathname !== "/account/password") {
         window.location.href = "/account/password";
       }
-      return Promise.reject(new Error("password_change_required_redirect"));
     }
 
     throw toApiError(error);
@@ -116,7 +138,7 @@ api.interceptors.response.use(
 // (Nachricht = Server-Code bzw. -Meldung statt "Request failed with status code ...").
 authClient.interceptors.response.use(
   (res) => res,
-  async (error) => {
+  async (error: ApiAxiosError) => {
     if (shouldRefresh(error)) {
       error.config._retry = true;
       if (await refreshSession()) return authClient(error.config);
@@ -130,8 +152,9 @@ export const projectsApi = {
   list: () => api.get<Project[]>("/projects").then((r) => r.data),
   create: (data: ProjectCreate) =>
     api.post<Project>("/projects", data).then((r) => r.data),
+  // Ohne force: der Server lehnt das Loeschen ab (409), solange Generierungen existieren; nur forceDelete erzwingt
   delete: (id: number) =>
-    api.delete<{ok: boolean}>("/projects/" + id, {params: {force: true}}).then((r) => r.data),
+    api.delete<{ok: boolean}>("/projects/" + id).then((r) => r.data),
   // REQ-4021: Umbenennen mit Versionspruefung (version weglassen = ohne Pruefung)
   update: (id: number, data: { name: string; version?: number }) =>
     api.put<Project>("/projects/" + id, data).then((r) => r.data),
@@ -149,14 +172,7 @@ export const projectsApi = {
   downloadArchive: async (id: number, name: string) => {
     const r = await api.get<Blob>("/projects/" + id + "/archive-file", { responseType: "blob" });
     const safe = name.replace(/[\\/:*?"<>|]+/g, "_").trim() || "projekt";
-    const url = URL.createObjectURL(new Blob([r.data], { type: "application/zip" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${safe}.great-archiv.zip`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadBlob(new Blob([r.data], { type: "application/zip" }), `${safe}.great-archiv.zip`);
   },
   importArchive: (file: File) => {
     const fd = new FormData();
@@ -268,9 +284,9 @@ export interface GenerationSummary {
   delta_counts?: DeltaCounts | null;
 }
 
-export interface DeltaCounts { unchanged: number; changed: number; new: number; removed: number; }
-export interface RegenerateResult { generation_id: number; counts: DeltaCounts; warnings: string[]; }
-export interface RemovedTestcase {
+interface DeltaCounts { unchanged: number; changed: number; new: number; removed: number; }
+interface RegenerateResult { generation_id: number; counts: DeltaCounts; warnings: string[]; }
+interface RemovedTestcase {
   name: string;
   values: Record<string, string>;
   reason: "not_repairable" | "duplicate";
@@ -311,7 +327,7 @@ export interface GenerationParams extends GenerateRequest {
 }
 
 // REQ-3051: Testcases Response mit risk_summary
-export interface TestcasesResponse {
+interface TestcasesResponse {
   testcases: TestCaseOut[];
   risk_summary: RiskSummary;
   result_categories: ResultCategory[];
@@ -374,8 +390,10 @@ export const generateApi = {
 
 // --- Rename + Reorder (REQ-1209, REQ-1213) ---
 export const renameApi = {
-  category: (categoryId: number, name: string) =>
-    api.patch<Category>("/categories/" + categoryId + "/rename", { name }).then((r) => r.data),
+  // version: bekannter Stand; hat jemand anderes die Kategorie inzwischen geaendert, antwortet der Server mit 409
+  category: (categoryId: number, name: string, version?: number) =>
+    api.patch<Category>("/categories/" + categoryId + "/rename", version === undefined ? { name } : { name, version })
+      .then((r) => r.data),
   value: (valueId: number, value: string) =>
     api.patch<Value>("/values/" + valueId + "/rename", { value }).then((r) => r.data),
 };
@@ -423,7 +441,7 @@ export interface Rule {
   then_values_json: string | null;
 }
 
-export interface RuleInput {
+interface RuleInput {
   type: string;
   name?: string;
   if_category_id: number;
@@ -498,7 +516,7 @@ export interface DecisionTableGap {
   message: string;
 }
 
-export interface DecisionTableSavedState {
+interface DecisionTableSavedState {
   causes: DecisionTableCause[];
   effects: DecisionTableEffect[];
   rules: DecisionTableRow[];
@@ -601,19 +619,21 @@ export const backupApi = {
     return api.get<Blob>("/backup", config).then((r) => r.data);
   },
 
-  // Backup wiederherstellen
-  restore: (file: File, password?: string) => {
+  // Backup wiederherstellen; ersetzt alle Daten, daher mit dem Anmeldepasswort bestaetigt
+  restore: (file: File, password: string | undefined, currentPassword: string) => {
     const fd = new FormData();
     fd.append("file", file);
     if (password) fd.append("password", password);
+    fd.append("current_password", currentPassword);
     return api.post<{ projects_restored: number }>("/backup/restore", fd, {
       headers: { "Content-Type": "multipart/form-data" },
     }).then((r) => r.data);
   },
 
-  // Datenbank zuruecksetzen
-  reset: () =>
-    api.post<{ default_admin_created: boolean; default_admin_username?: string }>("/backup/reset").then((r) => r.data),
+  // Datenbank zuruecksetzen (Bestaetigung mit dem Anmeldepasswort)
+  reset: (currentPassword: string) =>
+    api.post<{ default_admin_created: boolean; default_admin_username?: string }>(
+      "/backup/reset", { current_password: currentPassword }).then((r) => r.data),
 };
 // Export authClient for auth endpoints (baseURL: /auth, not /api)
 export { authClient };
@@ -640,7 +660,7 @@ export interface ConstraintCreatePayload {
   consequence?: ConstraintNode;
 }
 
-export interface ConstraintUpdatePayload {
+interface ConstraintUpdatePayload {
   name?: string;
   kind?: ConstraintKind;
   expression?: ConstraintNode;
@@ -648,7 +668,7 @@ export interface ConstraintUpdatePayload {
   is_valid?: boolean;
 }
 
-export interface ConstraintValidateResponse {
+interface ConstraintValidateResponse {
   is_valid: boolean;
   errors: string[];
 }
@@ -669,14 +689,14 @@ export interface OracleRule {
   last_modified_by_name?: string | null;
 }
 
-export interface OracleRulePayload {
+interface OracleRulePayload {
   name: string;
   condition: ConstraintNode | null;
   result_category_id: number;
   result_value: string;
 }
 
-export interface OracleApplyResult {
+interface OracleApplyResult {
   filled: number;
   cleared: number;
   manual_kept: number;
@@ -769,7 +789,7 @@ export const coverageApi = {
   getCoverage: (generationId: number, t: number = 2) =>
     api.get<CoverageResponse>(`/generations/${generationId}/coverage`, { params: { t } }).then((r) => r.data),
 
-  getHeatmap: (generationId: number, catA: string, catB: string, _options?: Record<string, unknown>) =>
+  getHeatmap: (generationId: number, catA: string, catB: string) =>
     api.get<HeatmapResponse>(`/generations/${generationId}/coverage/pair`, { params: { a: catA, b: catB } }).then((r) => r.data),
 
   getUncoveredTuples: (generationId: number, t: number = 2, format: "json" | "csv" = "json") => {
@@ -848,7 +868,7 @@ export const seedApi = {
 
 export type UpdateMode = "off" | "check" | "auto";
 
-export interface UpdateReleaseInfo {
+interface UpdateReleaseInfo {
   version: string;
   name: string;
   notes: string;
@@ -930,7 +950,7 @@ export interface AiTestResult {
   output_tokens?: number;
 }
 
-export interface AiLimits { per_analysis: number; per_month: number; }
+interface AiLimits { per_analysis: number; per_month: number; }
 
 export interface AiSettings {
   limits: AiLimits;
@@ -1061,11 +1081,11 @@ export interface AiAnalysis extends AiAnalysisSummary {
   requirements: AiRequirement[];
 }
 
-export type AiRunStatus = "running" | "done" | "failed";
+type AiRunStatus = "running" | "done" | "failed";
 export type AiValueKind = "valid" | "invalid" | "boundary";
 export type AiSuggestionStatus = "open" | "accepted" | "rejected";
 
-export type AiRunKind = "values" | "rules";
+type AiRunKind = "values" | "rules";
 
 export interface AiRunSummary {
   id: number;
@@ -1092,7 +1112,7 @@ export interface AiRunSummary {
 }
 
 export type AiSuggestionKind = "category" | "value" | "constraint" | "dt_role" | "dt_rule" | "dt_constraint";
-export type AiAtomOp = "eq" | "ne" | "in" | "not_in";
+type AiAtomOp = "eq" | "ne" | "in" | "not_in";
 
 export interface AiAtom {
   category: string;
@@ -1101,7 +1121,7 @@ export interface AiAtom {
 }
 
 /** Inhalt strukturierter Vorschlaege (Regel-Lauf); Kategorien und Werte stehen als Namen darin. */
-export type AiSuggestionData =
+type AiSuggestionData =
   | { kind: "forbid" | "implies"; if: AiAtom[]; then: AiAtom[] }
   | { role: "cause" | "effect" }
   | { causes: Record<string, string>; effects: Record<string, string> }
@@ -1110,7 +1130,7 @@ export type AiSuggestionData =
 
 export type AiDtConstraintType = "E" | "O" | "I" | "R" | "M";
 
-export interface AiCatalogCategory {
+interface AiCatalogCategory {
   name: string;
   values: { name: string; kind: AiValueKind; children: { name: string; kind: AiValueKind }[] }[];
 }
@@ -1164,7 +1184,7 @@ export interface AiRun extends AiRunSummary {
   chain_changed?: boolean | null;
 }
 
-export interface AiTransferInfo {
+interface AiTransferInfo {
   project_id: number;
   project_name: string;
   elements: number;
@@ -1228,7 +1248,7 @@ export const aiTraceApi = {
   list: (projectId: number) => api.get<AiTrace[]>(`/projects/${projectId}/ai-traces`).then((r) => r.data),
 };
 
-export interface AiAnalysisInput {
+interface AiAnalysisInput {
   title: string;
   description?: string | null;
   language: "de" | "en";
@@ -1396,7 +1416,7 @@ export interface ReviewListSuggestion {
 }
 
 export type ReviewSeverity = "critical" | "high" | "medium" | "low";
-export type ReviewRunStatus = "queued" | "running" | "done" | "failed";
+type ReviewRunStatus = "queued" | "running" | "done" | "failed";
 
 export interface ReviewRunSummary {
   id: number;
@@ -1499,7 +1519,7 @@ export const SPLIT_PATTERNS = ["workflow", "operations", "rules", "data", "inter
   "effort_first", "nonfunctional", "spike"] as const;
 export type SplitPattern = (typeof SPLIT_PATTERNS)[number] | "other";
 
-export interface StorySplitRunSummary {
+interface StorySplitRunSummary {
   id: number;
   split_id: number;
   provider_name: string;
@@ -1578,7 +1598,7 @@ export interface StorySplit {
   runs?: StorySplitRunSummary[];
 }
 
-export interface StorySplitIn {
+interface StorySplitIn {
   title?: string;
   text?: string;
   language?: ReviewLanguage;
@@ -1587,7 +1607,7 @@ export interface StorySplitIn {
   requirement_id?: number;
 }
 
-export interface StorySplitNodeIn {
+interface StorySplitNodeIn {
   status?: AiSuggestionStatus;
   reject_reason?: AiRejectReason | "";
   reject_note?: string;
@@ -1626,7 +1646,7 @@ export const splitsApi = {
 };
 
 export type StorySplitExportFormat = "md" | "csv" | "json";
-export interface StorySplitAdoptIn {
+interface StorySplitAdoptIn {
   target: "review" | "analysis";
   /** leer = neues Review bzw. neue Analyse */
   target_id?: number | null;

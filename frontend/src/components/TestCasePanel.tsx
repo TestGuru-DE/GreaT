@@ -13,7 +13,10 @@ import { useFormattedNumber } from "../hooks/useFormattedNumber";
 import type { Strategy } from "../types";
 import { CircleAlert, Download, Hand, ListChecks, ListOrdered, Pencil, RefreshCw, Search, TriangleAlert, Wand2 } from "lucide-react";
 import { useToastStore } from "./Toast";
+import { useShallow } from "zustand/react/shallow";
 import { ApiError } from "../api/ApiError";
+import { errorText } from "../lib/errorText";
+import { downloadBlob } from "../lib/classificationTreeExport";
 import { useTourStore } from "../store/tourStore";
 import AuditTooltip from "./AuditTooltip";
 import { DeltaBadge } from "./StableDelta";
@@ -32,9 +35,12 @@ const STRATEGIES: { value: Strategy }[] = [
 // REQ-6009: Seeds bei Pairwise, T-Wise, Each Choice oder Linear
 const SEED_STRATEGIES: Strategy[] = ["each", "linear", "pairwise", "t_wise"];
 
-interface Props { projectId: number; }
+/** Fehlertext für Hinweise: Servermeldung eines ApiError, sonst der Text des Fehlers */
+const messageOf = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
 
-export default function TestCasePanel({ projectId }: Props) {
+interface Props { projectId: number; /** Leser: Generieren nicht anbieten */ readOnly?: boolean; }
+
+export default function TestCasePanel({ projectId, readOnly = false }: Props) {
   const { t, i18n } = useTranslation();
   const { formatNumber } = useFormattedNumber({ minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const {
@@ -46,13 +52,35 @@ export default function TestCasePanel({ projectId }: Props) {
     renameTestcase, renameAllTestcases,
     warnings, // BUG R-05
     singleError, setSingleError,
-  } = useGenerateStore();
-  const toast = useToastStore();
+  } = useGenerateStore(useShallow((s) => ({
+    testcases: s.testcases,
+    count: s.count,
+    loading: s.loading,
+    error: s.error,
+    strategy: s.strategy,
+    setStrategy: s.setStrategy,
+    generate: s.generate,
+    generations: s.generations,
+    generationsLoading: s.generationsLoading,
+    fetchGenerations: s.fetchGenerations,
+    loadGeneration: s.loadGeneration,
+    generationId: s.generationId,
+    renameGeneration: s.renameGeneration,
+    riskSummary: s.riskSummary,
+    resultCategories: s.resultCategories,
+    updateAssignment: s.updateAssignment,
+    renameTestcase: s.renameTestcase,
+    renameAllTestcases: s.renameAllTestcases,
+    warnings: s.warnings,
+    singleError: s.singleError,
+    setSingleError: s.setSingleError,
+  })));
+  const toast = useToastStore(useShallow((s) => ({ add: s.add })));
   // Testfall per Doppelklick umbenennen
   const [editingTc, setEditingTc] = useState<{ id: number; text: string } | null>(null);
   // Alle Testfaelle der Generierung benennen ("Portotestfall 1, 2, ...")
   const [bulk, setBulk] = useState<{ prefix: string; start: number } | null>(null);
-  const showError = (e: unknown) => toast.add(e instanceof ApiError ? e.message : String(e), "error");
+  const showError = (e: unknown) => toast.add(messageOf(e), "error");
   // Orakel-Regeln: Ergebnisse der angezeigten Generierung neu berechnen (Handeintraege bleiben)
   const [recalculating, setRecalculating] = useState(false);
   const currentStrategy = generations.find((g) => g.id === generationId)?.strategy;
@@ -83,10 +111,10 @@ export default function TestCasePanel({ projectId }: Props) {
     setCheckLoading(true);
     oracleRulesApi.check(projectId, generationId)
       .then((r) => { if (!cancelled) setCheck(r); })
-      .catch((e) => { if (!cancelled) { showError(e); setCheckOpen(false); } })
+      .catch((e) => { if (!cancelled) { useToastStore.getState().add(messageOf(e), "error"); setCheckOpen(false); } })
       .finally(() => { if (!cancelled) setCheckLoading(false); });
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- showError ist eine stabile Hilfsfunktion
+    // testcases: nach jeder Änderung der Tabelle neu prüfen
   }, [checkOpen, canRecalculate, projectId, generationId, testcases]);
   const issuesByCell = new Map<string, OracleCheckIssue[]>();
   for (const issue of check?.issues ?? []) {
@@ -121,6 +149,18 @@ export default function TestCasePanel({ projectId }: Props) {
   const [applyRules, setApplyRules] = useState(false); // REQ-3005
   const applyRulesTouched = useRef(false);
   const [savingName, setSavingName] = useState(false);
+  // Generierung umbenennen: Fehler melden, Knopf in jedem Fall wieder freigeben
+  const saveGenerationName = async (id: number, name: string) => {
+    setSavingName(true);
+    try {
+      await renameGeneration(id, name.trim());
+      setEditingName(null);
+    } catch (e) {
+      toast.add(errorText(e, t('testCasePanel.renameError')), "error");
+    } finally {
+      setSavingName(false);
+    }
+  };
   const [tStrength, setTStrength] = useState(2); // BUG-3: T-Wise Stärke
   // Risikobasiert: Anzahl Testfaelle (leer = Vorschlag) und Verteilung nach Kategorie- und Wertgewichten
   const [riskCount, setRiskCount] = useState("");
@@ -275,21 +315,23 @@ export default function TestCasePanel({ projectId }: Props) {
     const blob = new Blob([bom + csv], { type: "text/csv;charset=utf-8;" });
 
     // Download auslösen
-    const url = URL.createObjectURL(blob);
     useTourStore.getState().complete("export");
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${t("export.columns.fileName")}_${generationId ?? Date.now()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, `${t("export.columns.fileName")}_${generationId ?? Date.now()}.csv`);
   };
 
   const sortIcon = (col: string) => {
-    if (sortCol !== col) return <span className="text-theme-text-muted ml-1">↕</span>;
-    return <span className="text-theme-link ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>;
+    if (sortCol !== col) return <span className="text-theme-text-muted ml-1" aria-hidden="true">↕</span>;
+    return <span className="text-theme-link ml-1" aria-hidden="true">{sortDir === "asc" ? "↑" : "↓"}</span>;
   };
+  // Sortierzustand fuer Screenreader (aria-sort) und Sortierknopf je Spaltenkopf
+  const ariaSort = (col: string) => (sortCol !== col ? "none" : sortDir === "asc" ? "ascending" : "descending");
+  const sortButton = (col: string, label: string) => (
+    // Klick (auch Enter/Leertaste) erreicht den Spaltenkopf, der sortiert
+    <button type="button"
+      className="inline-flex items-center font-medium rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent">
+      {label}{sortIcon(col)}
+    </button>
+  );
 
   return (
     <div className="flex flex-col h-full gap-3">
@@ -301,8 +343,8 @@ export default function TestCasePanel({ projectId }: Props) {
           </p>
         )}
         <div>
-          <label className="block text-xs text-theme-text-secondary mb-1 font-medium">{t('testCasePanel.strategy')}</label>
-          <select value={strategy} onChange={(e) => setStrategy(e.target.value as Strategy)} disabled={dtMode}
+          <label htmlFor="tcp-field-1" className="block text-xs text-theme-text-secondary mb-1 font-medium">{t('testCasePanel.strategy')}</label>
+          <select id="tcp-field-1" value={strategy} onChange={(e) => setStrategy(e.target.value as Strategy)} disabled={dtMode}
             className="px-3 py-1.5 text-sm rounded-lg border border-theme-border focus:outline-none focus:ring-2 focus:ring-theme-accent">
             {STRATEGIES.map((s) => (
               <option key={s.value} value={s.value}>{t(`testCasePanel.strategies.${s.value}`)}</option>
@@ -336,8 +378,8 @@ export default function TestCasePanel({ projectId }: Props) {
         {/* BUG-3: T-Wise Stärke Eingabe */}
         {strategy === "t_wise" && (
           <div>
-            <label className="block text-xs text-theme-text-secondary mb-1 font-medium">{t('testCasePanel.tStrength')}</label>
-            <input
+            <label htmlFor="tcp-field-2" className="block text-xs text-theme-text-secondary mb-1 font-medium">{t('testCasePanel.tStrength')}</label>
+            <input id="tcp-field-2"
               type="number"
               min="1"
               max="5"
@@ -374,7 +416,8 @@ export default function TestCasePanel({ projectId }: Props) {
           if (seedCapable && seedSetId) generate(projectId, applyRules, ts, seedSetId);
           else if (strategy === "risk_based") generate(projectId, applyRules, ts, undefined, riskCountNumber);
           else generate(projectId, applyRules, ts);
-        }} disabled={loading || dtMode}
+        }} disabled={loading || dtMode || readOnly}
+          title={readOnly ? t('projectDetail.readOnly') : undefined}
           className="px-4 py-1.5 bg-theme-accent text-white text-sm rounded-lg hover:bg-theme-accent-hover disabled:opacity-50 font-medium">
           {loading ? t('testCasePanel.generating') : t('testCasePanel.regenerate')}
         </button>
@@ -408,13 +451,11 @@ export default function TestCasePanel({ projectId }: Props) {
                       <input
                         value={editingName}
                         onChange={(e) => setEditingName(e.target.value)}
-                        className="text-xs px-2 py-0.5 border border-theme-accent rounded focus:outline-none"
-                        onKeyDown={async (e) => {
+                        className="text-xs px-2 py-0.5 border border-theme-accent rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent"
+                        aria-label={t('testCasePanel.editName')}
+                        onKeyDown={(e) => {
                           if (e.key === "Enter" && editingName.trim()) {
-                            setSavingName(true);
-                            await renameGeneration(generationId, editingName.trim());
-                            setSavingName(false);
-                            setEditingName(null);
+                            void saveGenerationName(generationId, editingName);
                           } else if (e.key === "Escape") {
                             setEditingName(null);
                           }
@@ -423,17 +464,13 @@ export default function TestCasePanel({ projectId }: Props) {
                       />
                       <button
                         disabled={savingName}
-                        onClick={async () => {
-                          if (editingName.trim()) {
-                            setSavingName(true);
-                            await renameGeneration(generationId, editingName.trim());
-                            setSavingName(false);
-                            setEditingName(null);
-                          }
+                        aria-label={t('common.save')}
+                        onClick={() => {
+                          if (editingName.trim()) void saveGenerationName(generationId, editingName);
                         }}
                         className="text-xs px-2 py-0.5 bg-theme-accent text-white rounded hover:bg-theme-accent-hover"
                       >✓</button>
-                      <button onClick={() => setEditingName(null)} className="text-xs px-2 py-0.5 border rounded hover:bg-theme-surface-hover">✗</button>
+                      <button onClick={() => setEditingName(null)} aria-label={t('common.cancel')} className="text-xs px-2 py-0.5 border rounded hover:bg-theme-surface-hover">✗</button>
                     </>
                   ) : (
                     <button
@@ -507,10 +544,10 @@ export default function TestCasePanel({ projectId }: Props) {
             <table className="mt-2 text-xs border border-theme-border rounded" data-testid="risk-distribution">
               <thead>
                 <tr className="bg-theme-surface-2 text-theme-text-secondary">
-                  <th className="px-2 py-1 text-left">{t('testCasePanel.riskDistCategory')}</th>
-                  <th className="px-2 py-1 text-left">{t('testCasePanel.riskDistValue')}</th>
-                  <th className="px-2 py-1 text-right">{t('testCasePanel.riskDistShare')}</th>
-                  <th className="px-2 py-1 text-right">{t('testCasePanel.riskDistFocus', { count: riskDist.count })}</th>
+                  <th scope="col" className="px-2 py-1 text-left">{t('testCasePanel.riskDistCategory')}</th>
+                  <th scope="col" className="px-2 py-1 text-left">{t('testCasePanel.riskDistValue')}</th>
+                  <th scope="col" className="px-2 py-1 text-right">{t('testCasePanel.riskDistShare')}</th>
+                  <th scope="col" className="px-2 py-1 text-right">{t('testCasePanel.riskDistFocus', { count: riskDist.count })}</th>
                 </tr>
               </thead>
               <tbody>
@@ -647,30 +684,29 @@ export default function TestCasePanel({ projectId }: Props) {
         </div>
         <div className="flex-1 overflow-auto rounded-xl border border-theme-border shadow-sm">
           <table className="w-full text-sm border-collapse">
+            <caption className="sr-only">{t('testCasePanel.tableCaption')}</caption>
             {/* REQ-3052: Sticky Header mit Schatten beim Scrollen */}
             <thead className="sticky top-0 z-10 bg-theme-surface-2 shadow-md">
               <tr>
-                <th className="px-3 py-2 text-left text-xs font-medium text-theme-text-secondary bg-theme-surface-2 border-b-2 border-theme-border w-12 select-none">
+                <th scope="col" className="px-3 py-2 text-left text-xs font-medium text-theme-text-secondary bg-theme-surface-2 border-b-2 border-theme-border w-12 select-none">
                   #
                 </th>
-                <th onClick={() => toggleSort("__testcaseName")}
+                <th scope="col" aria-sort={ariaSort("__testcaseName")} onClick={() => toggleSort("__testcaseName")}
                   className="px-3 py-2 text-left text-xs font-medium text-theme-text-secondary bg-theme-surface-2 border-b-2 border-theme-border cursor-pointer hover:bg-theme-surface-hover select-none whitespace-nowrap"
                   title={t('testCasePanel.renameHint')}>
-                  {t('testCasePanel.nameColumn')}{sortIcon("__testcaseName")}
+                  {sortButton("__testcaseName", t('testCasePanel.nameColumn'))}
                 </th>
                 {/* REQ-3050: Risiko-Spalte */}
-                <th
-                  onClick={() => toggleSort("Risiko")}
+                <th scope="col" aria-sort={ariaSort("Risiko")} onClick={() => toggleSort("Risiko")}
                   className="px-3 py-2 text-left text-xs font-medium text-theme-text-secondary bg-theme-surface-2 border-b-2 border-theme-border cursor-pointer hover:bg-theme-surface-hover select-none whitespace-nowrap w-16"
                   title={t('testCasePanel.riskColumnTitle')}
                 >
-                  {t('testCasePanel.riskColumn')}{sortIcon("Risiko")}
+                  {sortButton("Risiko", t('testCasePanel.riskColumn'))}
                 </th>
                 {columns.map((col) => (
-                  <th key={col}
-                    onClick={() => toggleSort(col)}
+                  <th scope="col" key={col} aria-sort={ariaSort(col)} onClick={() => toggleSort(col)}
                     className="px-3 py-2 text-left text-xs font-medium text-theme-text-secondary bg-theme-surface-2 border-b-2 border-theme-border cursor-pointer hover:bg-theme-surface-hover select-none whitespace-nowrap">
-                    {col}{sortIcon(col)}
+                    {sortButton(col, col)}
                   </th>
                 ))}
               </tr>
@@ -690,7 +726,7 @@ export default function TestCasePanel({ projectId }: Props) {
                 const hasError = tc?.has_error_value ?? false;
                 const risk = Number(row["Risiko"] ?? 0);
                 return (
-                  <tr key={i} className={
+                  <tr key={testcaseId || `row-${i}`} className={
                     "border-b border-theme-border hover:bg-theme-accent-soft transition-colors " +
                     (hasError 
                       ? "bg-theme-danger-soft border-l-4 border-l-theme-danger" 
@@ -797,7 +833,7 @@ export default function TestCasePanel({ projectId }: Props) {
     </div>
   );
 }
-export type TestcaseFilterKind = "all" | "negative" | "positive" | "seed" | "supplemented" | "issues" | "changed" | "new";
+type TestcaseFilterKind = "all" | "negative" | "positive" | "seed" | "supplemented" | "issues" | "changed" | "new";
 
 /** Zeilen der Testfalltabelle nach Art (Negativ/Positiv/Herkunft) und Suchtext (Name oder Wert) filtern. */
 export function filterTestcaseRows<T extends Record<string, unknown>>(

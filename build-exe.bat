@@ -17,7 +17,7 @@ echo [0/5] Pruefe Voraussetzungen...
 
 python --version >nul 2>&1
 if errorlevel 1 (
-    echo FEHLER: Python nicht gefunden. Installiere Python 3.10+ und fuehre dieses Skript erneut aus.
+    echo FEHLER: Python nicht gefunden. Installiere Python 3.11+ und fuehre dieses Skript erneut aus.
     pause
     exit /b 1
 )
@@ -25,7 +25,7 @@ echo    Python: OK
 
 where npm >nul 2>&1
 if errorlevel 1 (
-    echo FEHLER: Node.js/npm nicht gefunden. Installiere Node.js 20+ LTS und fuehre dieses Skript erneut aus.
+    echo FEHLER: Node.js/npm nicht gefunden. Installiere Node.js 22.12+ (LTS) und fuehre dieses Skript erneut aus.
     pause
     exit /b 1
 )

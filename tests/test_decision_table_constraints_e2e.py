@@ -121,7 +121,7 @@ def test_constraints_survive_backup_and_restore(admin_client, dt_project):
     assert {c["constraint_type"]: c["targets"] for c in proj["decision_constraints"]}["E"] == ["A", "B"]
 
     r = admin_client.post("/api/backup/restore",
-                          files={"file": ("backup.zip", io.BytesIO(backup.content), "application/zip")})
+                          files={"file": ("backup.zip", io.BytesIO(backup.content), "application/zip")}, data={"current_password": "testpass123"})
     assert r.status_code == 200, r.text
     new_pid = next(p["id"] for p in admin_client.get("/api/projects").json() if p["name"] == "DT Constraints")
     restored = admin_client.get(f"/api/decision-table/constraints/{new_pid}").json()

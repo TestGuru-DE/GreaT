@@ -2,6 +2,8 @@
 import sys, os, pathlib, tempfile
 # Updater: in Tests nie online nach Updates suchen
 os.environ.setdefault("GREAT_DISABLE_UPDATE_CHECK", "1")
+# Host-Pruefung: der TestClient ruft als "testserver" auf
+os.environ.setdefault("GREAT_ALLOWED_HOSTS", "testserver,localhost,127.0.0.1,::1")
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src"))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
@@ -121,12 +123,13 @@ def pytest_runtest_setup(item):
     from app.rate_limiter import (
         login_rate_limiter,
         login_ip_rate_limiter,
+        login_account_rate_limiter,
         first_start_hint_rate_limiter,
         password_change_rate_limiter,
         token_rate_limiter,
         token_failure_rate_limiter,
     )
-    for limiter in (login_rate_limiter, login_ip_rate_limiter, first_start_hint_rate_limiter, password_change_rate_limiter,
+    for limiter in (login_rate_limiter, login_ip_rate_limiter, login_account_rate_limiter, first_start_hint_rate_limiter, password_change_rate_limiter,
                     token_rate_limiter, token_failure_rate_limiter):
         limiter._requests.clear()
 

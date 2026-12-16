@@ -25,6 +25,7 @@ from __future__ import annotations
 from typing import Dict, List, Optional, Set, Tuple
 
 from .budget import checkpoint, time_budget  # BUG B-03
+from .utils import dedupe, finalize
 
 Testcase = Dict[str, Optional[str]]
 
@@ -64,10 +65,7 @@ def _generate(categories: Dict[str, List[str]], rule_engine, prefer_open: bool =
         return []
 
     # Schneller Pfad: Engine ohne Regeln muss nicht befragt werden
-    has_rules = rule_engine is not None and any(
-        getattr(rule_engine, attr, True)
-        for attr in ("_combine_rules", "_forbidden_rules", "_dependency_rules", "_constraint_rules")
-    )
+    has_rules = _has_rules(rule_engine)
 
     def valid(tc: Testcase) -> bool:
         if not has_rules:
@@ -257,20 +255,16 @@ def _cover_missing_pairs(
     return extra
 
 
+def _has_rules(rule_engine) -> bool:
+    """True, wenn die Engine mindestens eine Regel enthaelt (leere Engine = schneller Pfad)."""
+    return rule_engine is not None and any(
+        getattr(rule_engine, attr, True)
+        for attr in ("_combine_rules", "_forbidden_rules", "_dependency_rules", "_constraint_rules")
+    )
+
+
 def _finish(testcases: List[Dict[str, str]], rule_engine) -> List[Dict[str, str]]:
-    if rule_engine is not None:
-        testcases = [rule_engine.apply_dependency_rules(tc) for tc in testcases]
-    return _deduplicate(testcases)
-
-
-def _deduplicate(testcases: List[Dict[str, str]]) -> List[Dict[str, str]]:
-    """Entfernt Duplikate aus Testfall-Liste."""
-    seen: Set[Tuple] = set()
-    result: List[Dict[str, str]] = []
-    for tc in testcases:
-        checkpoint()
-        key = tuple(sorted(tc.items()))
-        if key not in seen:
-            seen.add(key)
-            result.append(tc)
-    return result
+    """Abhaengigkeiten anwenden, danach erneut pruefen (wie T-Wise) und Duplikate entfernen."""
+    if _has_rules(rule_engine):
+        testcases = [done for tc in testcases if (done := finalize(tc, rule_engine)) is not None]
+    return dedupe(testcases)

@@ -11,12 +11,17 @@ Ablauf
    Release fehlen, werden entfernt. Ohne alte Dateiliste wird nichts geloescht.
 5. Bei einem Fehler wird der alte Stand aus updates/previous/ wiederhergestellt.
 
+Die Angaben aus pending.json werden nicht ungeprueft verwendet: Die Versionsnummer muss gueltig und
+neuer als die installierte sein, die Quelle ist immer updates/staging/<Version>/, und der Ordner der
+Sicherung richtet sich nach der installierten Version (src/app/version.py).
+
 Rueckgabe: 0 = nichts zu tun oder erfolgreich, 1 = Update fehlgeschlagen (alter Stand wiederhergestellt).
 """
 from __future__ import annotations
 
 import fnmatch
 import json
+import re
 import shutil
 import sys
 from datetime import datetime, timezone
@@ -63,6 +68,33 @@ def _safe_target(relative: str) -> Path:
     return target
 
 
+_VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z][0-9A-Za-z.-]{0,30}))?$")
+
+
+def _version_key(text) -> tuple | None:
+    """'2.4.1' -> (2, 4, 1, (1, '')); Vorabversionen ordnen vor der stabilen Version. Ungueltig -> None."""
+    if not isinstance(text, str):
+        return None
+    m = _VERSION_RE.match(text)
+    if not m or ".." in text:
+        return None
+    pre = m.group(4)
+    return int(m.group(1)), int(m.group(2)), int(m.group(3)), (1, "") if pre is None else (0, pre)
+
+
+def _installed_version() -> str:
+    """Installierte Version aus src/app/version.py (nicht aus pending.json)."""
+    path = ROOT / "src" / "app" / "version.py"
+    m = re.search(r'__version__\s*=\s*"([^"]+)"', path.read_text(encoding="utf-8")) if path.is_file() else None
+    return m.group(1) if m and _version_key(m.group(1)) else "unbekannt"
+
+
+def _reject(message: str) -> int:
+    _log(f"{message} - Update abgebrochen.")
+    PENDING.unlink()
+    return 1
+
+
 def _log(message: str) -> None:
     print(f"[Update] {message}", flush=True)
 
@@ -73,11 +105,25 @@ def apply(root: Path | None = None) -> int:
         ROOT, UPDATES, PENDING = root, root / "updates", root / "updates" / "pending.json"
     if not PENDING.is_file():
         return 0
-    pending = json.loads(PENDING.read_text(encoding="utf-8"))
-    version = pending["version"]
-    staged = Path(pending["staging_dir"])
-    if not staged.is_absolute():
-        staged = ROOT / staged
+    try:
+        pending = json.loads(PENDING.read_text(encoding="utf-8"))
+    except ValueError:
+        return _reject("pending.json ist nicht lesbar")
+    version = pending.get("version") if isinstance(pending, dict) else None
+    new_key = _version_key(version)
+    if new_key is None:
+        return _reject("Ungueltige Versionsnummer in pending.json")
+    old_version = _installed_version()
+    old_key = _version_key(old_version)
+    if old_key is not None and new_key <= old_key:
+        return _reject(f"Version {version} ist nicht neuer als die installierte Version {old_version}")
+    # Quelle immer unter updates/staging/<Version>/ (eine abweichende Angabe wird abgelehnt)
+    staged = UPDATES / "staging" / version
+    declared = pending.get("staging_dir")
+    if declared:
+        declared_path = Path(declared) if Path(declared).is_absolute() else ROOT / declared
+        if declared_path.resolve() != staged.resolve():
+            return _reject("Unerwarteter Ablageort des Updates")
     if (ROOT / ".git").exists():
         _log("Installation ist ein Git-Klon; Update wird nicht eingespielt. Bitte 'git pull' verwenden.")
         PENDING.unlink()
@@ -89,8 +135,9 @@ def apply(root: Path | None = None) -> int:
         PENDING.unlink()
         return 1
     old_files = _read_manifest(ROOT / MANIFEST)
-    old_version = pending.get("previous_version", "unbekannt")
     backup_dir = UPDATES / "previous" / old_version
+    if (UPDATES / "previous").resolve() not in backup_dir.resolve().parents:
+        return _reject("Unzulaessiger Ordner fuer die Sicherung")
     _log(f"Spiele Version {version} ein (bisher {old_version})...")
 
     touched = sorted({f for f in set(old_files) | set(new_files) if not is_protected(f)})

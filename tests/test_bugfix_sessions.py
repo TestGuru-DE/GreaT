@@ -7,6 +7,7 @@ B-07: PUT /api/users/{id}/password nur fuer Admins.
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
+from app.auth_utils import hash_refresh_token
 from app.database import SessionLocal
 from app.models.auth import User, RefreshToken
 from app.auth_utils import create_access_token, create_refresh_token
@@ -111,7 +112,7 @@ class TestPasswordChangeInvalidatesSessions:
             refresh_tok = create_refresh_token(user.id)
             rt = RefreshToken(
                 user_id=user.id,
-                token=refresh_tok,
+                token=hash_refresh_token(refresh_tok),
                 expires_at=user.created_at.replace(year=user.created_at.year + 1),
             )
             db.add(rt)

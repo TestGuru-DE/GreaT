@@ -40,10 +40,10 @@ interface FormState {
 const EMPTY_FORM: FormState = { id: null, name: "", resultCategoryId: null, resultValue: "", always: false, nodes: [] };
 
 /** Bedingung aus den Builder-Knoten; mehrere Knoten oben sind UND-verknuepft. */
-function conditionOf(nodes: BuilderNode[], catValues: Record<number, Value[]>): ConstraintNode | null {
+function conditionOf(nodes: BuilderNode[]): ConstraintNode | null {
   if (nodes.length === 0) return null;
-  if (nodes.length === 1) return builderToAST(nodes[0], catValues);
-  return builderToAST({ _type: "group", op: "and", children: nodes }, catValues);
+  if (nodes.length === 1) return builderToAST(nodes[0]);
+  return builderToAST({ _type: "group", op: "and", children: nodes });
 }
 
 export default function OracleRulesPanel({ projectId }: Props) {
@@ -105,7 +105,7 @@ export default function OracleRulesPanel({ projectId }: Props) {
 
   const save = async () => {
     if (!form || form.resultCategoryId === null) return;
-    const condition = form.always ? null : conditionOf(form.nodes, catValues);
+    const condition = form.always ? null : conditionOf(form.nodes);
     if (!form.name.trim() || !form.resultValue.trim() || (!form.always && condition === null)) {
       addToast(t("oracleRules.incomplete"), "error");
       return;

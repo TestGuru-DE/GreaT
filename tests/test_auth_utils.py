@@ -5,7 +5,7 @@ TDD Slice 2: Token-Erzeugung und -Validierung.
 from datetime import datetime, timedelta, timezone
 import pytest
 import jwt
-from app.auth_utils import create_access_token, create_refresh_token, decode_token
+from app.auth_utils import create_access_token, create_refresh_token, decode_access_token, decode_refresh_token
 from app.config import JWT_SECRET_KEY, JWT_REFRESH_SECRET_KEY, JWT_ALGORITHM
 
 
@@ -68,13 +68,13 @@ class TestCreateRefreshToken:
         assert access != refresh
 
 
-class TestDecodeToken:
+class TestDecodeTokens:
     """REQ-4001: Token-Validierung."""
 
     def test_decode_valid_access_token(self):
         """decode_token decodiert gueltigen Access-Token."""
         token = create_access_token(user_id=5, username="testuser", role="editor")
-        payload = decode_token(token)
+        payload = decode_access_token(token)
         assert payload["sub"] == "5"
         assert payload["username"] == "testuser"
         assert payload["role"] == "editor"
@@ -83,7 +83,7 @@ class TestDecodeToken:
     def test_decode_valid_refresh_token(self):
         """decode_token decodiert gueltigen Refresh-Token."""
         token = create_refresh_token(user_id=5)
-        payload = decode_token(token)
+        payload = decode_refresh_token(token)
         assert payload["sub"] == "5"
         assert payload["type"] == "refresh"
 
@@ -99,7 +99,7 @@ class TestDecodeToken:
         }
         token = jwt.encode(payload, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
         with pytest.raises((jwt.ExpiredSignatureError, jwt.InvalidTokenError)):
-            decode_token(token)
+            decode_access_token(token)
 
     def test_decode_tampered_token_raises(self):
         """decode_token wirft Fehler bei manipuliertem Token."""
@@ -107,14 +107,14 @@ class TestDecodeToken:
         # Tamper with the token by changing a character
         tampered = token[:-1] + ("0" if token[-1] != "0" else "1")
         with pytest.raises(jwt.InvalidTokenError):
-            decode_token(tampered)
+            decode_access_token(tampered)
 
     def test_decode_random_string_raises(self):
         """decode_token wirft Fehler bei zufaelligem String."""
         with pytest.raises(jwt.InvalidTokenError):
-            decode_token("not-a-valid-jwt-token")
+            decode_access_token("not-a-valid-jwt-token")
 
     def test_decode_empty_string_raises(self):
         """decode_token wirft Fehler bei leerem String."""
         with pytest.raises(jwt.InvalidTokenError):
-            decode_token("")
+            decode_access_token("")

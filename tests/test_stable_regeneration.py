@@ -232,7 +232,7 @@ def test_backup_keeps_delta_and_base(admin_client, db_session):
     from app.services import reset_database_state
     reset_database_state(db_session)
     r = admin_client.post("/api/backup/restore",
-                          files={"file": ("backup.zip", io.BytesIO(backup.content), "application/zip")})
+                          files={"file": ("backup.zip", io.BytesIO(backup.content), "application/zip")}, data={"current_password": "testpass123"})
     assert r.status_code == 200, r.text
     new_pid = SessionLocal().query(models.Project).filter_by(name="Stabil").one().id
     latest, base = admin_client.get(f"/api/projects/{new_pid}/generations").json()

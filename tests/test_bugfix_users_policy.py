@@ -109,5 +109,5 @@ def test_jwt_secrets_file_not_committed():
 
 def test_cookie_secure_flag_default_false():
     """B-26: GREAT_COOKIE_SECURE Default ist False."""
-    from src.app.config import GREAT_COOKIE_SECURE
+    from app.config import GREAT_COOKIE_SECURE
     assert GREAT_COOKIE_SECURE is False

@@ -2,117 +2,102 @@
 
 ## Übersicht
 
-G.R.E.A.T. verwendet **pytest** als Test-Framework mit TDD-Pflicht:
-Jede Implementierung wird durch Tests abgesichert, die **zuerst rot** laufen müssen.
+| Bereich | Werkzeug | Ort |
+|---|---|---|
+| Backend (API, Fachlogik, Kombinatorik, Dokumentationsprüfungen) | **pytest** | `tests/` (rund 200 Testdateien) |
+| Frontend (Komponenten, Hooks, Übersetzungen, Handbuch) | **Vitest** mit Testing Library | `frontend/src/**/__tests__/`, `*.test.ts(x)` |
+| Oberfläche im Browser | **Playwright** | `frontend/e2e/` |
+| Codestil Backend | **ruff** | Konfiguration in `pyproject.toml` |
+| Codestil Frontend | **ESLint** | `frontend/eslint.config.js` |
+
+Neue Funktionen und Fehlerbehebungen entstehen testgetrieben: Zuerst einen Test schreiben, der den gewünschten Zustand beschreibt und **rot** läuft, dann implementieren, bis er **grün** ist.
 
 ---
 
-## Tests ausführen
+## Backend-Tests (pytest)
 
-### Alle Tests (Windows)
-
-```cmd
-set PYTHONPATH=src
-python -m pytest tests/ -v
-```
-
-### Alle Tests (Linux / Mac)
+Voraussetzung: `pip install -r requirements-dev.txt`. Im Projektordner:
 
 ```bash
-PYTHONPATH=src python -m pytest tests/ -v
+python -m pytest -q
 ```
 
-### Nur Unit-Tests (ohne E2E)
+`tests/conftest.py` setzt den Importpfad auf `src/` und legt für jeden Testlauf eine **eigene temporäre SQLite-Datenbank** an; die lokale `great.db` wird nie geöffnet (`tests/db_guard.py` prüft das). Einige Tests prüfen die Auslieferung der Oberfläche und brauchen das gebaute Frontend (`cd frontend && npm run build`).
+
+Ein einzelner Test bzw. eine Datei:
 
 ```bash
-PYTHONPATH=src python -m pytest tests/ --ignore=tests/e2e -v
+python -m pytest tests/test_each_choice.py -q
+python -m pytest -q -k "pairwise"
 ```
 
-### Nur E2E-Tests
+Die vollständige Suite dauert einige Minuten; während der Entwicklung reicht meist die betroffene Datei.
+
+### Coverage
 
 ```bash
-# Chromium muss installiert sein (einmalig):
-playwright install chromium
-
-PYTHONPATH=src python -m pytest tests/e2e/ -v
+python -m pytest --cov=src --cov-report=term-missing
+python -m pytest --cov=src --cov-report=html   # Bericht unter htmlcov/index.html
 ```
+
+Die Konfiguration steht in `.coveragerc` (Branch-Coverage an). Eine Mindestquote wird derzeit **nicht** erzwungen (`fail_under = 0`); Ziel ist, dass neuer Code vollständig durch Tests abgedeckt ist.
+
+### Besondere Testarten
+
+| Datei / Ordner | Inhalt |
+|---|---|
+| `tests/golden/export/` | Referenzdateien für Exporte (Golden-Files); CSV-Dateien enthalten bewusst CRLF |
+| `tests/combinatorics_oracle.py` | Unabhängige Prüfung der Kombinatorik-Ergebnisse |
+| `tests/test_repository_docs.py` | Dokumentation: Links, Kodierung, Konsistenz mit Code und `.env.example` |
+| `tests/test_start_scripts.py` | Startskripte (`.env`-Auswertung, Reihenfolge Installation/Build/Start) |
+| `tests/test_model_schema.py` | JSON-Schema des Modellformats gegen Modell und Beispiele |
 
 ---
 
-## Coverage messen
+## Frontend-Tests (Vitest)
 
-### Statement + Branch Coverage
-
-```bash
-PYTHONPATH=src python -m pytest --cov=src --cov-report=term-missing --cov-branch tests/
-```
-
-### HTML-Report (im Browser öffnen)
+Voraussetzung: Node.js 22.12+ und `npm ci` in `frontend/`.
 
 ```bash
-PYTHONPATH=src python -m pytest --cov=src --cov-report=html --cov-branch tests/
-# Report öffnen:
-open htmlcov/index.html   # Mac/Linux
-start htmlcov/index.html  # Windows
+cd frontend
+npx vitest run          # einmal alle Tests
+npx vitest              # Beobachtungsmodus
+npx eslint --quiet src  # Lint
+npm run build           # Typprüfung (tsc) und Build
 ```
+
+Die Tests laufen in jsdom auf Deutsch (`src/test-setup.ts`). Prüfungen auf fest codierte Texte (`src/__tests__/no-literal-*.test.ts`) stellen sicher, dass sichtbare Texte aus den Übersetzungen (`src/i18n/de.json`, `en.json`) kommen. Das Handbuch (`src/docs/handbuch*.md`) wird ebenfalls geprüft: Anker, Kapitelnavigation, Querverweise und Tastenkürzel.
 
 ---
 
-## TDD-Workflow
+## Browser-Tests (Playwright)
 
-```
-1. REQ-ID aus requirements_v1.1.md wählen
-2. Test schreiben → tests/test_<feature>.py
-3. Test ausführen → MUSS ROT sein (ModuleNotFoundError oder AssertionError)
-4. Minimale Implementierung schreiben
-5. Test ausführen → MUSS GRÜN sein
-6. Refactoring (Clean Architecture, keine Logik in Routern)
-7. Coverage prüfen: 100% für neuen Code
-8. Commit: feat(sprintN): <beschreibung> – REQ-XXXX
-```
+Die Tests unter `frontend/e2e/` laufen gegen eine **laufende** Anwendung auf `http://localhost:8000`:
 
----
+```bash
+# einmalig
+cd frontend
+npx playwright install chromium
 
-## Teststruktur
-
-```
-tests/
-  conftest.py              ← sys.path Setup für src/
-  test_each_choice.py      ← REQ-0801 Each Choice Algorithmus
-  test_all_combinations.py ← REQ-0802 All Combinations Algorithmus
-  test_linear_expansion.py ← REQ-0803 Lineare Expansion Algorithmus
-  test_risk_based.py       ← REQ-0805 Risikogewichtete Generierung
-  test_boundary_value.py   ← REQ-0306 Grenzwertanalyse
-  test_rule_engine.py      ← REQ-0700/0701/0702 RuleEngine
-  test_backend_mvp.py      ← End-to-End Pairwise Generation
-  test_json_export.py      ← REQ-1001 JSON Export
-  test_excel_export.py     ← REQ-1002 Excel Export
-  test_export_status.py    ← REQ-1000 CSV Export mit Status
-  test_ui_crud.py          ← UI-Smoke Tests (HTMX-Endpunkte)
-  test_ui_delete_rename.py ← UI Umbenennen/Löschen
-  test_ui_generate_run.py  ← UI Generierungsseite
-  e2e/
-    conftest.py            ← Playwright Server-Fixture (Port 8011)
-    test_workflows.py      ← Browser-basierte User-Flow-Tests
+# Anwendung starten (z. B. Start.bat oder Start.sh), dann:
+npx playwright test
 ```
 
 ---
 
-## Release Gate (QA-Director-Kriterien)
+## Vor jedem Commit
 
-Ein Release ist **BLOCKIERT** wenn:
+1. `python -m pytest -q` – grün
+2. in `frontend/`: `npx vitest run`, `npx eslint --quiet src`, `npm run build` – grün
 
-- [ ] Statement Coverage < 100% für neuen Code
-- [ ] Branch Coverage < 100% für neuen Code
-- [ ] Irgendein Test schlägt fehl
-- [ ] REQ-ID fehlt als Kommentar in der Testdatei
+Die CI (`.github/workflows/ci.yml`) führt die Backend-Tests mit Python 3.11 und 3.14 sowie Lint, Vitest und Build des Frontends mit Node.js 22 aus.
 
 ---
 
 ## Bekannte Einschränkungen
 
-| Test | Einschränkung |
+| Bereich | Einschränkung |
 |---|---|
-| E2E HTMX-Tests | HTMX lädt von CDN – DOM-Update nicht in headless-Tests verlässlich; Verifikation über REST-API |
-| `test_backend_mvp.py` | Benötigt leere oder neue DB; bei wiederholtem Lauf Projektname eindeutig (UUID) |
-| E2E-Tests | Benötigen Port 8011 frei |
+| PostgreSQL | Die Tests laufen nur mit SQLite. |
+| Playwright | Kein automatischer Serverstart; die Anwendung muss vorher laufen. |
+| Vitest | Einzelne Komponententests melden in der Konsole fehlgeschlagene Netzwerkaufrufe (kein Backend im Test); das Ergebnis ist davon nicht betroffen. |

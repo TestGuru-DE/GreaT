@@ -22,7 +22,7 @@ describe("REQ-6013: ModelDiffPreview", () => {
 
     render(<ModelDiffPreview diff={emptyDiff} />, { wrapper });
 
-    expect(screen.getByText("Keine Aenderungen erkannt.")).toBeInTheDocument();
+    expect(screen.getByText("Keine Änderungen erkannt.")).toBeInTheDocument();
   });
 
   it("should show added categories", () => {
@@ -34,7 +34,7 @@ describe("REQ-6013: ModelDiffPreview", () => {
 
     render(<ModelDiffPreview diff={diff} />, { wrapper });
 
-    expect(screen.getByText("Aenderungsvorschau")).toBeInTheDocument();
+    expect(screen.getByText("Änderungsvorschau")).toBeInTheDocument();
     expect(screen.getByText("Kategorien")).toBeInTheDocument();
 
     // "+" Zeichen und Kategoriename sollten sichtbar sein

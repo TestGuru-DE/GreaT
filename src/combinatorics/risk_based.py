@@ -20,6 +20,7 @@ import math
 from typing import Optional
 
 from .budget import checkpoint  # BUG B-03
+from .utils import finalize as finalize_testcase
 
 Weighted = dict[str, list[tuple[str, int]]]
 
@@ -110,10 +111,7 @@ def generate(
             return []
 
     def finalize(candidate: dict[str, str]) -> Optional[dict[str, str]]:
-        if rule_engine is None:
-            return candidate
-        done = rule_engine.apply_dependency_rules(candidate)
-        return done if rule_engine.is_combination_valid(done) else None
+        return finalize_testcase(candidate, rule_engine)
 
     result: list[dict[str, str]] = []
     seen: set = set()

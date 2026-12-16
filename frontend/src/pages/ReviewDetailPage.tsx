@@ -14,6 +14,7 @@ import { ReviewRunBadge } from "../components/review/ReviewRunParts";
 import { POLL_MS } from "../components/analysis/RunList";
 import { downloadBlob } from "../lib/classificationTreeExport";
 import { useTourStore } from "../store/tourStore";
+import { useLatestRequest, usePolling } from "../hooks/useLatestRequest";
 
 interface StartTarget { itemIds: number[]; label: string; count: number }
 
@@ -30,7 +31,8 @@ export default function ReviewDetailPage() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [starting, setStarting] = useState<StartTarget | null>(null);
 
-  const load = () => reviewsApi.getSession(reviewId).then(setReview).catch((e) => setError(reviewErrorText(e, t)));
+  const latest = useLatestRequest();
+  const load = () => latest(reviewsApi.getSession(reviewId), setReview, (e) => setError(reviewErrorText(e, t)));
   useEffect(() => {
     setReview(null);
     setStarting(null);
@@ -39,11 +41,7 @@ export default function ReviewDetailPage() {
 
   // Waehrend ein KI-Review laeuft, den Stand regelmaessig neu laden
   const running = !!review?.running;
-  useEffect(() => {
-    if (!running) return;
-    const h = window.setInterval(() => void load(), POLL_MS);
-    return () => window.clearInterval(h);
-  }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
+  usePolling(running, POLL_MS, load);
 
   const act = async (action: () => Promise<ReviewSession>) => {
     setError(null);

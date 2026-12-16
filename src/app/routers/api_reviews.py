@@ -38,6 +38,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from ..api_token_guard import reject_api_tokens
 from ..auth_deps import get_current_user, require_writer
 from ..database import get_db
 from ..models.auth import User
@@ -52,8 +53,10 @@ from ..review import report as review_report
 from ..review import run as review_run
 from ..export_utils import content_disposition
 from .api_ai_analysis import _usable_provider
+from ._helpers import err as _err, iso as _iso, set_review_status as _set_status
 
-router = APIRouter(prefix="/api/reviews", tags=["reviews"])
+# Nur in der Oberflaeche: vertrauliche Anforderungstexte sind fuer API-Tokens gesperrt
+router = APIRouter(prefix="/api/reviews", tags=["reviews"], dependencies=[Depends(reject_api_tokens)])
 
 Kind = Literal["badword", "check"]
 Language = Literal["de", "en"]
@@ -179,10 +182,6 @@ MAX_ITEMS = 2000
 MAX_ITEM_TEXT = 200_000
 
 
-def _err(status: int, code: str, detail: str = "") -> HTTPException:
-    return HTTPException(status_code=status, detail={"code": code, "detail": detail})
-
-
 def _clean(v: str) -> str:
     v = reject_control_chars(v.strip())
     if not v:
@@ -222,10 +221,6 @@ class ItemIn(BaseModel):
     @classmethod
     def _key(cls, v: Optional[str]) -> Optional[str]:
         return (reject_control_chars(v.strip()) or None) if v is not None else None
-
-
-def _iso(dt) -> Optional[str]:
-    return dt.isoformat() if dt else None
 
 
 def _get_review(db: Session, review_id: int) -> Review:
@@ -297,8 +292,11 @@ def get_review(review_id: int, db: Session = Depends(get_db), _: User = Depends(
 
 @router.put("/sessions/{review_id}")
 def update_review(review_id: int, payload: ReviewIn, db: Session = Depends(get_db),
-                  _: User = Depends(require_writer)) -> dict:
+                  user: User = Depends(require_writer)) -> dict:
     r = _get_review(db, review_id)
+    # Titel, Beschreibung und Sprache aendern nur Ersteller oder Admin (wie beim Loeschen)
+    if user.role != "admin" and r.created_by != user.id:
+        raise _err(403, "review_change_forbidden")
     r.title, r.description, r.language = payload.title, payload.description, payload.language
     _touch(r)
     db.commit()
@@ -347,7 +345,7 @@ def import_text(review_id: int, payload: ReviewTextImportIn, db: Session = Depen
         items = importer.parse_text(payload.text, payload.title.strip(), payload.mode)
         importer.check_limits(items)
     except importer.ImportFailed as exc:
-        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code)
+        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code) from exc
     added = _store(db, r, items, payload.title.strip() or "Text", "text")
     return {"added": added, "review": _review_out(db, r, with_items=True)}
 
@@ -366,7 +364,7 @@ async def import_file(review_id: int, file: UploadFile = File(...),
         importer.check_limits(items)
         kind = importer.kind_of(name)
     except importer.ImportFailed as exc:
-        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code)
+        raise _err(422, "import_failed", f"{exc.code}:{exc.detail}" if exc.detail else exc.code) from exc
     added = _store(db, r, items, name, kind)
     return {"added": added, "review": _review_out(db, r, with_items=True)}
 
@@ -580,17 +578,6 @@ def delete_run(review_id: int, run_id: int, db: Session = Depends(get_db), _: Us
     db.commit()
 
 
-def _set_status(f: ReviewFinding, status: str, reviewer: str) -> None:
-    """Status mit Pruefnachweis setzen; "open" loescht Nachweis und Ablehnungsgrund."""
-    if f.status == status:
-        return
-    f.status = status
-    if status == "open":
-        f.reviewed_by_name = f.reviewed_at = None
-    else:
-        f.reviewed_by_name, f.reviewed_at = reviewer, datetime.now(timezone.utc).replace(tzinfo=None)
-    if status != "rejected":
-        f.reject_reason = f.reject_note = None
 
 
 @router.put("/sessions/{review_id}/findings/{finding_id}")
@@ -669,6 +656,8 @@ def decide_list_suggestion(review_id: int, run_id: int, index: int, payload: Lis
     if not 0 <= index < len(items):
         raise _err(404, "list_suggestion_not_found")
     x = items[index]
+    if not isinstance(x, dict) or x.get("list") not in review_lists.KINDS:
+        raise _err(422, "list_suggestion_invalid")   # beschaedigter Vorschlag (KI-JSON)
     if payload.action == "adopt":
         term = payload.term or x.get("term", "")
         hint = payload.hint if payload.hint is not None else x.get("hint", "")

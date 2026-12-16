@@ -21,6 +21,7 @@ import ListSuggestions from "../components/review/ListSuggestions";
 import { RatingBar, ReviewRunBadge, SeverityBadge, INVEST } from "../components/review/ReviewRunParts";
 import { segments } from "./AnalysisRunPage";
 import { useTourStore } from "../store/tourStore";
+import { useLatestRequest, usePolling } from "../hooks/useLatestRequest";
 
 export default function ReviewRunPage() {
   const { t } = useTranslation();
@@ -35,15 +36,12 @@ export default function ReviewRunPage() {
   const [busy, setBusy] = useState(false);
   const textRef = useRef<HTMLDivElement>(null);
 
-  const load = () => reviewsApi.getRun(reviewId, Number(runId)).then(setRun).catch((e) => setError(reviewErrorText(e, t)));
+  const latest = useLatestRequest();
+  const load = () => latest(reviewsApi.getRun(reviewId, Number(runId)), setRun, (e) => setError(reviewErrorText(e, t)));
   useEffect(() => { setRun(null); setActive(null); void load(); }, [reviewId, runId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pending = run?.status === "running" || run?.status === "queued";
-  useEffect(() => {
-    if (!pending) return;
-    const h = window.setInterval(() => void load(), POLL_MS);
-    return () => window.clearInterval(h);
-  }, [pending]); // eslint-disable-line react-hooks/exhaustive-deps
+  usePolling(pending, POLL_MS, load);
 
   const findings = useMemo(() => run?.findings ?? [], [run?.findings]);
   const segs = useMemo(() => segments(run?.input_text ?? "", findings
@@ -190,7 +188,13 @@ export default function ReviewRunPage() {
                               <SeverityBadge severity={f.severity} />
                               <span className="badge" title={t(`reviews.criteria.${f.criterion}.hint`, { defaultValue: "" })}>{label(f.criterion)}</span>
                             </p>
-                            <p className="text-sm text-theme-text">{f.issue}</p>
+                            {/* Knopf macht den Befund per Tastatur auswaehlbar; der Klick erreicht das onClick des Listeneintrags */}
+                            <p className="text-sm text-theme-text">
+                              <button type="button" aria-pressed={active === f.id}
+                                className="text-left rounded hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-theme-accent">
+                                {f.issue}
+                              </button>
+                            </p>
                             {f.suggestion && (
                               <p className="text-sm text-theme-text-secondary" data-testid={`finding-suggestion-${f.id}`}>
                                 <span className="font-medium">{t("reviews.ai.suggestion")}: </span>{f.suggestion}

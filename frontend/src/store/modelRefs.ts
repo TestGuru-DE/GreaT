@@ -41,7 +41,7 @@ export function clearRefs() {
 }
 
 /** Regel mit Verweisen statt IDs, um sie nach dem Wiederherstellen neu anzulegen */
-export interface RuleSnapshot {
+interface RuleSnapshot {
   ref: Ref;
   type: string;
   name: string;
@@ -110,7 +110,7 @@ export async function restoreRules(projectId: number, snaps: RuleSnapshot[]) {
 // ---------------------------------------------------------------------------
 
 /** Bedingung, in der category_id / value_id / value_ids durch Refs ersetzt sind */
-export type RefAst = unknown;
+type RefAst = unknown;
 
 export function toRefAst(node: unknown): RefAst {
   if (Array.isArray(node)) return node.map(toRefAst);
@@ -149,7 +149,7 @@ export function astReferences(node: unknown, catIds: Set<number>, valIds: Set<nu
   return false;
 }
 
-export interface ConstraintSnapshot {
+interface ConstraintSnapshot {
   ref: Ref;
   name: string;
   kind: ConstraintKind;
@@ -175,7 +175,7 @@ export function constraintInput(s: ConstraintSnapshot) {
   return payload;
 }
 
-export interface OracleSnapshot {
+interface OracleSnapshot {
   ref: Ref;
   name: string;
   condition: RefAst | null;
@@ -203,7 +203,7 @@ export function oracleInput(s: OracleSnapshot) {
 }
 
 /** Constraints und Orakel-Regeln, die beim Löschen ungültig werden oder mit entfallen */
-export interface Dependents {
+interface Dependents {
   constraints: ConstraintSnapshot[];
   oracle: OracleSnapshot[];
   oracleOrder: Ref[];

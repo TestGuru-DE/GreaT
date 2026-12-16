@@ -12,19 +12,9 @@ Constraint-aware über RuleEngine: ungültige Tuples werden aus Coverage-Ziel en
 from itertools import combinations, product
 from typing import Dict, List, Optional, Set, Tuple
 from .budget import checkpoint  # BUG B-03
+from .utils import dedupe as _deduplicate, finalize
 
 
-def _deduplicate(testcases: list[dict]) -> list[dict]:
-    """Entfernt Duplikate aus Testfall-Liste (BUG-4 Fix)."""
-    seen = set()
-    result = []
-    for tc in testcases:
-        checkpoint()  # BUG B-03: Zeitbudget
-        key = tuple(sorted(tc.items()))
-        if key not in seen:
-            seen.add(key)
-            result.append(tc)
-    return result
 
 
 def generate(categories: Dict[str, List[str]], t: int = 2, rule_engine=None) -> List[Dict[str, str]]:
@@ -72,12 +62,7 @@ def _checker(categories, rule_engine):
     return FeasibilityChecker(categories, rule_engine)
 
 
-def _finalize(tc, rule_engine):
-    """Abhaengigkeiten anwenden und danach erneut pruefen (None = ungueltig)."""
-    if rule_engine is None:
-        return tc
-    done = rule_engine.apply_dependency_rules(tc)
-    return done if rule_engine.is_combination_valid(done) else None
+_finalize = finalize  # Abhaengigkeiten anwenden und erneut pruefen (None = ungueltig)
 
 
 def _generate_each_choice(

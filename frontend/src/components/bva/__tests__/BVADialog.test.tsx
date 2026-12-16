@@ -92,23 +92,19 @@ describe("BVADialog", () => {
     await waitFor(() => expect(applyBtn).not.toBeDisabled());
   });
 
-  // NOTE: Flaky test - Enter-Taste ist in React-Testing-Library schwierig zu testen
-  it.skip("Enter-Taste ruft Anwenden auf (wenn valid)", async () => {
+  it("Enter-Taste im Eingabefeld ruft Anwenden auf (wenn valid)", async () => {
+    mockOnApply.mockClear();
     const user = userEvent.setup();
     render(<BVADialog {...defaultProps} />);
-    const minInput = screen.getByLabelText(/Minimum/i);
-    const maxInput = screen.getByLabelText(/Maximum/i);
+    const minInput = screen.getAllByLabelText(/Minimum/i)[0];
+    const maxInput = screen.getAllByLabelText(/Maximum/i)[0];
 
     await user.type(minInput, "10");
     await user.type(maxInput, "20");
-    
-    // Warte bis Button enabled ist
-    const applyBtn = screen.getByRole("button", { name: /Anwenden/i });
-    await waitFor(() => expect(applyBtn).not.toBeDisabled(), { timeout: 2000 });
-    
-    // Direkt Button klicken statt Enter (stabiler)
-    await user.click(applyBtn);
-    await waitFor(() => expect(mockOnApply).toHaveBeenCalled(), { timeout: 2000 });
+    await waitFor(() => expect(screen.getByRole("button", { name: /Anwenden/i })).not.toBeDisabled());
+
+    await user.type(maxInput, "{Enter}");
+    await waitFor(() => expect(mockOnApply).toHaveBeenCalledTimes(1));
   });
 
   it("zeigt Backend-Fehler im Dialog an", async () => {
