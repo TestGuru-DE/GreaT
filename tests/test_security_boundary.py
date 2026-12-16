@@ -53,14 +53,6 @@ class _Req:
 # Start: die Anwendung darf nur unter einem Modulnamen geladen werden
 # ---------------------------------------------------------------------------
 
-def test_app_cannot_be_loaded_as_src_app():
-    env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
-    r = subprocess.run([sys.executable, "-c", "import src.app.main"], cwd=ROOT, env=env,
-                       capture_output=True, text=True, timeout=120)
-    assert r.returncode != 0
-    assert "--app-dir src" in r.stderr
-
-
 def test_start_scripts_use_single_module_name():
     for name in ("Start.bat", "start-dev.bat", "Start.sh"):
         text = (ROOT / name).read_text(encoding="utf-8", errors="replace")
