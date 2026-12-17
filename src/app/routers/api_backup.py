@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, 
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app import generation_snapshot, models, schemas
+from app import generation_snapshot, legacy_dataclasses, models, schemas, value_references
 from app.models.auth import User
 from app.logging_config import get_logger
 from app.services import reset_database_state
@@ -451,6 +451,7 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
     """
     restored = 0
     _restore_dataclasses(db, backup.dataclasses)
+    legacy_dataclasses.migrate_to_nodes(db, [dc.name for dc in backup.dataclasses])
     _merge_data_nodes(db, backup.data_nodes, None)
 
     for proj_data in backup.projects:
@@ -613,6 +614,7 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
 
         # Aeltere Sicherungen: projektuebergreifende Daten je Projekt (zusammenfuehren)
         _restore_dataclasses(db, proj_data.dataclasses)
+        legacy_dataclasses.migrate_to_nodes(db, [dc.name for dc in proj_data.dataclasses])
         _merge_data_nodes(db, proj_data.data_nodes, None)
 
         # Decision Constraints
@@ -741,6 +743,8 @@ def _restore_data(db: Session, backup: schemas.BackupSchema, blobs: dict[str, by
         for gen, base_index in pending_bases:
             if base_index < len(restored_gens):
                 gen.base_generation_id = restored_gens[base_index].id
+        # Wertreferenzierung: Testfall-Werte mit den wiederhergestellten Kategorie-Werten verknuepfen
+        value_references.link_generations(db, [g.id for g in restored_gens])
         if pending_snapshots:
             current = generation_snapshot.build(db, project.id)
             for gen, raw in pending_snapshots:

@@ -193,6 +193,10 @@ class TestCaseValue(Base):
     category_id = Column(Integer, ForeignKey("categories.id", ondelete="SET NULL"), nullable=True)
     category_name = Column(String(300), nullable=True)  # B-18: Schnappschuss des Kategorienamens
     value = Column(String(500), nullable=False)
+    # Wertreferenzierung: verknuepfter Kategorie-Wert (NULL = freier Text oder Wert geloescht).
+    # "value" bleibt der angezeigte und exportierte Text; weicht er vom Kategorie-Wert ab, liegt
+    # eine offene Wertaenderung vor (siehe value_references.py).
+    value_id = Column(Integer, ForeignKey("values.id", ondelete="SET NULL"), nullable=True, index=True)
     version = Column(Integer, default=0, server_default="0", nullable=False)  # REQ-4021
     # REQ-4024: Audit-Trail
     last_modified_by = Column(Integer, ForeignKey("users.id"), nullable=True)
@@ -202,6 +206,22 @@ class TestCaseValue(Base):
     oracle_rule_id = Column(Integer, ForeignKey("oracle_rules.id", ondelete="SET NULL"), nullable=True)
 
     testcase = relationship("TestCase", back_populates="values")
+
+
+class ValueChangeSet(Base):
+    """Wertreferenzierung: ein Uebernahme-Vorgang geaenderter Werte in Testfaelle.
+
+    payload_json haelt je Testfall-Wert alten und neuen Text sowie den vorherigen Modellstand der
+    betroffenen Generierungen; damit laesst sich der Vorgang zuruecknehmen.
+    """
+    __tablename__ = "value_change_sets"
+    id = Column(Integer, primary_key=True)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    reverted_at = Column(DateTime, nullable=True)
+    payload_json = Column(Text, nullable=False)
+
 
 class Rule(Base):
     """

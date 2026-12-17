@@ -19,7 +19,7 @@ from ..database import get_db
 from ..project_access import project_access
 from ..auth_deps import require_api_capable, require_writer, require_scope
 from ..api_types import DbId
-from .. import generation_snapshot, models, schemas
+from .. import generation_snapshot, models, schemas, value_references
 from ..config import get_max_testcases, get_max_combinations, get_generation_timeout, get_max_tuples  # REQ-4018: konfigurierbare Obergrenze
 from ..export_utils import ConcreteValues, escape_spreadsheet_value  # B-05, REQ-6007
 from combinatorics.utils import compute_cartesian_size
@@ -572,6 +572,7 @@ def generate(
     db.flush()
     db.refresh(gen)
     apply_to_generation(db, gen)
+    value_references.link_generations(db, [gen.id])
     if export is None or persist:
         # Abdeckung einmal beim Anlegen berechnen und speichern
         from .api_coverage import store_generation_coverage
@@ -944,6 +945,8 @@ def update_testcase_assignment(
         # B-18: category_name aktualisieren falls Kategorie umbenannt wurde
         if testcase_value.category_name != category.name:
             testcase_value.category_name = category.name
+    # Wertreferenzierung: bekannter Wert wird verknuepft, freier Text nicht
+    testcase_value.value_id = value_references.resolve(db, category.id, payload.value)
 
     # Orakel-Regeln: von Hand gesetzte Ergebnisse werden beim Neuberechnen nicht ueberschrieben;
     # eine geleerte Zelle darf wieder aus den Regeln gefuellt werden.

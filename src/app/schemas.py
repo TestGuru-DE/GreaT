@@ -279,6 +279,8 @@ class GenerationSummary(BaseModel):
     base_generation_id: Optional[int] = None
     base_generation_name: Optional[str] = None
     delta_counts: Optional[Dict[str, int]] = None
+    # Wertreferenzierung: Anzahl Testfall-Werte mit offener Wertaenderung
+    value_updates: int = 0
     model_config = ConfigDict(from_attributes=True)
 
 # REQ-2002: Bulk-Delete

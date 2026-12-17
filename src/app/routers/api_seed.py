@@ -23,7 +23,7 @@ from ..database import get_db
 from ..project_access import project_access
 from ..auth_deps import require_api_capable, require_writer
 from ..api_types import DbId
-from .. import generation_snapshot, models, schemas
+from .. import generation_snapshot, models, schemas, value_references
 from ..services_seed import (
     create_seed_set,
     get_seed_set,
@@ -354,10 +354,14 @@ def api_gap_fill(
     # Orakel-Regeln: Herkunft der Ergebniswerte uebernommener Testfaelle (nach Name) mitnehmen,
     # damit von Hand eingetragene Ergebnisse geschuetzt bleiben.
     old_sources = {}
+    # Wertreferenzierung: Verknuepfung uebernommener Werte (auch noch nicht nachgezogener) behalten
+    old_links = {}
     for old_tc in db.query(models.TestCase).filter(models.TestCase.generation_id == gid):
         for v in old_tc.values:
             if v.source:
                 old_sources[(old_tc.name, v.category_id)] = (v.value, v.source, v.oracle_rule_id)
+            if v.value_id is not None:
+                old_links[(v.category_id, v.value)] = v.value_id
 
     for idx, tc_data in enumerate(new_tcs, start=1):
         tc = models.TestCase(
@@ -375,6 +379,7 @@ def api_gap_fill(
                     category_id=cat.id,
                     category_name=cat.name,
                     value=tc_data[cat.name],
+                    value_id=old_links.get((cat.id, tc_data[cat.name])),
                 )
                 old = old_sources.get((tc.name, cat.id))
                 if old is not None and old[0] == row.value:
@@ -383,6 +388,7 @@ def api_gap_fill(
 
     db.flush()
     apply_to_generation(db, new_gen)
+    value_references.link_generations(db, [new_gen.id])
     from .api_coverage import store_generation_coverage
     store_generation_coverage(db, new_gen)
     db.commit()

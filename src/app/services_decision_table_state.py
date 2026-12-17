@@ -21,7 +21,7 @@ from typing import Any, Optional
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from . import generation_snapshot, models
+from . import generation_snapshot, models, value_references
 
 DONT_CARE = "-"
 _WORDS = {
@@ -227,6 +227,7 @@ def create_generation(db: Session, project_id: int, lang: str = "de") -> models.
             raw = rule.get("effects", {}).get(str(effect.id))
             db.add(models.TestCaseValue(testcase_id=testcase.id, category_id=effect.id, category_name=effect.name,
                                         value=_effect_value(raw, state.effect_mode, yes_no[effect.id], lang)))
+    value_references.link_generations(db, [generation.id])
     from .routers.api_coverage import store_generation_coverage
     store_generation_coverage(db, generation)
     db.commit()

@@ -16,7 +16,7 @@ from datetime import datetime
 from sqlalchemy import DateTime
 from sqlalchemy.orm import Session
 
-from . import models
+from . import models, value_references
 from .config import JWT_SECRET_KEY
 from .models.auth import User
 from .models.seed import SeedSet
@@ -101,6 +101,9 @@ def restore(db: Session, pid: int, payload: dict) -> models.Generation:
     abgeleitete Generierungen zeigen wieder auf die wiederhergestellte Basis."""
     data = _verify(pid, payload)
     cats = {c for (c,) in db.query(models.Category.id).filter(models.Category.project_id == pid)}
+    # Wertreferenzierung: nur Verknuepfungen auf Werte dieses Projekts in derselben Kategorie behalten
+    value_cats = dict(db.query(models.Value.id, models.Value.category_id)
+                      .filter(models.Value.category_id.in_(cats))) if cats else {}
     oracles = {o for (o,) in db.query(models.OracleRule.id).filter(models.OracleRule.project_id == pid)}
     users = {u for (u,) in db.query(User.id)}
     gens = {g for (g,) in db.query(models.Generation.id).filter(models.Generation.project_id == pid)}
@@ -129,9 +132,12 @@ def restore(db: Session, pid: int, payload: dict) -> models.Generation:
         db.flush()
         for v_data in tc_data.get("values") or []:
             val = models.TestCaseValue(testcase_id=tc.id)
+            cat_id = keep(v_data.get("category_id"), cats)
+            vid = v_data.get("value_id")
             _apply(val, {
                 **v_data,
-                "category_id": keep(v_data.get("category_id"), cats),
+                "category_id": cat_id,
+                "value_id": vid if cat_id is not None and value_cats.get(vid) == cat_id else None,
                 "oracle_rule_id": keep(v_data.get("oracle_rule_id"), oracles),
                 "last_modified_by": keep(v_data.get("last_modified_by"), users),
             })
@@ -141,4 +147,5 @@ def restore(db: Session, pid: int, payload: dict) -> models.Generation:
         (db.query(models.Generation)
          .filter(models.Generation.project_id == pid, models.Generation.base_generation_id == old_id)
          .update({models.Generation.base_generation_id: gen.id}, synchronize_session=False))
+    value_references.link_generations(db, [gen.id])
     return gen

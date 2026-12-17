@@ -34,6 +34,7 @@ from .routers import (
     api_coverage,     # REQ-6008: Abdeckungsanzeige
     api_seed,         # REQ-6009: Seeds und Lueckenschluss
     api_project_info,  # Projektinformationen und Dateianhaenge
+    api_value_updates,  # Wertreferenzierung
     auth,
 )
 from .routers import api_tokens  # REQ-6012
@@ -42,6 +43,7 @@ from .system_dataclasses import seed_system_dataclasses
 from .seed_example import seed_example_analyses, seed_example_project
 from .bootstrap import ensure_first_admin, backfill_default_password_flags
 from .datavalidation import repair_cycles_on_startup
+from . import value_references  # Wertreferenzierung
 from .middleware.docs_auth import DocsAuthMiddleware
 from .logging_config import setup_logging, get_logger
 
@@ -64,6 +66,9 @@ async def lifespan(app: FastAPI):
     db = SessionLocal()
     try:
         seed_system_dataclasses(db)
+        # Wertreferenzierung: alte, flache Datenklassen einmalig in Datenknoten ueberfuehren
+        from .legacy_dataclasses import migrate_once
+        migrate_once(db)
         seed_example_project(db)  # REQ-4017: Beispielprojekt Portoberechnung
         seed_example_analyses(db)  # Beispiel-Analysen der KI-Anforderungs-Analyse
         from .review.lists import seed_review_lists
@@ -362,6 +367,17 @@ def _migrate_db() -> None:
             conn.exec_driver_sql("ALTER TABLE testcases ADD COLUMN last_modified_at DATETIME")
         # Orakel-Regeln: Herkunft der Ergebniswerte
         _add_columns(conn, "testcase_values", {"source": "VARCHAR(10)", "oracle_rule_id": "INTEGER"})
+        # Wertreferenzierung: Testfall-Werte mit dem Kategorie-Wert verknuepfen (Rueckfuellung idempotent)
+        _add_columns(conn, "testcase_values",
+                     {"value_id": 'INTEGER REFERENCES "values"(id) ON DELETE SET NULL'})
+        if {c[1] for c in conn.exec_driver_sql("PRAGMA table_info('testcase_values')").fetchall()}:
+            conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_testcase_values_value_id "
+                                 "ON testcase_values (value_id)")
+            # Suche (Kategorie, Text) -> Wert fuer Rueckfuellung und Verknuepfen neuer Testfaelle.
+            # Bewusst nur auf category_id: ein Index mit "value" aenderte die Reihenfolge ungeordneter
+            # Werteabfragen (alphabetisch statt Anlagereihenfolge).
+            conn.exec_driver_sql('CREATE INDEX IF NOT EXISTS ix_values_category_id ON "values" (category_id)')
+            value_references.link_all(conn)
         # KI-Analyse: zweite Kette (Regeln) und Regel-Laeufe
         _add_columns(conn, "ai_agent_steps", {"chain": "VARCHAR(20) NOT NULL DEFAULT 'values'"})
         _add_columns(conn, "ai_runs", {"kind": "VARCHAR(20) NOT NULL DEFAULT 'values'",
@@ -407,6 +423,7 @@ app.include_router(api_oracle.router, prefix="/api/v1")  # Orakel-Regeln (Prefix
 app.include_router(api_coverage.router, prefix="/api")          # REQ-6008: Abdeckungsanzeige
 app.include_router(api_seed.router, prefix="/api")              # REQ-6009: Seeds + Lueckenschluss
 app.include_router(api_project_info.router, prefix="/api")      # Projektinformationen
+app.include_router(api_value_updates.router, prefix="/api")     # Wertreferenzierung
 app.include_router(auth.router)  # REQ-4001: Login/JWT (Prefix /auth)
 app.include_router(api_tour.router)  # Einsteiger-Tour (Prefix /auth/me/tour)
 
@@ -425,6 +442,7 @@ app.include_router(api_datanodes.router, prefix="/api/v1")
 app.include_router(api_coverage.router, prefix="/api/v1")  # REQ-6008: v1-Alias
 app.include_router(api_seed.router, prefix="/api/v1")      # REQ-6009: v1-Alias
 app.include_router(api_project_info.router, prefix="/api/v1")
+app.include_router(api_value_updates.router, prefix="/api/v1")
 
 
 def _v1_alias(router):
