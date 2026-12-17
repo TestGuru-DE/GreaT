@@ -11,6 +11,7 @@ import ExportFormatDropdown from "./ExportFormatDropdown";
 import CoverageOverviewMatrix from "./CoverageOverviewMatrix";
 import CoverageCurve from "./CoverageCurve";
 import { ModelChangeBadge, ModelChangeDetails } from "./ModelChangeHint";
+import ValueUpdatesDialog, { ValueUpdatesBadge } from "./ValueUpdatesDialog";
 import { StableDeltaDetails } from "./StableDelta";
 import { BarChart3, ClipboardList, GitBranch, GitCompare, Pencil, RotateCcw, Trash2, Wand2 } from "lucide-react";
 import { useTourStore } from "../store/tourStore";
@@ -33,6 +34,7 @@ export default function GenerationsPanel({ projectId }: Props) {
   const [stableId, setStableId] = useState<number | null>(null);
   const [fillingId, setFillingId] = useState<number | null>(null);
   const [rerunId, setRerunId] = useState<number | null>(null);
+  const [valueUpdatesId, setValueUpdatesId] = useState<number | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -173,6 +175,11 @@ export default function GenerationsPanel({ projectId }: Props) {
 
   return (
     <div className="flex flex-col gap-2">
+      {valueUpdatesId !== null && (
+        <ValueUpdatesDialog projectId={projectId} focusGenerationId={valueUpdatesId}
+          onClose={() => setValueUpdatesId(null)}
+          onApplied={(r) => useToastStore.getState().add(t("valueUpdates.applied", { count: r.updated }))} />
+      )}
       {msg && <div className="banner banner-success text-sm" data-testid="generations-panel-msg">{msg}</div>}
       {error && (
         <div role="alert" className="px-4 py-2 bg-theme-surface border border-theme-danger rounded-lg text-theme-danger text-sm">
@@ -220,6 +227,7 @@ export default function GenerationsPanel({ projectId }: Props) {
             )}
             <ModelChangeBadge generationId={g.id} changed={g.model_changed} open={diffId === g.id}
               onToggle={() => setDiffId((cur) => (cur === g.id ? null : g.id))} />
+            <ValueUpdatesBadge generationId={g.id} count={g.value_updates} onOpen={() => setValueUpdatesId(g.id)} />
           </div>
           <div className="flex flex-wrap items-center gap-1 shrink-0">
             <button onClick={() => startEdit(g)} title={t('generationsPanel.editTitle')} aria-label={t('generationsPanel.editTitle')} className="btn-secondary btn-icon !p-1.5"><Pencil className="w-4 h-4" aria-hidden="true" /></button>

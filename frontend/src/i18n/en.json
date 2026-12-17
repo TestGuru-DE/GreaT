@@ -71,7 +71,9 @@
       "bva_unknown_option": "Unknown option for this data type: {{options}}",
       "bva_invalid_option": "Invalid option",
       "bva_invalid_points": "2, 3 or 4 points per boundary are possible",
-      "bva_unknown_type": "Unknown data type"
+      "bva_unknown_type": "Unknown data type",
+      "value_change_set_not_found": "The change was not found.",
+      "value_change_set_reverted": "The change has already been undone."
     }
   },
   "home": {
@@ -2890,7 +2892,8 @@
     "generateDecisionTable": "Decision table generated",
     "collapseDecisionTable": "Decision table collapsed",
     "renameGeneration": "Generation renamed",
-    "deleteGeneration": "Generation deleted"
+    "deleteGeneration": "Generation deleted",
+    "applyValueUpdates": "Values applied to test cases"
   },
   "pageTitle": {
     "app": "G.R.E.A.T.",
@@ -2912,5 +2915,24 @@
     "deleted": "Seed set deleted",
     "imported": "{{count}} seeds imported",
     "gapFilled": "Gap fill: {{count}} added"
+  },
+  "valueUpdates": {
+    "title": "Apply changed values to test cases?",
+    "intro": "These values were changed. The test cases still contain the old value. Choose which changes to apply to which generations.",
+    "selectAll": "Select all",
+    "becomes": "becomes",
+    "usage_one": "{{count}} test case in {{generations}} generation(s)",
+    "usage_other": "{{count}} test cases in {{generations}} generation(s)",
+    "testcases_one": "{{count}} test case",
+    "testcases_other": "{{count}} test cases",
+    "badge_one": "{{count}} value change pending",
+    "badge_other": "{{count}} value changes pending",
+    "badgeTitle": "Test cases still contain old values – show and apply",
+    "later": "Later",
+    "apply": "Apply",
+    "applying": "Applying …",
+    "applied_one": "{{count}} test case value updated",
+    "applied_other": "{{count}} test case values updated",
+    "error": "The changes could not be applied."
   }
 }

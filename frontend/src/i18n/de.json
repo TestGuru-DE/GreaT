@@ -71,7 +71,9 @@
       "bva_unknown_option": "Unbekannte Option für diesen Datentyp: {{options}}",
       "bva_invalid_option": "Ungültige Option",
       "bva_invalid_points": "Es sind 2, 3 oder 4 Punkte pro Grenze möglich",
-      "bva_unknown_type": "Unbekannter Datentyp"
+      "bva_unknown_type": "Unbekannter Datentyp",
+      "value_change_set_not_found": "Die Änderung wurde nicht gefunden.",
+      "value_change_set_reverted": "Die Änderung wurde bereits zurückgenommen."
     }
   },
   "home": {
@@ -2890,7 +2892,8 @@
     "generateDecisionTable": "Entscheidungstabelle erzeugt",
     "collapseDecisionTable": "Entscheidungstabelle zusammengefasst",
     "renameGeneration": "Generierung umbenannt",
-    "deleteGeneration": "Generierung gelöscht"
+    "deleteGeneration": "Generierung gelöscht",
+    "applyValueUpdates": "Werte in Testfälle übernommen"
   },
   "pageTitle": {
     "app": "G.R.E.A.T.",
@@ -2912,5 +2915,24 @@
     "deleted": "Seed-Satz gelöscht",
     "imported": "{{count}} Seeds importiert",
     "gapFilled": "Lückenschluss: {{count}} ergänzt"
+  },
+  "valueUpdates": {
+    "title": "Geänderte Werte in Testfälle übernehmen?",
+    "intro": "Diese Werte wurden geändert. Die Testfälle enthalten noch den alten Wert. Wählen Sie aus, welche Änderungen in welche Generierungen übernommen werden.",
+    "selectAll": "Alle auswählen",
+    "becomes": "wird zu",
+    "usage_one": "{{count}} Testfall in {{generations}} Generierung(en)",
+    "usage_other": "{{count}} Testfälle in {{generations}} Generierung(en)",
+    "testcases_one": "{{count}} Testfall",
+    "testcases_other": "{{count}} Testfälle",
+    "badge_one": "{{count}} Wertänderung offen",
+    "badge_other": "{{count}} Wertänderungen offen",
+    "badgeTitle": "Testfälle enthalten noch alte Werte – anzeigen und übernehmen",
+    "later": "Später",
+    "apply": "Übernehmen",
+    "applying": "Wird übernommen …",
+    "applied_one": "{{count}} Testfallwert aktualisiert",
+    "applied_other": "{{count}} Testfallwerte aktualisiert",
+    "error": "Die Änderungen konnten nicht übernommen werden."
   }
 }

@@ -12,6 +12,7 @@ import { useKeyboardNav } from "../hooks/useKeyboardNav";
 import ContextMenu, { type ContextMenuItem } from "./ContextMenu";
 import { BVADialog } from "./bva/BVADialog";
 import DataNodeApplyDialog from "./DataNodeApplyDialog";
+import ValueUpdatesDialog from "./ValueUpdatesDialog";
 import { useProjectHistory } from "../store/projectHistoryStore";
 import { deleteWithConstraintCheck } from "../lib/constraintReference";
 import { useTourStore } from "../store/tourStore";
@@ -120,6 +121,8 @@ export default function CategoryTree({ projectId, readOnly = false }: Props) {
   const [bvaDialogOpen, setBvaDialogOpen] = useState<{ id: number; name: string } | null>(null);
   // REQ-4018: Ziel-Dialog "Datenklasse anwenden auf:" (DataNode-Baum)
   const [dataNodeDialog, setDataNodeDialog] = useState<{ id: number; name: string } | null>(null);
+  // Wertreferenzierung: Rückfrage nach dem Umbenennen eines Werts (ID des umbenannten Werts)
+  const [valueUpdatesFor, setValueUpdatesFor] = useState<number | null>(null);
   const [dragOverId, setDragOverId] = useState<number | null>(null);
   // Massenbearbeitung: Mehrfachauswahl von Werten (Strg/Cmd-Klick, Umschalt-Klick)
   const [multiSel, setMultiSel] = useState<number[]>([]);
@@ -392,10 +395,14 @@ export default function CategoryTree({ projectId, readOnly = false }: Props) {
     setEditingVal({ catId, valId }); setEditingValName(val);
   };
   const confirmEditVal = async (catId: number, valId: number) => {
-    if (!editingValName.trim()) { setEditingVal(null); return; }
+    const name = editingValName.trim();
+    const old = (values[catId] ?? []).find((v) => v.id === valId)?.value;
+    if (!name || name === old) { setEditingVal(null); return; }
     try {
-      await renameValue(catId, valId, editingValName.trim());  // BUG C-18: mit serverseitigem Undo
+      await renameValue(catId, valId, name);  // BUG C-18: mit serverseitigem Undo
       toast.add(t("categoryTree.toast.valueRenamed"));
+      // Wertreferenzierung: nachfragen, ob Testfälle mit dem alten Wert angepasst werden sollen
+      setValueUpdatesFor(valId);
     } catch (e) { toast.add(errorText(e, t("categoryTree.toast.errorRename")), "error"); }
     setEditingVal(null);
   };
@@ -874,6 +881,14 @@ export default function CategoryTree({ projectId, readOnly = false }: Props) {
         </ul>
       )}
 
+      {valueUpdatesFor !== null && (
+        <ValueUpdatesDialog
+          projectId={projectId}
+          focusValueIds={[valueUpdatesFor]}
+          onClose={() => setValueUpdatesFor(null)}
+          onApplied={(r) => toast.add(t("valueUpdates.applied", { count: r.updated }))}
+        />
+      )}
       {/* REQ-4018: Datenklasse anwenden (DataNode-Baum) */}
       {dataNodeDialog && (
         <DataNodeApplyDialog
