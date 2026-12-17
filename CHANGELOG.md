@@ -2,6 +2,18 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [Unreleased]
+
+### 🔗 Wertreferenzierung
+- Werte in Testfällen sind jetzt mit den Werten in Kategorien & Werte verknüpft. Vorhandene Generierungen werden beim Start automatisch verknüpft.
+- Umbenennen eines Werts zieht neben den Regeln jetzt auch Orakel-Ergebnisse, Seed-Sätze und die gespeicherte Entscheidungstabelle mit.
+- Testfälle werden nie ungefragt geändert: Nach dem Umbenennen fragt G.R.E.A.T., ob die Testfälle angepasst werden sollen. Bei mehreren offenen Änderungen gibt es eine Auswahl, je Änderung auch nach Generierung. Die Übernahme lässt sich rückgängig machen.
+- Generierungen mit noch nicht übernommenen Änderungen zeigen den Hinweis „Wertänderungen offen“.
+- Neue Schnittstelle: `GET /api/projects/{pid}/value-updates`, `POST …/value-updates/apply`, `POST …/value-updates/change-sets/{id}/revert`.
+
+### ⚡ Geändert
+- Datenklassen aus dem alten, flachen System erscheinen nach dem Update einmalig als Datenklassen im Baum; auch ältere Datensicherungen mit solchen Datenklassen werden so eingelesen. Die alte Schnittstelle `/api/dataclasses` ist als veraltet markiert.
+
 ## [2.4.4] – 2026-12-23 – Korrektur beim ersten Passwortwechsel
 
 ### 🔧 Korrekturen

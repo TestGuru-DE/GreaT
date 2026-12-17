@@ -79,6 +79,7 @@
    - 6.14 Generierungen wiederholen
    - 6.15 Modell seit der Generierung geändert
    - 6.16 Stabil neu generieren (Delta)
+   - 6.17 Geänderte Werte in Testfälle übernehmen
 7. [Risikoabdeckung](#7-risikoabdeckung)
    - 7.1 Risikoabdeckung pro Testfall
    - 7.2 Risikoabdeckungs-Prozentsatz
@@ -384,7 +385,7 @@ Jede Kategorie kann beliebig viele Werte enthalten. Werte stellen die möglichen
 | Aktion | Wie |
 |--------|-----|
 | **Wert hinzufügen** | Klick auf "+" neben der Kategorie |
-| **Wert umbenennen** | Rechtsklick → "Umbenennen" oder **F2** |
+| **Wert umbenennen** | Rechtsklick → "Umbenennen" oder **F2**; kommt der Wert in Testfällen vor, fragt G.R.E.A.T., ob sie angepasst werden sollen (6.17) |
 | **Wert löschen** | Rechtsklick → "Löschen" |
 | **Werte sortieren** | Drag & Drop im Wertelistenbereich |
 | **Werteliste einfügen** | Liste kopieren (eine Zeile je Wert, auch Spalte oder Zeile aus einer Tabelle) und ins Feld „Neuer Wert“ einfügen |
@@ -1265,6 +1266,28 @@ Strategie, Stärke t, "Regeln anwenden", "Höchstens ein Fehlerwert" und das Lim
 | **JSON** | alle Testfälle mit Status und Änderungen, dazu Basis und Zahlen |
 
 So pflegen Sie im Testmanagement nur, was sich geändert hat: neue Testfälle anlegen, geänderte anpassen, entfallene schließen.
+
+### 6.17 Geänderte Werte in Testfälle übernehmen
+
+Die Werte in den Testfällen sind mit den Werten in **Kategorien & Werte** verknüpft. Benennen Sie einen Wert um (z. B. "Paket" in "Paket bis 5 kg"), ändert G.R.E.A.T. sofort alles, was zum Modell gehört: klassische Regeln, Orakel-Ergebnisse, Seed-Sätze und die gespeicherte Entscheidungstabelle. Die **Testfälle** ändert G.R.E.A.T. nie ungefragt.
+
+Stattdessen erscheint nach dem Umbenennen die Frage **"Geänderte Werte in Testfälle übernehmen?"**, wenn der Wert in Testfällen vorkommt:
+
+- Jede offene Änderung steht mit altem und neuem Wert, der Zahl der Testfälle und den betroffenen Generierungen in der Liste. Der gerade umbenannte Wert ist vorausgewählt.
+- Haben Sie mehrere Werte umbenannt, ohne sie zu übernehmen, stehen alle zur Auswahl. **"Alle auswählen"** wählt alle aus.
+- Je Änderung können Sie einzelne Generierungen abwählen, z. B. eine Generierung, deren Testfälle schon ausgeführt wurden.
+- **"Übernehmen"** ändert die ausgewählten Testfälle; **"Später"** lässt alles unverändert.
+
+Noch nicht übernommene Änderungen zeigt jede betroffene Generierung mit dem Hinweis **"Wertänderungen offen"** (im Projekt und auf der Seite **Generierungen**). Ein Klick darauf öffnet dieselbe Auswahl, vorausgewählt für diese Generierung.
+
+Gut zu wissen:
+
+- Die Übernahme ist **ein** Schritt für Rückgängig/Wiederholen (Strg+Z / Strg+Y). Auf der Seite **Generierungen** bietet der Hinweis nach dem Übernehmen "Rückgängig" an. Danach sind die Änderungen wieder offen.
+- Benennen Sie einen Wert mehrmals um, steht nur der aktuelle Name zur Übernahme an (z. B. "Paket" → "Paket bis 5 kg"). Benennen Sie ihn zurück, ist nichts mehr offen.
+- Von Hand eingetragene Werte, die keinem Wert der Kategorie entsprechen, bleiben unverändert.
+- Nach der Übernahme gilt die Umbenennung auch im Modellstand der Generierung als erledigt: Der Hinweis "Modell geändert" (6.15) verschwindet, wenn es keine weiteren Änderungen gibt. Die Abdeckung wird neu berechnet.
+- Löschen Sie einen Wert, behalten die Testfälle den Text; die Verknüpfung entfällt.
+- Datensicherungen enthalten die Verknüpfung nicht. Nach dem Wiederherstellen verknüpft G.R.E.A.T. die Testfälle wieder über den Text; noch nicht übernommene Änderungen gelten dann als erledigt.
 
 ---
 

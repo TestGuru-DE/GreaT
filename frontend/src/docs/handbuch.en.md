@@ -79,6 +79,7 @@
    - 6.14 Repeating a generation
    - 6.15 Model changed since the generation
    - 6.16 Regenerating stably (delta)
+   - 6.17 Applying changed values to test cases
 7. [Risk Coverage](#7-risk-coverage)
    - 7.1 Risk coverage per test case
    - 7.2 Risk coverage percentage
@@ -384,7 +385,7 @@ Each category can contain any number of values. Values represent the possible in
 | Action | How |
 |--------|-----|
 | **Add value** | Click "+" next to the category |
-| **Rename value** | Right-click → "Rename (F2)" or **F2** |
+| **Rename value** | Right-click → "Rename (F2)" or **F2**; if the value occurs in test cases, G.R.E.A.T. asks whether to update them (6.17) |
 | **Delete value** | Right-click → "Delete" |
 | **Sort values** | Drag & drop in the value list |
 | **Paste a value list** | Copy a list (one line per value, also a column or row from a spreadsheet) and paste it into the "New value" field |
@@ -1268,6 +1269,28 @@ Strategy, strength t, "Apply rules", "At most one error value" and the limit are
 | **JSON** | all test cases with status and changes, plus base and counts |
 
 This way you only maintain what changed in your test management tool: create new test cases, update changed ones, close removed ones.
+
+### 6.17 Applying changed values to test cases
+
+The values in the test cases are linked to the values in **Categories & Values**. When you rename a value (e.g. "Parcel" to "Parcel up to 5 kg"), G.R.E.A.T. immediately updates everything that belongs to the model: classic rules, oracle results, seed sets and the saved decision table. G.R.E.A.T. never changes the **test cases** without asking.
+
+Instead, after renaming, the question **"Apply changed values to test cases?"** appears if the value occurs in test cases:
+
+- Each pending change is listed with the old and new value, the number of test cases and the affected generations. The value you just renamed is preselected.
+- If you renamed several values without applying them, all of them can be selected. **"Select all"** selects all of them.
+- For each change you can deselect individual generations, e.g. a generation whose test cases have already been executed.
+- **"Apply"** changes the selected test cases; **"Later"** leaves everything unchanged.
+
+Every affected generation shows changes that have not been applied yet with the hint **"value changes pending"** (in the project and on the **Generations** page). Clicking it opens the same selection, preselected for this generation.
+
+Good to know:
+
+- Applying is **one** step for undo/redo (Ctrl+Z / Ctrl+Y). On the **Generations** page, the message after applying offers "Undo". Afterwards the changes are pending again.
+- If you rename a value several times, only the current name is offered (e.g. "Parcel" → "Parcel up to 5 kg"). If you rename it back, nothing is pending any more.
+- Manually entered values that do not match a value of the category stay unchanged.
+- After applying, the rename also counts as done in the generation's model state: the hint "Model changed" (6.15) disappears if there are no other changes. The coverage is recalculated.
+- If you delete a value, the test cases keep the text; the link is removed.
+- Backups do not contain the link. After restoring, G.R.E.A.T. links the test cases again by their text; changes that had not been applied then count as done.
 
 ---
 
