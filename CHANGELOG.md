@@ -2,7 +2,9 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
-## [Unreleased]
+## [2.4.2] – 2026-12-16 – Kompatibilität, Grenzwertanalyse und Korrekturen
+
+Wartungsrelease: Jede Version wird jetzt automatisch gegen alle Releases ab 1.12.0 geprüft, die Grenzwertanalyse rechnet nur noch an einer Stelle, und die Abdeckung steht direkt nach der Generierung bereit.
 
 ### 🔁 Kompatibilität
 - Jede neue Version wird automatisch gegen alle Releases ab 1.12.0 geprüft: Die Datenbank älterer Installationen wird beim Start aktualisiert, und Datensicherungen, Modelldateien und Projektarchive älterer Versionen lassen sich einspielen. Ablauf und Kompatibilitätsfenster: `docs/RELEASE_CHECKLISTE.md`.
