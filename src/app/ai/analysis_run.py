@@ -61,7 +61,9 @@ _QUOTE_CHARS = "\"'„“”«»‚‘’"
 _SKIP_CHARS = set("*_`#|>") | set(_QUOTE_CHARS)          # Markdown-Zeichen und Anfuehrungszeichen
 _FOLD = {"×": "x", "–": "-", "—": "-", "\u00a0": " "}
 _PREFIX_RE = re.compile(r"^\s*[^:\n]{1,40}:\s+")          # Verweis wie "AK2:" oder "Beispiel:" vor dem Zitat
-_ELLIPSIS_RE = re.compile(r"\s*(?:\.{3,}|…|[:;]\s)\s*")   # Auslassungen und Trenner (Tabellenzellen "Fall: Wert")
+# Auslassungen und Trenner (Tabellenzellen "Fall: Wert"). Kein \s* am Anfang: bei vielen Leerzeichen wuerde die
+# Suche sehr langsam; Leerraum am Rand der Teile entfernt _fragments
+_ELLIPSIS_RE = re.compile(r"(?:\.{3,}|…|[:;]\s)\s*")
 _INNER_QUOTE_RE = re.compile(r"['„“\"‚‘]([^'„“”\"‚‘’]{3,})['“”\"‘’]")   # zitierte Stellen in einem Verweis
 _FRAGMENT_MIN = 3
 _COVERAGE = 0.6
@@ -309,7 +311,8 @@ def catalog_text(catalog: List[dict], language: str = "de") -> str:
     return "\n".join(lines) or "-"
 
 
-_KIND_SUFFIX = re.compile(r"\s*[(\[](?:g(?:ü|ue)ltig|ung(?:ü|ue)ltig|valid|invalid|grenzwert|boundary)[)\]]\s*$",
+# Kein \s* am Anfang (Laufzeit, siehe _ELLIPSIS_RE); strip_kind_suffix entfernt den Leerraum davor
+_KIND_SUFFIX = re.compile(r"[(\[](?:g(?:ü|ue)ltig|ung(?:ü|ue)ltig|valid|invalid|grenzwert|boundary)[)\]]\s*$",
                           re.IGNORECASE)
 
 

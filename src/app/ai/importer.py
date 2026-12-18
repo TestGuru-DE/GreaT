@@ -124,6 +124,19 @@ def _heading_tree(sections: List[tuple]) -> List[Item]:
     return root
 
 
+# Ende der Ueberschrift (Leerraum, schliessende #) kuerzt _heading: im Ausdruck selbst wuerde die Suche bei
+# vielen Leerzeichen sehr langsam und hielte alle Anfragen auf
+_HEADING_RE = re.compile(r"^(#{1,6})\s+(\S.*)$")
+
+
+def _heading(line: str) -> Optional[tuple]:
+    """(Ebene, Titel) einer Markdown-Ueberschrift, sonst None."""
+    m = _HEADING_RE.match(line)
+    if m is None:
+        return None
+    return len(m.group(1)), m.group(2).rstrip().rstrip("#").rstrip() or "#"
+
+
 def parse_markdown(text: str, name: str) -> List[Item]:
     sections: List[list] = []
     current = [0, name, []]
@@ -131,10 +144,10 @@ def parse_markdown(text: str, name: str) -> List[Item]:
     for line in _norm(text).split("\n"):
         if line.strip().startswith("```"):
             in_code = not in_code
-        m = None if in_code else re.match(r"^(#{1,6})\s+(.+?)\s*#*\s*$", line)
-        if m:
+        heading = None if in_code else _heading(line)
+        if heading:
             sections.append(current)
-            current = [len(m.group(1)), m.group(2).strip(), []]
+            current = [*heading, []]
         else:
             current[2].append(line)
     sections.append(current)
