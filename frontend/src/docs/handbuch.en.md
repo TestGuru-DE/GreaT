@@ -1386,6 +1386,7 @@ In the "JSON (data-driven)" format, `id`, `has_error_value` and `origin` keep th
 
 - Column headers follow the language of the user interface. Via the API, `?lang=de|en` selects the language; if it is not given, the `Accept-Language` header applies, otherwise German.
 - G.R.E.A.T. stores very long values from boundary value analysis (string length over 500 characters) as placeholders, e.g. `<STR len=1001 charset=alnum>`. When the test cases are exported, the placeholder becomes a real string of the given length; the same placeholder always produces the same string. In the user interface and in the model file, the placeholder stays as it is.
+- Two limits apply to long values that are written out: a value with more than 1 million characters stays a placeholder in the export as well. If all long values of an export have more than 50 million characters in total, the export stops with a message; in that case, use fewer or shorter long values. Every test case counts separately, even if the same value occurs several times.
 
 ### 8.6 Further export formats
 
