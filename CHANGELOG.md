@@ -2,6 +2,17 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [2.4.3] – 2026-12-18 – Sicherheit und Stabilität
+
+Sicherheitsrelease. Das Update wird allen Installationen empfohlen.
+
+### 🔒 Sicherheit
+- Projektfreigaben: IDs in Adressen und Anfragen werden strenger geprüft; nicht eindeutig lesbare IDs werden mit „Ungültige ID“ abgewiesen.
+- Textimport der Anforderungsanalyse: Sehr lange Leerzeichenfolgen verlangsamen den Server nicht mehr.
+- Testfall-Export: Lange Werte werden nur bis 1 Million Zeichen ausgeschrieben, längere bleiben als Platzhalter stehen. Ein Export mit mehr als 50 Millionen Zeichen an Langwerten bricht mit einer Meldung ab. Ungültige Platzhalter führen nicht mehr zu einem Fehler.
+
+**Empfehlung nach dem Update:** Prüfen Sie die Mitgliederlisten Ihrer Projekte auf unerwartete Einträge.
+
 ## [2.4.2] – 2026-12-16 – Kompatibilität, Grenzwertanalyse und Korrekturen
 
 Wartungsrelease: Jede Version wird jetzt automatisch gegen alle Releases ab 1.12.0 geprüft, die Grenzwertanalyse rechnet nur noch an einer Stelle, und die Abdeckung steht direkt nach der Generierung bereit.
