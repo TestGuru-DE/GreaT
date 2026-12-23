@@ -39,11 +39,12 @@ export default function App() {
   const [, setThemeUpdate] = useState(0);
   const location = useLocation();
   const isPublicPage = location.pathname === "/login";
-  // Einsteiger-Tour: Fortschritt laden, sobald ein Nutzer angemeldet ist
+  // Einsteiger-Tour: Fortschritt laden, sobald ein Nutzer angemeldet ist (vor dem Pflicht-Passwortwechsel gesperrt)
   const userId = useAuthStore((s) => s.user?.user_id);
+  const passwordChangeRequired = useAuthStore((s) => s.passwordChangeRequired);
   useEffect(() => {
-    if (userId) useTourStore.getState().load();
-  }, [userId]);
+    if (userId && !passwordChangeRequired) useTourStore.getState().load();
+  }, [userId, passwordChangeRequired]);
 
   // Seitentitel je Route, auch nach Sprachwechsel
   const [lang, setLang] = useState(i18n.language);

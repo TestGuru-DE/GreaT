@@ -70,13 +70,15 @@ export default function TopNav() {
   const [query, setQuery] = useState("");
   // Updater: Admins sehen an "Einstellungen", wenn ein Update verfuegbar oder bereitgelegt ist
   const isAdmin = user?.role === "admin";
+  // Vor dem Pflicht-Passwortwechsel sperrt der Server diese Abfrage (403): gar nicht erst stellen
+  const passwordChangeRequired = useAuthStore((s) => s.passwordChangeRequired);
   const [updateHint, setUpdateHint] = useState(false);
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!isAdmin || passwordChangeRequired) return;
     updatesApi.get()
       .then((o) => setUpdateHint(Boolean(o.pending || (o.settings.mode !== "off" && o.status.update_available))))
       .catch(() => setUpdateHint(false));
-  }, [isAdmin]);
+  }, [isAdmin, passwordChangeRequired]);
   const searchRef = useRef<HTMLInputElement>(null);
   // Einsteiger-Tour: Punktestand in der Seitenleiste
   const tourLoaded = useTourStore((s) => s.loaded);
