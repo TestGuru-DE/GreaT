@@ -133,6 +133,36 @@ def stored(gen: models.Generation) -> Optional[Dict[str, Any]]:
     return snap if isinstance(snap, dict) else None
 
 
+def rename_value(snap: Dict[str, Any], category_id: int, value_id: int, old: str, new: str) -> bool:
+    """Umbenennung eines Werts im Schnappschuss nachziehen (Wertreferenzierung).
+
+    Wie beim Umbenennen im Modell gehen Regeln und Orakel-Ergebnisse dieser Kategorie mit.
+    Liefert True, wenn sich etwas geaendert hat.
+    """
+    hit = False
+    for c in snap.get("categories", []):
+        if c.get("id") != category_id:
+            continue
+        for v in c.get("values", []):
+            if v.get("id") == value_id and v.get("value") == old:
+                v["value"] = new
+                hit = True
+    if not hit:
+        return False
+    for r in snap.get("rules", []):
+        if r.get("if_category") == category_id and r.get("if_value") == old:
+            r["if_value"] = new
+        if r.get("then_category") == category_id:
+            if r.get("then_value") == old:
+                r["then_value"] = new
+            if isinstance(r.get("then_values"), list):
+                r["then_values"] = [new if x == old else x for x in r["then_values"]]
+    for o in snap.get("oracle_rules", []):
+        if o.get("result_category") == category_id and o.get("result_value") == old:
+            o["result_value"] = new
+    return True
+
+
 def changed(gen: models.Generation, current_hash: str) -> Optional[bool]:
     """True/False, ob sich das Modell seit der Generierung geaendert hat; None ohne Schnappschuss."""
     return None if not gen.model_hash else gen.model_hash != current_hash

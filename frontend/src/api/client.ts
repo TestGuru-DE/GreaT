@@ -283,7 +283,33 @@ export interface GenerationSummary {
   base_generation_id?: number | null;
   base_generation_name?: string | null;
   delta_counts?: DeltaCounts | null;
+  value_updates?: number;              // Wertreferenzierung: Testfall-Werte mit offener Wertänderung
 }
+
+// Wertreferenzierung: umbenannte Werte, die in Testfällen noch den alten Text haben
+export interface ValueUpdateGeneration { id: number; name: string; testcases: number; }
+export interface ValueUpdateItem {
+  value_id: number;
+  category_id: number;
+  category_name: string | null;
+  old_value: string;
+  new_value: string;
+  testcases: number;
+  generations: ValueUpdateGeneration[];
+}
+export interface ValueUpdateSelection { value_id: number; old_value: string; generation_ids?: number[]; }
+export interface ValueUpdateApplyResult { change_set_id: number | null; updated: number; generations: number[]; }
+export interface ValueUpdateRevertResult { reverted: number; skipped: number; }
+
+export const valueUpdatesApi = {
+  list: (projectId: number) =>
+    api.get<{ items: ValueUpdateItem[] }>(`/projects/${projectId}/value-updates`).then((r) => r.data.items),
+  apply: (projectId: number, items: ValueUpdateSelection[]) =>
+    api.post<ValueUpdateApplyResult>(`/projects/${projectId}/value-updates/apply`, { items }).then((r) => r.data),
+  revert: (projectId: number, changeSetId: number) =>
+    api.post<ValueUpdateRevertResult>(`/projects/${projectId}/value-updates/change-sets/${changeSetId}/revert`)
+      .then((r) => r.data),
+};
 
 interface DeltaCounts { unchanged: number; changed: number; new: number; removed: number; }
 interface RegenerateResult { generation_id: number; counts: DeltaCounts; warnings: string[]; }

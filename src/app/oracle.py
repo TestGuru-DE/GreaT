@@ -19,7 +19,7 @@ from typing import Dict, List, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
-from . import models
+from . import models, value_references
 from .constraints.ast_parser import MAX_LEAF_NODES, count_leaf_nodes, validate_expression
 from .constraints.evaluator_3vl import evaluate_3vl
 from .constraints.references import invalid_references, iter_references
@@ -169,16 +169,20 @@ def apply_to_generation(db: Session, generation: models.Generation) -> ApplyStat
                                                category_name=ev.category_names[cid], value="")
                     db.add(row)
                     tc.values.append(row)
+                if row.value != rule.result_value:
+                    row.value_id = None  # neu verknuepfen (Wertreferenzierung)
                 row.value = rule.result_value
                 row.source = SOURCE_ORACLE
                 row.oracle_rule_id = rule.id
                 stats.filled += 1
             elif row is not None and row.source == SOURCE_ORACLE:
                 row.value = ""
+                row.value_id = None
                 row.source = None
                 row.oracle_rule_id = None
                 stats.cleared += 1
     db.flush()
+    value_references.link_generations(db, [generation.id])
     return stats
 
 

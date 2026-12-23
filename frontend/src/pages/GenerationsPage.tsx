@@ -4,13 +4,14 @@
 // BUG K-09: Abdeckung (REQ-6008) und Lückenschluss (REQ-6009) eingebunden
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { generateApi, projectsApi, seedApi } from "../api/client";
+import { generateApi, projectsApi, seedApi, valueUpdatesApi } from "../api/client";
 import type { GenerationSummary } from "../api/client";
 import { useFormattedDate } from "../hooks/useFormattedDate";
 import ExportFormatDropdown from "../components/ExportFormatDropdown";
 import CoverageOverviewMatrix from "../components/CoverageOverviewMatrix";
 import CoverageCurve from "../components/CoverageCurve";
 import { ModelChangeBadge, ModelChangeDetails } from "../components/ModelChangeHint";
+import ValueUpdatesDialog, { ValueUpdatesBadge } from "../components/ValueUpdatesDialog";
 import { StableDeltaDetails } from "../components/StableDelta";
 import { ClipboardList } from "lucide-react";
 import { useTourStore } from "../store/tourStore";
@@ -38,6 +39,7 @@ export default function GenerationsPage() {
   const [deltaId, setDeltaId] = useState<number | null>(null);
   const [stableId, setStableId] = useState<number | null>(null);
   const [fillingId, setFillingId] = useState<number | null>(null);
+  const [valueUpdatesFor, setValueUpdatesFor] = useState<{ projectId: number; generationId: number } | null>(null);
 
   // B-47: Fehler werden angezeigt statt als unbehandelte Promise-Fehler zu enden
   const showError = useCallback((e: unknown) => setError(e instanceof Error ? e.message : String(e)), []);
@@ -153,6 +155,20 @@ export default function GenerationsPage() {
 
   return (
     <main className="page">
+      {valueUpdatesFor !== null && (
+        <ValueUpdatesDialog projectId={valueUpdatesFor.projectId} focusGenerationId={valueUpdatesFor.generationId}
+          onClose={() => setValueUpdatesFor(null)}
+          onApplied={(r) => {
+            const pid = valueUpdatesFor.projectId;
+            void load();
+            if (r.change_set_id === null) return;
+            const csid = r.change_set_id;
+            useToastStore.getState().add(t("valueUpdates.applied", { count: r.updated }), "success", 6000, {
+              label: t("undoRedo.undo"),
+              run: () => { void valueUpdatesApi.revert(pid, csid).then(() => load()).catch(showError); },
+            });
+          }} />
+      )}
       <header className="page-header">
         <h1 className="page-title text-theme-text">{t('generations.title')}</h1>
       </header>
@@ -226,6 +242,8 @@ export default function GenerationsPage() {
                     <div>
                       <ModelChangeBadge generationId={g.id} changed={g.model_changed} open={diffId === g.id}
                         onToggle={() => setDiffId((cur) => (cur === g.id ? null : g.id))} />
+                      <ValueUpdatesBadge generationId={g.id} count={g.value_updates}
+                        onOpen={() => setValueUpdatesFor({ projectId: g.projectId, generationId: g.id })} />
                     </div>
                   </td>
                   <td className="px-3 py-2 text-theme-text">{g.projectName}</td>

@@ -24,7 +24,10 @@ from ..dataclass_validator import validate_value, DATACLASS_TYPES
 from ..upload_limits import read_upload_sync
 from ..logging_config import get_logger
 
-router = APIRouter(tags=["Datenklassen"], dependencies=[Depends(require_api_capable), Depends(project_access)])
+# Veraltet: die Oberflaeche nutzt die Datenknoten (/api/datanodes). Benutzereigene Datenklassen
+# werden beim Start einmalig dorthin ueberfuehrt (legacy_dataclasses.py).
+router = APIRouter(tags=["Datenklassen"], dependencies=[Depends(require_api_capable), Depends(project_access)],
+                   deprecated=True)
 
 BUGMAGNET_URL = "https://raw.githubusercontent.com/gojko/bugmagnet/master/template/config.json"
 

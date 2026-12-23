@@ -22,7 +22,7 @@ from ..name_validation import find_project_by_name
 from ..name_validation import reject_control_chars  # BUG A-02
 from ..auth_deps import require_api_capable, require_writer
 from ..api_types import DbId
-from .. import generation_restore, generation_snapshot, models, schemas
+from .. import generation_restore, generation_snapshot, models, schemas, value_references
 from ..logging_config import get_logger
 from ..models.auth import User
 from combinatorics.boundary_value import BVAError, TypedRange, calculate_bva, generate_bva_values
@@ -617,6 +617,8 @@ def rename_value(vid: int, payload: RenameValue, db: Session = Depends(get_db), 
             except (ValueError, TypeError):
                 # Ungueltige Werteliste in einer Kombinieren-Regel: Regel unveraendert lassen
                 log.warning("combine_rule_values_unreadable", rule_id=r.id)
+        # Wertreferenzierung: weitere Modellteile mit Textkopie mitziehen (Testfaelle nur nach Rueckfrage)
+        value_references.rename_in_model(db, val.category, old_value, payload.value)
     db.commit()
     db.refresh(val)
     return val
@@ -898,6 +900,7 @@ def list_generations(pid: DbId, db: Session = Depends(get_db)):
         .group_by(models.TestCase.generation_id)
         .all()
     ) if gens else {}
+    open_updates = value_references.open_counts_by_generation(db, pid) if gens else {}
     result = []
     for g in gens:
         tc_count = tc_counts.get(g.id, 0)
@@ -920,6 +923,7 @@ def list_generations(pid: DbId, db: Session = Depends(get_db)):
             base_generation_id=g.base_generation_id,
             base_generation_name=names_by_id.get(g.base_generation_id),
             delta_counts=(stored_delta(g) or {}).get("counts"),
+            value_updates=open_updates.get(g.id, 0),
         ))
     return result
 

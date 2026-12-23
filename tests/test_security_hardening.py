@@ -58,6 +58,11 @@ def owned():
         "then_value": "Brief"}).json().get("id")
     ssid = owner.post(f"/api/projects/{pid}/seed-sets", json={"name": "S", "cases": []}).json().get("id")
     aid = owner.post(f"/api/projects/{pid}/attachments", files={"file": ("a.txt", b"x", "text/plain")}).json()["id"]
+    # Wertreferenzierung: ein Aenderungssatz (Umbenennen, uebernehmen, Name wiederherstellen)
+    owner.patch(f"/api/values/{vid}/rename", json={"value": "Welt-neu"})
+    csid = owner.post(f"/api/projects/{pid}/value-updates/apply",
+                      json={"items": [{"value_id": vid, "old_value": "Welt"}]}).json()["change_set_id"]
+    owner.patch(f"/api/values/{vid}/rename", json={"value": "Welt"})
     db = SessionLocal()
     try:
         from app.models.decision_table_constraint import DecisionTableConstraint
@@ -70,7 +75,8 @@ def owned():
         db.close()
     ids = {"pid": pid, "project_id": pid, "cid": cid, "vid": vid, "gid": gid, "gen_id": gid, "generation_id": gid,
            "tcid": tcid,
-           "rid": rid, "rule_id": rid, "oracle_rule_id": rid, "ssid": ssid, "aid": aid, "user_id": _user_id("besitzerin")}
+           "rid": rid, "rule_id": rid, "oracle_rule_id": rid, "ssid": ssid, "aid": aid, "csid": csid,
+           "user_id": _user_id("besitzerin")}
     return {"owner": owner, "ids": ids, "constraint": cons, "dt_constraint": dtcons}
 
 

@@ -21,7 +21,7 @@ from typing import Dict, List, Optional, Tuple
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from . import generation_snapshot, models
+from . import generation_snapshot, models, value_references
 
 UNCHANGED, CHANGED, NEW = "unchanged", "changed", "new"
 
@@ -284,6 +284,7 @@ def regenerate(db: Session, base: models.Generation, user_id: Optional[int], dea
     db.flush()
     db.refresh(new_gen)
     apply_to_generation(db, new_gen)
+    value_references.link_generations(db, [new_gen.id])
     from .routers.api_coverage import store_generation_coverage
     store_generation_coverage(db, new_gen)
     return {"generation_id": new_gen.id, "counts": counts, "warnings": warnings}

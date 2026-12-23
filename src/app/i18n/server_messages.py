@@ -22,6 +22,8 @@ MESSAGES: dict[str, Tuple[str, str]] = {
                                   "Combine rule needs at least one target value"),
     "constraint_not_found": ("Constraint nicht gefunden", "Constraint not found"),
     "oracle_rule_not_found": ("Orakel-Regel nicht gefunden", "Oracle rule not found"),
+    "value_change_set_not_found": ("Aenderung nicht gefunden", "Change not found"),
+    "value_change_set_reverted": ("Die Aenderung wurde bereits zurueckgenommen", "The change has already been undone"),
     "review_entry_not_found": ("Listeneintrag nicht gefunden", "List entry not found"),
     "review_entry_exists": ("Diesen Eintrag gibt es in der Liste schon", "This entry already exists in the list"),
     "oracle_result_category_foreign": ("Die Ergebniskategorie gehoert nicht zu diesem Projekt.",
