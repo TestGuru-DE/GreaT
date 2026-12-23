@@ -1,7 +1,7 @@
 {
   "name": "great-frontend",
   "private": true,
-  "version": "2.4.4",
+  "version": "2.5.0",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"

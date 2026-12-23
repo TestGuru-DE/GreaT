@@ -2,7 +2,7 @@
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner**
 
-*Version 2.4.4 | Stand Dezember 2026*
+*Version 2.5.0 | Stand Dezember 2026*
 
 > **Hinweis zu den Abbildungen:** Einige Screenshots stammen aus einer früheren Version (z. B. Seitenleiste ohne Projektgruppen, Archiv, Analyse und Reviews). Beschriftung und Anordnung können in Ihrer Installation abweichen; maßgeblich ist der Text.
 

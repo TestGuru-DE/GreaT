@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ## [Unreleased]
 
+## [2.5.0] – 2026-12-23 – Wertreferenzierung
+
 ### 🔗 Wertreferenzierung
 - Werte in Testfällen sind jetzt mit den Werten in Kategorien & Werte verknüpft. Vorhandene Generierungen werden beim Start automatisch verknüpft.
 - Umbenennen eines Werts zieht neben den Regeln jetzt auch Orakel-Ergebnisse, Seed-Sätze und die gespeicherte Entscheidungstabelle mit.
