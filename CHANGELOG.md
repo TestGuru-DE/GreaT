@@ -2,6 +2,14 @@
 
 Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [2.4.4] – 2026-12-23 – Korrektur beim ersten Passwortwechsel
+
+### 🔧 Korrekturen
+- Die Seite „Passwort ändern“ lädt beim ersten Anmelden auch dann nicht mehr endlos neu, wenn die Adresse auf einen Schrägstrich endet (z. B. hinter einem Reverse-Proxy).
+- Solange der Passwortwechsel aussteht, fragt die Oberfläche keine gesperrten Daten mehr im Hintergrund ab. Update-Hinweis und Lernpfad werden direkt nach dem Wechsel geladen.
+
+**Hinweis für die Versionen 1.12.0 bis 2.0.2:** Dort lädt die Seite „Passwort ändern“ bei einer Neuinstallation immer endlos neu. Der eingebaute Updater ist dann nicht erreichbar. Aktualisieren Sie mit `git pull` oder laden Sie die aktuelle Version herunter und starten Sie G.R.E.A.T. neu.
+
 ## [2.4.3] – 2026-12-18 – Sicherheit und Stabilität
 
 Sicherheitsrelease. Das Update wird allen Installationen empfohlen.

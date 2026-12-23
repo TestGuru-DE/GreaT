@@ -125,7 +125,8 @@ api.interceptors.response.use(
     // Tour) bekommen dort ebenfalls 403, und ein Voll-Reload wuerde die Seite endlos neu laden.
     const detail = error.response?.data?.detail;
     if (error.response?.status === 403 && detail === "password_change_required") {
-      if (window.location.pathname !== "/account/password") {
+      // Schraegstrich am Ende ignorieren (z. B. von einem Reverse-Proxy ergaenzt)
+      if (window.location.pathname.replace(/\/+$/, "") !== "/account/password") {
         window.location.href = "/account/password";
       }
     }

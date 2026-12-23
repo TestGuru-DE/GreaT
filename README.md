@@ -1,7 +1,7 @@
 # G.R.E.A.T.
 
 **Georgs Radikal Einfacher Automatisierter TestcaseDesigner**  
-**Version 2.4.3** – Sicherheit und Stabilität (2026-12-18)  
+**Version 2.4.4** – Korrektur beim ersten Passwortwechsel (2026-12-23)  
 
 Open-Source-Tool für strukturiertes Testfall-Design nach ISTQB-Methodik – von der Anforderung bis zum exportierten Testfall.  
 Unterstützt Äquivalenzklassen, Grenzwertanalyse, Entscheidungstabellen, Constraints, Pairwise und weitere Kombinatorik-Strategien.
